@@ -116,6 +116,8 @@ BEHIND_KEEP_M = FLAT_MARGIN_M + SHOULDER_M
 LOW_BEHIND_M = TERRAIN_RES_M * math.sqrt(2.0)
 CAP_M = round(2.0 * LOW_BEHIND_M + 0.2, 1)
 FILL_M = CAP_M + TERRAIN_RES_M
+MITER_LIMIT = 2.0  # RoadGeometry.MITER_LIMIT: the most a mitred normal is stretched
+SIDE_BY_SIDE_COS = 0.5  # two walls leaving a point within 60 degrees of each other run abreast
 CAP_SINK_M = 0.5  # the cap's back edge sits this far below the top (BarrierBuilder.CAP_SINK_M)
 
 
@@ -134,6 +136,9 @@ class Wall:
     normals: list[tuple[float, float]] = field(default_factory=list)
     side: float = 0.0  # -1 left of travel, +1 right (the outward normal's sign)
     cap_m: float = CAP_M  # how far behind its face the wall's level top reaches
+    # Importer-only: whether its first and its last point stand at full height, untapered,
+    # for the wall of the road's next edge to carry on from.
+    open_ends: tuple[bool, bool] = (False, False)
 
     @property
     def height_m(self) -> float:
@@ -436,8 +441,8 @@ def build_walls(
         reach and below `level` (the cap's underside): the wall's solid top would cover it. A
         way at the top of the bank, or a deck over it, is above the cap and does not count."""
         way = own.split(".")[0]
-        d = 1.5
-        while d <= CAP_M + 1e-6:
+        # Every 1.5 m, and at the cap's back edge: a path along that edge is under it too.
+        for d in [*np.arange(1.5, CAP_M, 1.5), CAP_M]:
             px, pz = x + nx * (foot + d), z + nz * (foot + d)
             if outlines.below(px, pz, level):
                 return True
@@ -455,7 +460,6 @@ def build_walls(
                     and height_at(a, b, ya, yb, px, pz) < level
                 ):
                     return True
-            d += 1.5
         return False
 
     for eid in sorted(graph.edges):
@@ -544,6 +548,7 @@ def build_walls(
                 top = min_top
                 ceiling = None
                 is_wall = to_deck = is_loose = False
+                why = ""
                 if start is not None and not leaves:
                     # The bank's height: the ground `probe` into the climb.
                     back = outer + start + probe
@@ -599,7 +604,9 @@ def build_walls(
                 road_ys.append(y)
                 keep.append(is_wall)
                 loose.append(is_wall and is_loose)
-                hard.append(leaves)
+                # A way under the cap is as hard a break as one through the line: a gap
+                # joined across it would lay the cap over that way after all.
+                hard.append(leaves or why == "a way under the cap")
             measured = list(keep)
             _join_gaps(pts, keep, hard, join_gap)
             n = 0
@@ -640,9 +647,11 @@ def build_walls(
                     continue
                 if _sharpest_turn(wall.points) > max_turn:
                     continue  # the inside of a loop tighter than the line's offset: no line
+                wall.open_ends = (lo == 0, hi == len(stations))
                 result.walls.append(wall)
                 n += 1
     result.walls = _without_stubs(_without_doubles(result.walls), min_run, join_gap)
+    _taper_loose_ends(result.walls, min_top, taper, join_gap)
     log.info("retaining walls: %s", result.counts())
     return result
 
@@ -696,15 +705,79 @@ def _without_stubs(walls: list[Wall], min_run: float, near: float) -> list[Wall]
             i = run[i]
         return i
 
-    ends = [((w.points[0][0], w.points[0][2]), (w.points[-1][0], w.points[-1][2])) for w in walls]
-    for i, mine in enumerate(ends):
-        for j in range(i + 1, len(ends)):
-            if any(math.hypot(a[0] - b[0], a[1] - b[1]) <= near for a in mine for b in ends[j]):
+    def ends(w: Wall) -> list:
+        """Each end's point and the unit direction the wall leaves it in, into the wall."""
+        out = []
+        for a, b in ((w.points[0], w.points[1]), (w.points[-1], w.points[-2])):
+            length = math.dist(a[::2], b[::2]) or 1.0
+            out.append((a[0], a[2], (b[0] - a[0]) / length, (b[2] - a[2]) / length))
+        return out
+
+    all_ends = [ends(w) for w in walls]
+    for i, mine in enumerate(all_ends):
+        for j in range(i + 1, len(all_ends)):
+            # End to end: the two walls leave the meeting point in different directions.
+            # Two that leave it the same way run side by side, and are no one run.
+            if any(
+                math.hypot(a[0] - b[0], a[1] - b[1]) <= near
+                and a[2] * b[2] + a[3] * b[3] < SIDE_BY_SIDE_COS
+                for a in mine
+                for b in all_ends[j]
+            ):
                 run[root(i)] = root(j)
     length: dict[int, float] = {}
     for i, w in enumerate(walls):
         length[root(i)] = length.get(root(i), 0.0) + w.length_m()
     return [w for i, w in enumerate(walls) if length[root(i)] >= min_run]
+
+
+def _taper_loose_ends(walls: list[Wall], min_top: float, taper: float, near: float) -> None:
+    """A wall that reaches its edge's end was left at full height there (`open_ends`) for the
+    next edge's wall to carry on from. Where none does (the road ends, or the next edge has
+    no wall), that end comes down to `min_top` like any other."""
+    if taper <= 0.0:
+        return
+    ends = [(i, w.points[k][0], w.points[k][2]) for i, w in enumerate(walls) for k in (0, -1)]
+    for i, w in enumerate(walls):
+        for is_open, order in zip(w.open_ends, (1, -1)):
+            pts, tops = w.points[::order], w.tops_m[::order]
+            if not is_open or any(
+                j != i and math.hypot(x - pts[0][0], z - pts[0][2]) <= near for j, x, z in ends
+            ):
+                continue
+            along = 0.0
+            for k, t in enumerate(tops):
+                if k:
+                    along += math.dist(pts[k - 1][::2], pts[k][::2])
+                tops[k] = max(min(t, min_top + taper * along), min_top)
+            w.tops_m[:] = tops[::order]
+
+
+def _back_normals(w: Wall) -> list[tuple[float, float]]:
+    """Where the cap's back lies from each point of the wall, per metre of its reach: the
+    mitred normals of the wall's own line, as the game draws it (RoadGeometry.miter_normals
+    in BarrierBuilder), not the road's: the line turns against the road where it moves over."""
+    dirs = []
+    for a, b in pairwise(w.points):
+        dx, dz = b[0] - a[0], b[2] - a[2]
+        length = math.hypot(dx, dz)
+        dirs.append((dx / length, dz / length) if length > 0.0 else (1.0, 0.0))
+    out = []
+    for i, (rx, rz) in enumerate(w.normals):
+        if not dirs:
+            out.append((rx, rz))
+            continue
+        d_in, d_out = dirs[max(i - 1, 0)], dirs[min(i, len(dirs) - 1)]
+        mx, mz = -d_in[1] - d_out[1], d_in[0] + d_out[0]
+        m = math.hypot(mx, mz)
+        if m < 1e-6:
+            out.append((rx, rz))
+            continue
+        mx, mz = mx / m, mz / m
+        scale = 1.0 / max(mx * -d_out[1] + mz * d_out[0], 1.0 / MITER_LIMIT)
+        sign = 1.0 if mx * rx + mz * rz >= 0.0 else -1.0  # behind the wall, as the road's is
+        out.append((mx * scale * sign, mz * scale * sign))
+    return out
 
 
 def _sharpest_turn(pts: list) -> float:
@@ -922,7 +995,7 @@ def shape_ground_at_walls(
     sample = ChunkSampler(chunks).sample
     walls.tops_lowered = 0
     for w in walls.walls:
-        for i, ((x, y, z), (nx, nz)) in enumerate(zip(w.points, w.normals)):
+        for i, ((x, y, z), (nx, nz)) in enumerate(zip(w.points, _back_normals(w))):
             limit = sample(x + nx * w.cap_m, z + nz * w.cap_m) - y + CAP_SINK_M
             limit = max(limit, walls.min_top_m)
             if w.tops_m[i] > limit + 0.01:

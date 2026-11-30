@@ -23,6 +23,7 @@ from osm_import.walls import (
     CAP_SINK_M,
     LOW_BEHIND_M,
     Wall,
+    _back_normals,
     _envelope,
     _wall_tops,
     _without_doubles,
@@ -101,9 +102,11 @@ def test_a_steep_bank_behind_a_sidewalk_gets_a_wall_on_that_side_only():
     assert all(z == pytest.approx(OUTER_Z, abs=0.01) for _x, _y, z in w.points)
     assert all(y == pytest.approx(ROAD_Y + CURB, abs=0.01) for _x, y, _z in w.points)
     assert w.length_m() == pytest.approx(200.0, abs=2.0)
-    # The top is the bank's height above the foot (to the very ends: the wall runs the whole
-    # edge, and would carry on along the road's next one); height_m the tallest.
-    assert all(t == pytest.approx(6.0 - CURB, abs=0.05) for t in w.tops_m)
+    # The top is the bank's height above the foot; height_m the tallest. The road ends at
+    # both ends of the wall and no wall carries on from it: each end comes down to min_top_m.
+    assert all(t == pytest.approx(6.0 - CURB, abs=0.05) for t in w.tops_m[3:-3])
+    assert w.tops_m[0] == pytest.approx(0.3) and w.tops_m[-1] == pytest.approx(0.3)
+    assert w.tops_m[1] == pytest.approx(2.3) and w.tops_m[-2] == pytest.approx(2.3)
     assert w.height_m == pytest.approx(max(w.tops_m))
     assert result.counts()["walls"] == 1 and result.counts()["metres"] > 190
 
@@ -163,6 +166,27 @@ def test_a_path_leaving_through_the_wall_line_breaks_it():
     for w in result.walls:
         for x, _y, _z in w.points:
             assert abs(x - 150.0) > 0.75
+
+
+def test_a_lower_way_under_the_cap_breaks_the_wall_and_the_gap_is_not_joined():
+    def path(pid, pts):
+        return PedestrianWay(pid, pts, "footway", 2, None, "path", 1.0)
+
+    # A metre of path 7.5 m behind the face, 1 m above the road in a 6 m bank: under the cap
+    # at the one station it lies behind. The 4 m gap is short enough to join, and is not.
+    graph = _graph()
+    y = ROAD_Y + 1.0
+    graph.pedestrian.append(path("p2", [(149.5, y, OUTER_Z - 7.5), (150.5, y, OUTER_Z - 7.5)]))
+    walls = _walls(graph, _terrain()).walls
+    assert len(walls) == 2
+    assert all(abs(x - 150.0) > 1.0 for w in walls for x, _y, _z in w.points)
+    # A path along the cap's back edge, its centre just inside it and past the last 1.5 m.
+    graph = _graph()
+    back = OUTER_Z - (CAP_M - 0.05)
+    graph.pedestrian.append(path("p2", [(100.0, y, back), (140.0, y, back)]))
+    walls = _walls(graph, _terrain()).walls
+    assert len(walls) == 2
+    assert all(not 100.0 <= x <= 140.0 for w in walls for x, _y, _z in w.points)
 
 
 def test_under_a_deck_the_top_stops_at_the_soffit():
@@ -383,6 +407,25 @@ def test_walls_that_together_run_under_min_run_m_are_dropped():
     long = wall("w:d:l0", 200, 220)
     kept = _without_stubs([alone, first, second, long], 12.0, 4.0)
     assert [w.id for w in kept] == ["w:b:l0", "w:c:l0", "w:d:l0"]
+    # Two stubs side by side, 3 m apart, are two runs: neither carries on from the other.
+    assert _without_stubs([wall("w:e:l0", 0, 8), wall("w:f:l0", 0, 8, z=3.0)], 12.0, 4.0) == []
+    # Two that meet round a corner are one.
+    turned = Wall("w:g:l0", "g", [(8.0, 50.0, float(z)) for z in range(2, 11, 2)], [3.0] * 5)
+    assert len(_without_stubs([wall("w:e:l0", 0, 8), turned], 12.0, 4.0)) == 2
+
+
+def test_the_caps_back_is_measured_square_to_the_walls_own_line():
+    # A line moving out from its road (the road's normals point north, -z).
+    slant = Wall(
+        "w:a:l0", "a", [(0.0, 50.0, 0.0), (10.0, 50.0, -2.5), (20.0, 50.0, -5.0)], [3.0] * 3
+    )
+    slant.normals = [(0.0, -1.0)] * 3
+    for nx, nz in _back_normals(slant):
+        assert nx == pytest.approx(-0.2425, abs=1e-3) and nz == pytest.approx(-0.9701, abs=1e-3)
+    # Parallel to its road they are the road's.
+    straight = Wall("w:b:l0", "b", [(0.0, 50.0, 0.0), (10.0, 50.0, 0.0)], [3.0] * 2)
+    straight.normals = [(0.0, -1.0)] * 2
+    assert _back_normals(straight) == [pytest.approx((0.0, -1.0))] * 2
 
 
 def test_beside_a_bare_road_the_wall_moves_in_to_a_bank_that_starts_inside_the_margin():

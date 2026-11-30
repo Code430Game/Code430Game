@@ -196,3 +196,16 @@ the grass, with the bank sloping down in front of it to the road.
   wedges stand before the face (Metcalfe, Bank and O'Connor under the 417 in the Deck
   screenshots): about 110 stations on Centretown. Lowering them puts a drop within reach of
   the 417's edge (a wheel trap by the game's report); not done.
+
+### After the code review (2026-11-30)
+
+Six findings were open on the pull request. Five were faults in the importer and are fixed; one was the spec's wording.
+
+- **The cap's back edge.** `under_the_cap` probed every 1.5 m to 10.5 m behind the face; the cap reaches 11.5 m, so a path along its back edge was missed. It now probes at the back edge too.
+- **A way under the cap is a hard break.** A station refused for a lower way under the cap was joined back in when the gap was 4 m or less, and the cap covered the way after all. Such a station is now never joined across, like one where a way leaves through the line.
+- **Loose ends taper.** A wall that reaches its edge's end is left at full height for the next edge's wall to carry on from. Where none does (the road ends, the next edge has no wall, or its wall was dropped), the end now comes down to `min_top_m` (`_taper_loose_ends`, after the stubs and doubles are dropped).
+- **The cap's back, as the game draws it.** The check that no top stands above the ground at the back of its cap looked along the road's normal; the game puts the back along the mitred normal of the wall's own line (`RoadGeometry.miter_normals`, limit 2). Where the line moves over against the road the two differ by up to 14 degrees, 2.8 m at the cap's back. The check now uses the same direction (`_back_normals`).
+- **Runs are end to end.** `_without_stubs` joined any two walls with ends within `join_gap_m`, so two stubs side by side (over 2.5 m apart, or `_without_doubles` takes one) counted as one run. Two walls are one run only where they leave the meeting point in different directions (over 60 degrees apart).
+- **The verge, in the spec.** The rule as tuned and tried on the Deck is that all the ground from the line to 3 m behind it is level with the foot. The spec said "the ground 3 m behind"; it now says what the rule does.
+
+Measured on a Centretown capture of the day (from the cache on the NAS, so not comparable count for count with the earlier ones: 96 walls here before the fixes): 96 walls / 2.87 km before and after, 562 wheel traps and 16 of 1,929 junctions with terrain through the surface before and after; 2 wall stations fewer (2,430), 11 tops lowered to the ground behind the cap (15 before). The proving ground's pack regenerates unchanged. Not measured: how many wall ends now taper; no fresh district export, no Deck build.
