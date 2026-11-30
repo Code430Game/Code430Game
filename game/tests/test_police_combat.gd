@@ -203,6 +203,47 @@ func test_a_tagged_out_officer_walks_back_and_gets_in() -> void:
 		assert_bool(other != o).is_true()
 
 
+func test_a_tagged_out_officer_rounds_the_front_and_rear_of_the_patrol_car() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	car.set("vehicle_id", "police")
+	pm.holder.add_child(car)
+	car.freeze = true
+	car.global_position = Vector3(4, 0.6, -6)
+	car.rotation.y = PI / 4.0
+	car.set_meta("police", true)
+	var space := pm.get_world_3d().direct_space_state
+	var point := PhysicsPointQueryParameters3D.new()
+	point.collision_mask = car.collision_layer
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for approach_z: float in [-4.0, 4.0]:
+		car.set_meta("officer_out", true)
+		var start := car.to_global(Vector3(0, -0.6, approach_z))
+		var door := pm._patrol_door(car)
+		var path := PhysicsRayQueryParameters3D.create(
+			start + Vector3.UP * 0.9, Vector3(door.x, 0.9, door.z), car.collision_layer
+		)
+		assert_object(space.intersect_ray(path).get("collider")).is_same(car)
+		var officer := pm.place_officer(start)
+		officer.set_meta("car", car)
+		pm.officers.erase(officer)
+		pm.downed.append(officer)
+		var entered_chassis := false
+		for i in range(240):
+			pm._walk_back(officer, 1.0 / 60.0)
+			point.position = officer.global_position + Vector3.UP * 0.9
+			if space.intersect_point(point).any(func(hit: Dictionary) -> bool: return hit["collider"] == car):
+				entered_chassis = true
+				break
+			if officer.is_queued_for_deletion():
+				break
+		assert_bool(entered_chassis).is_false()
+		assert_bool(officer.is_queued_for_deletion()).is_true()
+		assert_bool(car.has_meta("officer_out")).is_false()
+
+
 func test_a_tagged_out_officer_cannot_board_a_car_on_the_level_above() -> void:
 	var pm := _setup()
 	pm.set_physics_process(false)

@@ -443,15 +443,23 @@ func _patrol_door(car: VehicleBody3D, side: float = 1.0) -> Vector3:
 func _approach_patrol_door(o: Node3D, car: VehicleBody3D, speed: float, delta: float) -> bool:
 	var at := o.global_position
 	var rig: CharacterRig = o.get_meta("rig")
-	var door_side := -1.0 if car.to_local(at).x < 0.0 else 1.0
+	var local_at := car.to_local(at)
+	var door_side := -1.0 if local_at.x < 0.0 else 1.0
 	var door := _patrol_door(car, door_side)
 	var to := door - at
 	var flat := Vector3(to.x, 0.0, to.z)
 	var distance := flat.length()
 	var close := distance <= float(cfg("officer_board_m", 0.5)) and absf(to.y) <= float(cfg("officer_board_height_m", 0.9))
-	var next := at + flat.normalized() * minf(speed * delta, distance)
 	var chest := Vector3.UP * (float(combat("body_height_m", 1.8)) * 0.5)
 	var space := get_world_3d().direct_space_state
+	if not close and not flat.is_zero_approx():
+		var direct := PhysicsRayQueryParameters3D.create(at + chest, at + flat + chest, 1)
+		var obstruction := space.intersect_ray(direct)
+		if obstruction.get("collider") == car:
+			# Pull out beside the bumper before walking along the car to its door.
+			var beside := car.to_global(Vector3(car.to_local(door).x, local_at.y, local_at.z))
+			flat = Vector3(beside.x - at.x, 0.0, beside.z - at.z)
+	var next := at + flat.normalized() * minf(speed * delta, flat.length())
 	var goal := door if close else next
 	if at.is_equal_approx(goal):
 		rig.advance(delta, 0.0)

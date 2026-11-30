@@ -14,7 +14,8 @@
 
 ## 3. Patrol cars
 - [x] 3.1 A patrol car whose officer is out parks (handbrake, no steering) until the officer is back or the chase ends; test that it doesn't move when the player drives off
-  - 2026-10-06: `_drive` holds a car marked `officer_out` with the handbrake. Officers remember their car: when the player drives off, the officer runs back and gets in (`officer_board_m` 2.5), and the car drives again; an officer left far behind is dropped with their empty car, so a fresh car can come. A taken patrol car (`hand_over`) is no longer the officer's. Test: the empty car stays within 0.5 m while the player drives away, then the officer boards and the car is free to drive.
+  - 2026-10-06: `_drive` holds a car marked `officer_out` with the handbrake. Officers remember their car: when the player drives off, the officer runs back and gets in, and the car drives again; an officer left far behind is dropped with their empty car, so a fresh car can come. A taken patrol car (`hand_over`) is no longer the officer's. Test: the empty car stays within 0.5 m while the player drives away, then the officer boards and the car is free to drive.
+  - Boarding now requires reaching a clear door within 0.5 m on the same level. Officers step around their patrol car's bumper when it blocks the direct approach.
 
 ## 4. Check
 - [x] 4.1 Mac screenshots: the badge seen (helicopter, ground units), hidden mid-ring, and the minimap marker states; day and night
