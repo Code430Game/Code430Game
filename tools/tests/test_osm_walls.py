@@ -25,6 +25,7 @@ from osm_import.walls import (
     Wall,
     _back_normals,
     _envelope,
+    _taper_loose_ends,
     _wall_tops,
     _without_doubles,
     _without_stubs,
@@ -412,6 +413,27 @@ def test_walls_that_together_run_under_min_run_m_are_dropped():
     # Two that meet round a corner are one.
     turned = Wall("w:g:l0", "g", [(8.0, 50.0, float(z)) for z in range(2, 11, 2)], [3.0] * 5)
     assert len(_without_stubs([wall("w:e:l0", 0, 8), turned], 12.0, 4.0)) == 2
+
+
+def test_an_open_end_tapers_unless_a_wall_carries_on_from_it():
+    def wall(wid, x0, x1, z=0.0):
+        xs = range(x0, x1 + 1, 2)
+        w = Wall(wid, wid, [(float(x), 50.0, z) for x in xs], [4.0] * len(xs))
+        w.open_ends = (True, True)
+        return w
+
+    first, second, beside = (
+        wall("w:a:l0", 0, 20),
+        wall("w:b:l0", 22, 42),
+        wall("w:c:l0", 0, 14, 3.0),
+    )
+    _taper_loose_ends([first, second, beside], 0.3, 1.0, 4.0)
+    # The two that meet end to end stand at full height there, and come down at the far ends.
+    assert first.tops_m[-1] == 4.0 and second.tops_m[0] == 4.0
+    assert first.tops_m[0] == pytest.approx(0.3) and second.tops_m[-1] == pytest.approx(0.3)
+    # A wall alongside is no continuation, for it or for the one it runs beside.
+    assert beside.tops_m[0] == pytest.approx(0.3) and beside.tops_m[-1] == pytest.approx(0.3)
+    assert beside.tops_m[1] == pytest.approx(2.3) and max(beside.tops_m) == 4.0
 
 
 def test_the_caps_back_is_measured_square_to_the_walls_own_line():

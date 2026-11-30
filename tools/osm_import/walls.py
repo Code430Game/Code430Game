@@ -693,6 +693,26 @@ def _without_doubles(walls: list[Wall], near: float = 2.5) -> list[Wall]:
     return sorted(kept, key=lambda w: w.id)
 
 
+def _ends(w: Wall) -> list[tuple[float, float, float, float]]:
+    """Each end of a wall, first then last: its point (x, z) and the unit direction the wall
+    leaves it in, into the wall."""
+    out = []
+    for a, b in ((w.points[0], w.points[1]), (w.points[-1], w.points[-2])):
+        length = math.dist(a[::2], b[::2]) or 1.0
+        out.append((a[0], a[2], (b[0] - a[0]) / length, (b[2] - a[2]) / length))
+    return out
+
+
+def _end_to_end(a: tuple, b: tuple, near: float) -> bool:
+    """Whether two walls' ends (from `_ends`) meet end to end: within `near`, and the walls
+    leave the meeting point in different directions. Two that leave it the same way run side
+    by side: neither carries on from the other."""
+    return (
+        math.hypot(a[0] - b[0], a[1] - b[1]) <= near
+        and a[2] * b[2] + a[3] * b[3] < SIDE_BY_SIDE_COS
+    )
+
+
 def _without_stubs(walls: list[Wall], min_run: float, near: float) -> list[Wall]:
     """A road's wall is cut wherever its data is split, so one bank's wall is several that
     follow on end to end (within `near`): a run. A run shorter than `min_run` altogether is
@@ -705,25 +725,10 @@ def _without_stubs(walls: list[Wall], min_run: float, near: float) -> list[Wall]
             i = run[i]
         return i
 
-    def ends(w: Wall) -> list:
-        """Each end's point and the unit direction the wall leaves it in, into the wall."""
-        out = []
-        for a, b in ((w.points[0], w.points[1]), (w.points[-1], w.points[-2])):
-            length = math.dist(a[::2], b[::2]) or 1.0
-            out.append((a[0], a[2], (b[0] - a[0]) / length, (b[2] - a[2]) / length))
-        return out
-
-    all_ends = [ends(w) for w in walls]
+    all_ends = [_ends(w) for w in walls]
     for i, mine in enumerate(all_ends):
         for j in range(i + 1, len(all_ends)):
-            # End to end: the two walls leave the meeting point in different directions.
-            # Two that leave it the same way run side by side, and are no one run.
-            if any(
-                math.hypot(a[0] - b[0], a[1] - b[1]) <= near
-                and a[2] * b[2] + a[3] * b[3] < SIDE_BY_SIDE_COS
-                for a in mine
-                for b in all_ends[j]
-            ):
+            if any(_end_to_end(a, b, near) for a in mine for b in all_ends[j]):
                 run[root(i)] = root(j)
     length: dict[int, float] = {}
     for i, w in enumerate(walls):
@@ -737,12 +742,15 @@ def _taper_loose_ends(walls: list[Wall], min_top: float, taper: float, near: flo
     no wall), that end comes down to `min_top` like any other."""
     if taper <= 0.0:
         return
-    ends = [(i, w.points[k][0], w.points[k][2]) for i, w in enumerate(walls) for k in (0, -1)]
+    all_ends = [_ends(w) for w in walls]
     for i, w in enumerate(walls):
-        for is_open, order in zip(w.open_ends, (1, -1)):
+        for is_open, order, mine in zip(w.open_ends, (1, -1), all_ends[i]):
             pts, tops = w.points[::order], w.tops_m[::order]
             if not is_open or any(
-                j != i and math.hypot(x - pts[0][0], z - pts[0][2]) <= near for j, x, z in ends
+                _end_to_end(mine, other, near)
+                for j, theirs in enumerate(all_ends)
+                if j != i
+                for other in theirs
             ):
                 continue
             along = 0.0
