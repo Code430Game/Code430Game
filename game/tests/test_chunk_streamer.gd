@@ -37,6 +37,48 @@ func test_spawn_ring_is_built_now_with_collision() -> void:
 	assert_object(node.get_node_or_null("terrain_lod0")).is_not_null()
 
 
+func test_build_now_finishes_collision_for_an_already_streaming_chunk() -> void:
+	var spawn := _pack.spawn_transform().origin
+	var here := _coord_at(spawn)
+	var distant := here + Vector2i(10, 0)
+	var faces := PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.FORWARD])
+	var chunk := Node3D.new()
+	var other := Node3D.new()
+	_streamer._add_parts(here, {
+		"node": chunk, "tier": MapPack.Tier.NEAR, "shape_faces": [faces],
+	})
+	_streamer._add_parts(distant, {
+		"node": other, "tier": MapPack.Tier.NEAR, "shape_faces": [faces],
+	})
+	var body := chunk.get_node("collision")
+	assert_int(body.get_child_count()).is_equal(0)
+
+	_streamer.build_now(spawn)
+
+	assert_int(body.get_child_count()).is_equal(1)
+	assert_int(other.get_node("collision").get_child_count()).is_equal(0)
+	_streamer.flush()
+	assert_int(body.get_child_count()).is_equal(1)
+
+
+func test_ready_far_result_cannot_replace_an_immediate_near_build() -> void:
+	var spawn := _pack.spawn_transform().origin
+	var here := _coord_at(spawn)
+	_streamer.anchors = PackedVector3Array([spawn])
+	var stale := Node3D.new()
+	_streamer._ready[here] = {"node": stale, "tier": MapPack.Tier.FAR}
+	_streamer.build_now(spawn)
+	var chunk := _world.get_node("chunk_%d_%d" % [here.x, here.y])
+	var body := chunk.get_node("collision")
+
+	_streamer._add_ready()
+
+	assert_int(_streamer.tier_of(here)).is_equal(MapPack.Tier.NEAR)
+	assert_bool(body.is_inside_tree()).is_true()
+	assert_int(body.get_child_count()).is_greater(0)
+	assert_bool(is_instance_valid(stale)).is_false()
+
+
 func test_far_chunks_stream_in_over_frames_without_collision() -> void:
 	var spawn := _pack.spawn_transform().origin
 	_streamer.build_now(spawn, 300.0)

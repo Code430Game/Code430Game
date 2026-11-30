@@ -86,7 +86,7 @@ func _exit_tree() -> void:
 	_shape_queue.clear()
 
 
-## Builds every chunk within `radius` of `position` at the NEAR tier right now, blocking.
+## Builds every chunk within `radius` of `position` at the NEAR tier and attaches its collision now.
 ## Returns the number built.
 func build_now(position: Vector3, radius: float = SPAWN_RING_M) -> int:
 	var built := 0
@@ -95,6 +95,7 @@ func build_now(position: Vector3, radius: float = SPAWN_RING_M) -> int:
 			continue
 		var current: Dictionary = _chunks.get(coord, {})
 		if not current.is_empty() and int(current["tier"]) >= MapPack.Tier.NEAR:
+			_finish_chunk_collision(current["node"])
 			continue
 		var parts := _build_parts(coord, MapPack.Tier.NEAR)
 		if parts.is_empty():
@@ -102,6 +103,7 @@ func build_now(position: Vector3, radius: float = SPAWN_RING_M) -> int:
 			continue
 		parts["immediate"] = true  # the spawn ring needs ground under the car this frame
 		_add_parts(coord, parts)
+		_failed.erase(coord)
 		built += 1
 	return built
 
@@ -254,8 +256,9 @@ func _collect_finished() -> void:
 		_mutex.unlock()
 		_pending.erase(coord)
 		if parts.is_empty():
-			_failed[coord] = true
-			stats["failed"] += 1
+			if int(p["tier"]) > tier_of(coord):
+				_failed[coord] = true
+				stats["failed"] += 1
 		else:
 			_ready[coord] = parts
 
@@ -267,11 +270,17 @@ func _add_ready() -> void:
 			break
 		var parts: Dictionary = _ready[coord]
 		_ready.erase(coord)
-		if _wanted_tier(coord) == MapPack.Tier.NONE:
-			parts["node"].free()  # the players left before it landed
-			continue
-		_add_parts(coord, parts)
-		added += 1
+		if _land_ready(coord, parts):
+			added += 1
+
+
+func _land_ready(coord: Vector2i, parts: Dictionary) -> bool:
+	# A synchronous build may have installed this tier or better while this build was queued.
+	if int(parts["tier"]) <= tier_of(coord) or _wanted_tier(coord) == MapPack.Tier.NONE:
+		parts["node"].free()
+		return false
+	_add_parts(coord, parts)
+	return true
 
 
 func _add_parts(coord: Vector2i, parts: Dictionary) -> void:
@@ -314,6 +323,25 @@ func _queue_collision(parts: Dictionary) -> void:
 		node.add_child(MapPack.build_water_floor(parts["water_mesh"]))
 
 
+## Finishes collision for a placement target without draining unrelated streaming work.
+func _finish_chunk_collision(node: Node3D) -> void:
+	var body := node.get_node_or_null("collision") as StaticBody3D
+	if body == null:
+		return
+	for index in range(_shape_queue.size() - 1, -1, -1):
+		var item: Array = _shape_queue[index]
+		if not is_instance_valid(item[0]) or item[0] != body:
+			continue
+		_shape_queue.remove_at(index)
+		_attach_shape(body, item[1])
+
+
+static func _attach_shape(body: StaticBody3D, faces: PackedVector3Array) -> void:
+	var shape := MapPack.shape_from_faces(faces)
+	if shape != null:
+		body.add_child(shape)
+
+
 func _create_queued_shapes() -> void:
 	var added := 0
 	while added < MESHES_PER_FRAME and not _mesh_queue.is_empty():
@@ -335,10 +363,7 @@ func _create_queued_shapes() -> void:
 		var item: Array = _shape_queue.pop_front()
 		if not is_instance_valid(item[0]) or not (item[0] as Node).is_inside_tree():
 			continue  # the chunk was freed or downgraded before its shapes arrived
-		var body: StaticBody3D = item[0]
-		var shape := MapPack.shape_from_faces(item[1])
-		if shape != null:
-			body.add_child(shape)
+		_attach_shape(item[0], item[1])
 		made += 1
 
 
@@ -348,10 +373,7 @@ func flush() -> void:
 	for coord in _ready.keys():  # built chunks waiting their turn are outside the tree too
 		var parts: Dictionary = _ready[coord]
 		_ready.erase(coord)
-		if _wanted_tier(coord) == MapPack.Tier.NONE:
-			parts["node"].free()
-		else:
-			_add_parts(coord, parts)
+		_land_ready(coord, parts)
 	while not _mesh_queue.is_empty() or not _shape_queue.is_empty():
 		var before := _mesh_queue.size() + _shape_queue.size()
 		_create_queued_shapes()
