@@ -39,10 +39,12 @@ designing around it.
 - [ ] 5.2 Tests: attack around a building; a waypoint inside a footprint snapped to walkable ground; the existing gang tests still pass.
 - [ ] 5.3 Deck check on the proving ground's turf.
 
-## 6. Pedestrians get out of the way of cars
-- [ ] 6.1 `pedestrian_manager.gd`: for pedestrians with a body, every `dodge_check_every` frames, predict vehicles over `dodge_horizon_s`. After a seeded reaction delay (0.15-0.45 s), dodge 2.5-3.5 m sideways to a spot checked with `FootNav.closest_point` (or a ground ray plus chest ray), then return to the ribbon. With no safe side, flee along the way. Config in `pedestrian_config.json`.
-- [ ] 6.2 Tests: car onto the sidewalk at 30 km/h from 20 m (dodges, returns); car arriving sooner than the reaction delay (hit as before); wall on the only side (flees along the way); a pedestrian far from the players is never checked.
-- [ ] 6.3 The benchmark's pedestrian cost line includes the dodge checks. Deck check: drive along a busy Centretown sidewalk.
+## 6. Pedestrians get out of the way of cars; traffic stops for people in the road
+- [ ] 6.1 The set of vehicles pedestrians watch (design 6): players' cars, police cars, ambulances, fire trucks (if `add-fire-response` has landed), the gang car, and traffic agents that are `retired` with their hit window running. Build it once per frame in the scene and hand it to `PedestrianManager`, alongside the existing `obstacles` and `emergency`.
+- [ ] 6.2 `pedestrian_manager.gd`: for pedestrians with a body, every `dodge_check_every` frames, predict those vehicles over `dodge_horizon_s`. After a seeded reaction delay (0.15-0.45 s, plus `heard_delay_s` for a vehicle from behind without its siren on), dodge 2.5-3.5 m sideways to a spot checked with `FootNav.closest_point` (or a ground ray plus chest ray), then return to the ribbon. With no safe side, flee along the way. Config in `pedestrian_config.json`.
+- [ ] 6.3 Traffic stops for people in the road (design 6b): add officers and gang members on foot, and pedestrians within a lane corridor, to `_traffic.obstacle_points` (capped at `max_person_points`).
+- [ ] 6.4 Tests: player car onto the sidewalk at 30 km/h from 20 m (dodges, returns); a knocked-loose traffic car sliding at a pedestrian (dodges); a normal traffic car on its lane is not watched; a car arriving sooner than the reaction delay (hit as before); a police car from behind without a siren (reacts later than from the front); wall on the only side (flees along the way); a pedestrian far from the players is never checked; an officer standing in a lane stops the next traffic car; a pedestrian who dodged into the road stops traffic.
+- [ ] 6.5 The benchmark's pedestrian cost line includes the dodge checks. Deck check: drive along a busy Centretown sidewalk, ram a traffic car toward the sidewalk, and get out of a patrol car's way in traffic at two stars.
 
 ## 7. Wrap up
 - [ ] 7.1 `openspec validate add-foot-navigation --strict`. Tick only the tasks whose tests pass, and leave every Deck check for the human to tick.

@@ -38,9 +38,18 @@ walk, and a shared way to follow a path through it.
   Boarding walks a path to the door, and #185's door checks become the last step of that path.
 - **Gang members find their way (factions).** Patrol, attack, flee and regroup use the same
   mover.
-- **Pedestrians get out of the way of cars (pedestrians).** A pedestrian near the players who
-  is in a moving car's path steps or jumps aside to a walkable spot. Pedestrians keep the walk
-  graph for where they are going: 120 of them don't each need a path.
+- **Pedestrians get out of the way of the cars that drive badly (pedestrians).** Those are
+  players' cars, police cars, ambulances, fire trucks, the gang car, and traffic cars that one
+  of those knocked loose (human: "realistically who's going to be driving terribly? Maybe key
+  cars? And cars those cars hit"). A pedestrian near the players in one of their paths steps or
+  jumps aside to a walkable spot. They react later to a car from behind without a siren.
+  Pedestrians keep the walk graph for where they are going: 120 of them don't each need a path.
+- **Traffic stops for people in the road (traffic).** Today it stops only for players,
+  ambulances and people on crossings, so it drives straight through an officer who got out in
+  the road. Officers, gang members and pedestrians standing in a lane now count too.
+- **Not here:** traffic sometimes drives into or through the player's *car* (human: "I think
+  cars will drive into your car, and through it at times"). That already breaks "Traffic
+  Yields To Players", so it's a separate bug fix, starting with a test that reproduces it.
 - **The player's movement gets automated tests (human, while this was being planned: "can we
   also use this to test moving like the player? ... some roads have little bumps in them where
   another object is say 1' above the ground and the player character can not walk over
@@ -56,7 +65,7 @@ walk, and a shared way to follow a path through it.
 
 ## Impact
 - Affected specs: new `foot-navigation`; `police`; `factions` (from `add-hostile-gang`, not yet
-  archived); `pedestrians`.
+  archived); `pedestrians`; `traffic`.
 - Affected code:
   - new `game/core/navigation/` (`foot_nav.gd`, `foot_mover.gd`, `foot_nav_config.json`);
   - `game/core/streaming/chunk_streamer.gd` (bake hook);
@@ -64,6 +73,7 @@ walk, and a shared way to follow a path through it.
   - `game/actors/police/police_manager.gd`;
   - `game/actors/factions/faction_manager.gd`;
   - `game/world/pedestrians/pedestrian_manager.gd`;
+  - `game/world/traffic/traffic_manager.gd` (via the obstacle points the scene feeds it);
   - `game/core/settings/presets.json` (navigation radius and cell size per preset);
   - `game/scenes/play_testbed.gd` (setup, the benchmark line, a debug overlay toggle,
     `--walk-audit`);

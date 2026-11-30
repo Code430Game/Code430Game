@@ -135,11 +135,31 @@
 - An unreachable player is handled like the officers': members hold and fire if they can see
   the player, and the crew's existing "lose the player" timer (`LOSE_S`) ends the attack.
 
-### 6. Pedestrians dodge cars (no paths)
+### 6. Pedestrians dodge the cars that drive badly (no paths)
+- **Which vehicles** (human: "realistically who's going to be driving terribly? Maybe key cars?
+  And cars those cars hit ... most of the problem vehicles would just be you, the police, the
+  ambulance, police officers, etc"):
+  - players' cars, local and remote;
+  - police cars;
+  - ambulances, and fire trucks once `add-fire-response` lands;
+  - the gang's car;
+  - traffic cars knocked loose: a traffic agent that is `retired` with its hit physics window
+    running (`traffic_manager.gd` `_on_body_hit`), sliding where a crash sent it.
+
+  Traffic driving normally on its lane isn't checked. It stays off the sidewalk, crossings
+  already hold it (`crossing_open`), and people standing in its lane elsewhere are handled from
+  the traffic side (decision 6b). That also keeps the check cheap: a handful of vehicles
+  instead of every car near the players.
 - **Who checks:** only pedestrians with a physics body (the pool nearest the players, which is
   where a car can hit one), every `dodge_check_every` physics frames (default 3).
-- **Danger:** a vehicle within 25 m, faster than 2 m/s, whose footprint grown by 0.8 m will
-  cover the pedestrian within `dodge_horizon_s` (1.2 s), assuming straight-line motion.
+- **Danger:** one of those vehicles within 25 m, faster than 2 m/s, whose footprint grown by
+  0.8 m will cover the pedestrian within `dodge_horizon_s` (1.2 s), assuming straight-line
+  motion.
+- **From behind:** the check doesn't care which way the pedestrian faces. A vehicle from
+  outside the pedestrian's view (more than 60° from where they're facing) adds
+  `heard_delay_s` (0.3 s) to the reaction delay, unless its siren is on, so cars from behind
+  catch more people. A siren, or the player's horn if one exists by then, takes the extra
+  delay away.
 - **The dodge:**
   - after a per-pedestrian reaction delay (0.15-0.45 s, seeded), so a fast car can still hit
     someone;
@@ -152,6 +172,23 @@
 - **No safe side:** the pedestrian runs along their path away from the car (the existing flee).
 - **Unchanged:** crossings keep `crossing_open`, and pedestrians far from the players are never
   checked.
+
+### 6b. Traffic stops for people standing in its lane
+- Traffic keeps headway from player bodies, ambulances and pedestrians on crossings
+  (`play_testbed.gd` feeds `_traffic.obstacles` and `obstacle_points`). It knows nothing about
+  officers or gang members on foot, or pedestrians in the road away from a crossing
+  (mid-dodge, knocked down, or on a way with no sidewalk). So traffic drives through an
+  officer who got out in the road.
+- The fix: each frame the scene adds to `obstacle_points` the positions of officers and gang
+  members on foot, and of pedestrians within the road surface, all within the traffic
+  lookahead of a player. "Within the road surface" means near a lane's corridor, checked
+  against the lane graph, not with a ray. A cap (`max_person_points`, 24) keeps the
+  `_obstacle_gap` loop cheap.
+- **Not in this change:** traffic sometimes drives into or through the player's *car*. That
+  already breaks the existing "Traffic Yields To Players" requirement, so it's a bug fix with a
+  reproducing test first, tracked on its own. Suspected cause, unverified: `_obstacle_gap`
+  only checks obstacles on the agent's current lane path, so a car just past a junction or on
+  the next segment is seen too late.
 
 ### 7. Testing the player's movement with the same mesh (human: "can we also use this to test moving like the player? ... some roads have little bumps in them where another object is say 1' above the ground and the player character can not walk over it")
 The mesh is baked to the player's own measurements, so it is a map of where the player should
@@ -221,8 +258,9 @@ be able to walk. Two tools use it.
 ## Open Questions
 - **Unreachable player:** hold at the closest point (proposed), or also start a timer that
   sends the next car to the other side? Proposed: hold only, and revisit after the Deck try.
-- **Who dodges:** should pedestrians also dodge the police and traffic, or only players' cars?
-  Proposed: any moving vehicle, since traffic can hit them too after a crash.
+- ~~Who dodges?~~ Decided by the human: key vehicles (players, police, ambulance, fire, the
+  gang car) and traffic cars those knock loose. Normal traffic stops for people instead
+  (decisions 6 and 6b).
 - **A drive check next?** The human noted that the car already rides over small steps (its
   underside slopes up at the nose and tail, `placeholder_car.gd` `small_bump`) and the player
   already steps up (`step_up`, 0.35 m). The value here is automating the checks the human now
