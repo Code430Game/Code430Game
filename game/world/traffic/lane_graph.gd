@@ -11,6 +11,8 @@ extends RefCounted
 ## every lane of every legal outgoing edge. Dead ends get a U-turn connector.
 
 const THROUGH_COS := 0.85  # within about 32 degrees: carrying straight on, not turning
+const REVERSAL_COS := cos(deg_to_rad(150.0))
+const HIGHWAY_CLASSES := ["motorway", "motorway_link", "trunk", "trunk_link"]
 const CONNECTOR_STEPS := 6
 const MIN_PATH_LENGTH_M := 1.0
 
@@ -164,7 +166,7 @@ func _connect_node(graph: RoadGraph, nid: String) -> void:
 		if not by_road.has(b.edge_id):
 			by_road[b.edge_id] = []
 		by_road[b.edge_id].append(b)
-	var made := {}  # arriving lane id -> connectors made
+	var reversals := {}  # arriving lane id -> outgoing lanes deferred until normal exits are known
 	for edge_id: String in by_road:
 		var outs: Array = by_road[edge_id]
 		var dir_out: Vector3 = (outs[0] as LanePath).direction_at(0.0)
@@ -173,32 +175,51 @@ func _connect_node(graph: RoadGraph, nid: String) -> void:
 		# nearest where it ends, and a lane that only starts here (an added lane) takes the
 		# nearest arriving one. All-to-all here let cars hop sideways across lanes over a node a
 		# few metres long (#93, #107). Turns still reach every lane of the road they turn into.
-		var through: Array = []
+		var through := {}  # arriving lane id -> legal through lanes on this road
+		var arrivals_by_exit := {}  # outgoing lane id -> arriving through lanes
 		for a_id in arriving:
 			var a: LanePath = paths[a_id]
 			if a.edge_id == edge_id:
 				continue  # U-turns: dead ends only, below
-			if a.direction_at(a.length).dot(dir_out) >= THROUGH_COS:
-				through.append(a)
-			else:
-				for b in outs:
+			var dir_in := a.direction_at(a.length)
+			var is_through := dir_in.dot(dir_out) >= THROUGH_COS
+			for b: LanePath in outs:
+				if dir_in.dot(b.direction_at(0.0)) < REVERSAL_COS:
+					if not b.parking_only and a.road_class not in HIGHWAY_CLASSES and b.road_class not in HIGHWAY_CLASSES:
+						if not reversals.has(a.id):
+							reversals[a.id] = []
+						reversals[a.id].append(b)
+				elif is_through:
+					if not through.has(a.id):
+						through[a.id] = []
+					through[a.id].append(b)
+					if not arrivals_by_exit.has(b.id):
+						arrivals_by_exit[b.id] = []
+					arrivals_by_exit[b.id].append(a)
+				else:
 					_add_connector(a, b, centre, nid, graph)
-				made[a.id] = int(made.get(a.id, 0)) + outs.size()
 		var fed := {}
-		for a in through:
-			var end: Vector3 = (a as LanePath).points[(a as LanePath).points.size() - 1]
-			var best: LanePath = _nearest_start(outs, end)
+		for a_id: int in through:
+			var a: LanePath = paths[a_id]
+			var best := _nearest_start(through[a_id], a.points[a.points.size() - 1])
 			_add_connector(a, best, centre, nid, graph)
 			fed[best.id] = true
-			made[a.id] = int(made.get(a.id, 0)) + 1
-		if not through.is_empty():
-			for b in outs:
-				if not fed.has(b.id):
-					var nearest: LanePath = _nearest_end(through, (b as LanePath).points[0])
-					_add_connector(nearest, b, centre, nid, graph)
+		for b: LanePath in outs:
+			if not fed.has(b.id) and arrivals_by_exit.has(b.id):
+				var nearest := _nearest_end(arrivals_by_exit[b.id], b.points[0])
+				_add_connector(nearest, b, centre, nid, graph)
 	for a_id in arriving:
 		var a: LanePath = paths[a_id]
-		if int(made.get(a.id, 0)) == 0:
+		if reversals.has(a.id):
+			var has_exit := false
+			for connector_id in a.next:
+				if not paths[paths[connector_id].next[0]].parking_only:
+					has_exit = true
+					break
+			if not has_exit:
+				for b: LanePath in reversals[a.id]:
+					_add_connector(a, b, centre, nid, graph)
+		if a.next.is_empty():
 			# Dead end (or only way out is back the same road): U-turn to a lane leaving along our own edge.
 			for b_id in leaving:
 				var b: LanePath = paths[b_id]

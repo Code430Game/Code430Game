@@ -192,3 +192,96 @@ func test_in_ottawa_a_car_going_straight_on_joins_the_nearest_lane() -> void:
 			example = "lane %d (%s) into lane %d of %s at %s" % [a.id, a.edge_id, b.id, b.edge_id, end.snapped(Vector3.ONE)]
 	assert_int(checked).is_greater(5000)
 	assert_int(bad).override_failure_message("%d straight-on connectors hop a lane, e.g. %s" % [bad, example]).is_equal(0)
+
+
+const REVERSAL_COS := cos(deg_to_rad(150.0))
+const HIGHWAY_CLASSES := ["motorway", "motorway_link", "trunk", "trunk_link"]
+
+
+func test_proving_ground_has_no_illegal_reversal_connectors() -> void:
+	_assert_no_illegal_reversals("code430.proving-ground")
+
+
+func test_ottawa_has_no_illegal_reversal_connectors() -> void:
+	_assert_no_illegal_reversals("code430.ottawa-centretown")
+
+
+func _assert_no_illegal_reversals(pack_id: String) -> void:
+	var pack := MapPack.new()
+	if not pack.load(PackLocator.find_pack(pack_id)):
+		assert_bool(false).override_failure_message("Could not load " + pack_id).is_true()
+		return
+	var lg := LaneGraph.build(pack.graph, pack.junctions)
+	var illegal := 0
+	for lane in lg.paths:
+		if lane.is_connector or lane.parking_only:
+			continue
+		var has_other_exit := false
+		for connector_id in lane.next:
+			var connector: LaneGraph.LanePath = lg.paths[connector_id]
+			if not connector.parking_only and connector.straightness >= REVERSAL_COS:
+				has_other_exit = true
+		for connector_id in lane.next:
+			var connector: LaneGraph.LanePath = lg.paths[connector_id]
+			var exit: LaneGraph.LanePath = lg.paths[connector.next[0]]
+			if exit.edge_id == lane.edge_id or connector.straightness >= REVERSAL_COS:
+				continue
+			if has_other_exit or lane.road_class in HIGHWAY_CLASSES or exit.road_class in HIGHWAY_CLASSES:
+				illegal += 1
+	assert_int(illegal).override_failure_message("%s has %d illegal reversal connectors" % [pack_id, illegal]).is_equal(0)
+
+
+func test_motorway_car_crosses_proving_ground_junction_without_reversing() -> void:
+	var pack := MapPack.new()
+	if not pack.load(PackLocator.find_pack("code430.proving-ground")):
+		assert_bool(false).override_failure_message("Could not load proving ground").is_true()
+		return
+	var lg := LaneGraph.build(pack.graph, pack.junctions)
+	var manager: TrafficManager = auto_free(TrafficManager.new())
+	add_child(manager)
+	manager.setup(lg)
+	manager.enabled = false
+	var tested := 0
+	var failures := 0
+	var junction := Vector3(121, 61, -44)
+	for lane in lg.paths:
+		if lane.is_connector or lane.road_class != "motorway":
+			continue
+		var endpoint := lane.position_at(lane.length)
+		if endpoint.distance_to(junction) > 25.0:
+			continue
+		tested += 1
+		manager.anchors = PackedVector3Array([endpoint])
+		for seed_index in range(64):
+			manager.rng.seed = seed_index
+			var car := TrafficAgent.new()
+			car.path_id = lane.id
+			car.distance = lane.length - 0.1
+			car.speed = 10.0
+			car.transform.origin = endpoint
+			manager.agents.append(car)
+			manager.step(0.05)
+			manager.agents.clear()
+			var path: LaneGraph.LanePath = lg.paths[car.path_id]
+			if path == lane or path.straightness < REVERSAL_COS:
+				failures += 1
+	assert_int(tested).is_greater(0)
+	assert_int(failures).override_failure_message("%d motorway cars failed to cross without reversing" % failures).is_equal(0)
+
+
+func test_local_reversal_is_kept_when_it_is_the_only_exit() -> void:
+	var lg := LaneGraph.build(_graph([
+		{"id": "approach", "pl": [[-100, 0, 0], [0, 0, 0]], "lb": 0},
+		{"id": "return", "pl": [[0, 0, 0], [-100, 0, 5]], "lb": 0},
+	]), {})
+	assert_array(_targets(lg, lg.paths[0]).keys()).contains_exactly([lg.paths[1].id])
+
+
+func test_highway_and_link_reversals_are_blocked_even_without_another_exit() -> void:
+	for road_class: String in HIGHWAY_CLASSES:
+		for classes: Array in [[road_class, "secondary"], ["secondary", road_class]]:
+			var lg := LaneGraph.build(_graph([
+				{"id": "approach", "pl": [[-100, 0, 0], [0, 0, 0]], "lb": 0, "class": classes[0]},
+				{"id": "return", "pl": [[0, 0, 0], [-100, 0, 5]], "lb": 0, "class": classes[1]},
+			]), {})
+			assert_int(lg.paths[0].next.size()).is_equal(0)
