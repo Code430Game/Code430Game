@@ -61,22 +61,30 @@ func test_build_now_finishes_collision_for_an_already_streaming_chunk() -> void:
 	assert_int(body.get_child_count()).is_equal(1)
 
 
-func test_ready_far_result_cannot_replace_an_immediate_near_build() -> void:
+func test_ready_result_at_or_below_the_installed_tier_cannot_replace_an_immediate_near_build() -> void:
 	var spawn := _pack.spawn_transform().origin
 	var here := _coord_at(spawn)
 	_streamer.anchors = PackedVector3Array([spawn])
-	var stale := Node3D.new()
-	_streamer._ready[here] = {"node": stale, "tier": MapPack.Tier.FAR}
 	_streamer.build_now(spawn)
 	var chunk := _world.get_node("chunk_%d_%d" % [here.x, here.y])
 	var body := chunk.get_node("collision")
+	# A FAR result is below the immediate NEAR chunk and a NEAR one only equals it: both are
+	# stale, whichever path lands them (the per-frame add or a flush).
+	for tier: int in [MapPack.Tier.FAR, MapPack.Tier.NEAR]:
+		for use_flush: bool in [false, true]:
+			var stale := Node3D.new()
+			_streamer._ready[here] = {"node": stale, "tier": tier}
+			if use_flush:
+				_streamer.flush()
+			else:
+				_streamer._add_ready()
 
-	_streamer._add_ready()
-
-	assert_int(_streamer.tier_of(here)).is_equal(MapPack.Tier.NEAR)
-	assert_bool(body.is_inside_tree()).is_true()
-	assert_int(body.get_child_count()).is_greater(0)
-	assert_bool(is_instance_valid(stale)).is_false()
+			var how := "tier %d via %s" % [tier, "flush" if use_flush else "_add_ready"]
+			assert_bool(is_instance_valid(stale)).override_failure_message("stale result landed: " + how).is_false()
+			assert_object(_world.get_node("chunk_%d_%d" % [here.x, here.y])).override_failure_message("chunk replaced: " + how).is_same(chunk)
+			assert_int(_streamer.tier_of(here)).is_equal(MapPack.Tier.NEAR)
+			assert_bool(body.is_inside_tree()).is_true()
+			assert_int(body.get_child_count()).is_greater(0)
 
 
 func test_far_chunks_stream_in_over_frames_without_collision() -> void:
