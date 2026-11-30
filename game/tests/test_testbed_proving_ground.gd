@@ -107,3 +107,46 @@ func test_lap_readout_shows_on_the_loop_starts_at_the_line_and_hides_off_it() ->
 	assert_bool(label.visible).is_false()
 	var timer: LapTimer = _bed.get("_lap")
 	assert_float(timer.current_s).is_equal(-1.0)
+
+
+func test_arrest_respawns_the_driver_of_a_moving_car_on_foot() -> void:
+	var player: Player = _bed.get("_player")
+	var car := _car()
+	player.enter_vehicle(car)
+	car.linear_velocity = Vector3.FORWARD * (player.config.exit_max_speed_mps + 1.0)
+	assert_bool(player.try_exit_vehicle()).is_false()
+
+	await _assert_vehicle_recovery(player, car, "busted", "police")
+
+
+func test_death_respawns_an_airborne_pilot_on_foot() -> void:
+	var player: Player = _bed.get("_player")
+	player.exit_vehicle()
+	var heli := FlyableHelicopter.new()
+	_bed.add_child(heli)
+	heli.place_at(Transform3D(Basis(), player.global_position + Vector3.UP * 30.0))
+	heli.freeze = false
+	heli.engine = 1.0
+	player.enter_vehicle(heli)
+	for i in range(5):
+		await get_tree().physics_frame
+	assert_bool(heli.can_exit()).is_false()
+
+	await _assert_vehicle_recovery(player, heli, "wasted", "hospital")
+
+
+func _assert_vehicle_recovery(player: Player, vehicle: VehicleBody3D, how: String, kind: String) -> void:
+	var pack: MapPack = _bed.get("_pack")
+	var place := Services.nearest(pack.services, kind, player.global_position)
+	assert_object(place).is_not_null()
+	var arrival := Services.arrival(place, pack.graph)
+	_bed.call("_caught", how)
+
+	assert_bool(player.is_driving()).is_false()
+	assert_int(vehicle.get("driver_peer_id")).is_equal(0)
+	assert_bool((player.get_node("Mesh") as Node3D).visible).is_true()
+	assert_bool((player.get_node("Shape") as CollisionShape3D).disabled).is_false()
+	assert_bool(player.camera().current).is_true()
+	for i in range(3):
+		await get_tree().physics_frame
+	assert_vector(player.global_position).is_equal_approx(arrival + Vector3.UP, Vector3(0.1, 0.3, 0.1))
