@@ -5,28 +5,28 @@
       "id": "code430.ottawa-centretown",
       "folder": "ottawa-centretown",
       "repo": "Code430Packs/Location-OttawaOnCa",
-      "tag": "centretown-v0.5.1",
-      "commit": "039a2a9331e40880e6d23a04549f19707f8cec2e",
-      "asset": "centretown-v0.5.1.zip",
-      "sha256": "b05d7faa7eb87d7ee66fea5c076cd6d9f4e2c03c9f1e0844d014784da390204d"
+      "tag": "centretown-v0.6.0",
+      "commit": "3e6c71639937d8137ec75d9c85a0a87a39a7d47b",
+      "asset": "centretown-v0.6.0.zip",
+      "sha256": "f29159d4ad6b8be5d2ae2cb6e144a0cc44dc6735140551ffdb9eb561dc8ced6a"
     },
     {
       "id": "code430.ottawa-glebe",
       "folder": "ottawa-glebe",
       "repo": "Code430Packs/Location-OttawaOnCa",
-      "tag": "glebe-v0.2.1",
-      "commit": "039a2a9331e40880e6d23a04549f19707f8cec2e",
-      "asset": "glebe-v0.2.1.zip",
-      "sha256": "b08a22e57278f1a0e248939a69060c37545dca3974b8c911285627204456f2d5"
+      "tag": "glebe-v0.3.0",
+      "commit": "3e6c71639937d8137ec75d9c85a0a87a39a7d47b",
+      "asset": "glebe-v0.3.0.zip",
+      "sha256": "3669e01b4a5af098bd87b233ff353a91f1ee1088bcf9546e7fcfb1a1983ed5a0"
     },
     {
       "id": "code430.ottawa-hintonburg",
       "folder": "ottawa-hintonburg",
       "repo": "Code430Packs/Location-OttawaOnCa",
-      "tag": "hintonburg-v0.2.1",
-      "commit": "039a2a9331e40880e6d23a04549f19707f8cec2e",
-      "asset": "hintonburg-v0.2.1.zip",
-      "sha256": "0244f73a9318282296799f0629f482b3996c400cebccf35964299dc61cd0cb6a"
+      "tag": "hintonburg-v0.3.0",
+      "commit": "3e6c71639937d8137ec75d9c85a0a87a39a7d47b",
+      "asset": "hintonburg-v0.3.0.zip",
+      "sha256": "691b5f31f2967ed8f31ca7fa761b04abf38262bde49f492ddd8b10abca233e15"
     }
   ]
 }
