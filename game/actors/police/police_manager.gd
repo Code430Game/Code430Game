@@ -389,7 +389,7 @@ func _maybe_let_out(target: Node3D) -> void:
 		if car.has_meta("ready_out") and not car.has_meta("officer_out") and absf(float(car.call("speed_kph"))) < 6.0:
 			car.remove_meta("ready_out")  # backup at the scene: out at once
 			car.set_meta("officer_out", true)
-			var ready := _make_officer(car.global_position + car.global_basis.x * 1.6)
+			var ready := _make_officer(_patrol_door(car))
 			ready.set_meta("car", car)
 			officers.append(ready)
 			return
@@ -402,7 +402,7 @@ func _maybe_let_out(target: Node3D) -> void:
 			continue
 		if car.global_position.distance_to(target.global_position) < float(cfg("officer_get_out_m", 25.0)) and absf(float(car.call("speed_kph"))) < 6.0:
 			car.set_meta("officer_out", true)
-			var o := _make_officer(car.global_position + car.global_basis.x * 1.6)
+			var o := _make_officer(_patrol_door(car))
 			o.set_meta("car", car)
 			officers.append(o)
 			return
@@ -426,19 +426,54 @@ func _officer_boards(o: Node3D, delta: float) -> bool:
 		return false
 	if absf(float(_target().call("speed_kph"))) <= float(cfg("officer_car_stopped_kph", 8.0)):
 		return false  # still stopped: keep going for the driver's door
-	var to := car.global_position - o.global_position
-	to.y = 0.0
-	if to.length() <= float(cfg("officer_board_m", 2.5)):
+	if _approach_patrol_door(o, car, float(cfg("officer_speed_mps", 4.2)), delta):
 		officers.erase(o)
 		_officer_cooldown.erase(o)
 		o.queue_free()
 		car.remove_meta("officer_out")
-		return true
-	var speed := float(cfg("officer_speed_mps", 4.2))
-	o.global_position += to.normalized() * minf(speed * delta, to.length())
-	o.look_at(Vector3(car.global_position.x, o.global_position.y, car.global_position.z), Vector3.UP)
-	(o.get_meta("rig") as CharacterRig).advance(delta, speed)
 	return true
+
+
+func _patrol_door(car: VehicleBody3D, side: float = 1.0) -> Vector3:
+	return car.global_position + car.global_basis.x * (side * float(cfg("officer_door_offset_m", 1.6)))
+
+
+## Walks toward the door on the current surface. Boarding requires reaching the door on
+## the same level with a clear approach. Returns true when the officer can get in.
+func _approach_patrol_door(o: Node3D, car: VehicleBody3D, speed: float, delta: float) -> bool:
+	var at := o.global_position
+	var rig: CharacterRig = o.get_meta("rig")
+	var door_side := -1.0 if car.to_local(at).x < 0.0 else 1.0
+	var door := _patrol_door(car, door_side)
+	var to := door - at
+	var flat := Vector3(to.x, 0.0, to.z)
+	var distance := flat.length()
+	var close := distance <= float(cfg("officer_board_m", 0.5)) and absf(to.y) <= float(cfg("officer_board_height_m", 0.9))
+	var next := at + flat.normalized() * minf(speed * delta, distance)
+	var chest := Vector3.UP * (float(combat("body_height_m", 1.8)) * 0.5)
+	var space := get_world_3d().direct_space_state
+	var goal := door if close else next
+	if at.is_equal_approx(goal):
+		rig.advance(delta, 0.0)
+		return close
+	var path := PhysicsRayQueryParameters3D.create(at + chest, goal + chest, 1)
+	if not space.intersect_ray(path).is_empty():
+		rig.advance(delta, 0.0)
+		return false
+	if close:
+		return true
+	var reach := Vector3.UP * float(cfg("officer_return_step_m", 0.75))
+	var ground := PhysicsRayQueryParameters3D.create(next + reach, next - reach, 1)
+	ground.hit_back_faces = false
+	var hit := space.intersect_ray(ground)
+	if hit.is_empty() or not hit["collider"] is StaticBody3D or (hit["normal"] as Vector3).y <= 0.0:
+		rig.advance(delta, 0.0)
+		return false
+	next.y = (hit["position"] as Vector3).y
+	o.global_position = next
+	o.look_at(next + flat, Vector3.UP)
+	rig.advance(delta, speed)
+	return false
 
 
 ## An officer left far behind: gone, and their empty car with them.
@@ -1025,17 +1060,11 @@ func _walk_back(o: Node3D, delta: float) -> void:
 		downed.erase(o)
 		o.queue_free()
 		return
-	var to := car.global_position - o.global_position
-	to.y = 0.0
-	if to.length() <= float(cfg("officer_board_m", 2.5)):
+	var speed := float(cfg("officer_speed_mps", 4.2)) * float(combat("return_speed", 0.5))
+	if _approach_patrol_door(o, car, speed, delta):
 		downed.erase(o)
 		o.queue_free()
 		car.remove_meta("officer_out")
-		return
-	var speed := float(cfg("officer_speed_mps", 4.2)) * float(combat("return_speed", 0.5))
-	o.global_position += to.normalized() * minf(speed * delta, to.length())
-	o.look_at(Vector3(car.global_position.x, o.global_position.y, car.global_position.z), Vector3.UP)
-	(o.get_meta("rig") as CharacterRig).advance(delta, speed)
 
 
 ## Another patrol car, sent to where an officer went out of the fight (up to `backup_extra`

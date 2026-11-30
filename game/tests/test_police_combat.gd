@@ -203,6 +203,56 @@ func test_a_tagged_out_officer_walks_back_and_gets_in() -> void:
 		assert_bool(other != o).is_true()
 
 
+func test_a_tagged_out_officer_cannot_board_a_car_on_the_level_above() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	pm.holder.add_child(car)
+	car.global_position = Vector3(4, 6, -6)
+	car.set_meta("police", true)
+	car.set_meta("officer_out", true)
+	var officer := pm.place_officer(Vector3(5.6, 0, -6))
+	officer.set_meta("car", car)
+	pm.officers.erase(officer)
+	pm.downed.append(officer)
+
+	pm._walk_back(officer, 1.0 / 60.0)
+
+	assert_bool(car.has_meta("officer_out")).is_true()
+	assert_bool(officer.is_queued_for_deletion()).is_false()
+	assert_float(officer.global_position.y).is_equal(0.0)
+
+
+func test_a_tagged_out_officer_cannot_board_through_a_wall_at_the_door() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	pm.holder.add_child(car)
+	car.freeze = true
+	car.global_position = Vector3(4, 0.6, -6)
+	car.set_meta("police", true)
+	car.set_meta("officer_out", true)
+	var officer := pm.place_officer(Vector3(6, 0, -6))
+	officer.set_meta("car", car)
+	pm.officers.erase(officer)
+	pm.downed.append(officer)
+	var wall := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.1, 2.0, 2.0)
+	collision.shape = box
+	wall.add_child(collision)
+	pm.holder.add_child(wall)
+	wall.global_position = Vector3(5.8, 1.0, -6)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	pm._walk_back(officer, 1.0 / 60.0)
+
+	assert_bool(car.has_meta("officer_out")).is_true()
+	assert_bool(officer.is_queued_for_deletion()).is_false()
+
+
 func test_the_mode_data_decides_and_no_violence_never_knocks_down() -> void:
 	_use_mode("gritty")
 	assert_str(PoliceManager.outcome()).is_equal("knock_down")
