@@ -273,3 +273,39 @@ func test_a_patrol_car_stays_parked_while_its_officer_is_out_and_drives_once_the
 	assert_bool(cop.has_meta("officer_out")).is_false()
 	pm.wanted.clear()
 	await get_tree().physics_frame
+
+
+func test_switching_cars_does_not_board_an_officer_short_of_the_patrol_door() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var first: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	var replacement: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	var patrol: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	for car: VehicleBody3D in [first, replacement, patrol]:
+		pm.holder.add_child(car)
+	first.global_position = Vector3(0, 0.6, 0)
+	replacement.global_position = Vector3(-5, 0.6, 0)
+	patrol.global_position = Vector3(12, 0.6, 0)
+	patrol.set_meta("police", true)
+	patrol.set_meta("officer_out", true)
+	var officer := pm.place_officer(Vector3(14.4, 0, 0))
+	officer.set_meta("car", patrol)
+	pm.player.enter_vehicle(first)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_bool(pm.player.try_exit_vehicle()).is_true()
+	pm.player.enter_vehicle(replacement)
+	assert_bool(pm._officer_boards(officer, DT)).is_false()
+	assert_bool(patrol.has_meta("officer_out")).is_true()
+
+	replacement.linear_velocity = Vector3.LEFT * 12.0
+	var start := officer.global_position
+	assert_bool(pm._officer_boards(officer, DT)).is_true()
+	assert_bool(patrol.has_meta("officer_out")).is_true()
+	assert_float(officer.global_position.distance_to(start)).is_between(0.01, 0.08)
+	for i in range(30):
+		if not patrol.has_meta("officer_out"):
+			break
+		pm._officer_boards(officer, DT)
+	assert_bool(patrol.has_meta("officer_out")).is_false()
+	assert_bool(officer.is_queued_for_deletion()).is_true()

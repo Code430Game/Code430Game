@@ -203,6 +203,186 @@ func test_a_tagged_out_officer_walks_back_and_gets_in() -> void:
 		assert_bool(other != o).is_true()
 
 
+func test_a_tagged_out_officer_rounds_the_front_and_rear_of_the_patrol_car() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	car.set("vehicle_id", "police")
+	pm.holder.add_child(car)
+	car.freeze = true
+	car.global_position = Vector3(4, 0.6, -6)
+	car.rotation.y = PI / 4.0
+	car.set_meta("police", true)
+	var space := pm.get_world_3d().direct_space_state
+	var point := PhysicsPointQueryParameters3D.new()
+	point.collision_mask = car.collision_layer
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for approach_z: float in [-4.0, 4.0]:
+		car.set_meta("officer_out", true)
+		var start := car.to_global(Vector3(0, -0.6, approach_z))
+		var door := pm._patrol_door(car)
+		var path := PhysicsRayQueryParameters3D.create(
+			start + Vector3.UP * 0.9, Vector3(door.x, 0.9, door.z), car.collision_layer
+		)
+		assert_object(space.intersect_ray(path).get("collider")).is_same(car)
+		var officer := pm.place_officer(start)
+		officer.set_meta("car", car)
+		pm.officers.erase(officer)
+		pm.downed.append(officer)
+		var entered_chassis := false
+		for i in range(240):
+			pm._walk_back(officer, 1.0 / 60.0)
+			point.position = officer.global_position + Vector3.UP * 0.9
+			if space.intersect_point(point).any(func(hit: Dictionary) -> bool: return hit["collider"] == car):
+				entered_chassis = true
+				break
+			if officer.is_queued_for_deletion():
+				break
+		assert_bool(entered_chassis).is_false()
+		assert_bool(officer.is_queued_for_deletion()).is_true()
+		assert_bool(car.has_meta("officer_out")).is_false()
+
+
+func test_a_tagged_out_officer_cannot_board_a_car_on_the_level_above() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	pm.holder.add_child(car)
+	car.global_position = Vector3(4, 6, -6)
+	car.set_meta("police", true)
+	car.set_meta("officer_out", true)
+	var officer := pm.place_officer(Vector3(5.6, 0, -6))
+	officer.set_meta("car", car)
+	pm.officers.erase(officer)
+	pm.downed.append(officer)
+
+	pm._walk_back(officer, 1.0 / 60.0)
+
+	assert_bool(car.has_meta("officer_out")).is_true()
+	assert_bool(officer.is_queued_for_deletion()).is_false()
+	assert_float(officer.global_position.y).is_equal(0.0)
+
+
+func test_a_tagged_out_officer_cannot_board_through_a_wall_at_the_door() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	pm.holder.add_child(car)
+	car.freeze = true
+	car.global_position = Vector3(4, 0.6, -6)
+	car.set_meta("police", true)
+	car.set_meta("officer_out", true)
+	var officer := pm.place_officer(Vector3(6, 0, -6))
+	officer.set_meta("car", car)
+	pm.officers.erase(officer)
+	pm.downed.append(officer)
+	var wall := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.1, 2.0, 2.0)
+	collision.shape = box
+	wall.add_child(collision)
+	pm.holder.add_child(wall)
+	wall.global_position = Vector3(5.8, 1.0, -6)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	pm._walk_back(officer, 1.0 / 60.0)
+
+	assert_bool(car.has_meta("officer_out")).is_true()
+	assert_bool(officer.is_queued_for_deletion()).is_false()
+
+
+func test_an_officer_blocked_from_the_door_boards_after_the_wait() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var wait := float(pm.cfg("officer_board_blocked_s", 2.5))
+	# Blocked by a wall at the door, and stood under a car on the level above: neither can be
+	# walked around (officers don't pathfind), so each boards once the wait runs out.
+	for case: Array in [[Vector3(4, 0.6, -6), Vector3(6, 0, -6), true], [Vector3(4, 6, -16), Vector3(5.6, 0, -16), false]]:
+		var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+		pm.holder.add_child(car)
+		car.freeze = true
+		car.global_position = case[0]
+		car.set_meta("police", true)
+		car.set_meta("officer_out", true)
+		var officer := pm.place_officer(case[1])
+		officer.set_meta("car", car)
+		pm.officers.erase(officer)
+		pm.downed.append(officer)
+		if case[2]:
+			var wall := StaticBody3D.new()
+			var collision := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(0.1, 2.0, 2.0)
+			collision.shape = box
+			wall.add_child(collision)
+			pm.holder.add_child(wall)
+			wall.global_position = Vector3(5.8, 1.0, -6)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var start := officer.global_position
+		for i in range(int((wait - 0.5) * 60.0)):
+			pm._walk_back(officer, 1.0 / 60.0)
+		assert_bool(car.has_meta("officer_out")).override_failure_message("boarded before the wait").is_true()
+		assert_float(officer.global_position.distance_to(start)).is_less(0.05)
+		for i in range(60):
+			pm._walk_back(officer, 1.0 / 60.0)
+		assert_bool(car.has_meta("officer_out")).override_failure_message("never boarded").is_false()
+		assert_bool(officer.is_queued_for_deletion()).is_true()
+
+
+func test_a_step_up_is_checked_for_clearance_at_the_height_it_lands() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	pm.holder.add_child(car)
+	car.freeze = true
+	car.global_position = Vector3(4, 0.6, -6)
+	car.set_meta("police", true)
+	car.set_meta("officer_out", true)
+	# A 0.5 m step up just ahead of the officer, who walks -X toward the +X door.
+	_static_box(pm.holder, Vector3(2.58, 0.5, 2.0), Vector3(6.29, 0.25, -6))
+	var start := Vector3(7.6, 0, -6)
+	var officer := pm.place_officer(start)
+	officer.set_meta("car", car)
+	pm.officers.erase(officer)
+	pm.downed.append(officer)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	pm._walk_back(officer, 1.0 / 60.0)
+	assert_float(officer.global_position.y).override_failure_message("the open step up was refused").is_equal_approx(0.5, 0.01)
+
+	# A beam over the step: clear of the chest where the step starts (0.9 m), not where it lands (1.4 m).
+	officer.global_position = start
+	_static_box(pm.holder, Vector3(2.59, 0.8, 2.0), Vector3(6.295, 1.6, -6))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	pm._walk_back(officer, 1.0 / 60.0)
+	assert_vector(officer.global_position).is_equal(start)
+
+
+func _static_box(parent: Node3D, size: Vector3, at: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	collision.shape = box
+	body.add_child(collision)
+	parent.add_child(body)
+	body.global_position = at
+
+
+func test_a_chasing_officer_starts_a_fresh_wait_each_walk_back() -> void:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var officer := pm.place_officer(Vector3(6, 0, -6))
+	officer.set_meta("door_blocked_s", 2.0)  # left over from an earlier walk back
+	pm._officer_boards(officer, 1.0 / 60.0)  # the player is on foot: chasing, not boarding
+	assert_bool(officer.has_meta("door_blocked_s")).is_false()
+
+
 func test_the_mode_data_decides_and_no_violence_never_knocks_down() -> void:
 	_use_mode("gritty")
 	assert_str(PoliceManager.outcome()).is_equal("knock_down")
