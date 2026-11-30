@@ -36,6 +36,7 @@
   "officer_board_m": 0.5,
   "officer_board_height_m": 0.9,
   "officer_return_step_m": 0.75,
+  "officer_board_blocked_s": 2.5,
   "officer_combat": {
     "_comment": "add-police-combat. A hit spends toughness by impact (kick: the fists' kick); it comes back after recover_s without hits. Spent, the officer is knocked down or tagged out as the mode data says (outcomes.officer). Seconds and metres.",
     "toughness": 100.0,

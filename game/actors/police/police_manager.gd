@@ -423,8 +423,10 @@ func _car_of(o: Node3D) -> VehicleBody3D:
 func _officer_boards(o: Node3D, delta: float) -> bool:
 	var car := _car_of(o)
 	if car == null or not player.is_driving():
+		o.remove_meta("door_blocked_s")  # chasing again: a later walk back starts a fresh wait
 		return false
 	if absf(float(_target().call("speed_kph"))) <= float(cfg("officer_car_stopped_kph", 8.0)):
+		o.remove_meta("door_blocked_s")
 		return false  # still stopped: keep going for the driver's door
 	if _approach_patrol_door(o, car, float(cfg("officer_speed_mps", 4.2)), delta):
 		officers.erase(o)
@@ -440,6 +442,9 @@ func _patrol_door(car: VehicleBody3D, side: float = 1.0) -> Vector3:
 
 ## Walks toward the door on the current surface. Boarding requires reaching the door on
 ## the same level with a clear approach. Returns true when the officer can get in.
+## Officers don't pathfind (on foot they chase in a straight line), so an approach blocked for
+## `officer_board_blocked_s` (a parked car, a pole, a wall corner, the wrong level) boards
+## anyway rather than leaving the officer frozen and the car parked.
 func _approach_patrol_door(o: Node3D, car: VehicleBody3D, speed: float, delta: float) -> bool:
 	var at := o.global_position
 	var rig: CharacterRig = o.get_meta("rig")
@@ -462,26 +467,36 @@ func _approach_patrol_door(o: Node3D, car: VehicleBody3D, speed: float, delta: f
 	var next := at + flat.normalized() * minf(speed * delta, flat.length())
 	var goal := door if close else next
 	if at.is_equal_approx(goal):
-		rig.advance(delta, 0.0)
-		return close
-	var path := PhysicsRayQueryParameters3D.create(at + chest, goal + chest, 1)
-	if not space.intersect_ray(path).is_empty():
-		rig.advance(delta, 0.0)
-		return false
+		return close or _blocked_at_door(o, rig, delta)
 	if close:
-		return true
+		var to_door := PhysicsRayQueryParameters3D.create(at + chest, door + chest, 1)
+		return space.intersect_ray(to_door).is_empty() or _blocked_at_door(o, rig, delta)
 	var reach := Vector3.UP * float(cfg("officer_return_step_m", 0.75))
 	var ground := PhysicsRayQueryParameters3D.create(next + reach, next - reach, 1)
 	ground.hit_back_faces = false
 	var hit := space.intersect_ray(ground)
 	if hit.is_empty() or not hit["collider"] is StaticBody3D or (hit["normal"] as Vector3).y <= 0.0:
-		rig.advance(delta, 0.0)
-		return false
+		return _blocked_at_door(o, rig, delta)
 	next.y = (hit["position"] as Vector3).y
+	# Clearance at the height the step lands on, not the height it starts from: a step up or
+	# down a kerb or ramp moves the chest by up to officer_return_step_m.
+	var path := PhysicsRayQueryParameters3D.create(at + chest, next + chest, 1)
+	if not space.intersect_ray(path).is_empty():
+		return _blocked_at_door(o, rig, delta)
 	o.global_position = next
 	o.look_at(next + flat, Vector3.UP)
 	rig.advance(delta, speed)
+	o.set_meta("door_blocked_s", 0.0)
 	return false
+
+
+## One frame of an officer standing because the way to the door is blocked. Returns true
+## once they've been blocked long enough to board anyway.
+func _blocked_at_door(o: Node3D, rig: CharacterRig, delta: float) -> bool:
+	rig.advance(delta, 0.0)
+	var blocked := float(o.get_meta("door_blocked_s", 0.0)) + delta
+	o.set_meta("door_blocked_s", blocked)
+	return blocked >= float(cfg("officer_board_blocked_s", 2.5))
 
 
 ## An officer left far behind: gone, and their empty car with them.
