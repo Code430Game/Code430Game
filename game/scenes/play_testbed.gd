@@ -604,7 +604,7 @@ func _hurt(damage: float) -> void:
 
 
 ## Busted or wasted: a banner, the wanted level and the police cleared, health and weapons
-## refilled, and the player back at the start on foot.
+## refilled, and the player respawned on foot.
 func _caught(how: String) -> void:
 	# Taken to the nearest police station when busted, the nearest hospital when wasted
 	# (add-emergency-services); the start when the pack has none.
@@ -620,9 +620,8 @@ func _caught(how: String) -> void:
 	if _ambulances != null:
 		_ambulances.reset()
 	_wanted.clear()
-	if _player.is_driving():
-		_player.try_exit_vehicle()
 	_place_player(arrive_at)
+	_player.exit_vehicle()
 	_player.stuck_s = 0.0
 	_player.health = float(_wanted.config.get("player_health", 100.0))
 	_shooter.reset()

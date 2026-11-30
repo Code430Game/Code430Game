@@ -281,17 +281,25 @@ func try_exit_vehicle() -> bool:
 	var spot := exit_position(vehicle)
 	if spot == Vector3.INF:
 		return false
+	global_position = spot
+	exit_vehicle()
+	return true
+
+
+## Releases the vehicle and restores on-foot controls at the player's current position.
+## The caller must place the player at a safe exit or respawn point first.
+func exit_vehicle() -> void:
+	if vehicle == null:
+		return
 	var car := vehicle
 	vehicle = null
 	car.driver_peer_id = 0
-	global_position = spot
 	_body_mesh.visible = true
 	_shape.disabled = false
 	velocity = Vector3.ZERO
 	_yaw = car.global_rotation.y
 	_apply_camera_angles()
 	exited_vehicle.emit(car)
-	return true
 
 
 ## Ground position beside the driver's door (left side, -X in the car's frame), or INF when blocked.
