@@ -19,6 +19,17 @@ const POOL_SHADER := preload("res://world/traffic/headlight_pool.gdshader")
 const CONFIG_PATH := "res://world/traffic/traffic_config.json"
 const BODY_POOL := 24
 const BODY_RADIUS_M := 70.0
+const OBSTACLE_VERTICAL_REACH_M := 3.0
+const CROSSING_PERSON_MARGIN_M := 0.6
+const SHIFT_SWEEP_STEP_M := 0.5
+const SHIFT_CLEARANCE_M := 0.05
+
+
+class ObstacleFootprint:
+	var centre: Vector3
+	var right := Vector2.RIGHT
+	var forward := Vector2.DOWN
+	var half_size: Vector2
 
 var config: Dictionary = {}
 var lanes: LaneGraph
@@ -49,6 +60,7 @@ var anchors: PackedVector3Array = PackedVector3Array()
 var obstacles: Array[Node3D] = []
 ## Extra points to keep headway from, person-sized: people on crossings. Set each frame.
 var obstacle_points: PackedVector3Array = PackedVector3Array()
+var _obstacle_footprints: Array[ObstacleFootprint] = []
 var _agents_by_path: Dictionary = {}
 var _junction_occupants: Dictionary = {}
 var _spawn_timer: float = 0.0
@@ -219,6 +231,7 @@ func _physics_process(delta: float) -> void:
 ## Advances every agent. Pure of spawning and rendering so tests can drive it directly.
 func step(delta: float) -> void:
 	_rebuild_lane_index()
+	_refresh_obstacles()
 	var divider := int(config["distant_rate_divider"])
 	var distant := float(config["distant_rate_m"])
 	for a in agents:
@@ -285,6 +298,7 @@ func _project_onto_lane(a: TrafficAgent, reach: float) -> bool:
 		if c.y < best_d:
 			best_d = c.y
 			a.path_id = lp.id
+			a.planned_paths.clear()
 			a.distance = c.x
 			found = true
 	return found
@@ -334,29 +348,37 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 				target = 0.0
 			else:
 				target = minf(target, sqrt(2.0 * float(config["decel_mps2"]) * 0.5 * to_stop))
-	var gap := _gap_ahead(a, path)
 	var min_gap := float(config["min_gap_m"])
-	var desired := min_gap + a.speed * float(config["time_headway_s"])
+	var obstacle_gap := _obstacle_gap(a, path, delta)
+	var obstacle_min_gap := _obstacle_standoff(a, path, min_gap) if obstacle_gap < INF else min_gap
+	var gap := _gap_ahead(a, path, obstacle_gap)
+	var following_gap := obstacle_min_gap if gap == obstacle_gap else min_gap
+	var desired := following_gap + a.speed * float(config["time_headway_s"])
 	if gap < desired:
-		target = minf(target, maxf(0.0, a.speed * (gap - min_gap) / maxf(desired - min_gap, 0.1)))
+		target = minf(target, maxf(0.0, a.speed * (gap - following_gap) / maxf(desired - following_gap, 0.1)))
 	# Stuck behind something that is not moving (a parked player): after a while, move to the
 	# next lane over when the road has one, like a driver pulling around.
-	if merge_room == INF and gap < min_gap + 1.0 and a.speed < 0.3:
+	if merge_room == INF and gap < following_gap + 1.0 and a.speed < 0.3:
 		a.blocked_time += delta
 		if a.blocked_time >= float(config.get("blocked_sidestep_s", 8.0)) and _sidestep(a, path):
 			a.blocked_time = 0.0
 			path = lanes.paths[a.path_id]
-			gap = _gap_ahead(a, path)
-			target = limit if gap >= desired else target
+			obstacle_gap = _obstacle_gap(a, path, delta)
+			gap = _gap_ahead(a, path, obstacle_gap)
+			obstacle_min_gap = SHIFT_CLEARANCE_M
+			following_gap = obstacle_min_gap if gap == obstacle_gap else min_gap
+			target = limit if gap >= following_gap else 0.0
 	else:
 		a.blocked_time = 0.0
-	if merge_room < INF:
-		target = minf(target, sqrt(2.0 * decel * merge_room))
+	var clearance := maxf(obstacle_gap - obstacle_min_gap, 0.0)
+	var travel_limit := minf(merge_room, clearance)
+	target = minf(target, sqrt(2.0 * decel * travel_limit))
 	var remaining := path.length - a.distance
 	var stop_dist := a.speed * a.speed / (2.0 * decel) + 3.0
 	var held_at_line := false
 	if not path.is_connector and remaining < stop_dist and not path.next.is_empty():
-		var nxt: LaneGraph.LanePath = lanes.paths[path.next[0]]
+		var next_id := a.planned_paths[1] if a.planned_paths.size() > 1 and a.planned_paths[0] == path.id else path.next[0]
+		var nxt: LaneGraph.LanePath = lanes.paths[next_id]
 		if nxt.junction_node != "" and a.occupies_junction != nxt.junction_node:
 			var control := _control_for(nxt.junction_node, path.edge_id)
 			if control == "signals":
@@ -392,9 +414,9 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 		a.speed = maxf(a.speed - decel * delta, target)
 	var previous_distance := a.distance
 	var advance := a.speed * delta
-	if advance >= merge_room:
-		# Keep the car behind the yield line even when a coarse tick would overshoot it.
-		advance = merge_room
+	if advance >= travel_limit:
+		# A coarse tick may reach either the taper or a player inside braking distance.
+		advance = travel_limit
 		a.speed = 0.0
 		a.braking = true
 	a.distance += advance
@@ -406,13 +428,14 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 		var overshoot := a.distance - path.length
 		_advance_lane_change(a, maxf(travel - overshoot, 0.0))
 		travel = minf(travel, overshoot)
-		var next_id := lanes.choose_next(path, rng, _allowed_for(a), _preferred_for(a))
+		var next_id := _next_on_route(a, path, 0)
 		if next_id < 0:
 			a.distance = path.length
 			a.speed = 0.0
 			travel = 0.0
 			break
 		a.distance = overshoot
+		a.planned_paths.remove_at(0)
 		if path.is_connector:
 			_leave_junction(a)
 		var next_path: LaneGraph.LanePath = lanes.paths[next_id]
@@ -464,7 +487,11 @@ func _advance_lane_change(a: TrafficAgent, distance: float) -> void:
 
 
 func _lane_change_offset(a: TrafficAgent) -> Vector3:
-	return a.lane_shift * smoothstep(0.0, a.lane_shift_m, a.lane_shift_left_m) if a.lane_shift_left_m > 0.0 else Vector3.ZERO
+	return _blend_offset(a.lane_shift, a.lane_shift_m, a.lane_shift_left_m)
+
+
+static func _blend_offset(shift: Vector3, length: float, remaining: float) -> Vector3:
+	return shift * smoothstep(0.0, length, remaining) if remaining > 0.0 else Vector3.ZERO
 
 
 func _place_agent(a: TrafficAgent, path: LaneGraph.LanePath) -> void:
@@ -477,6 +504,16 @@ func _place_agent(a: TrafficAgent, path: LaneGraph.LanePath) -> void:
 		var yaw := clampf(atan2(lateral_speed, a.speed), -limit, limit) if a.speed > 0.0 else 0.0
 		dir = dir.rotated(Vector3.UP, -yaw)
 	a.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), path.position_at(a.distance) + _lane_change_offset(a))
+
+
+## Leave room to steer out, including when a parked player stops a car mid-blend.
+func _obstacle_standoff(a: TrafficAgent, path: LaneGraph.LanePath, min_gap: float) -> float:
+	for id in _paths_by_edge.get(path.edge_id, []):
+		var other: LaneGraph.LanePath = lanes.paths[id]
+		if other != path and other.direction_at(0.0).dot(path.direction_at(0.0)) >= 0.5:
+			var pullout_room := a.length_m if a.lane_shift_left_m > 0.0 else a.length_m * 0.5
+			return min_gap + pullout_room
+	return min_gap
 
 
 ## Moves to a clear adjacent lane, or to the continuing neighbour when the current lane drops.
@@ -505,9 +542,17 @@ func _sidestep(a: TrafficAgent, path: LaneGraph.LanePath, merge_lane: int = -1) 
 				break
 		if not clear:
 			continue
+		var reach := a.length_m + float(config["min_gap_m"])
+		if _path_obstacle_gap(a, other, -d, reach, _obstacle_footprints) < INF:
+			continue
+		var offset := from_pos - other.position_at(d)
+		var blend_length := _lane_change_length(a)
+		if _path_obstacle_gap(a, other, -d, blend_length, _obstacle_footprints, offset, blend_length, blend_length) < INF:
+			continue
 		if _agents_by_path.has(path.id):
 			_agents_by_path[path.id].erase(a)
 		a.path_id = other.id
+		a.planned_paths.clear()
 		a.merge_wait_path_id = -1
 		a.distance = d
 		if not _agents_by_path.has(other.id):
@@ -517,7 +562,7 @@ func _sidestep(a: TrafficAgent, path: LaneGraph.LanePath, merge_lane: int = -1) 
 		target_agents.sort_custom(func(x: TrafficAgent, y: TrafficAgent) -> bool: return x.distance < y.distance)
 		if a.kind == Kind.BUS:
 			a.next_stop_d = _next_stop(other.id, d)
-		_start_lane_change(a, from_pos - other.position_at(d))
+		_start_lane_change(a, offset)
 		_place_agent(a, other)
 		return true
 	return false
@@ -581,13 +626,13 @@ static func road_rank(road_class: String) -> int:
 	return 1
 
 
-func _gap_ahead(a: TrafficAgent, path: LaneGraph.LanePath) -> float:
-	var best := _obstacle_gap(a, path)
+func _gap_ahead(a: TrafficAgent, path: LaneGraph.LanePath, obstacle_gap: float = INF) -> float:
+	var best := obstacle_gap
 	for o in _agents_by_path.get(a.path_id, []):
 		if o != a and o.distance > a.distance:
 			best = minf(best, o.distance - a.distance - (o.length_m + a.length_m) * 0.5)
 			break
-	if best == INF and not path.next.is_empty():
+	if not path.next.is_empty():
 		var remaining := path.length - a.distance
 		if remaining < float(config["lookahead_m"]):
 			for nid in path.next:
@@ -624,45 +669,183 @@ func _next_stop(path_id: int, from_d: float) -> float:
 	return INF
 
 
-## Gap to the nearest player body ahead in this lane's corridor, or INF.
-func _obstacle_gap(a: TrafficAgent, path: LaneGraph.LanePath) -> float:
-	if obstacles.is_empty() and obstacle_points.is_empty():
+## Reuses the route inspected by obstacle lookahead when the car reaches the seam.
+func _next_on_route(a: TrafficAgent, path: LaneGraph.LanePath, index: int) -> int:
+	if index == 0 and (a.planned_paths.is_empty() or a.planned_paths[0] != path.id):
+		a.planned_paths = PackedInt32Array([path.id])
+	if index + 1 < a.planned_paths.size():
+		return a.planned_paths[index + 1]
+	var next_id := lanes.choose_next(path, rng, _allowed_for(a), _preferred_for(a))
+	if next_id >= 0:
+		a.planned_paths.append(next_id)
+	return next_id
+
+
+func _refresh_obstacles() -> void:
+	_obstacle_footprints.clear()
+	var radius := float(config["person_radius_m"])
+	for point in obstacle_points:
+		_obstacle_footprints.append(_person_footprint(point, radius + CROSSING_PERSON_MARGIN_M))
+	for node in obstacles:
+		if not is_instance_valid(node):
+			continue
+		var body: Node3D = node.controlled_body() if node is RemotePlayer else node
+		if body is PhysicsBody3D and (body is VehicleBody3D or body != node):
+			_obstacle_footprints.append(_vehicle_footprint(body))
+		else:
+			_obstacle_footprints.append(_person_footprint(body.global_position, radius))
+
+
+func _person_footprint(centre: Vector3, radius: float) -> ObstacleFootprint:
+	var footprint := ObstacleFootprint.new()
+	footprint.centre = centre
+	footprint.half_size = Vector2(radius, radius)
+	return footprint
+
+
+func _vehicle_footprint(body: Node3D) -> ObstacleFootprint:
+	var pose := body.global_transform
+	var bounds := AABB(Vector3(-float(config["car_width_m"]), 0.0, -float(config["car_length_m"])) * 0.5,
+		Vector3(float(config["car_width_m"]), 0.0, float(config["car_length_m"])))
+	for child in body.get_children():
+		if not child is CollisionShape3D or child.disabled:
+			continue
+		if child.shape is BoxShape3D:
+			var size: Vector3 = child.shape.size
+			bounds = AABB(-size * 0.5, size)
+		elif child.shape is ConvexPolygonShape3D and not child.shape.points.is_empty():
+			var points: PackedVector3Array = child.shape.points
+			bounds = AABB(points[0], Vector3.ZERO)
+			for point in points:
+				bounds = bounds.expand(point)
+		else:
+			continue
+		pose = child.global_transform
+		break
+	var footprint := ObstacleFootprint.new()
+	footprint.centre = pose * bounds.get_center()
+	var right := Vector2(pose.basis.x.x, pose.basis.x.z)
+	var forward := Vector2(pose.basis.z.x, pose.basis.z.z)
+	footprint.right = right.normalized() if right.length_squared() > 0.0 else Vector2.RIGHT
+	footprint.forward = Vector2(-footprint.right.y, footprint.right.x)
+	# Project the shape's axes onto the ground, including its height if tilted.
+	var up := Vector2(pose.basis.y.x, pose.basis.y.z)
+	for i in range(2):
+		var axis := footprint.right if i == 0 else footprint.forward
+		footprint.half_size[i] = (bounds.size.x * absf(right.dot(axis)) + bounds.size.y * absf(up.dot(axis))
+			+ bounds.size.z * absf(forward.dot(axis))) * 0.5
+	return footprint
+
+
+## Distance along the chosen route to first contact with a player or crossing pedestrian.
+func _obstacle_gap(a: TrafficAgent, path: LaneGraph.LanePath, delta: float = 0.0) -> float:
+	if _obstacle_footprints.is_empty():
 		return INF
-	var car_len := a.length_m
-	var corridor := float(config["car_width_m"]) * 0.5
-	var lookahead := float(config["lookahead_m"])
-	var pos := a.position()
-	var best := INF
-	var person := float(config["person_radius_m"])
-	for p in obstacle_points:
-		var rel_p := p - pos
-		if Vector2(rel_p.x, rel_p.z).length() > lookahead + person or absf(rel_p.y) > 3.0:
-			continue
-		var cp := path.closest(p)
-		var along_p := cp.x - a.distance
-		if along_p <= 0.0 or cp.y > corridor + person + 0.6:
-			continue
-		best = minf(best, along_p - car_len * 0.5 - person)
-	for o in obstacles:
-		if o == null or not is_instance_valid(o):
-			continue
-		var radius := _obstacle_radius(o)
-		var rel := o.global_position - pos
-		var flat := Vector2(rel.x, rel.z).length()
-		if flat > lookahead + radius or absf(rel.y) > 3.0:
-			continue
-		var c := path.closest(o.global_position)
-		var along := c.x - a.distance
-		if along <= 0.0 or c.y > corridor + radius:
-			continue
-		best = minf(best, along - car_len * 0.5 - radius)
-	return best
+	var braking := a.speed * a.speed / (2.0 * float(config["decel_mps2"]))
+	var stopping_reach := braking + a.speed * delta + _obstacle_standoff(a, path, float(config["min_gap_m"]))
+	var reach := maxf(float(config["lookahead_m"]), stopping_reach)
+	var nearby: Array[ObstacleFootprint] = []
+	for obstacle in _obstacle_footprints:
+		var relative := obstacle.centre - a.position()
+		if Vector2(relative.x, relative.z).length() <= reach + a.length_m + obstacle.half_size.length():
+			nearby.append(obstacle)
+	if nearby.is_empty():
+		return INF
+	var station := -a.distance
+	var index := 0
+	var visited := {}
+	var shift := a.lane_shift
+	var shift_length := a.lane_shift_m
+	var shift_end := a.lane_shift_left_m
+	while station <= reach:
+		var gap := _path_obstacle_gap(a, path, station, reach, nearby, shift, shift_length, shift_end)
+		if gap < INF:
+			return gap
+		station += path.length
+		if station > reach or visited.has(path.id):
+			break
+		visited[path.id] = true
+		var next_id := _next_on_route(a, path, index)
+		if next_id < 0:
+			break
+		var next_path: LaneGraph.LanePath = lanes.paths[next_id]
+		if path.through_heading != Vector3.ZERO:
+			var offset := path.points[-1] - next_path.points[0]
+			if offset.length_squared() > 0.0001:
+				shift = offset + _blend_offset(shift, shift_length, shift_end - station)
+				shift_length = _lane_change_length(a)
+				shift_end = station + shift_length
+		path = next_path
+		index += 1
+	return INF
 
 
-func _obstacle_radius(o: Node3D) -> float:
-	if o is VehicleBody3D:
-		return float(config["car_length_m"]) * 0.5
-	return float(config["person_radius_m"])
+func _path_obstacle_gap(a: TrafficAgent, path: LaneGraph.LanePath, station: float, reach: float,
+		nearby: Array[ObstacleFootprint], shift: Vector3 = Vector3.ZERO, shift_length: float = 0.0, shift_end: float = 0.0) -> float:
+	if nearby.is_empty():
+		return INF
+	var width := VehicleMesh.box_size(VehicleCatalogue.entry(a.vehicle_id)).x
+	var half_car := Vector2(width, a.length_m) * 0.5
+	for i in range(path.points.size() - 1):
+		var first := station + path.cumulative[i]
+		var last := station + path.cumulative[i + 1]
+		var start := maxf(first, 0.0)
+		var finish := minf(last, reach)
+		if finish < start or last <= first:
+			continue
+		var p := path.points[i]
+		var q := path.points[i + 1]
+		var curved := not path.curve_handles.is_empty()
+		var straight_direction := Vector2(q.x - p.x, q.z - p.z).normalized()
+		while start <= finish:
+			var sampled := start < shift_end or curved
+			var end := minf(finish, start + SHIFT_SWEEP_STEP_M) if sampled else finish
+			var from := p.lerp(q, (start - first) / (last - first))
+			var to := p.lerp(q, (end - first) / (last - first))
+			var forward := straight_direction
+			if curved:
+				from = path.position_at(start - station)
+				to = path.position_at(end - station)
+				var direction := path.direction_at((start + end) * 0.5 - station)
+				forward = Vector2(direction.x, direction.z)
+			from += _blend_offset(shift, shift_length, shift_end - start)
+			to += _blend_offset(shift, shift_length, shift_end - end)
+			var entry := INF
+			for obstacle in nearby:
+				entry = minf(entry, _swept_entry(from, to, forward, half_car, obstacle))
+			if entry < INF:
+				return lerpf(start, end, entry)
+			if end == finish:
+				break
+			start = end
+	return INF
+
+
+## Sweep the traffic rectangle along this segment. The four separating axes
+## bound the interval in which the two horizontal rectangles overlap.
+static func _swept_entry(from: Vector3, to: Vector3, forward: Vector2, half_car: Vector2,
+		obstacle: ObstacleFootprint) -> float:
+	var relative := from - obstacle.centre
+	var motion := to - from
+	var interval := _clip_sweep(Vector2(0.0, 1.0), relative.y, motion.y, OBSTACLE_VERTICAL_REACH_M)
+	var right := Vector2(-forward.y, forward.x)
+	var flat := Vector2(relative.x, relative.z)
+	var travel := Vector2(motion.x, motion.z)
+	for axis: Vector2 in [forward, right, obstacle.right, obstacle.forward]:
+		if interval.x > interval.y:
+			return INF
+		var extent := half_car.x * absf(right.dot(axis)) + half_car.y * absf(forward.dot(axis))
+		extent += obstacle.half_size.x * absf(obstacle.right.dot(axis)) + obstacle.half_size.y * absf(obstacle.forward.dot(axis))
+		interval = _clip_sweep(interval, flat.dot(axis), travel.dot(axis), extent)
+	return interval.x if interval.x <= interval.y else INF
+
+
+static func _clip_sweep(interval: Vector2, offset: float, motion: float, extent: float) -> Vector2:
+	if is_zero_approx(motion):
+		return interval if absf(offset) <= extent else Vector2(INF, -INF)
+	var a := (-extent - offset) / motion
+	var b := (extent - offset) / motion
+	return Vector2(maxf(interval.x, minf(a, b)), minf(interval.y, maxf(a, b)))
 
 
 func _distance_to_anchors(p: Vector3) -> float:

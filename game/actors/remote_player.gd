@@ -116,7 +116,12 @@ func apply_profile(profile: Dictionary) -> void:
 
 ## Position of whatever this peer controls, for streaming and traffic anchors.
 func controlled_position() -> Vector3:
-	return _car.global_position if driving else global_position
+	return controlled_body().global_position
+
+
+## The active body used by host-side obstacle queries.
+func controlled_body() -> Node3D:
+	return _car if driving and is_instance_valid(_car) else self
 
 
 ## Records a network sample: character transform, car transform, and whether the peer drives.
