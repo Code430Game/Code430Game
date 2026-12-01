@@ -240,6 +240,9 @@ func test_a_player_who_falls_out_of_the_world_is_put_back_on_a_road() -> void:
 	_bed.call("_catch_fallen_player")
 	assert_float(player.global_position.y).override_failure_message("the fallen player was not put back (y %.1f, ground %.1f)" % [player.global_position.y, ground]).is_greater(ground - 15.0)
 	# Wait for the landing rather than a fixed frame count; slow runners take longer.
+	# physics_frame fires before the player's own physics step, so is_on_floor() still holds the
+	# contact from before the teleport until one step has run: always take that step first.
+	await get_tree().physics_frame
 	for i in range(180):
 		await get_tree().physics_frame
 		if player.is_on_floor():
