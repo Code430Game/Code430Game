@@ -4,6 +4,7 @@ extends RefCounted
 ## physics body is attached only while the car is near a player.
 
 var path_id: int = -1
+var planned_paths := PackedInt32Array()  # current path and the exits already checked for obstacles
 var distance: float = 0.0
 var speed: float = 0.0
 var wait_time: float = 0.0

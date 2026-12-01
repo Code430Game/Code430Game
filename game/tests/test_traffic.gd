@@ -674,4 +674,109 @@ func test_stopped_mid_blend_car_can_sidestep_without_a_position_jump() -> void:
 			assert_float(car.position().distance_to(before)).is_less(0.03)
 			break
 	assert_bool(stopped_mid_blend).is_true()
-	assert_bool(switched).is_true()
+	assert_bool(switched).override_failure_message("Still on lane %d at %s, speed %.3f, blocked %.2fs, %.2fm of blend left" % [
+		car.path_id, car.position(), car.speed, car.blocked_time, car.lane_shift_left_m,
+	]).is_true()
+
+
+func _stopped_player_car(pos: Vector3, yaw: float, size: Vector3) -> VehicleBody3D:
+	var car: VehicleBody3D = auto_free(VehicleBody3D.new())
+	car.freeze = true
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	collision.shape = box
+	car.add_child(collision)
+	add_child(car)
+	car.global_position = pos
+	car.rotation.y = yaw
+	return car
+
+
+func test_player_car_after_a_junction_is_seen_from_the_approach() -> void:
+	var m := _manager(_graph([
+		{"id": "a_in", "pl": [[0, 0, 0], [100, 0, 0]], "kph": 80},
+		{"id": "b_out", "pl": [[100, 0, 0], [100, 0, 100]], "kph": 80},
+		{"id": "c_in", "pl": [[200, 0, 0], [100, 0, 0]], "kph": 80},
+	]))
+	var approach: LaneGraph.LanePath = m.lanes.paths[0]
+	var outgoing: LaneGraph.LanePath = m.lanes.paths[1]
+	var player := _stopped_player_car(outgoing.position_at(3.0), 0.0, Vector3(1.8, 1.5, 4.3))
+	m.obstacles = [player]
+	m.anchors = PackedVector3Array([player.position])
+	var agent := _add_agent(m, approach.id, approach.length - 18.0, 80.0 / 3.6)
+	m._refresh_obstacles()
+	assert_bool(m._obstacle_gap(agent, approach) < INF).is_true()
+	var nearest := INF
+	for frame in range(240):
+		m.step(1.0 / 60.0)
+		nearest = minf(nearest, agent.position().distance_to(player.position))
+	assert_float(nearest).is_greater(4.3)
+	assert_float(agent.speed).is_less(0.3)
+	assert_object(agent.body).is_null()
+
+
+func test_angled_player_car_blocks_both_lanes_without_physics() -> void:
+	var m := _manager(_graph([{"id": "street", "pl": [[0, 0, 0], [300, 0, 0]], "lf": 2, "w": 7.0}]))
+	var player := _stopped_player_car(m.lanes.paths[0].position_at(70.0), deg_to_rad(25.0), Vector3(1.8, 1.5, 8.0))
+	m.obstacles = [player]
+	m.anchors = PackedVector3Array([player.position])
+	# The overlap check itself: a car parked on the player's spot overlaps it.
+	var probe := TrafficAgent.new()
+	probe.vehicle_id = VehicleCatalogue.FALLBACK_ID
+	probe.transform = Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP), m.lanes.paths[0].position_at(70.0))
+	assert_bool(_overlaps_player(m, probe, player)).is_true()
+	var first := _add_agent(m, 0, 45.0, 50.0 / 3.6)
+	var second := _add_agent(m, 1, 45.0, 50.0 / 3.6)
+	var overlap := ""  # the first frame a traffic car's footprint overlapped the player car
+	for frame in range(720):
+		m.step(1.0 / 60.0)
+		for car: TrafficAgent in [first, second]:
+			if overlap == "" and _overlaps_player(m, car, player):
+				overlap = "frame %d at %s" % [frame, car.position()]
+	assert_str(overlap).override_failure_message("a traffic car overlapped the angled player car: " + overlap).is_empty()
+	assert_float(first.speed).is_less(0.3)
+	assert_float(second.speed).is_less(0.3)
+	assert_object(first.body).is_null()
+	assert_object(second.body).is_null()
+
+
+## Whether a traffic car's footprint (its width and length at its heading) overlaps the player
+## car's, using the footprint the traffic code builds from the player's collision box.
+func _overlaps_player(m: TrafficManager, car: TrafficAgent, player: Node3D) -> bool:
+	var other := m._vehicle_footprint(player)
+	var width := VehicleMesh.box_size(VehicleCatalogue.entry(car.vehicle_id)).x
+	var length := car.length_m if car.length_m > 0.0 else float(m.config["car_length_m"])
+	var right := Vector2(car.transform.basis.x.x, car.transform.basis.x.z).normalized()
+	var forward := Vector2(car.transform.basis.z.x, car.transform.basis.z.z).normalized()
+	var half := Vector2(width, length) * 0.5
+	var offset := Vector2(car.position().x - other.centre.x, car.position().z - other.centre.z)
+	for axis: Vector2 in [right, forward, other.right, other.forward]:
+		var reach := half.x * absf(right.dot(axis)) + half.y * absf(forward.dot(axis))
+		reach += other.half_size.x * absf(other.right.dot(axis)) + other.half_size.y * absf(other.forward.dot(axis))
+		if absf(offset.dot(axis)) >= reach:
+			return false  # a separating axis: no overlap
+	return true
+
+
+func test_bodyless_car_at_speed_limit_stops_short_of_the_player() -> void:
+	var m := _manager(_graph([{"id": "highway", "pl": [[0, 0, 0], [400, 0, 0]], "kph": 120}]))
+	m.config["speed_fraction"] = 1.0
+	var lane: LaneGraph.LanePath = m.lanes.paths[0]
+	var player: VehicleBody3D = auto_free(TrafficManager.DRIVABLE_CAR_SCENE.instantiate())
+	player.freeze = true
+	add_child(player)
+	player.global_position = lane.position_at(220.0)
+	player.rotation.y = -PI * 0.5
+	m.obstacles = [player]
+	m.anchors = PackedVector3Array([player.position])
+	var agent := _add_agent(m, lane.id, 100.0, 120.0 / 3.6)
+	var farthest := 0.0
+	for frame in range(480):
+		m.step(1.0 / 60.0)
+		farthest = maxf(farthest, agent.distance)
+	var stop_line := 220.0 - (float(player.get("length_m")) + agent.length_m) * 0.5 - float(m.config["min_gap_m"])
+	assert_float(farthest).is_less_equal(stop_line + 0.01)
+	assert_float(farthest).is_greater(stop_line - 3.0)
+	assert_float(agent.speed).is_less(0.3)
+	assert_object(agent.body).is_null()
