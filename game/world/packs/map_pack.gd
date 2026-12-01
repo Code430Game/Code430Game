@@ -45,6 +45,7 @@ var building_chunks: Dictionary = {"lod0": {}, "lod1": {}}
 var sidewalk_material: Material
 var sidewalk_chunks: Dictionary = {}
 var underpass_chunks: Dictionary = {}
+var _garage_aprons: Dictionary = {}
 var terrain_holes: Dictionary = {}  # chunk -> strips cut from the terrain under tunnels
 var underpass_material: Material = UnderpassBuilder.material()
 var barrier_material: Material
@@ -91,6 +92,8 @@ func load(dir: String) -> bool:
 	districts = []
 	pack_dir = dir
 	_content_hash = ""
+	_height_chunks.clear()
+	_garage_aprons.clear()
 	var manifest_path := dir.path_join("pack.json")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
 	if typeof(parsed) != TYPE_DICTIONARY:
@@ -137,9 +140,10 @@ func load(dir: String) -> bool:
 	_step(0.45, "buildings")
 	building_material = BuildingBuilder.material()
 	buildings = BuildingBuilder.load_buildings(dir)
+	garages = GarageBuilder.load_garages(dir, graph, false)
 	_step(0.55, "building meshes")
 	if not part:
-		building_chunks = BuildingBuilder.build(buildings)
+		building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings))
 	_step(0.65, "sidewalks")
 	sidewalk_material = SidewalkBuilder.material()
 	if not part:
@@ -187,9 +191,10 @@ func load(dir: String) -> bool:
 		p.address = ""
 		services.append(p)
 	_step(0.9, "garages")
-	garages = GarageBuilder.load_garages(dir, graph, not part)
 	if not part:
-		var built := GarageBuilder.build(garages)
+		GarageBuilder.layout_garages(garages)
+		_prepare_garage_terrain()
+		var built := GarageBuilder.build(garages, ground_height)
 		garage_chunks = built["structure"]
 		garage_light_chunks = built["lights"]
 	garage_material = GarageBuilder.material()
@@ -304,6 +309,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 				chunks.append(e)
 	terrain_index["chunks"] = chunks
 	_height_chunks.clear()
+	_garage_aprons.clear()
 	water_polygons = []
 	var seen_water := {}
 	for p in parts:
@@ -332,7 +338,6 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	for id: String in building_ids:
 		buildings.append(by_id[id][0])
 	_step(0.85, "joined buildings and sidewalks")
-	building_chunks = BuildingBuilder.build(buildings)
 	sidewalk_chunks = SidewalkBuilder.build(graph.pedestrian)
 	underpass_chunks = UnderpassBuilder.build(graph.pedestrian)
 	terrain_holes = UnderpassBuilder.holes_by_chunk(graph.pedestrian)
@@ -370,7 +375,9 @@ func load_districts(dirs: PackedStringArray) -> bool:
 				parking_lots.append(lot)
 	parking_chunks = ParkingLotBuilder.by_chunk(parking_lots, RoadGeometry.CHUNK_SIZE_M)
 	GarageBuilder.layout_garages(garages)
-	var built := GarageBuilder.build(garages)
+	building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings))
+	_prepare_garage_terrain()
+	var built := GarageBuilder.build(garages, ground_height)
 	garage_chunks = built["structure"]
 	garage_light_chunks = built["lights"]
 	GarageBuilder.clear_ramps(parking_lots, garages)
@@ -543,7 +550,7 @@ func build_all_chunks(parent: Node3D, with_collision: bool = true) -> Dictionary
 			chunk = GlbChunks.import_chunk(glb, road_material, terrain_material, with_collision, water_material, marking_material, building_material, sidewalk_material, barrier_material)
 			stats["chunks_from_glb"] = stats.get("chunks_from_glb", 0) + 1
 		if chunk == null:
-			var heights := TerrainBuilder.load_chunk(pack_dir, terrain_index, entry)
+			var heights := terrain_heights(entry)
 			if heights == null:
 				continue
 			chunk = build_chunk(coord, heights, road_result, with_collision)
@@ -557,6 +564,19 @@ func build_all_chunks(parent: Node3D, with_collision: bool = true) -> Dictionary
 
 ## Builds one chunk node (meshes plus optional collision) at the NEAR tier.
 var _height_chunks: Dictionary = {}  # Vector2i -> TerrainBuilder.ChunkHeights, decoded on demand for ground_height
+
+
+func _prepare_garage_terrain() -> void:
+	_garage_aprons = GarageBuilder.aprons_by_chunk(garages, ground_height)
+	_height_chunks.clear()
+
+
+## Decode the terrain with the same entrance aprons for streaming, collision, and export.
+func terrain_heights(entry: Dictionary) -> TerrainBuilder.ChunkHeights:
+	var heights := TerrainBuilder.load_chunk(pack_dir, terrain_index, entry)
+	if heights != null:
+		TerrainBuilder.apply_aprons(heights, _garage_aprons.get(Vector2i(heights.cx, heights.cz), []))
+	return heights
 
 
 ## Terrain height at a local x, z from the pack's heightmaps, with no physics and no chunk
@@ -573,7 +593,7 @@ func ground_height(x: float, z: float) -> float:
 		var found: TerrainBuilder.ChunkHeights = null
 		for entry in terrain_index.get("chunks", []):
 			if int(entry["cx"]) == coord.x and int(entry["cz"]) == coord.y:
-				found = TerrainBuilder.load_chunk(pack_dir, terrain_index, entry)
+				found = terrain_heights(entry)
 				break
 		_height_chunks[coord] = found
 	var heights: TerrainBuilder.ChunkHeights = _height_chunks[coord]
@@ -591,27 +611,32 @@ func build_chunk(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, road_res
 ## server, so it may run on a worker thread. Returns {"node", "collision_meshes",
 ## "water_mesh", "tier"}; attach_collision adds the bodies on the main thread.
 func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, road_result: RoadMeshBuilder.Result, tier: int) -> Dictionary:
+	var holes: Array = terrain_holes.get(coord, [])
 	var near := tier >= Tier.NEAR
 	var chunk := Node3D.new()
 	chunk.name = "chunk_%d_%d" % [coord.x, coord.y]
 	var collision_meshes: Array[Mesh] = []
 	var water_mesh: Mesh = null
 	if near and road_result.roads.has(coord):
-		var m0: ArrayMesh = road_result.roads[coord].to_mesh()
-		chunk.add_child(_mesh_instance("roads_lod0", m0, road_material, 0.0, ROAD_LOD0_END_M))
-		collision_meshes.append(m0)
+		var m0: ArrayMesh = _pavement_mesh(road_result.roads[coord], holes)
+		if m0 != null:
+			chunk.add_child(_mesh_instance("roads_lod0", m0, road_material, 0.0, ROAD_LOD0_END_M))
+			collision_meshes.append(m0)
 	if road_result.roads_lod1.has(coord):
-		var m1: ArrayMesh = road_result.roads_lod1[coord].to_mesh()
-		chunk.add_child(_mesh_instance("roads_lod1", m1, road_material, ROAD_LOD0_END_M if near else 0.0, ROAD_LOD1_END_M))
+		var m1: ArrayMesh = _pavement_mesh(road_result.roads_lod1[coord], holes)
+		if m1 != null:
+			chunk.add_child(_mesh_instance("roads_lod1", m1, road_material, ROAD_LOD0_END_M if near else 0.0, ROAD_LOD1_END_M))
 	if near and road_result.junctions.has(coord):
-		var mj: ArrayMesh = road_result.junctions[coord].to_mesh()
-		chunk.add_child(_mesh_instance("junctions_lod0", mj, road_material, 0.0, ROAD_LOD1_END_M))
-		collision_meshes.append(mj)
+		var mj: ArrayMesh = _pavement_mesh(road_result.junctions[coord], holes)
+		if mj != null:
+			chunk.add_child(_mesh_instance("junctions_lod0", mj, road_material, 0.0, ROAD_LOD1_END_M))
+			collision_meshes.append(mj)
 	if near and marking_chunks.has(coord):
-		var mm: ArrayMesh = marking_chunks[coord].to_mesh()
-		var markings_mi := _mesh_instance("markings_lod0", mm, marking_material, 0.0, marking_visible_to_m)
-		markings_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		chunk.add_child(markings_mi)
+		var mm: ArrayMesh = _pavement_mesh(marking_chunks[coord], holes)
+		if mm != null:
+			var markings_mi := _mesh_instance("markings_lod0", mm, marking_material, 0.0, marking_visible_to_m)
+			markings_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			chunk.add_child(markings_mi)
 	if near and barrier_chunks.has(coord):
 		var mbar: ArrayMesh = barrier_chunks[coord].to_mesh()
 		chunk.add_child(_mesh_instance("barriers_lod0", mbar, barrier_material, 0.0, ROAD_LOD0_END_M))
@@ -654,18 +679,21 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 	var labels: Array = []
 	if parking_chunks.has(coord):
 		var lots := ParkingLotBuilder.build_chunk(parking_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M)
-		if not (lots["surface"] as RoadMeshBuilder.ChunkTriangles).is_empty():
-			var mp: ArrayMesh = (lots["surface"] as RoadMeshBuilder.ChunkTriangles).to_mesh()
+		var surface := GarageBuilder.clear_pavement(lots["surface"], holes)
+		if not surface.is_empty():
+			var mp := surface.to_mesh()
 			var lot_mi := _mesh_instance("parking_lod0", mp, road_material, 0.0, TERRAIN_LOD1_END_M)
 			lot_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.add_child(lot_mi)
-		if near and not (lots["markings"] as RoadMeshBuilder.ChunkTriangles).is_empty():
-			var mk := _mesh_instance("parking_markings_lod0", (lots["markings"] as RoadMeshBuilder.ChunkTriangles).to_mesh(), marking_material, 0.0, marking_visible_to_m)
-			mk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			chunk.add_child(mk)
-		if near and not (lots["props"] as RoadMeshBuilder.ChunkTriangles).is_empty():
-			chunk.add_child(_mesh_instance("parking_props_lod0", (lots["props"] as RoadMeshBuilder.ChunkTriangles).to_mesh(), road_material, 0.0, ROAD_LOD0_END_M))
 		if near:
+			var markings := _pavement_mesh(lots["markings"], holes)
+			if markings != null:
+				var mk := _mesh_instance("parking_markings_lod0", markings, marking_material, 0.0, marking_visible_to_m)
+				mk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				chunk.add_child(mk)
+			var props := _pavement_mesh(lots["props"], holes)
+			if props != null:
+				chunk.add_child(_mesh_instance("parking_props_lod0", props, road_material, 0.0, ROAD_LOD0_END_M))
 			labels = lots["labels"]
 	# Yards in plain vertex colour (the barrier material): the asphalt grain streaked the hedges.
 	if near and yard_chunks.has(coord):
@@ -678,7 +706,6 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 			var myp: ArrayMesh = (yards["props"] as RoadMeshBuilder.ChunkTriangles).to_mesh()
 			chunk.add_child(_mesh_instance("yards_props_lod0", myp, barrier_material, 0.0, YardBuilder.VISIBLE_TO_M))
 			collision_meshes.append(myp)
-	var holes: Array = terrain_holes.get(coord, [])
 	var t1 := TerrainBuilder.build_mesh(heights, 1, holes)
 	var t2 := TerrainBuilder.build_mesh(heights, 2, holes)
 	if near:
@@ -692,6 +719,11 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 	chunk.add_child(_mesh_instance("terrain_lod2", t2, terrain_material, TERRAIN_LOD1_END_M, TERRAIN_LOD2_END_M))
 	return {"node": chunk, "collision_meshes": collision_meshes, "water_mesh": water_mesh, "tier": tier, "labels": labels}
 
+
+
+static func _pavement_mesh(source: RoadMeshBuilder.ChunkTriangles, holes: Array) -> ArrayMesh:
+	var triangles := GarageBuilder.clear_pavement(source, holes)
+	return null if triangles.is_empty() else triangles.to_mesh()
 
 ## Main thread only: adds the collision body and wading floor described by build_chunk_meshes.
 ## Uses the triangle lists prepared by prepare_shapes when present.

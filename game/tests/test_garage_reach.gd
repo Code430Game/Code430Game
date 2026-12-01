@@ -11,7 +11,8 @@ const FOOT_SEARCH_M := 6.0
 const RAMP_HEIGHT_CLEAR_M := 2.5
 const NEIGHBOURS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 # Les Suites has a pinch in its outline between the ramp pocket and the main floor.
-const G83_MAIN_FLOOR := Vector2(515.58, -679.89)
+const LES_SUITES_ENTRANCE := 9993534731
+const LES_SUITES_MAIN_FLOOR := Vector2(515.58, -679.89)
 
 
 class FloorGrid:
@@ -331,9 +332,9 @@ func _check_garage(g: GarageBuilder.Garage, garages: Array[GarageBuilder.Garage]
 			reached += 1
 	var total := g.lot.stalls.size()
 	var message := "%s, reachable %d of %d" % [label, reached, total]
-	if source == "code430.ottawa-centretown" and g.id == "g83":
+	if source == "code430.ottawa-centretown" and g.ramps[0].osm_id == LES_SUITES_ENTRANCE:
 		var bare := FloorGrid.new(g.outer)
-		var main_floor := bare.at(G83_MAIN_FLOOR)
+		var main_floor := bare.at(LES_SUITES_MAIN_FLOOR)
 		var bare_seen := bare.flood([bare.entry(g.ramps[0].end)])
 		assert_bool(main_floor >= 0 and bare.free[main_floor] != 0 and bare_seen[main_floor] == 0).override_failure_message(
 			"%s, the mapped pinch no longer separates the ramp from the main floor" % message).is_true()

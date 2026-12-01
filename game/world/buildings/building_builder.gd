@@ -89,6 +89,16 @@ const KIND_COLORS := {
 const DEFAULT_COLOR := Color(0.60, 0.58, 0.56)
 
 
+## A ramp corridor cut through one building's walls up to the portal header.
+class Opening:
+	var start: Vector2
+	var along: Vector2
+	var length: float
+	var approach: float
+	var half: float
+	var top: float
+
+
 class Building:
 	extends RefCounted
 	var id: String
@@ -289,22 +299,22 @@ static func roof_style_for(b: Building, box: Dictionary) -> String:
 
 
 ## Builds {"lod0": chunk -> ChunkTriangles, "lod1": chunk -> ChunkTriangles}.
-static func build(buildings: Array[Building]) -> Dictionary:
+static func build(buildings: Array[Building], openings: Dictionary = {}) -> Dictionary:
 	var lod0 := {}
 	var lod1 := {}
 	for b in buildings:
 		var chunk := RoadGeometry.chunk_of(Vector3(b.centroid().x, 0.0, b.centroid().y))
 		if not lod0.has(chunk):
 			lod0[chunk] = RoadMeshBuilder.ChunkTriangles.new()
-		_extrude(b, lod0[chunk])
+		_extrude(b, lod0[chunk], openings.get(b.id, []))
 		if b.height_m >= LOD1_MIN_HEIGHT_M or b.footprint_area() >= LOD1_MIN_AREA_M2:
 			if not lod1.has(chunk):
 				lod1[chunk] = RoadMeshBuilder.ChunkTriangles.new()
-			_extrude(b, lod1[chunk])
+			_extrude(b, lod1[chunk], openings.get(b.id, []))
 	return {"lod0": lod0, "lod1": lod1}
 
 
-static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles) -> void:
+static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings: Array) -> void:
 	if b.kind in CANOPY_KINDS:
 		_canopy(b, out)
 		return
@@ -333,26 +343,8 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles) -> void:
 				uv2 = Vector2(float(treatment + SHOPFRONT_FLAG), seed)
 			if b.kind in APARTMENT_KINDS and b.height_m >= BALCONY_MIN_HEIGHT_M and d.length() >= BALCONY_MIN_WALL_M and ring == b.rings[0]:
 				_balconies(a, c, outward, b.ground_y, b.height_m, wall.darkened(0.2), trim_uv2, out)
-			var a_low := Vector3(a.x, y0, a.y)
-			var a_high := Vector3(a.x, y1, a.y)
-			var c_low := Vector3(c.x, y0, c.y)
-			var c_high := Vector3(c.x, y1, c.y)
-			var u0 := along
-			var u1 := along + d.length()
-			along = u1
-			# UV: u along the wall in metres, v metres above ground (negative below).
-			var ua_low := Vector2(u0, -WALL_EMBED_M)
-			var ua_high := Vector2(u0, b.height_m)
-			var uc_low := Vector2(u1, -WALL_EMBED_M)
-			var uc_high := Vector2(u1, b.height_m)
-			# Pick the winding whose front normal (Godot: clockwise front) points outward.
-			var n := (c_high - a_low).cross(c_low - a_low)
-			if n.dot(outward) >= 0.0:
-				out.add_triangle_uv(a_low, c_low, c_high, wall, ua_low, uc_low, uc_high, uv2)
-				out.add_triangle_uv(a_low, c_high, a_high, wall, ua_low, uc_high, ua_high, uv2)
-			else:
-				out.add_triangle_uv(a_low, c_high, c_low, wall, ua_low, uc_high, uc_low, uv2)
-				out.add_triangle_uv(a_low, a_high, c_high, wall, ua_low, ua_high, uc_high, uv2)
+			_wall(a, c, y0, y1, along, b.ground_y, outward, wall, uv2, openings, out)
+			along += d.length()
 	for t in range(0, b.roof_triangles.size(), 3):
 		var p := b.roof_vertices[b.roof_triangles[t]]
 		var q := b.roof_vertices[b.roof_triangles[t + 1]]
@@ -365,6 +357,49 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles) -> void:
 		if b.height_m >= ROOF_BOX_MIN_HEIGHT_M and not box.is_empty() and float(box["half_short"]) > 6.0:
 			var c2: Vector2 = box["centre"]
 			_box(Vector3(c2.x, y1 + 1.5, c2.y), Vector3(4.0, 3.0, 3.0), box["axis"], wall.darkened(0.3), trim_uv2, out)
+
+
+static func _wall(a: Vector2, b: Vector2, bottom: float, top: float, u0: float, ground: float, outward: Vector3, colour: Color, uv2: Vector2, openings: Array, out: RoadMeshBuilder.ChunkTriangles) -> void:
+	var d := b - a
+	var length := d.length()
+	if openings.is_empty():
+		var p := Vector3(a.x, bottom, a.y)
+		var q := Vector3(b.x, bottom, b.y)
+		var up := Vector3.UP * (top - bottom)
+		var uv_p := Vector2(u0, bottom - ground)
+		var uv_q := Vector2(u0 + length, bottom - ground)
+		var uv_up := Vector2(0, top - bottom)
+		out.add_triangle_uv(p, q, q + up, colour, uv_p, uv_q, uv_q + uv_up, uv2)
+		out.add_triangle_uv(p, q + up, p + up, colour, uv_p, uv_q + uv_up, uv_p + uv_up, uv2)
+		return
+	var pieces: Array[PackedVector2Array] = [
+		PackedVector2Array([Vector2(0, bottom), Vector2(1, bottom), Vector2(1, top), Vector2(0, top)]),
+	]
+	for opening: Opening in openings:
+		var span := TerrainBuilder.strip_edge_span(a, b, opening.start, opening.along, opening.half, -opening.approach, opening.length)
+		if span.x >= span.y or opening.top <= bottom:
+			continue
+		var cut := PackedVector2Array([
+			Vector2(span.x, bottom), Vector2(span.y, bottom),
+			Vector2(span.y, opening.top), Vector2(span.x, opening.top),
+		])
+		var remainder: Array[PackedVector2Array] = []
+		for piece in pieces:
+			remainder.append_array(TerrainBuilder.subtract_convex(piece, cut))
+		pieces = remainder
+	for piece in pieces:
+		for i in range(1, piece.size() - 1):
+			var uvs := PackedVector2Array()
+			var vertices := PackedVector3Array()
+			for p: Vector2 in [piece[0], piece[i], piece[i + 1]]:
+				var q := a + d * p.x
+				vertices.append(Vector3(q.x, p.y, q.y))
+				uvs.append(Vector2(u0 + p.x * length, p.y - ground))
+			var normal := (vertices[2] - vertices[0]).cross(vertices[1] - vertices[0])
+			if normal.dot(outward) >= 0.0:
+				out.add_triangle_uv(vertices[0], vertices[1], vertices[2], colour, uvs[0], uvs[1], uvs[2], uv2)
+			else:
+				out.add_triangle_uv(vertices[0], vertices[2], vertices[1], colour, uvs[0], uvs[2], uvs[1], uv2)
 
 
 ## OSM `building=roof` (and carports) is a roof with no walls: a drop-off canopy, a fuel-station

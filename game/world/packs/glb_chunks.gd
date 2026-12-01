@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 12  # 12: ramp-connected garage layouts
+const GENERATOR_VERSION := 13  # garage cuts, aprons, facades and seals
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, importer
@@ -48,7 +48,7 @@ static func export_all(pack: MapPack) -> int:
 	var count := 0
 	for entry in pack.terrain_index.get("chunks", []):
 		var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))
-		var heights := TerrainBuilder.load_chunk(pack.pack_dir, pack.terrain_index, entry)
+		var heights := pack.terrain_heights(entry)
 		if heights == null:
 			continue
 		var chunk := pack.build_chunk(coord, heights, road_result, false)

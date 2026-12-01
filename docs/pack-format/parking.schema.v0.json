@@ -291,6 +291,10 @@
                   "minItems": 2,
                   "maxItems": 2
                 },
+                "facade": {
+                  "description": "Blocking building with a wall opening at the ramp. Null means routing found no eligible facade. Older packs may omit this field.",
+                  "type": ["string", "null"]
+                },
                 "ramp": {
                   "type": "array",
                   "minItems": 2,
