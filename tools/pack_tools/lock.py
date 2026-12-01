@@ -198,7 +198,10 @@ def guard(
                 if current == tree_sha256(old):
                     continue
                 change = versions.compare(old, folder)
-                versions.print_result(folder, versions.check(old, folder, change=change))
+                errors = versions.check(old, folder, change=change)
+                versions.print_result(folder, errors)
+                # A change without the version bump it needs blocks too, not only lost ids.
+                problems.extend(f"{folder.name}: {error}" for error in errors)
                 if change.removed_ids:
                     problems.append(
                         f"{folder.name}: {len(change.removed_ids)} ID(s) removed, including "

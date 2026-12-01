@@ -193,3 +193,17 @@ def test_deploy_stops_before_ssh_if_a_locked_pack_lost_content(
     assert "OK " in removed.stdout
     assert "ads.v0.json:ads/id shop" in removed.stdout
     assert removed.returncode == 1 and "test SSH reached" not in removed.stdout
+
+
+def test_guard_blocks_a_change_without_its_version_bump(releases: Path) -> None:
+    entry = _release(releases, ads=[{"id": "shop"}])
+    source = releases / "packs"
+    lock.fetch([entry], source)
+    entry["tree_sha256"] = lock.tree_sha256(source / "test-town")
+    staged = releases / "staged"
+    shutil.copytree(source / "test-town", staged / "test-town")
+    (staged / "test-town" / "overrides.json").write_text('{"turf": []}')
+    assert lock.guard([entry], staged, source) == 1
+    assert lock.guard([entry], staged, source, allow_pack_changes=True) == 0
+    (staged / "test-town" / "pack.json").write_text(json.dumps(_manifest("0.2.1")))
+    assert lock.guard([entry], staged, source) == 0

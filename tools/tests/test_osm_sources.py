@@ -159,3 +159,15 @@ def test_export_can_skip_carry_over(previous_export: tuple[Path, Path, list[str]
     assert not (out / "ads.v0.json").exists()
     assert not (out / "content").exists()
     assert not (out / "turf.v0.json").exists()
+
+
+def test_export_refuses_a_previous_pack_with_another_origin(
+    previous_export: tuple[Path, Path, list[str]],
+):
+    previous, _, argv = previous_export
+    manifest = json.loads((previous / "pack.json").read_text())
+    manifest["map"] = {"crs": "EPSG:32618", "origin": {"easting": 1.0, "northing": 2.0}}
+    (previous / "pack.json").write_text(json.dumps(manifest))
+    with pytest.raises(SystemExit):
+        main(argv)
+    assert main([*argv, "--new-origin"]) == 0

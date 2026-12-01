@@ -209,6 +209,13 @@ def _import(args: argparse.Namespace) -> int:
         parser_error(str(exc))
     border = border_of(region) if region is not None else None
     previous, previous_manifest = _previous_pack(args) if args.pack_out else (None, {})
+    if previous is not None and previous_manifest.get("map"):
+        # Carried files are placed relative to the previous pack's origin: an export into a new
+        # folder must keep it too, unless --new-origin says the move is intended.
+        try:
+            check_origin(previous, proj.frame, args.new_origin)
+        except RegionError as exc:
+            parser_error(f"previous pack {previous}: {exc}")
     cfg, cfg_name = load_cfg(args.config)
     if args.osm_json:
         data = OsmData.load(args.osm_json)
