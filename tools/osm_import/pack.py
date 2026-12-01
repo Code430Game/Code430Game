@@ -56,6 +56,7 @@ BRIDGE_CARVE_MARGIN_M = 10.0
 BRIDGE_UNDER_DECK_M = 0.7  # ground under a deck stays at least this far below it
 BRIDGE_UNDER_DECK_REACH_M = 2.0  # and that rule reaches this far outside the deck edge
 FILL_ITERATIONS = 60
+EMPTY_OVERRIDES = {"schema_version": 0, "edges": {}, "nodes": {}}
 
 
 @dataclass
@@ -893,6 +894,7 @@ def write_pack(
     license: dict | None = None,
     border_result: BorderResult | None = None,
     walls=None,
+    content_fields: dict | None = None,
 ) -> dict[str, Path]:
     """Write the pack folder. Returns the paths written. `spawn` ({x, z, heading_deg}) puts a
     fixed start on the manifest for packs whose author chose one. `build` ({importer, inputs})
@@ -900,7 +902,8 @@ def write_pack(
     ({license, attribution, description}) is for a pack that isn't OpenStreetMap data, such as
     a generated test district: it replaces the ODbL licence and the OpenStreetMap credit.
     `walls` (walls.WallsResult) is written to retaining_walls.v0.json when given; a game from
-    before add-retaining-walls doesn't know the file and ignores it."""
+    before add-retaining-walls doesn't know the file and ignores it. `content_fields`
+    preserves the previous manifest's content index and tone settings."""
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "terrain").mkdir(exist_ok=True)
     license = license or {}
@@ -933,6 +936,7 @@ def write_pack(
             "bbox": bbox.as_list(),
         },
     }
+    manifest.update(content_fields or {})
     if border is not None:
         manifest["map"]["border"] = {"chunks": list(border)}
     if build:
@@ -976,7 +980,7 @@ def write_pack(
     dump_json(graph_dict, paths["graph"])
     dump_json(terrain_index, paths["terrain"])
     if not paths["overrides"].exists():
-        dump_json({"schema_version": 0, "edges": {}, "nodes": {}}, paths["overrides"])
+        dump_json(EMPTY_OVERRIDES, paths["overrides"])
     # A hand-placed turf in the overrides (add-hostile-gang 1.2) becomes the pack's turf file,
     # so a city pack can give a faction its ground without a generator; a turf extra copied
     # after this call replaces it.

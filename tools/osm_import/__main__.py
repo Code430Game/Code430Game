@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -24,6 +25,7 @@ from osm_import.garages import build_garages
 from osm_import.houses import build_house_hints
 from osm_import.osm_data import BBox, OsmData
 from osm_import.pack import (
+    EMPTY_OVERRIDES,
     ChunkSampler,
     build_terrain,
     clamp_under_decks,
@@ -49,6 +51,72 @@ from osm_import.vegetation import build_vegetation, vegetation_query
 from osm_import.walls import build_walls, shape_ground_at_walls
 from osm_import.water import build_water, water_query
 from osm_import.yards import build_yards
+from pack_tools.validate import ADS_NAME, GENERATED, REPO_ROOT
+
+
+def _previous_pack(args: argparse.Namespace) -> tuple[Path | None, dict]:
+    """Use the selected pack or find a previous manifest with the same ID."""
+    if args.no_previous:
+        return None, {}
+    packs = REPO_ROOT / "packs"
+    candidates = (
+        [args.previous]
+        if args.previous is not None
+        else [
+            packs / args.pack_out.name,
+            packs / args.pack_id.rsplit(".", 1)[-1],
+            args.pack_out,
+            *(path.parent for path in sorted(packs.glob("*/pack.json"))),
+        ]
+    )
+    for folder in dict.fromkeys(candidates):
+        path = folder / "pack.json"
+        if path.is_file():
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            if args.previous is not None or manifest.get("id") == args.pack_id:
+                return folder, manifest
+    if args.previous is not None:
+        parser_error(f"{args.previous / 'pack.json'}: previous pack manifest is missing")
+    return None, {}
+
+
+def _pack_file(folder: Path, rel: Path) -> Path:
+    """Resolve a pack file without following paths outside its folder."""
+    target = (folder / rel).resolve()
+    if (
+        rel.is_absolute()
+        or ".." in rel.parts
+        or any(p.startswith(".") for p in rel.parts)
+        or not target.is_relative_to(folder.resolve())
+        or any(p.startswith(".") for p in target.relative_to(folder.resolve()).parts)
+    ):
+        parser_error(f"{rel}: invalid pack file path in {folder}")
+    return target
+
+
+def _copy_extra(source: Path, target: Path) -> None:
+    """Copy a pack extra and report the destination."""
+    if source.resolve() != target.resolve() and not (target.exists() and source.samefile(target)):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        print(f"carried over {target}")
+
+
+def _carry_extras(previous: Path, out: Path, paths: dict[str, Path], required: set[Path]) -> None:
+    """Copy authored files while skipping generated layers and mesh caches."""
+    generated = {p.relative_to(out) for p in paths.values()}
+    generated.update(
+        Path(name)
+        for name, _, _ in GENERATED
+        if name not in {"lap.v0.json", "turf.v0.json"} and Path(name) not in required
+    )
+    for source in sorted(previous.rglob("*")):
+        rel = source.relative_to(previous)
+        if rel in generated or rel.parts[0] in {"terrain", "chunks"}:
+            continue
+        if any(part.startswith(".") for part in rel.parts) or not source.is_file():
+            continue
+        _copy_extra(_pack_file(previous, rel), _pack_file(out, rel))
 
 
 def _source(layer: str, meta: dict | None, path: Path | None = None) -> dict:
@@ -140,6 +208,7 @@ def _import(args: argparse.Namespace) -> int:
     except RegionError as exc:
         parser_error(str(exc))
     border = border_of(region) if region is not None else None
+    previous, previous_manifest = _previous_pack(args) if args.pack_out else (None, {})
     cfg, cfg_name = load_cfg(args.config)
     if args.osm_json:
         data = OsmData.load(args.osm_json)
@@ -291,6 +360,21 @@ def _import(args: argparse.Namespace) -> int:
         result.report.summary["services"] = services.counts()
         result.report.summary["service_addresses"] = services.address_sources()
         result.report.summary["terrain"] = tstats
+        if previous is not None:
+            overrides = Path("overrides.json")
+            source = _pack_file(previous, overrides)
+            if (
+                source.is_file()
+                and json.loads(source.read_text(encoding="utf-8")) != EMPTY_OVERRIDES
+            ):
+                # The writer uses overrides to generate the turf layer.
+                _copy_extra(source, _pack_file(args.pack_out, overrides))
+        content = previous_manifest.get("content", [])
+        required = {Path(entry["path"]) for entry in content}
+        if previous is not None and (_pack_file(previous, Path(ADS_NAME))).is_file():
+            required.add(Path(ADS_NAME))
+        for rel in required:
+            _pack_file(args.pack_out, rel)
         paths = write_pack(
             args.pack_out,
             args.pack_id,
@@ -319,12 +403,24 @@ def _import(args: argparse.Namespace) -> int:
             build=build_stamp(result.graph_dict["meta"]["sources"], importer_commit())
             if args.build_stamp
             else None,
+            content_fields={
+                key: previous_manifest[key]
+                for key in ("schema_version", "content", "supported_modes", "max_descriptors")
+                if key in previous_manifest
+            },
         )
+        if previous is not None:
+            _carry_extras(previous, args.pack_out, paths, required)
         # Pack extras the importer does not produce (a lap timer, a gang's turf) ride along.
         for extra in getattr(args, "extras", None) or []:
-            target = args.pack_out / extra.name
-            target.write_bytes(extra.read_bytes())
+            target = _pack_file(args.pack_out, Path(extra.name))
+            _copy_extra(extra, target)
             paths[extra.stem] = target
+        for rel in sorted(required):
+            if not _pack_file(args.pack_out, rel).is_file():
+                parser_error(
+                    f"{args.pack_out / rel}: previous pack content file is missing after export"
+                )
         print(f"terrain: {tstats}")
         print(f"barriers: {barriers.counts}")
         print(f"retaining walls: {walls.counts()}")
@@ -381,6 +477,13 @@ def main(argv: list[str] | None = None) -> int:
     imp.add_argument("--out", type=Path, help="Output directory for graph and report")
     imp.add_argument(
         "--pack-out", type=Path, help="Write a complete map pack folder here instead of --out"
+    )
+    previous = imp.add_mutually_exclusive_group()
+    previous.add_argument(
+        "--previous", type=Path, help="Carry authored files from this previous pack folder"
+    )
+    previous.add_argument(
+        "--no-previous", action="store_true", help="Skip carrying files from the previous pack"
     )
     imp.add_argument("--pack-id", default="code430.map", help="Pack id for pack.json")
     imp.add_argument("--pack-name", help="Pack display name (defaults to --title)")

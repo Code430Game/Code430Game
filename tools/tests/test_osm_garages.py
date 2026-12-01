@@ -2,14 +2,15 @@
 
 import math
 
-from shapely.geometry import Point, Polygon
+import pytest
+from shapely.geometry import LineString, Point, Polygon
 
 from osm_import.buildings import Building, BuildingsResult
 from osm_import.cluster import cluster_junctions
 from osm_import.config import load_config
 from osm_import.elevation import FlatSource, apply_elevation
 from osm_import.filter import filter_ways
-from osm_import.garages import build_garages
+from osm_import.garages import Garage, _direction_in, build_garages
 from osm_import.graph import build_graph
 from osm_import.projection import Projector
 from tests.osm_helpers import BBOX, make_data
@@ -183,3 +184,49 @@ def test_ramp_can_steepen_to_pass_under_a_building():
     assert abs(ramp.dir[0]) < 0.01
     assert math.isclose((a[1] - b[1]) / math.dist(a[::2], b[::2]), 0.20)
     assert ramp.facade is None
+
+
+@pytest.mark.parametrize(("distance", "length", "drop"), [(6.0, 5.5, 1.1), (7.3, 6.8, 1.2)])
+def test_blocked_door_ramp_stops_before_the_wall(distance: float, length: float, drop: float):
+    garages, wall = _blocked_door(distance)
+    ramp = garages[0].entrances[0]
+    a, b = ramp.ramp
+    assert ramp.facade is None
+    assert math.dist(a[::2], b[::2]) == pytest.approx(length, abs=0.01)
+    assert a[1] - b[1] == pytest.approx(drop, abs=0.01)
+    corridor = LineString([a[::2], b[::2]]).buffer(3.3, cap_style="flat")
+    assert corridor.distance(Polygon(wall.rings[0])) == pytest.approx(0.5, abs=0.01)
+
+
+def test_door_ramp_is_dropped_when_the_wall_is_too_close(caplog: pytest.LogCaptureFixture):
+    garages, _ = _blocked_door(2.0)
+    assert garages == []
+    assert "dropped door ramp" in caplog.text
+
+
+def _blocked_door(distance: float) -> tuple[list[Garage], Building]:
+    entrance = _ids(make_data([STREET, DRIVE_A]))[2]
+    tags = {entrance: {"amenity": "parking_entrance", "access": "private"}}
+    data, g, proj = _setup([STREET, DRIVE_A], tags)
+    nid = next(nid for nid, n in g.nodes.items() if entrance in n.osm_node_ids)
+    x, _, z = g.nodes[nid].position
+    heading = _direction_in(g, nid)
+    assert heading is not None
+    ux, uz = heading
+    # Wrap the wall around the drive so all permitted turns are blocked, even at 7.3 m.
+    front = -distance
+    ring = [
+        (-50.0, front + 7),
+        (-4.5, front + 7),
+        (-4.5, front),
+        (4.5, front),
+        (4.5, front + 7),
+        (50.0, front + 7),
+        (50.0, front - 8),
+        (-50.0, front - 8),
+    ]
+    wall = _building("w9.0", "Wall", -50, front - 8, 50, front)
+    wall.rings = [
+        [(x - uz * across - ux * back, z + ux * across - uz * back) for across, back in ring]
+    ]
+    return build_garages(data, g, proj, BuildingsResult([wall]), [], Flat()), wall

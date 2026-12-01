@@ -131,6 +131,11 @@ item (a billboard goes blank). First item type: billboard ads in `ads.v0.json`
 | `overrides.json` | no | Hand fixes applied on top of the generated data. A `turf` key (the same shape as `turf.v0.json`'s `turfs`) is written out as `turf.v0.json` at export, so a city pack can place a faction's turf by hand. |
 | `chunks/*.glb` + `chunks/build.json` | no | Pre-built meshes from the Godot pack builder. `build.json` holds a hash of the inputs; the game ignores chunks whose hash no longer matches and generates meshes at load instead. |
 
+When exporting a map with `osm_import --pack-out`, authored files carry over from the matching
+pack under `packs/`. Use `--previous DIR` to choose a different source or `--no-previous` to
+start fresh. The importer reports each copied file and fails if previous indexed content is
+missing from the output.
+
 ## Validating locally
 ```
 cd tools
@@ -150,6 +155,12 @@ pack's `repo`, release `tag`, the tag's `commit`, the release `asset` and its `s
 hash, and unpacks it, keeping the folder's `chunks/` cache; `python -m pack_tools lock check`
 fails when a locked pack is missing, stale, or doesn't match its entry. Fetched folders are
 ignored by git.
+
+The optional `tree_sha256` records the unpacked release's file digest. New downloads also
+keep the verified ZIP under `packs/.fetched/`. Before contacting the Deck,
+`scripts/deploy-deck.sh` compares the staged packs with the locked releases. It reports the
+version check for changed packs and stops on removed IDs or missing content files. Pass
+`--allow-pack-changes` when deploying an intentional removal.
 
 ## Pack versions
 A pack's `version` tells packs built on it what changed. Compare with the last release:
