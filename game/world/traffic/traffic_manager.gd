@@ -266,6 +266,7 @@ func _try_recover(a: TrafficAgent) -> bool:
 		return false
 	a.retired = false
 	a.resting = false
+	a.merge_wait_path_id = -1
 	a.lane_shift_left_m = 0.0
 	a.speed = 0.0
 	a.wait_time = 0.0
@@ -305,9 +306,18 @@ func _rebuild_lane_index() -> void:
 
 func _step_agent(a: TrafficAgent, delta: float) -> void:
 	var path: LaneGraph.LanePath = lanes.paths[a.path_id]
-	if path.merge_lane_index >= 0 and path.length - a.distance <= _lane_change_length(a):
-		if _sidestep(a, path, path.merge_lane_index):
-			path = lanes.paths[a.path_id]
+	var decel := float(config["decel_mps2"])
+	var merge_room := INF
+	if path.merge_lane_index >= 0:
+		var room := maxf(_merge_yield_line(a, path) - a.distance, 0.0)
+		var next_step := (a.speed + float(config["accel_mps2"]) * delta) * delta
+		var braking_reach := a.speed * a.speed / (2.0 * decel) + next_step
+		if a.merge_wait_path_id == path.id or room <= maxf(_lane_change_length(a), braking_reach):
+			if _sidestep(a, path, path.merge_lane_index):
+				path = lanes.paths[a.path_id]
+			else:
+				a.merge_wait_path_id = path.id
+				merge_room = room
 	var limit := float(path.speed_kph) / 3.6 * float(config["speed_fraction"]) * weather_speed_factor
 	if path.is_connector and (path.junction_node != "" or path.through_heading == Vector3.ZERO):
 		limit = minf(limit, float(config["connector_speed_kph"]) / 3.6)
@@ -331,7 +341,7 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 		target = minf(target, maxf(0.0, a.speed * (gap - min_gap) / maxf(desired - min_gap, 0.1)))
 	# Stuck behind something that is not moving (a parked player): after a while, move to the
 	# next lane over when the road has one, like a driver pulling around.
-	if gap < min_gap + 1.0 and a.speed < 0.3:
+	if merge_room == INF and gap < min_gap + 1.0 and a.speed < 0.3:
 		a.blocked_time += delta
 		if a.blocked_time >= float(config.get("blocked_sidestep_s", 8.0)) and _sidestep(a, path):
 			a.blocked_time = 0.0
@@ -340,8 +350,9 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 			target = limit if gap >= desired else target
 	else:
 		a.blocked_time = 0.0
+	if merge_room < INF:
+		target = minf(target, sqrt(2.0 * decel * merge_room))
 	var remaining := path.length - a.distance
-	var decel := float(config["decel_mps2"])
 	var stop_dist := a.speed * a.speed / (2.0 * decel) + 3.0
 	var held_at_line := false
 	if not path.is_connector and remaining < stop_dist and not path.next.is_empty():
@@ -380,12 +391,18 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 		a.braking = a.speed - target > 0.5 or held_at_line
 		a.speed = maxf(a.speed - decel * delta, target)
 	var previous_distance := a.distance
-	a.distance += a.speed * delta
+	var advance := a.speed * delta
+	if advance >= merge_room:
+		# Keep the car behind the yield line even when a coarse tick would overshoot it.
+		advance = merge_room
+		a.speed = 0.0
+		a.braking = true
+	a.distance += advance
 	if held_at_line and a.distance > path.length - 0.5:
 		a.distance = path.length - 0.5  # the stop line: never roll into the junction on red
 		a.speed = 0.0
 	var travel := maxf(a.distance - previous_distance, 0.0)
-	while a.distance >= path.length:
+	while merge_room == INF and a.distance >= path.length:
 		var overshoot := a.distance - path.length
 		_advance_lane_change(a, maxf(travel - overshoot, 0.0))
 		travel = minf(travel, overshoot)
@@ -405,13 +422,30 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 				_start_lane_change(a, offset + _lane_change_offset(a))
 		path = next_path
 		a.path_id = next_id
+		a.merge_wait_path_id = -1
 		a.next_stop_d = _next_stop(next_id, 0.0) if a.kind == Kind.BUS else INF
 		if path.junction_node != "":
 			_claim_junction(a, path.junction_node)
 			a.wait_time = 0.0
 			a.stopped_at_sign = false
+		if path.merge_lane_index >= 0:
+			var yield_line := _merge_yield_line(a, path)
+			if a.distance >= yield_line:
+				# A tick can enter a short dropping lane before its first merge check.
+				travel = maxf(travel - (a.distance - yield_line), 0.0)
+				a.distance = yield_line
+				a.merge_wait_path_id = path.id
+				a.speed = 0.0
+				a.braking = true
+				break
 	_advance_lane_change(a, travel)
 	_place_agent(a, path)
+
+
+## Keep the front of the vehicle before the taper until the continuing lane is clear.
+func _merge_yield_line(a: TrafficAgent, path: LaneGraph.LanePath) -> float:
+	var taper := minf(RoadMeshBuilder.TAPER_LENGTH_M, path.length * 0.5)
+	return maxf(path.length - taper - a.length_m * 0.5, 0.0)
 
 
 ## Blends the residual lane offset over the greater of two vehicle lengths and three seconds' travel.
@@ -447,7 +481,7 @@ func _place_agent(a: TrafficAgent, path: LaneGraph.LanePath) -> void:
 
 ## Moves to a clear adjacent lane, or to the continuing neighbour when the current lane drops.
 func _sidestep(a: TrafficAgent, path: LaneGraph.LanePath, merge_lane: int = -1) -> bool:
-	if path.is_connector or a.lane_shift_left_m > 0.0:
+	if path.is_connector:
 		return false
 	var allowed := _allowed_for(a)
 	for pid in _paths_by_edge.get(path.edge_id, []):
@@ -460,7 +494,7 @@ func _sidestep(a: TrafficAgent, path: LaneGraph.LanePath, merge_lane: int = -1) 
 			continue
 		if other.direction_at(0.0).dot(path.direction_at(0.0)) < 0.5:
 			continue  # the opposite carriageway
-		var from_pos := path.position_at(a.distance)
+		var from_pos := path.position_at(a.distance) + _lane_change_offset(a)
 		var d := other.closest(from_pos).x
 		var clear := true
 		for o: TrafficAgent in _agents_by_path.get(other.id, []):
@@ -471,8 +505,16 @@ func _sidestep(a: TrafficAgent, path: LaneGraph.LanePath, merge_lane: int = -1) 
 				break
 		if not clear:
 			continue
+		if _agents_by_path.has(path.id):
+			_agents_by_path[path.id].erase(a)
 		a.path_id = other.id
+		a.merge_wait_path_id = -1
 		a.distance = d
+		if not _agents_by_path.has(other.id):
+			_agents_by_path[other.id] = []
+		var target_agents: Array = _agents_by_path[other.id]
+		target_agents.append(a)
+		target_agents.sort_custom(func(x: TrafficAgent, y: TrafficAgent) -> bool: return x.distance < y.distance)
 		if a.kind == Kind.BUS:
 			a.next_stop_d = _next_stop(other.id, d)
 		_start_lane_change(a, from_pos - other.position_at(d))

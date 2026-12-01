@@ -607,3 +607,71 @@ func test_other_cars_light_the_road_at_night_and_the_nearest_carry_a_light() -> 
 	# The pool sits ahead of its car (the car faces +x).
 	var t := m._pool_mmi.multimesh.get_instance_transform(0)
 	assert_float(t.origin.x).is_greater(-60.0 + 2.0)
+
+
+func test_dropping_lane_yields_until_the_continuing_lane_has_a_gap() -> void:
+	var m := _manager(_graph([
+		{"id": "w1.0", "pl": [[0, 0, 0], [150, 0, 0]], "kph": 100, "lf": 3, "w": 10.5},
+		{"id": "w2.0", "pl": [[150, 0, 0], [400, 0, 0]], "kph": 100, "lf": 2, "w": 7.0},
+	]))
+	var dropping: LaneGraph.LanePath = m.lanes.paths[2]
+	var continuing: LaneGraph.LanePath = m.lanes.paths[1]
+	var agent := _add_agent(m, dropping.id, dropping.length - 45.0, 45.0 / 3.6)
+	var blocker := _add_agent(m, continuing.id, continuing.length - 24.0, 0.0)
+	blocker.retired = true
+	blocker.resting = true
+	m.anchors = PackedVector3Array([agent.position()])
+	var entered_occupied_lane := false
+	for frame in range(300):
+		m.step(1.0 / 60.0)
+		var separation := agent.position() - blocker.position()
+		if agent.path_id != dropping.id or (absf(separation.x) < agent.length_m and absf(separation.z) < float(m.config["car_width_m"])):
+			entered_occupied_lane = true
+	assert_bool(entered_occupied_lane).is_false()
+	assert_float(agent.speed).is_less(0.1)
+	assert_float(agent.distance).is_less(dropping.length - 8.0)
+
+	blocker.retired = false
+	blocker.resting = false
+	blocker.speed = 80.0 / 3.6
+	var merged := false
+	for frame in range(360):
+		m.step(1.0 / 60.0)
+		if agent.path_id == continuing.id:
+			merged = true
+			break
+	assert_bool(merged).is_true()
+
+
+func test_stopped_mid_blend_car_can_sidestep_without_a_position_jump() -> void:
+	var m := _manager(_graph([{"id": "road", "pl": [[0, 0, 0], [400, 0, 0]], "kph": 100, "lf": 2, "w": 7.0}]))
+	# Start a highway-length shift, then slow to the road's lower test speed
+	# with enough room to stop before the blocker.
+	m.config["speed_fraction"] = 0.45
+	var origin: LaneGraph.LanePath = m.lanes.paths[0]
+	var target: LaneGraph.LanePath = m.lanes.paths[1]
+	m.anchors = PackedVector3Array([Vector3(100, 0, 0)])
+	var car := _add_agent(m, origin.id, 60.0, 80.0 / 3.6)
+	assert_bool(m._sidestep(car, origin)).is_true()
+	assert_int(car.path_id).is_equal(target.id)
+	var player: VehicleBody3D = auto_free(VehicleBody3D.new())
+	player.freeze = true
+	add_child(player)
+	player.global_position = target.position_at(114.0)
+	m.obstacles = [player]
+	var stopped_mid_blend := false
+	var switched := false
+	var delta := 1.0 / 60.0
+	for frame in range(1200):
+		var before := car.position()
+		var blocked_for := car.blocked_time
+		m.step(delta)
+		if car.path_id == target.id and car.speed < 0.1 and car.lane_shift_left_m > 0.0:
+			stopped_mid_blend = true
+		if car.path_id == origin.id:
+			switched = true
+			assert_float(blocked_for + delta).is_greater_equal(float(m.config["blocked_sidestep_s"]) - 0.001)
+			assert_float(car.position().distance_to(before)).is_less(0.03)
+			break
+	assert_bool(stopped_mid_blend).is_true()
+	assert_bool(switched).is_true()
