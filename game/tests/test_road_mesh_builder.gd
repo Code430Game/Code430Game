@@ -45,19 +45,19 @@ func test_mesh_has_normals_and_no_nan() -> void:
 		assert_float(n.y).is_greater(0.5)
 
 
-func _two_edges(w_a: float, w_b: float) -> RoadGraph:
+func _two_edges(w_a: float, w_b: float, span: float = 100.0) -> RoadGraph:
 	var nodes := [
 		{"id": "n_a", "position": [0, 0, 0], "ground_y": 0, "junction_type": "dead_end"},
-		{"id": "n_m", "position": [100, 0, 0], "ground_y": 0, "junction_type": "pass_through"},
-		{"id": "n_b", "position": [200, 0, 0], "ground_y": 0, "junction_type": "dead_end"},
+		{"id": "n_m", "position": [span, 0, 0], "ground_y": 0, "junction_type": "pass_through"},
+		{"id": "n_b", "position": [2.0 * span, 0, 0], "ground_y": 0, "junction_type": "dead_end"},
 	]
 	var edges := []
-	for spec in [["w1.0", "n_a", "n_m", [[0, 0, 0], [100, 0, 0]], w_a], ["w2.0", "n_m", "n_b", [[100, 0, 0], [200, 0, 0]], w_b]]:
+	for spec in [["w1.0", "n_a", "n_m", [[0, 0, 0], [span, 0, 0]], w_a], ["w2.0", "n_m", "n_b", [[span, 0, 0], [2.0 * span, 0, 0]], w_b]]:
 		edges.append({
 			"id": spec[0], "from": spec[1], "to": spec[2], "polyline": spec[3], "class": "secondary",
 			"lanes_forward": 2, "lanes_backward": 0, "oneway": true, "speed_kph": 50, "width_m": spec[4],
 			"layer": 0, "bridge": false, "tunnel": false, "name": "T", "osm_way_id": 1, "defaulted_fields": [],
-			"access": null, "length_m": 100.0,
+			"access": null, "length_m": span,
 		})
 	return RoadGraph.from_dict({"meta": {}, "nodes": nodes, "edges": edges, "pedestrian_ways": []})
 
@@ -100,3 +100,45 @@ func test_a_paved_gore_is_drawn_facing_up_just_under_the_ribbons() -> void:
 		assert_float(a.y).is_equal_approx(5.0 + RoadMeshBuilder.GORE_LIFT_M, 1e-4)
 		assert_bool(tri.colors[i] == RoadMeshBuilder.GORE_COLOR).is_true()
 	assert_bool(result.roads_lod1.has(Vector2i(0, 0))).is_true()
+
+
+func test_taper_length_scales_with_speed() -> void:
+	var expected := {0: 25.0, 30: 25.0, 50: 25.0, 75: 52.5, 100: 80.0, 120: 80.0}
+	for speed: int in expected:
+		assert_float(RoadMeshBuilder.taper_length_for_speed(speed)).is_equal(expected[speed])
+
+
+func test_fast_ribbon_is_narrower_sixty_metres_from_the_seam() -> void:
+	var graph := _two_edges(14.0, 7.0, 200.0)
+	var edge: RoadGraph.RoadEdge = graph.edges["w1.0"]
+	for speed: int in [50, 100]:
+		edge.speed_kph = speed
+		var result := RoadMeshBuilder.build(graph, {})
+		var widths := []
+		for v: Vector3 in result.roads[Vector2i.ZERO].vertices:
+			if is_equal_approx(v.x, 140.0):
+				widths.append(absf(v.z))
+		assert_int(widths.size()).is_greater(0)
+		for width: float in widths:
+			assert_float(width).is_equal_approx(7.0 if speed == 50 else 6.125, 0.001)
+
+		var boundary_x := 175.0 if speed == 50 else 120.0
+		var lod_has_boundary := false
+		for v: Vector3 in result.roads_lod1[Vector2i.ZERO].vertices:
+			if is_equal_approx(v.x, boundary_x):
+				lod_has_boundary = true
+				assert_float(absf(v.z)).is_equal_approx(7.0, 0.001)
+		assert_bool(lod_has_boundary).is_true()
+
+
+func test_fast_taper_is_capped_at_half_the_edge() -> void:
+	var graph := _two_edges(14.0, 7.0, 40.0)
+	var edge: RoadGraph.RoadEdge = graph.edges["w1.0"]
+	edge.speed_kph = 100
+	var taper := RoadMeshBuilder.taper_for(graph, edge, {})
+	assert_float(RoadMeshBuilder.half_width_at(7.0, 20.0, 40.0, taper)).is_equal(7.0)
+	assert_float(RoadMeshBuilder.half_width_at(7.0, 30.0, 40.0, taper)).is_equal(5.25)
+
+
+func test_taper_without_length_defaults_to_slow_length() -> void:
+	assert_float(RoadMeshBuilder.half_width_at(7.0, 87.5, 100.0, {"end": 3.5})).is_equal(5.25)

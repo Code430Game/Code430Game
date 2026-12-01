@@ -123,7 +123,7 @@ func _shape(graph: RoadGraph, edge: RoadGraph.RoadEdge, junctions: Dictionary) -
 	var taper := RoadMeshBuilder.taper_for(graph, edge, junctions)
 	var tapered: bool = float(taper["start"]) >= 0.0 or float(taper["end"]) >= 0.0
 	if tapered:
-		pl = RoadGeometry.densify_ends(pl, RoadMeshBuilder.TAPER_LENGTH_M, 5.0)
+		pl = RoadGeometry.densify_ends(pl, taper["length"], 5.0)
 	return {"edge": edge, "pl": pl, "taper": taper, "tapered": tapered, "total": RoadGeometry.length_xz(pl), "base_hw": edge.width_m * 0.5}
 
 

@@ -616,8 +616,8 @@ func test_dropping_lane_yields_until_the_continuing_lane_has_a_gap() -> void:
 	]))
 	var dropping: LaneGraph.LanePath = m.lanes.paths[2]
 	var continuing: LaneGraph.LanePath = m.lanes.paths[1]
-	var agent := _add_agent(m, dropping.id, dropping.length - 45.0, 45.0 / 3.6)
-	var blocker := _add_agent(m, continuing.id, continuing.length - 24.0, 0.0)
+	var agent := _add_agent(m, dropping.id, dropping.length - 95.0, 45.0 / 3.6)
+	var blocker := _add_agent(m, continuing.id, continuing.length - 77.0, 0.0)
 	blocker.retired = true
 	blocker.resting = true
 	m.anchors = PackedVector3Array([agent.position()])
@@ -629,7 +629,7 @@ func test_dropping_lane_yields_until_the_continuing_lane_has_a_gap() -> void:
 			entered_occupied_lane = true
 	assert_bool(entered_occupied_lane).is_false()
 	assert_float(agent.speed).is_less(0.1)
-	assert_float(agent.distance).is_less(dropping.length - 8.0)
+	assert_float(agent.distance).is_less(dropping.length - 75.0)
 
 	blocker.retired = false
 	blocker.resting = false
@@ -780,3 +780,14 @@ func test_bodyless_car_at_speed_limit_stops_short_of_the_player() -> void:
 	assert_float(farthest).is_greater(stop_line - 3.0)
 	assert_float(agent.speed).is_less(0.3)
 	assert_object(agent.body).is_null()
+
+
+func test_fast_lane_drop_yields_before_the_longer_taper() -> void:
+	var m := _manager(_graph([
+		{"id": "w1.0", "pl": [[0, 0, 0], [200, 0, 0]], "kph": 100, "lf": 3, "w": 10.5},
+		{"id": "w2.0", "pl": [[200, 0, 0], [400, 0, 0]], "kph": 100, "lf": 2, "w": 7.0},
+	]))
+	var dropping: LaneGraph.LanePath = m.lanes.paths[2]
+	var agent := _add_agent(m, dropping.id, 0.0, 0.0)
+	var stop := m._merge_yield_line(agent, dropping)
+	assert_float(dropping.position_at(stop + agent.length_m * 0.5).x).is_equal_approx(120.0, 0.05)

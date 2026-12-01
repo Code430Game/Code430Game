@@ -10,7 +10,10 @@ extends RefCounted
 const SURFACE_LIFT_M := 0.02
 ## When a road changes width at a pass-through node (lane count changes), the wider
 ## side narrows to the neighbour's width over this distance instead of stepping.
-const TAPER_LENGTH_M := 25.0
+const TAPER_MIN_M := 25.0
+const TAPER_MAX_M := 80.0
+const TAPER_SLOW_KPH := 50.0
+const TAPER_FAST_KPH := 100.0
 ## Links (ramps) sit this much lower than other roads, so where a ramp's ribbon overlaps the road
 ## it leaves or joins, the through road's surface and markings win, and the overlap does not
 ## z-fight. (Until 2026-10-07 links sat higher, which laid the ramp over the motorway.)
@@ -137,10 +140,11 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> Result:
 		var color: Color = CLASS_COLORS.get(edge.road_class, Color(0.5, 0.5, 0.5))
 		var lift := surface_lift(edge)
 		var taper := taper_for(graph, edge, junctions)
-		if float(taper["start"]) >= 0.0 or float(taper["end"]) >= 0.0:
-			pl = RoadGeometry.densify_ends(pl, TAPER_LENGTH_M, 5.0)
-		_extrude(RoadGeometry.split_at_chunk_bounds(pl), edge.width_m * 0.5, dir_start, dir_end, color, lift, result.roads, result, taper)
 		var lod1 := RoadGeometry.simplify(pl, LOD1_TOLERANCE_M)
+		if float(taper["start"]) >= 0.0 or float(taper["end"]) >= 0.0:
+			pl = RoadGeometry.densify_ends(pl, taper["length"], 5.0)
+			lod1 = RoadGeometry.densify_ends(lod1, taper["length"], INF)
+		_extrude(RoadGeometry.split_at_chunk_bounds(pl), edge.width_m * 0.5, dir_start, dir_end, color, lift, result.roads, result, taper)
 		_extrude(RoadGeometry.split_at_chunk_bounds(lod1), edge.width_m * 0.5, dir_start, dir_end, color, lift, result.roads_lod1, result, taper)
 		result.edges_built += 1
 	for nid in junctions.keys():
@@ -176,11 +180,15 @@ static func _add_gore(points: PackedVector3Array, half_m: PackedFloat32Array, bu
 		bucket.add_quad(a - Vector3(na.x, 0.0, na.y), a + Vector3(na.x, 0.0, na.y), b - Vector3(nb.x, 0.0, nb.y), b + Vector3(nb.x, 0.0, nb.y), GORE_COLOR)
 
 
-## Half-width targets at each end when the neighbour across a pass-through node is narrower:
-## {"start": half width at the start or -1, "end": half width at the end or -1}. Only the wider
-## edge tapers, so the seam matches the narrower road exactly.
+## Nominal taper length in metres for a road's speed, before the half-edge cap.
+static func taper_length_for_speed(speed_kph: float) -> float:
+	var weight := clampf(inverse_lerp(TAPER_SLOW_KPH, TAPER_FAST_KPH, speed_kph), 0.0, 1.0)
+	return lerpf(TAPER_MIN_M, TAPER_MAX_M, weight)
+
+
+## Nominal taper length and end half-width targets. A target of -1 means no taper.
 static func taper_for(graph: RoadGraph, edge: RoadGraph.RoadEdge, junctions: Dictionary) -> Dictionary:
-	var out := {"start": -1.0, "end": -1.0}
+	var out := {"start": -1.0, "end": -1.0, "length": taper_length_for_speed(edge.speed_kph)}
 	for side in ["start", "end"]:
 		var node_id := edge.from_node if side == "start" else edge.to_node
 		if junctions.has(node_id):
@@ -210,7 +218,7 @@ static func half_width_at(base: float, distance: float, total: float, taper: Dic
 	var hw := base
 	var start_hw: float = taper.get("start", -1.0)
 	var end_hw: float = taper.get("end", -1.0)
-	var taper_len := minf(TAPER_LENGTH_M, total * 0.5)
+	var taper_len := minf(taper.get("length", TAPER_MIN_M), total * 0.5)
 	if start_hw >= 0.0 and distance < taper_len:
 		hw = lerpf(start_hw, base, distance / taper_len)
 	if end_hw >= 0.0 and total - distance < taper_len:

@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## Lane marking rules and geometry on synthetic edges.
 
 
-func _edge(road_class: String, lanes_f: int, lanes_b: int, width: float, length: float = 100.0) -> RoadGraph:
+func _edge(road_class: String, lanes_f: int, lanes_b: int, width: float, length: float = 100.0, has_lane_drop: bool = false) -> RoadGraph:
 	var nodes := [
 		{"id": "n_a", "position": [0, 0, 0], "ground_y": 0, "junction_type": "dead_end"},
 		{"id": "n_b", "position": [length, 0, 0], "ground_y": 0, "junction_type": "dead_end"},
@@ -13,6 +13,13 @@ func _edge(road_class: String, lanes_f: int, lanes_b: int, width: float, length:
 		"layer": 0, "bridge": false, "tunnel": false, "name": "T", "osm_way_id": 1, "defaulted_fields": [],
 		"access": null, "length_m": length,
 	}]
+	if has_lane_drop:
+		nodes[1]["junction_type"] = "pass_through"
+		nodes.append({"id": "n_c", "position": [2.0 * length, 0, 0], "ground_y": 0, "junction_type": "dead_end"})
+		var next: Dictionary = edges[0].duplicate()
+		next.merge({"id": "w2.0", "from": "n_b", "to": "n_c", "polyline": [[length, 0, 0], [2.0 * length, 0, 0]],
+			"lanes_forward": 2, "width_m": 7.0}, true)
+		edges.append(next)
 	return RoadGraph.from_dict({"meta": {}, "nodes": nodes, "edges": edges, "pedestrian_ways": []})
 
 
@@ -130,3 +137,19 @@ func test_lanes_run_inside_the_shoulders() -> void:
 			offsets.append(snappedf(lp.points[0].z, 0.01))  # +z is right of travel along +x
 	offsets.sort()
 	assert_array(offsets).is_equal([-2.5, 1.0])
+
+
+func test_fast_taper_moves_both_edge_lines_inward() -> void:
+	var b := _builder()
+	var graph := _edge("motorway", 3, 0, 10.5, 200.0, true)
+	var edge: RoadGraph.RoadEdge = graph.edges["w1.0"]
+	edge.speed_kph = 100
+	var buckets := b.build(graph, {})
+	var expected := (5.25 - float(b.rules["line_width_m"])) * (4.8125 / 5.25)
+	for side: int in [-1, 1]:
+		var outer := 0.0
+		for chunk: Vector2i in buckets:
+			for v: Vector3 in buckets[chunk].vertices:
+				if absf(v.x - 140.0) < 0.01:
+					outer = maxf(outer, v.z * side)
+		assert_float(outer).is_equal_approx(expected + float(b.rules["line_width_m"]) * 0.5, 0.01)
