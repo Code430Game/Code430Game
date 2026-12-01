@@ -1,12 +1,10 @@
-"""The committed proving ground pack: built offline from the committed inputs, byte for byte,
-and holding one of every feature the game needs within a short drive of the spawn."""
+"""The committed proving ground pack: built offline from the committed inputs (byte for byte,
+bar floating-point slack in the yards and terrain), and holding one of every feature the game needs within a short drive of the spawn."""
 
 from __future__ import annotations
 
 import json
 import math
-import platform
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -19,16 +17,18 @@ from osm_import.png import read_rgb8
 REPO = Path(__file__).resolve().parents[2]
 PACK = REPO / "packs" / "proving-ground"
 REGION = REPO / "regions" / "proving-ground.json"
-# The pack is regenerated on an arm64 Mac and checked byte for byte there. Floating-point
-# geometry (GEOS cutting the yards, the terrain carved under them) comes out a little different
-# on x86 Linux (GitHub's runners), so there the terrain and yards only have to be close.
+# Floating-point geometry (GEOS cutting the yards, the terrain carved under them) comes out a
+# little different from machine to machine: on x86 Linux (GitHub's runners), and between two
+# arm64 Macs on different macOS releases (#184 regenerated the yards on one; another produced
+# the earlier yards byte for byte, with the same locked packages). So the terrain and yards only
+# have to be close everywhere; every other file must match byte for byte.
 HEIGHT_STEPS = 2  # 16-bit height steps any terrain sample may be off by
 HEIGHT_OUTLIERS = 4  # samples per chunk that may be off by more
 YARD_AREA_M2 = 5.0  # how far a yard's pieces may differ in area
 
 
 def _close_enough(rel: Path, fresh: bytes, committed: bytes) -> bool:
-    """Off the Mac: the terrain and yards the same within floating-point slack."""
+    """The terrain and yards the same within floating-point slack."""
     if rel.suffix == ".png" and rel.parts[0] == "terrain":
         ha, hb = read_rgb8(fresh).astype(np.int32), read_rgb8(committed).astype(np.int32)
         if ha.shape != hb.shape:
@@ -83,11 +83,10 @@ def test_committed_pack_matches_a_fresh_import(tmp_path: Path, monkeypatch: pyte
         if p.is_file() and "chunks" not in p.parts and p.name != "build.json"
     )
     assert fresh == committed
-    exact = sys.platform == "darwin" and platform.machine() == "arm64"
     differs = []
     for rel in committed:
         a, b = (out / rel).read_bytes(), (PACK / rel).read_bytes()
-        if a == b or (not exact and _close_enough(rel, a, b)):
+        if a == b or _close_enough(rel, a, b):
             continue
         differs.append(str(rel))
     assert not differs, f"{', '.join(differs)} differ; run scripts/regen-proving-ground.sh"
