@@ -1754,6 +1754,8 @@ func _print_benchmark() -> void:
 		RenderingServer.get_video_adapter_name(),
 	])
 	print("benchmark: %s" % render_note)
+	if _parked != null:
+		print("benchmark: parked cars %d, bodies %s" % [_parked.cars.size(), _parked.body_pool_line()])
 	if _traffic != null:
 		var phys_sum := 0.0
 		var phys_max := 0.0

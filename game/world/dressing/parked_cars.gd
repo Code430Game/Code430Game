@@ -9,9 +9,9 @@ extends Node3D
 ## and LOD, refreshed a few times a second, within `draw_radius_m` of a player and no more than
 ## the preset's `parked_cars_per_chunk` per chunk (the stalls farthest from every player stay
 ## empty). The nearest few get a pooled TrafficCar body so they can be hit and taken: frozen
-## while nothing is near, dynamic with their real mass while a vehicle is within a metre, and
-## refrozen where they came to rest, never snapped back (a frozen snap launches what it
-## touches). A taken car's stall stays empty for the session.
+## while nothing is near and dynamic with their real mass while a vehicle is within a metre.
+## Cars keep their position when they settle or give up their body. A taken car's stall stays
+## empty for the session.
 
 ## Emitted when a car is taken from a stall here (the host tells the other peers).
 signal stall_taken(key: String)
@@ -36,6 +36,15 @@ class Parked:
 	var body: TrafficCar = null
 	var agent: TrafficAgent = null  # for the body (take and hit handling read it)
 
+	## Where the car is now on the ground (x, z): its body, else where a knock left it, else
+	## its stall. Body selection measures from here, so a pushed car stays selectable.
+	func position_2d() -> Vector2:
+		if body != null and is_instance_valid(body):
+			return Vector2(body.global_position.x, body.global_position.z)
+		if moved_set:
+			return Vector2(moved.origin.x, moved.origin.z)
+		return stall.centre
+
 	func transform() -> Transform3D:
 		if moved_set:
 			return moved
@@ -59,11 +68,14 @@ var bodies_max: int = 8
 var lod0_m: float = 80.0
 var cars: Array[Parked] = []  # occupied stalls for the current hour block
 var _grid: Dictionary = {}  # Vector2i cell -> Array[Parked]
+## Cars a knock moved off their stall: the grid indexes stalls, so _near checks these too.
+var _displaced: Dictionary = {}  # Parked -> true
 var _by_key: Dictionary = {}  # Parked.key -> Parked
 var taken: Dictionary = {}  # Parked.key -> true for the session
 var _bucket: int = -1
 var _meshes: Dictionary = {}  # "vehicle_id:lod" -> MultiMeshInstance3D
 var _bodies: Array[TrafficCar] = []
+var _warned_body_pool: bool = false
 var _refresh_left: float = 0.0
 var _tail_material: ShaderMaterial
 var _body_material: StandardMaterial3D
@@ -137,6 +149,7 @@ func fill() -> void:
 		_release(c)
 	cars.clear()
 	_grid.clear()
+	_displaced.clear()
 	_by_key.clear()
 	_bucket = bucket_of(hour)
 	var weights: Dictionary = config.get("vehicle_weights", {"sedan": 1.0})
@@ -185,23 +198,31 @@ static func _cell_of(p: Vector2) -> Vector2i:
 	return Vector2i(int(floor(p.x / CELL_M)), int(floor(p.y / CELL_M)))
 
 
-## [distance, car] for every car within `radius` of a player, nearest first; visits only the
-## grid cells around the players.
+## [distance, car] for every car within `radius` of a player, nearest first, measured from
+## where each car is now; visits only the grid cells around the players, plus the cars a
+## knock moved off their stalls and the cars holding a body (both can be far from their stall).
 func _near(radius: float) -> Array:
 	var seen := {}
 	var out: Array = []
+	var consider := func(c: Parked) -> void:
+		if c == null or seen.has(c):
+			return
+		seen[c] = true
+		var d := _distance(c.position_2d())
+		if d <= radius:
+			out.append([d, c])
 	for a in anchors:
 		var lo := _cell_of(Vector2(a.x - radius, a.z - radius))
 		var hi := _cell_of(Vector2(a.x + radius, a.z + radius))
 		for cx in range(lo.x, hi.x + 1):
 			for cy in range(lo.y, hi.y + 1):
 				for c: Parked in _grid.get(Vector2i(cx, cy), []):
-					if seen.has(c):
-						continue
-					seen[c] = true
-					var d := _distance(c.stall.centre)
-					if d <= radius:
-						out.append([d, c])
+					consider.call(c)
+	for c: Parked in _displaced:
+		consider.call(c)
+	for b in _bodies:
+		if b.agent != null:
+			consider.call(car_for(b))
 	out.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	return out
 
@@ -271,12 +292,15 @@ func _update_bodies() -> void:
 		wanted[near[i][1]] = true
 	for b in _bodies:
 		var held := car_for(b) if b.agent != null else null
-		if held != null and not wanted.has(held) and b.freeze:
+		if held != null and not wanted.has(held):
 			_release(held)
 	for c: Parked in wanted:
 		if c.body == null:
 			_attach(c)
 		if c.body == null:
+			if not _warned_body_pool:
+				_warned_body_pool = true
+				print("WARNING: parked-car body pool exhausted (%s, %d wanted, %d in range)" % [body_pool_line(), wanted.size(), near.size()])
 			continue
 		if c.body.vehicle_near():
 			if c.body.freeze:
@@ -285,7 +309,17 @@ func _update_bodies() -> void:
 		elif not c.body.freeze and c.body.linear_velocity.length() < 0.2 and c.body.angular_velocity.length() < 0.2:
 			c.moved = c.body.global_transform  # where it came to rest: it stays there
 			c.moved_set = true
+			_displaced[c] = true
 			c.body.refreeze()
+
+
+## The free and used body counts for diagnostics.
+func body_pool_line() -> String:
+	var used: int = 0
+	for body in _bodies:
+		if body.agent != null:
+			used += 1
+	return "free %d, used %d" % [_bodies.size() - used, used]
 
 
 func _attach(c: Parked) -> void:
@@ -313,6 +347,10 @@ func _attach(c: Parked) -> void:
 func _release(c: Parked) -> void:
 	if c.body == null:
 		return
+	if not c.body.freeze:
+		c.moved = c.body.global_transform
+		c.moved_set = true
+		_displaced[c] = true
 	c.body.agent = null
 	c.body.refreeze()
 	c.body.remove_meta("parked_key")
