@@ -18,8 +18,12 @@ class FloorGrid:
 	var origin: Vector2
 	var size: Vector2i
 	var free := PackedByteArray()
+	var _floor: PackedVector2Array
+	var _walls: Array[PackedVector2Array]
 
-	func _init(outline: PackedVector2Array) -> void:
+	func _init(outline: PackedVector2Array, walls: Array[PackedVector2Array] = []) -> void:
+		_floor = outline
+		_walls = walls
 		var bounds := _bounds(outline)
 		origin = bounds.position
 		size = Vector2i((bounds.size / STEP).ceil()) + Vector2i.ONE
@@ -31,12 +35,19 @@ class FloorGrid:
 		for i in range(outline.size()):
 			var a := outline[i]
 			var b := outline[(i + 1) % outline.size()]
-			var area := _cells_in(Rect2(a, Vector2.ZERO).expand(b).grow(HALF_CAR))
-			for y in range(area.position.y, area.end.y):
-				for x in range(area.position.x, area.end.x):
-					var p := origin + Vector2(x, y) * STEP
-					if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < HALF_CAR:
-						free[y * size.x + x] = 0
+			_block_edge(a, b)
+		# Retaining walls are narrower than the car's clearance from their edges.
+		for wall in walls:
+			for i in range(wall.size()):
+				_block_edge(wall[i], wall[(i + 1) % wall.size()])
+
+	func _block_edge(a: Vector2, b: Vector2) -> void:
+		var area := _cells_in(Rect2(a, Vector2.ZERO).expand(b).grow(HALF_CAR))
+		for y in range(area.position.y, area.end.y):
+			for x in range(area.position.x, area.end.x):
+				var p := origin + Vector2(x, y) * STEP
+				if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < HALF_CAR:
+					free[y * size.x + x] = 0
 
 	## Block the cells where the car would touch an occupied stall.
 	func block_stall(stall: ParkingLotBuilder.Stall) -> void:
@@ -60,20 +71,31 @@ class FloorGrid:
 				if delta.x < half.x and delta.y < half.y:
 					free[y * size.x + x] = 0
 
-	## Find the free cell nearest the ramp foot.
+	## Find the nearest free cell a car can reach from the ramp foot.
 	func entry(foot: Vector3) -> int:
 		var p := Vector2(foot.x, foot.z)
+		if not Geometry2D.is_point_in_polygon(p, _floor):
+			return -1
 		var reach := Vector2.ONE * FOOT_SEARCH_M
 		var area := _cells_in(Rect2(p - reach, reach * 2.0))
 		var best := -1
 		var best_d := FOOT_SEARCH_M * FOOT_SEARCH_M
 		for y in range(area.position.y, area.end.y):
 			for x in range(area.position.x, area.end.x):
-				var d := p.distance_squared_to(origin + Vector2(x, y) * STEP)
-				if free[y * size.x + x] != 0 and d < best_d:
+				var q := origin + Vector2(x, y) * STEP
+				var d := p.distance_squared_to(q)
+				if free[y * size.x + x] != 0 and d < best_d and _entry_path_clear(p, q):
 					best = y * size.x + x
 					best_d = d
 		return best
+
+	func _entry_path_clear(p: Vector2, q: Vector2) -> bool:
+		if not GarageBuilder._clear_segment_of_edges(p, q, _floor, HALF_CAR):
+			return false
+		for wall in _walls:
+			if Geometry2D.is_point_in_polygon(p, wall) or not GarageBuilder._clear_segment_of_edges(p, q, wall, HALF_CAR):
+				return false
+		return true
 
 	## Visit the free cells connected to the ramp feet.
 	func flood(pending: Array[int]) -> PackedByteArray:
@@ -125,7 +147,7 @@ func test_ottawa_garages_reach_their_stalls() -> void:
 		var count := 0
 		for g in garages:
 			if g.tier == "garage" and g.outer.size() >= 3:
-				_check_garage(g, garages, id, 0.90)
+				_check_garage(g, garages, id)
 				count += 1
 		assert_int(count).override_failure_message("%s has no garage floors" % id).is_greater(0)
 
@@ -136,7 +158,8 @@ func test_ramp_on_short_side_reaches_every_stall() -> void:
 	var garages: Array[GarageBuilder.Garage] = [g]
 	GarageBuilder.layout_garages(garages)
 	assert_that(g.lot.stall_dir).is_equal(Vector2.RIGHT)
-	_check_garage(g, garages, "rectangle", 1.0)
+	assert_int(g.lot.stalls.size()).is_equal(96)
+	_check_garage(g, garages, "rectangle")
 
 
 ## A ramp entering the long side turns the aisle grid with it.
@@ -145,7 +168,86 @@ func test_ramp_on_long_side_reaches_every_stall() -> void:
 	var garages: Array[GarageBuilder.Garage] = [g]
 	GarageBuilder.layout_garages(garages)
 	assert_that(g.lot.stall_dir).is_equal(Vector2.DOWN)
-	_check_garage(g, garages, "rectangle", 1.0)
+	assert_int(g.lot.stalls.size()).is_equal(88)
+	_check_garage(g, garages, "rectangle")
+
+
+## A notch in the middle of the stall's rear edge removes it even with four clear corners.
+func test_stall_rear_edge_must_clear_a_notch() -> void:
+	var g := _garage("notch", Rect2(0, 0, 78, 42), Vector3(-15, 14, 15), Vector3(4, 10, 15))
+	var centre := Vector2(30, 9.1)
+	GarageBuilder.layout_garages([g])
+	var target: ParkingLotBuilder.Stall
+	for stall in g.lot.stalls:
+		if stall.centre.is_equal_approx(centre):
+			target = stall
+			break
+	assert_object(target).is_not_null()
+	if target == null:
+		return
+	# The first notch crosses the rear edge. The second leaves only 0.25 m behind it.
+	for depth: float in [7.2, 6.2]:
+		g.outer = PackedVector2Array([
+			Vector2(0, 0), Vector2(29.8, 0), Vector2(29.8, depth), Vector2(30.2, depth),
+			Vector2(30.2, 0), Vector2(78, 0), Vector2(78, 42), Vector2(0, 42),
+		])
+		for corner in ParkingLotBuilder.stall_corners(target):
+			assert_bool(GarageBuilder._inside_floor(corner, g.outer, GarageBuilder.STALL_EDGE_CLEAR_M)).is_true()
+		GarageBuilder.layout_garages([g])
+		for stall in g.lot.stalls:
+			assert_bool(stall.centre.is_equal_approx(centre)).is_false()
+
+
+## A car cannot jump from a narrow ramp pocket into a wing across the gap.
+func test_ramp_foot_cannot_seed_the_other_side_of_a_gap() -> void:
+	var bounds := Rect2(-1.1, -2.0, 13.1, 20.0)
+	var floor := PackedVector2Array([
+		Vector2(-1.1, -2), Vector2(1.1, -2), Vector2(1.1, 10), Vector2(3.55, 10),
+		Vector2(3.55, -2), Vector2(12, -2), Vector2(12, 18), Vector2(-1.1, 18),
+	])
+	var network := GarageBuilder.AisleNetwork.new(floor, bounds, [])
+	var wing := Vector2i(4, 0)
+	assert_bool(network.grid.is_point_solid(wing)).is_false()
+	assert_that(network.entry(Vector2.ZERO)).is_equal(network.grid.region.end)
+	assert_that(network.entry(Vector2(wing) * GarageBuilder.AISLE_GRID_M)).is_equal(wing)
+	var flood := FloorGrid.new(floor)
+	assert_int(flood.entry(Vector3.ZERO)).is_equal(-1)
+	assert_int(flood.entry(Vector3(7.8, 0, 0))).is_greater_equal(0)
+
+
+## Walls cross the receiving floor even where the descending ramp runs far below it.
+func test_descending_ramp_walls_block_stalls_and_routes() -> void:
+	var g := _garage("receiving floor", Rect2(0, 0, 78, 42), Vector3(-15, 14, 15), Vector3(4, 10, 15))
+	var other := _garage("lower floor", Rect2(46, 40, 30, 50), Vector3(54, 14, -15), Vector3(54, 2, 46))
+	var both: Array[GarageBuilder.Garage] = [g, other]
+	var crossing := other.ramps[0]
+	GarageBuilder.layout_garages([g])
+	var low_hits := 0
+	for stall in g.lot.stalls:
+		var corners := ParkingLotBuilder.stall_corners(stall)
+		if FloorGrid._bounds(corners).position.y > 20.0 and _overlaps_ramp(corners, g.floor_y, crossing):
+			low_hits += 1
+			assert_bool(GarageBuilder._stall_fits(g, stall, GarageBuilder._ramp_clearances(g, both))).is_false()
+	assert_int(low_hits).is_greater(0)
+
+	var walls := GarageBuilder.ramp_walls_at_floor(g, both)
+	var network := GarageBuilder.AisleNetwork.new(g.outer, g.lot.bounds, walls)
+	var entry := network.entry(Vector2(4, 15))
+	assert_bool(network.grid.region.has_point(entry)).is_true()
+	if network.grid.region.has_point(entry):
+		network.open_lanes([entry])
+		assert_bool(network.join(Vector2i(30, 20))).is_true()
+		assert_bool(network.grid.is_point_solid(Vector2i(42, 4))).is_false()
+		assert_bool(network.grid.is_point_solid(Vector2i(50, 20))).is_false()
+		assert_bool(network.join(Vector2i(50, 20))).is_false()
+	var grid := FloorGrid.new(g.outer, walls)
+	var seen := grid.flood([grid.entry(g.ramps[0].end)])
+	assert_int(grid.free[grid.at(Vector2(51, 32))]).is_equal(0)
+	assert_int(grid.free[grid.at(Vector2(54, 5.5))]).is_equal(1)
+	assert_int(seen[grid.at(Vector2(65, 32))]).is_equal(0)
+
+	GarageBuilder.layout_garages(both)
+	_check_garage(g, both, "descending ramp")
 
 
 ## Adding the neighbour must clear stalls from both its ramp and its landing.
@@ -164,8 +266,8 @@ func test_crossing_ramp_and_landing_remove_stalls_on_the_other_floor() -> void:
 	assert_int(landing_hits).is_greater(0)
 	var both: Array[GarageBuilder.Garage] = [g, other]
 	GarageBuilder.layout_garages(both)
-	_check_garage(g, both, "overlap", 1.0)
-	_check_garage(other, both, "overlap", 1.0)
+	_check_garage(g, both, "overlap")
+	_check_garage(other, both, "overlap")
 	var stalls := g.lot.stalls.duplicate()
 	GarageBuilder.layout_garages(both)
 	assert_int(g.lot.stalls.size()).is_equal(stalls.size())
@@ -174,7 +276,7 @@ func test_crossing_ramp_and_landing_remove_stalls_on_the_other_floor() -> void:
 		assert_that(g.lot.stalls[i].centre).is_equal(stalls[i].centre)
 
 
-func _check_garage(g: GarageBuilder.Garage, garages: Array[GarageBuilder.Garage], source: String, minimum: float) -> void:
+func _check_garage(g: GarageBuilder.Garage, garages: Array[GarageBuilder.Garage], source: String) -> void:
 	var feet := PackedStringArray()
 	for r in g.ramps:
 		feet.append("x %.2f, y %.2f, z %.2f" % [r.end.x, r.end.y, r.end.z])
@@ -182,7 +284,7 @@ func _check_garage(g: GarageBuilder.Garage, garages: Array[GarageBuilder.Garage]
 	assert_object(g.lot).override_failure_message("%s, reachable 0 of 0, has no lot" % label).is_not_null()
 	if g.lot == null:
 		return
-	var grid := FloorGrid.new(g.outer)
+	var grid := FloorGrid.new(g.outer, GarageBuilder.ramp_walls_at_floor(g, garages))
 	for stall in g.lot.stalls:
 		grid.block_stall(stall)
 	for p in g.columns:
@@ -204,10 +306,10 @@ func _check_garage(g: GarageBuilder.Garage, garages: Array[GarageBuilder.Garage]
 		var bare_seen := bare.flood([bare.entry(g.ramps[0].end)])
 		assert_bool(main_floor >= 0 and bare.free[main_floor] != 0 and bare_seen[main_floor] == 0).override_failure_message(
 			"%s, the mapped pinch no longer separates the ramp from the main floor" % message).is_true()
-		assert_int(reached).override_failure_message(message).is_equal(total)
+		assert_int(total).override_failure_message(message).is_equal(0)
 	else:
 		assert_int(total).override_failure_message(message).is_greater(0)
-		assert_int(reached).override_failure_message(message).is_greater_equal(ceili(total * minimum))
+		assert_int(reached).override_failure_message(message).is_equal(total)
 	if not starts.is_empty():
 		var from_first := grid.flood([starts[0]])
 		for start in starts:
@@ -251,7 +353,8 @@ static func _overlaps_ramp(stall: PackedVector2Array, y: float, r: GarageBuilder
 			var ramp_y := lerpf(r.start.y, r.end.y, t)
 			low = minf(low, ramp_y)
 			high = maxf(high, ramp_y)
-		if low <= y + RAMP_HEIGHT_CLEAR_M and high >= y - RAMP_HEIGHT_CLEAR_M:
+		var wall_top := r.start.y + GarageBuilder.RAMP_WALL_TOP_M
+		if low <= y + RAMP_HEIGHT_CLEAR_M and (wall_top >= y or high >= y - RAMP_HEIGHT_CLEAR_M):
 			return true
 	return false
 
