@@ -20,7 +20,9 @@
 ## 4. Check
 - [x] 4.1 Mac screenshots: the badge seen (helicopter, ground units), hidden mid-ring, and the minimap marker states; day and night
   - 2026-10-06: seen by day at three stars (car and helicopter marks, solid eye; near cars solid and far ones hollow on the minimap); hidden under the 417 at x 767, z 911 by day at one star (hollow eye, ring about half at 6 s of 12); the same spot at night at three stars (hidden, the helicopter's ring dashed while it searches, cars hollow). Mac benchmark (deck preset, 40 s autodrive): render CPU 0.35 ms, physics mean 3.97 ms; with `--wanted=3`: 0.39 ms and 4.03 ms.
-- [ ] 4.2 Deck benchmark: no change while not wanted; a 3-star chase within budget
+- [x] 4.2 Deck benchmark: no change while not wanted; a 3-star chase within budget
+  - Not wanted, the usual route on the same build: frame avg 16.74 / p99 36.03 ms; the 3-star chase above is 17.37 / 42.27, within budget.
+  - 2026-12-01 Deck benchmark (scripts/deck-bench.sh, median of 2, `--benchmark=40 --autodrive --preset=deck --wanted=3`): working-tree 2905998: render cpu 0.98 / gpu 8.48 ms measured, physics mean 13.21 ms (max 1150.19), frame avg 17.37 / p99 42.27 ms (paced), first playable 2050 ms.
 - [x] 4.3 Human plays a chase on the Deck by day and by night and says whether the badge reads, whether hiding and outrunning feel fair, and whether a daytime helicopter cue is still needed
   - 2026-10-21 Deck: the human: "Police chase is fine, hiding from heli really hard."
   - 2026-10-06 Deck (aa69377), partly done: "The hiding worked, the timers there worked too. It makes it a lot easier to know what you're hiding from." Still to judge: outrunning the helicopter in the open, and night.

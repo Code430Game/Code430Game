@@ -60,15 +60,12 @@ the Deck on the network and the game closed); the "human tries it" tasks still n
 maintainer:
 - `add-road-shoulders` 3.2 (now with the 1.4 infill and gores)
 - `update-garage-polish` 2.1 (`--spawn=97,62.6,-377` starts on the NAC garage floor)
-- `add-unarmed-combat` 2.1 (Deck benchmark; the human's try is in)
 - `update-junction-surfaces` 3.1 (Deck benchmark; the human's try is in)
-- `update-police-pursuit` 4.2 (Deck benchmark; the human's try is in)
 - `add-police-combat` 3.2 and 3.3
-- `add-flyable-helicopter` 4.2 (Deck benchmark; the human's try is in)
 - `update-shared-deck-heights` 2.1
 - `add-hostile-gang` 4.2
 - `add-pack-loader` 4.3
-- `update-traffic-headlights` 2.1 (Deck benchmark, `--extra "--time=22"`) and 2.2
+- `update-traffic-headlights` 2.2 (the human drives at night; the benchmark is in)
 
 `add-coop-multiplayer` still needs:
 - the tone sent on join (1.3);
