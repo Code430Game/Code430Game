@@ -203,6 +203,50 @@ func test_a_patrol_car_cannot_strand_the_body_pool_after_respawn() -> void:
 	assert_bool(p.taken.has(knocked.key)).is_false()
 
 
+## CodeRabbit on #205: a car pushed far from its stall keeps its body while a player is beside
+## it, because body selection measures from where the car is, not from its stall.
+func test_a_pushed_car_keeps_its_body_while_the_player_is_beside_it() -> void:
+	_floor()
+	var lot := _lot("pushed", Vector2.ZERO)
+	lot.stalls.resize(1)
+	var preset: Dictionary = Settings.presets[Settings.current_preset_name]
+	var budget: int = preset["parked_car_bodies"]
+	preset["parked_car_bodies"] = 1
+	var p := _parked([lot], 12.0)
+	preset["parked_car_bodies"] = budget
+	p.occupancy_override = 1.0
+	p.fill()
+	p.set_physics_process(false)
+	var car := p.cars[0]
+	var stall := car.transform()
+	p.anchors = PackedVector3Array([stall.origin + stall.basis.x * 2.5])
+	p._update_bodies()
+	var body := car.body
+	assert_object(body).is_not_null()
+	if body == null:
+		return
+	# A patrol shoves it 60 m down the lot while it's still moving (dynamic).
+	body.freeze = false
+	body.global_position = stall.origin + Vector3(60, 0, 0)
+	await get_tree().physics_frame
+	# The player arrives beside it, far outside the stall's own radius.
+	p.anchors = PackedVector3Array([body.global_position + stall.basis.x * 2.5])
+	p._update_bodies()
+	assert_object(car.body).override_failure_message("the pushed car lost its body with the player beside it").is_same(body)
+	assert_int(body.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
+	assert_float(Vector2(body.global_position.x, body.global_position.z).distance_to(Vector2(stall.origin.x + 60, stall.origin.z))).is_less(1.0)
+	# Once it has settled and given its body up, coming back beside it attaches one again there.
+	p.anchors = PackedVector3Array([stall.origin + Vector3(0, 0, 300)])
+	p._update_bodies()
+	assert_object(car.body).is_null()
+	var rest := car.transform()
+	p.anchors = PackedVector3Array([rest.origin + rest.basis.x * 2.5])
+	p._update_bodies()
+	assert_object(car.body).override_failure_message("a displaced car got no body with the player beside it").is_not_null()
+	if car.body != null:
+		assert_float(car.body.global_position.distance_to(rest.origin)).is_less(1.0)
+
+
 func test_a_guest_take_empties_the_stall_on_every_peer() -> void:
 	var lots := [_lot("w1.0", Vector2(0, 0))]
 	var host := _parked(lots, 12.0)
