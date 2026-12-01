@@ -266,6 +266,7 @@ func _try_recover(a: TrafficAgent) -> bool:
 		return false
 	a.retired = false
 	a.resting = false
+	a.lane_shift_left_m = 0.0
 	a.speed = 0.0
 	a.wait_time = 0.0
 	_leave_junction(a)
@@ -304,8 +305,11 @@ func _rebuild_lane_index() -> void:
 
 func _step_agent(a: TrafficAgent, delta: float) -> void:
 	var path: LaneGraph.LanePath = lanes.paths[a.path_id]
+	if path.merge_lane_index >= 0 and path.length - a.distance <= _lane_change_length(a):
+		if _sidestep(a, path, path.merge_lane_index):
+			path = lanes.paths[a.path_id]
 	var limit := float(path.speed_kph) / 3.6 * float(config["speed_fraction"]) * weather_speed_factor
-	if path.is_connector:
+	if path.is_connector and (path.junction_node != "" or path.through_heading == Vector3.ZERO):
 		limit = minf(limit, float(config["connector_speed_kph"]) / 3.6)
 	var target := limit
 	if a.kind == Kind.BUS:
@@ -375,71 +379,109 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 	else:
 		a.braking = a.speed - target > 0.5 or held_at_line
 		a.speed = maxf(a.speed - decel * delta, target)
+	var previous_distance := a.distance
 	a.distance += a.speed * delta
 	if held_at_line and a.distance > path.length - 0.5:
 		a.distance = path.length - 0.5  # the stop line: never roll into the junction on red
 		a.speed = 0.0
+	var travel := maxf(a.distance - previous_distance, 0.0)
 	while a.distance >= path.length:
+		var overshoot := a.distance - path.length
+		_advance_lane_change(a, maxf(travel - overshoot, 0.0))
+		travel = minf(travel, overshoot)
 		var next_id := lanes.choose_next(path, rng, _allowed_for(a), _preferred_for(a))
 		if next_id < 0:
 			a.distance = path.length
 			a.speed = 0.0
+			travel = 0.0
 			break
-		a.distance -= path.length
+		a.distance = overshoot
 		if path.is_connector:
 			_leave_junction(a)
-		path = lanes.paths[next_id]
+		var next_path: LaneGraph.LanePath = lanes.paths[next_id]
+		if path.through_heading != Vector3.ZERO:
+			var offset := path.points[-1] - next_path.points[0]
+			if offset.length_squared() > 0.0001:
+				_start_lane_change(a, offset + _lane_change_offset(a))
+		path = next_path
 		a.path_id = next_id
 		a.next_stop_d = _next_stop(next_id, 0.0) if a.kind == Kind.BUS else INF
 		if path.junction_node != "":
 			_claim_junction(a, path.junction_node)
 			a.wait_time = 0.0
 			a.stopped_at_sign = false
-	var pos := path.position_at(a.distance)
+	_advance_lane_change(a, travel)
+	_place_agent(a, path)
+
+
+## Blends the residual lane offset over the greater of two vehicle lengths and three seconds' travel.
+func _lane_change_length(a: TrafficAgent) -> float:
+	return maxf(a.length_m * float(config["lane_change_lengths"]), a.speed * float(config["lane_change_s"]))
+
+
+func _start_lane_change(a: TrafficAgent, offset: Vector3) -> void:
+	a.lane_shift = offset
+	a.lane_shift_m = _lane_change_length(a)
+	a.lane_shift_left_m = a.lane_shift_m
+
+
+func _advance_lane_change(a: TrafficAgent, distance: float) -> void:
+	a.lane_shift_left_m = maxf(a.lane_shift_left_m - distance, 0.0)
+
+
+func _lane_change_offset(a: TrafficAgent) -> Vector3:
+	return a.lane_shift * smoothstep(0.0, a.lane_shift_m, a.lane_shift_left_m) if a.lane_shift_left_m > 0.0 else Vector3.ZERO
+
+
+func _place_agent(a: TrafficAgent, path: LaneGraph.LanePath) -> void:
 	var dir := path.direction_at(a.distance)
 	if a.lane_shift_left_m > 0.0:
-		# Sliding over from the old lane: keep the heading, ease the offset out with distance.
-		a.lane_shift_left_m = maxf(a.lane_shift_left_m - a.speed * delta, 0.0)
-		var t := a.lane_shift_left_m / maxf(a.lane_shift_m, 0.01)
-		pos += a.lane_shift * (t * t * (3.0 - 2.0 * t))
-	a.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), pos)
+		# The derivative of smoothstep is 6t(1-t). Project it across the current lane.
+		var t := a.lane_shift_left_m / a.lane_shift_m
+		var lateral_speed := -a.lane_shift.dot(dir.cross(Vector3.UP)) * 6.0 * t * (1.0 - t) * a.speed / a.lane_shift_m
+		var limit := deg_to_rad(float(config["lane_change_yaw_deg"]))
+		var yaw := clampf(atan2(lateral_speed, a.speed), -limit, limit) if a.speed > 0.0 else 0.0
+		dir = dir.rotated(Vector3.UP, -yaw)
+	a.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), path.position_at(a.distance) + _lane_change_offset(a))
 
 
-## Control for a car on `edge_id` reaching `node_id`: per approach, not just per junction.
-## Moves the agent to a parallel lane of the same edge that is clear ahead. False when there is none.
-func _sidestep(a: TrafficAgent, path: LaneGraph.LanePath) -> bool:
-	if path.is_connector or path.edge_id == "":
+## Moves to a clear adjacent lane, or to the continuing neighbour when the current lane drops.
+func _sidestep(a: TrafficAgent, path: LaneGraph.LanePath, merge_lane: int = -1) -> bool:
+	if path.is_connector or a.lane_shift_left_m > 0.0:
 		return false
-	var car_len := float(config["car_length_m"])
+	var allowed := _allowed_for(a)
 	for pid in _paths_by_edge.get(path.edge_id, []):
 		var other: LaneGraph.LanePath = lanes.paths[pid]
-		if other.id == path.id:
+		if other.id == path.id or not allowed.call(other):
+			continue
+		if merge_lane >= 0 and other.lane_index != merge_lane:
+			continue
+		if merge_lane < 0 and (absi(other.lane_index - path.lane_index) != 1 or other.merge_lane_index >= 0):
 			continue
 		if other.direction_at(0.0).dot(path.direction_at(0.0)) < 0.5:
 			continue  # the opposite carriageway
-		var d := clampf(a.distance, 0.0, other.length)
+		var from_pos := path.position_at(a.distance)
+		var d := other.closest(from_pos).x
 		var clear := true
-		for o in _agents_by_path.get(other.id, []):
-			if absf(o.distance - d) < car_len + 1.0:
+		for o: TrafficAgent in _agents_by_path.get(other.id, []):
+			var gap := absf(o.distance - d) - (a.length_m + o.length_m) * 0.5
+			var following_speed := a.speed if o.distance >= d else o.speed
+			if gap < float(config["min_gap_m"]) + following_speed * float(config["time_headway_s"]):
 				clear = false
 				break
 		if not clear:
 			continue
-		# Slide over like a driver would: heading stays with the lane, the car creeps across
-		# over a couple of car lengths instead of appearing in the next lane.
-		var from_pos := path.position_at(a.distance)
 		a.path_id = other.id
 		a.distance = d
-		var pos := other.position_at(d)
-		a.lane_shift = from_pos - pos
-		a.lane_shift.y = 0.0
-		a.lane_shift_m = car_len * float(config.get("sidestep_blend_lengths", 2.0))
-		a.lane_shift_left_m = a.lane_shift_m
-		a.transform = Transform3D(Basis.looking_at(other.direction_at(d), Vector3.UP), pos + a.lane_shift)
+		if a.kind == Kind.BUS:
+			a.next_stop_d = _next_stop(other.id, d)
+		_start_lane_change(a, from_pos - other.position_at(d))
+		_place_agent(a, other)
 		return true
 	return false
 
 
+## Control for a car on `edge_id` reaching `node_id`: per approach, not just per junction.
 func _control_for(node_id: String, edge_id: String) -> String:
 	if road_graph == null or not road_graph.nodes.has(node_id) or not road_graph.edges.has(edge_id):
 		return "none"
@@ -510,6 +552,11 @@ func _gap_ahead(a: TrafficAgent, path: LaneGraph.LanePath) -> float:
 				for o in _agents_by_path.get(nid, []):
 					best = minf(best, remaining + o.distance - (o.length_m + a.length_m) * 0.5)
 					break
+				var connector: LaneGraph.LanePath = lanes.paths[nid]
+				if connector.is_connector and connector.straightness >= LaneGraph.THROUGH_COS:
+					for o in _agents_by_path.get(connector.next[0], []):
+						best = minf(best, remaining + connector.length + o.distance - (o.length_m + a.length_m) * 0.5)
+						break
 	return best
 
 

@@ -243,40 +243,95 @@ func test_blocked_car_sidesteps_to_the_free_lane_after_a_while() -> void:
 	assert_bool(a.braking).is_false()
 
 
-func test_sidestep_slides_over_with_the_heading_held_straight() -> void:
-	var m := _manager(_graph([{"id": "w1.0", "pl": [[0, 0, 0], [400, 0, 0]], "kph": 50, "lf": 2, "w": 7.0}]))
-	m.anchors = PackedVector3Array([Vector3.ZERO])
-	var right := -1
-	for p in m.lanes.paths:
-		if p.edge_id == "w1.0" and p.lane_index == 0:
-			right = p.id
-	var parked: Node3D = auto_free(Node3D.new())
-	add_child(parked)
-	parked.global_position = m.lanes.paths[right].position_at(120.0)
-	m.obstacles = [parked]
-	var a := _add_agent(m, right, 60.0, 12.0)
-	var old_z := m.lanes.paths[right].position_at(100.0).z
-	var frames := 0
-	while a.path_id == right and frames < 60 * 20:
+func test_highway_sidestep_eases_for_at_least_two_and_a_half_seconds() -> void:
+	var m := _manager(_graph([{"id": "w1.0", "pl": [[0, 0, 0], [400, 0, 0]], "kph": 100, "lf": 2, "w": 7.0}]))
+	m.config["speed_fraction"] = 0.8
+	var lane: LaneGraph.LanePath = m.lanes.paths[0]
+	var speed := 80.0 / 3.6
+	var car := _add_agent(m, lane.id, 60.0, speed)
+	var start := lane.position_at(car.distance)
+	m.anchors = PackedVector3Array([start])
+	# Exercise the same manoeuvre the blocked-car timer requests, but at motorway speed.
+	assert_bool(m._sidestep(car, lane)).is_true()
+	assert_float(car.position().z).is_equal_approx(start.z, 0.01)
+	var elapsed := 0.0
+	var peak_yaw := 0.0
+	var target: LaneGraph.LanePath = m.lanes.paths[car.path_id]
+	while car.lane_shift_left_m > 0.0 and elapsed < 4.0:
 		m.step(1.0 / 60.0)
-		frames += 1
-	assert_int(a.path_id).is_not_equal(right)
-	var new_z := m.lanes.paths[a.path_id].position_at(a.distance).z
-	# Just after the sidestep the car is still on its old line, pointing down the road.
-	assert_float(a.transform.origin.z).is_equal_approx(old_z, 0.2)
-	assert_float((-a.transform.basis.z).dot(Vector3(1, 0, 0))).is_greater(0.99)
-	var start_d := a.distance
-	while a.distance - start_d < float(m.config["car_length_m"]) and frames < 60 * 40:
+		elapsed += 1.0 / 60.0
+		var yaw := rad_to_deg((-car.transform.basis.z).angle_to(target.direction_at(car.distance)))
+		peak_yaw = maxf(peak_yaw, yaw)
+	assert_float(elapsed).is_between(2.5, 3.1)
+	assert_float(peak_yaw).is_between(0.1, 5.01)
+	assert_float(car.position().z).is_equal_approx(target.position_at(car.distance).z, 0.01)
+
+
+func test_through_offset_starts_the_same_blend_without_a_position_jump() -> void:
+	var m := _manager(_graph([
+		{"id": "w1.0", "pl": [[0, 0, 0], [100, 0, 0]], "kph": 100, "lf": 1, "w": 7.0},
+		{"id": "w2.0", "pl": [[100, 0, 0], [300, 0, 0]], "kph": 100, "lf": 2, "w": 7.0},
+	]))
+	m.config["speed_fraction"] = 0.8
+	var lane: LaneGraph.LanePath = m.lanes.paths[0]
+	var car := _add_agent(m, lane.id, lane.length - 0.1, 80.0 / 3.6)
+	var start_z := car.position().z
+	m.anchors = PackedVector3Array([car.position()])
+	m.step(1.0 / 60.0)
+	assert_int(car.path_id).is_equal(1)
+	assert_float(car.lane_shift_left_m).is_greater(60.0)
+	assert_float(car.position().z).is_equal_approx(start_z, 0.01)
+	var peak_yaw := 0.0
+	for frame in range(185):
 		m.step(1.0 / 60.0)
-		frames += 1
-	# One car length on: between the lanes, still pointing straight.
-	assert_float(a.transform.origin.z).is_between(minf(old_z, new_z) + 0.3, maxf(old_z, new_z) - 0.3)
-	assert_float((-a.transform.basis.z).dot(Vector3(1, 0, 0))).is_greater(0.99)
-	while a.distance - start_d < 3.0 * float(m.config["car_length_m"]) and frames < 60 * 60:
-		m.step(1.0 / 60.0)
-		frames += 1
-	# Three car lengths on: centred in the new lane.
-	assert_float(a.transform.origin.z).is_equal_approx(new_z, 0.05)
+		var path: LaneGraph.LanePath = m.lanes.paths[car.path_id]
+		peak_yaw = maxf(peak_yaw, rad_to_deg((-car.transform.basis.z).angle_to(path.direction_at(car.distance))))
+	assert_float(peak_yaw).is_between(0.1, 5.01)
+	assert_float(car.lane_shift_left_m).is_equal(0.0)
+	assert_float(car.position().z).is_equal_approx(m.lanes.paths[1].position_at(car.distance).z, 0.01)
+
+
+func test_only_the_midroad_straight_connector_keeps_road_speed() -> void:
+	var m := _manager(_graph([
+		{"id": "in", "pl": [[0, 0, 0], [100, 0, 0]], "kph": 100},
+		{"id": "out", "pl": [[100, 0, 0], [200, 0, 0]], "kph": 100},
+		{"id": "side", "pl": [[100, 0, 0], [100, 0, 100]], "kph": 100},
+	]))
+	var through: LaneGraph.LanePath
+	for id in m.lanes.paths[0].next:
+		var connector: LaneGraph.LanePath = m.lanes.paths[id]
+		if connector.through_heading != Vector3.ZERO:
+			through = connector
+			break
+	assert_object(through).is_not_null()
+	if through == null:
+		return
+	assert_str(through.junction_node).is_not_empty()
+	assert_float(through.length).is_greater(1.0)
+	var cap := float(m.config["connector_speed_kph"]) / 3.6
+	var car := _add_agent(m, through.id, 0.0, cap)
+	m.anchors = PackedVector3Array([car.position()])
+	m.step(1.0 / 60.0)
+	assert_float(car.speed).is_equal_approx(cap, 0.001)
+
+	through.junction_node = ""
+	m.step(1.0 / 60.0)
+	assert_float(car.speed).is_greater(cap)
+
+
+func test_dropping_lane_merges_early_using_the_same_blend() -> void:
+	var m := _manager(_graph([
+		{"id": "w1.0", "pl": [[0, 0, 0], [150, 0, 0]], "kph": 100, "lf": 3, "w": 10.5},
+		{"id": "w2.0", "pl": [[150, 0, 0], [400, 0, 0]], "kph": 100, "lf": 2, "w": 7.0},
+	]))
+	var lane: LaneGraph.LanePath = m.lanes.paths[2]
+	var car := _add_agent(m, lane.id, lane.length - 65.0, 80.0 / 3.6)
+	m.anchors = PackedVector3Array([car.position()])
+	var start_z := car.position().z
+	m.step(1.0 / 60.0)
+	assert_int(car.path_id).is_equal(1)
+	assert_float(car.lane_shift_left_m).is_greater(60.0)
+	assert_float(car.position().z).is_equal_approx(start_z, 0.01)
 
 
 func _bus(m: TrafficManager, path_id: int, distance: float) -> TrafficAgent:

@@ -7,10 +7,12 @@ extends RefCounted
 ## Forward lanes sit on the right of travel (Canada drives on the right):
 ## offset from the centreline = divider + (k + 0.5) * lane width, where the
 ## divider is the boundary between directions. Junctions get connector paths
-## (quadratic curves through the junction centre) from every arriving lane to
+## (curves and short lane-change hand-offs) from every arriving lane to
 ## every lane of every legal outgoing edge. Dead ends get a U-turn connector.
 
 const THROUGH_COS := 0.85  # within about 32 degrees: carrying straight on, not turning
+const HANDOFF_COS := cos(deg_to_rad(5.0))
+const MIN_CURVE_HANDLE_M := 0.05
 const REVERSAL_COS := cos(deg_to_rad(150.0))
 const HIGHWAY_CLASSES := ["motorway", "motorway_link", "trunk", "trunk_link"]
 const CONNECTOR_STEPS := 6
@@ -27,6 +29,10 @@ class LanePath:
 	var bus_only: bool = false  # reserved for buses: cars never enter it
 	var parking_only: bool = false  # a parking aisle or driveway: traffic never enters it, players drive it
 	var tunnel: bool = false  # underground road: traffic keeps out unless nothing else continues
+	var through_heading: Vector3 = Vector3.ZERO  # travel direction for a straight lane-change hand-off
+	var curve_handles := PackedVector3Array()  # entry and exit tangent offsets for a curved through connector
+	var added_lane: bool = false  # a supplemental straight-on exit, behind its continuing lane
+	var merge_lane_index: int = -1  # neighbouring lane when this lane ends in a taper
 	var straightness: float = 1.0  # connectors: cos of the turn angle, for straight-preferring choice
 	var points: PackedVector3Array
 	var cumulative: PackedFloat32Array  # distance at each point
@@ -38,13 +44,26 @@ class LanePath:
 	func position_at(distance: float) -> Vector3:
 		if points.size() < 2:
 			return points[0] if points.size() == 1 else Vector3.ZERO
-		var d := clampf(distance, 0.0, length)
+		var sample := _sample_at(distance)
+		if not curve_handles.is_empty():
+			if distance >= length:
+				return points[-1]
+			var chord := points[-1] - points[0]
+			var t := sample / float(points.size() - 1)
+			return points[0] + Vector3.ZERO.bezier_interpolate(curve_handles[0], chord - curve_handles[1], chord, t)
+		var i := mini(int(sample), points.size() - 2)
+		return points[i].lerp(points[i + 1], sample - i)
+
+	func _sample_at(distance: float) -> float:
+		if distance >= length:
+			return cumulative.size() - 1
+		var d := maxf(distance, 0.0)
 		var i := 0
 		while i < cumulative.size() - 2 and cumulative[i + 1] < d:
 			i += 1
 		var seg := cumulative[i + 1] - cumulative[i]
 		var t := (d - cumulative[i]) / seg if seg > 0.0 else 0.0
-		return points[i].lerp(points[i + 1], t)
+		return i + t
 
 	## Distance along the path of the point nearest `pos` (x, z only) and how far off the path it is.
 	func closest(pos: Vector3) -> Vector2:
@@ -64,6 +83,18 @@ class LanePath:
 		return best
 
 	func direction_at(distance: float) -> Vector3:
+		if through_heading != Vector3.ZERO:
+			return through_heading
+		if not curve_handles.is_empty():
+			var t := _sample_at(distance) / float(points.size() - 1)
+			var u := 1.0 - t
+			var chord := points[-1] - points[0]
+			# Evaluate locally so short handles retain their heading far from the map origin.
+			var middle := chord - curve_handles[0] - curve_handles[1]
+			var tangent := curve_handles[0] * (u * u) + middle * (2.0 * u * t) + curve_handles[1] * (t * t)
+			tangent.y = 0.0
+			if tangent.length_squared() > 1e-9:
+				return tangent.normalized()
 		var a := position_at(maxf(distance - 0.5, 0.0))
 		var b := position_at(minf(distance + 0.5, length))
 		var d := b - a
@@ -90,22 +121,33 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
 		var pl := RoadGeometry.trim(edge.polyline, trim_start, trim_end)
 		if pl.size() < 2 or RoadGeometry.length_xz(pl) < MIN_PATH_LENGTH_M:
 			continue
-		var normals := RoadGeometry.miter_normals(pl)
-		var lanes_total := edge.lanes_forward + edge.lanes_backward
-		var lane_w := edge.carriageway_m() / maxf(lanes_total, 1)
-		var divider := edge.carriageway_offset() + edge.carriageway_m() * 0.5 - edge.lanes_forward * lane_w  # lanes keep off the shoulders
-		for k in range(edge.lanes_forward):
-			var offset := divider + (k + 0.5) * lane_w
-			var lp := lg._add_lane(edge, k, _offset_polyline(pl, normals, offset), edge.from_node, edge.to_node)
-			lp.bus_only = edge.bus == "only" or (edge.bus == "lane" and k == edge.bus_lane)
+		var taper := RoadMeshBuilder.taper_for(graph, edge, junctions)
+		var start_partner := _taper_partner(graph, edge, edge.from_node, taper["start"])
+		var end_partner := _taper_partner(graph, edge, edge.to_node, taper["end"])
+		if start_partner != null or end_partner != null:
+			pl = RoadGeometry.densify_ends(pl, RoadMeshBuilder.TAPER_LENGTH_M, 5.0)
+		var normals := RoadGeometry.miter_normals(pl,
+			RoadMeshBuilder.continuation_dir(graph, edge, edge.from_node, junctions),
+			RoadMeshBuilder.continuation_dir(graph, edge, edge.to_node, junctions))
+		for index in range(edge.lanes_forward + edge.lanes_backward):
+			var forward := index < edge.lanes_forward
+			var k := index if forward else index - edge.lanes_forward
+			var offset := _lane_offset(edge, forward, k)
+			var start := _seam_offset(start_partner, edge.from_node, forward, k, offset, true)
+			var finish := _seam_offset(end_partner, edge.to_node, forward, k, offset, false)
+			var points := _offset_polyline(pl, normals, offset, start, finish, edge.width_m * 0.5, taper)
+			if not forward:
+				points.reverse()
+			var lp := lg._add_lane(edge, index, points, edge.from_node if forward else edge.to_node,
+				edge.to_node if forward else edge.from_node)
+			lp.bus_only = edge.bus == "only" or (forward and edge.bus == "lane" and k == edge.bus_lane)
 			lp.parking_only = edge.road_class == "parking"
-		for k in range(edge.lanes_backward):
-			var offset := divider - (k + 0.5) * lane_w
-			var back := _offset_polyline(pl, normals, offset)
-			back.reverse()
-			var lp := lg._add_lane(edge, edge.lanes_forward + k, back, edge.to_node, edge.from_node)
-			lp.bus_only = edge.bus == "only"
-			lp.parking_only = edge.road_class == "parking"
+			var partner := end_partner if forward else start_partner
+			if partner != null:
+				var node_id := edge.to_node if forward else edge.from_node
+				var count := partner.lanes_forward if partner.from_node == node_id else partner.lanes_backward
+				if count > 0 and k >= count:
+					lp.merge_lane_index = (0 if forward else edge.lanes_forward) + count - 1
 	for nid in graph.sorted_node_ids():
 		lg._connect_node(graph, nid)
 	# A connector into a reserved lane is reserved too, so lane choice sees it one step early.
@@ -117,13 +159,51 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
 	return lg
 
 
-static func _offset_polyline(pl: PackedVector3Array, normals: PackedVector2Array, offset: float) -> PackedVector3Array:
+static func _lane_width(edge: RoadGraph.RoadEdge) -> float:
+	return edge.carriageway_m() / maxi(edge.lanes_forward + edge.lanes_backward, 1)
+
+
+static func _lane_offset(edge: RoadGraph.RoadEdge, forward: bool, index: int) -> float:
+	var width := _lane_width(edge)
+	var divider := edge.carriageway_offset() + edge.carriageway_m() * 0.5 - edge.lanes_forward * width
+	return divider + (index + 0.5) * width * (1.0 if forward else -1.0)
+
+
+static func _taper_partner(graph: RoadGraph, edge: RoadGraph.RoadEdge, node_id: String, half_width: float) -> RoadGraph.RoadEdge:
+	if half_width < 0.0:
+		return null
+	return graph.edges.get(RoadMeshBuilder.partner_across(graph, edge, node_id))
+
+
+static func _seam_offset(partner: RoadGraph.RoadEdge, node_id: String, forward: bool,
+		index: int, offset: float, at_start: bool) -> float:
+	if partner == null:
+		return offset
+	var leaving := forward == at_start
+	var partner_forward := (partner.to_node == node_id) == leaving
+	var count := partner.lanes_forward if partner_forward else partner.lanes_backward
+	if count == 0:
+		return offset
+	var partner_offset := _lane_offset(partner, partner_forward, mini(index, count - 1))
+	return partner_offset if partner_forward == forward else -partner_offset
+
+
+static func _offset_polyline(pl: PackedVector3Array, normals: PackedVector2Array,
+		offset: float, start: float, finish: float, base_half_width: float, taper: Dictionary) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	var total := RoadGeometry.length_xz(pl)
+	var zone := minf(RoadMeshBuilder.TAPER_LENGTH_M, total * 0.5)
+	var walked := 0.0
 	for i in range(pl.size()):
-		var n := normals[i] * offset
+		if i > 0:
+			walked += Vector2(pl[i].x - pl[i - 1].x, pl[i].z - pl[i - 1].z).length()
+		var distance := minf(walked, total - walked)
+		var seam := start if walked < total * 0.5 else finish
+		var eased := lerpf(seam, offset, smoothstep(0.0, zone, distance))
+		var half_width := RoadMeshBuilder.half_width_at(base_half_width, walked, total, taper)
+		var n := normals[i] * clampf(eased, -half_width, half_width)
 		out.append(pl[i] + Vector3(n.x, 0.0, n.y))
 	return out
-
 
 func _add_lane(edge: RoadGraph.RoadEdge, lane_index: int, points: PackedVector3Array, start_node: String, end_node: String) -> LanePath:
 	var lp := LanePath.new()
@@ -158,7 +238,6 @@ static func _set_points(lp: LanePath, points: PackedVector3Array) -> void:
 func _connect_node(graph: RoadGraph, nid: String) -> void:
 	var arriving: Array = _by_edge_end.get(nid, [])
 	var leaving: Array = _by_edge_start.get(nid, [])
-	var centre: Vector3 = graph.nodes[nid].position
 	# Leaving lanes grouped by their road.
 	var by_road := {}
 	for b_id in leaving:
@@ -169,7 +248,6 @@ func _connect_node(graph: RoadGraph, nid: String) -> void:
 	var reversals := {}  # arriving lane id -> outgoing lanes deferred until normal exits are known
 	for edge_id: String in by_road:
 		var outs: Array = by_road[edge_id]
-		var dir_out: Vector3 = (outs[0] as LanePath).direction_at(0.0)
 		# Arriving lanes that carry straight on into this road (a road continuing past a node,
 		# a fork, a merge, straight across a junction) keep their lane: each joins the lane
 		# nearest where it ends, and a lane that only starts here (an added lane) takes the
@@ -182,14 +260,14 @@ func _connect_node(graph: RoadGraph, nid: String) -> void:
 			if a.edge_id == edge_id:
 				continue  # U-turns: dead ends only, below
 			var dir_in := a.direction_at(a.length)
-			var is_through := dir_in.dot(dir_out) >= THROUGH_COS
 			for b: LanePath in outs:
-				if dir_in.dot(b.direction_at(0.0)) < REVERSAL_COS:
+				var straightness := dir_in.dot(b.direction_at(0.0))
+				if straightness < REVERSAL_COS:
 					if not b.parking_only and a.road_class not in HIGHWAY_CLASSES and b.road_class not in HIGHWAY_CLASSES:
 						if not reversals.has(a.id):
 							reversals[a.id] = []
 						reversals[a.id].append(b)
-				elif is_through:
+				elif straightness >= THROUGH_COS:
 					if not through.has(a.id):
 						through[a.id] = []
 					through[a.id].append(b)
@@ -197,17 +275,17 @@ func _connect_node(graph: RoadGraph, nid: String) -> void:
 						arrivals_by_exit[b.id] = []
 					arrivals_by_exit[b.id].append(a)
 				else:
-					_add_connector(a, b, centre, nid, graph)
+					_add_connector(a, b, nid, graph)
 		var fed := {}
 		for a_id: int in through:
 			var a: LanePath = paths[a_id]
 			var best := _nearest_start(through[a_id], a.points[a.points.size() - 1])
-			_add_connector(a, best, centre, nid, graph)
+			_add_connector(a, best, nid, graph, true)
 			fed[best.id] = true
 		for b: LanePath in outs:
 			if not fed.has(b.id) and arrivals_by_exit.has(b.id):
 				var nearest := _nearest_end(arrivals_by_exit[b.id], b.points[0])
-				_add_connector(nearest, b, centre, nid, graph)
+				_add_connector(nearest, b, nid, graph, true, true)
 	for a_id in arriving:
 		var a: LanePath = paths[a_id]
 		if reversals.has(a.id):
@@ -218,13 +296,13 @@ func _connect_node(graph: RoadGraph, nid: String) -> void:
 					break
 			if not has_exit:
 				for b: LanePath in reversals[a.id]:
-					_add_connector(a, b, centre, nid, graph)
+					_add_connector(a, b, nid, graph)
 		if a.next.is_empty():
 			# Dead end (or only way out is back the same road): U-turn to a lane leaving along our own edge.
 			for b_id in leaving:
 				var b: LanePath = paths[b_id]
 				if b.edge_id == a.edge_id:
-					_add_connector(a, b, centre, nid, graph)
+					_add_connector(a, b, nid, graph)
 
 
 ## The lane in `lanes` whose first point is nearest `p`.
@@ -245,29 +323,61 @@ static func _nearest_end(lanes: Array, p: Vector3) -> LanePath:
 	return best
 
 
-func _add_connector(a: LanePath, b: LanePath, centre: Vector3, nid: String, graph: RoadGraph) -> void:
+func _add_connector(a: LanePath, b: LanePath, nid: String, graph: RoadGraph, through: bool = false, added: bool = false) -> void:
 	var p0 := a.points[a.points.size() - 1]
 	var p2 := b.points[0]
 	var dir_in := a.direction_at(a.length)
 	var dir_out := b.direction_at(0.0)
-	# Control point: where the incoming and outgoing lane lines would meet, or the midpoint bent toward the centre.
-	var hit: Variant = Geometry2D.line_intersects_line(Vector2(p0.x, p0.z), Vector2(dir_in.x, dir_in.z), Vector2(p2.x, p2.z), Vector2(-dir_out.x, -dir_out.z))
-	var ctrl: Vector3
-	if hit != null and Vector2(p0.x, p0.z).distance_to(hit) < 60.0:
-		ctrl = Vector3(hit.x, (p0.y + p2.y) * 0.5, hit.y)
-	else:
-		ctrl = (p0 + p2) * 0.5
+	var straightness := dir_in.dot(dir_out)
 	var pts := PackedVector3Array()
-	for s in range(CONNECTOR_STEPS + 1):
-		var t := float(s) / CONNECTOR_STEPS
-		pts.append(p0.lerp(ctrl, t).lerp(ctrl.lerp(p2, t), t))
+	var handles := PackedVector3Array()
+	var handoff := false
+	if through and straightness >= HANDOFF_COS:
+		# Follow the incoming lane to the exit station. A small residual offset can
+		# be blended on the destination lane, including at a zero-length seam.
+		var advance := maxf((p2 - p0).dot(dir_in), 0.0)
+		var end := p0 + dir_in * advance
+		if advance > 0.001:
+			end.y = p2.y
+		var offset := end - p2
+		offset.y = 0.0
+		var width := minf(_lane_width(graph.edges[a.edge_id]), _lane_width(graph.edges[b.edge_id]))
+		if offset.length() <= width:
+			handoff = true
+			pts = PackedVector3Array([p0, end])
+	if through and not handoff:
+		# A cubic follows both lane headings and reaches the next lane exactly,
+		# even when the two tangent lines are parallel or their intersection is behind us.
+		var chord := p2 - p0
+		var handle := maxf(Vector2(chord.x, chord.z).length() / 3.0, MIN_CURVE_HANDLE_M)
+		handles = PackedVector3Array([dir_in * handle, dir_out * handle])
+		pts.append(p0)
+		for step in range(1, CONNECTOR_STEPS):
+			var t := float(step) / CONNECTOR_STEPS
+			pts.append(p0 + Vector3.ZERO.bezier_interpolate(handles[0], chord - handles[1], chord, t))
+		pts.append(p2)
+	elif not through:
+		# Control point: where the incoming and outgoing lane lines would meet, or the midpoint bent toward the centre.
+		var hit: Variant = Geometry2D.line_intersects_line(Vector2(p0.x, p0.z), Vector2(dir_in.x, dir_in.z), Vector2(p2.x, p2.z), Vector2(-dir_out.x, -dir_out.z))
+		var ctrl: Vector3
+		if hit != null and Vector2(p0.x, p0.z).distance_to(hit) < 60.0:
+			ctrl = Vector3(hit.x, (p0.y + p2.y) * 0.5, hit.y)
+		else:
+			ctrl = (p0 + p2) * 0.5
+		for s in range(CONNECTOR_STEPS + 1):
+			var t := float(s) / CONNECTOR_STEPS
+			pts.append(p0.lerp(ctrl, t).lerp(ctrl.lerp(p2, t), t))
 	var c := LanePath.new()
 	c.id = paths.size()
 	c.edge_id = ""
 	c.road_class = a.road_class
 	c.is_connector = true
+	c.added_lane = added
+	if handoff:
+		c.through_heading = dir_in
+	c.curve_handles = handles
 	c.junction_node = nid if graph.degree(nid) >= 3 and not graph.is_fork(nid) else ""
-	c.straightness = dir_in.dot(dir_out)
+	c.straightness = straightness
 	c.speed_kph = mini(a.speed_kph, b.speed_kph)
 	_set_points(c, pts)
 	c.next.append(b.id)
@@ -313,6 +423,18 @@ func choose_next(lp: LanePath, rng: RandomNumberGenerator, allowed: Callable = C
 		if not filtered.is_empty():
 			options = filtered
 			break
+	# An added lane is a fallback for its own road. Keep other turning choices and lane restrictions.
+	var continuing_roads := {}
+	for n in options:
+		var candidate: LanePath = paths[n]
+		if candidate.is_connector and candidate.straightness >= THROUGH_COS and not candidate.added_lane:
+			continuing_roads[paths[candidate.next[0]].edge_id] = true
+	var preferred_options := PackedInt32Array()
+	for n in options:
+		var candidate: LanePath = paths[n]
+		if not candidate.added_lane or not continuing_roads.has(paths[candidate.next[0]].edge_id):
+			preferred_options.append(n)
+	options = preferred_options
 	var total := 0.0
 	var weights := PackedFloat32Array()
 	for n in options:

@@ -132,8 +132,8 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> Result:
 		if pl.size() < 2:
 			result.edges_skipped_inside_junctions += 1
 			continue
-		var dir_start := _continuation_dir(graph, edge, edge.from_node, junctions)
-		var dir_end := _continuation_dir(graph, edge, edge.to_node, junctions)
+		var dir_start := continuation_dir(graph, edge, edge.from_node, junctions)
+		var dir_end := continuation_dir(graph, edge, edge.to_node, junctions)
 		var color: Color = CLASS_COLORS.get(edge.road_class, Color(0.5, 0.5, 0.5))
 		var lift := surface_lift(edge)
 		var taper := taper_for(graph, edge, junctions)
@@ -185,7 +185,7 @@ static func taper_for(graph: RoadGraph, edge: RoadGraph.RoadEdge, junctions: Dic
 		var node_id := edge.from_node if side == "start" else edge.to_node
 		if junctions.has(node_id):
 			continue
-		var partner := _partner_across(graph, edge, node_id)
+		var partner := partner_across(graph, edge, node_id)
 		if partner == "":
 			continue
 		var other: RoadGraph.RoadEdge = graph.edges[partner]
@@ -196,7 +196,7 @@ static func taper_for(graph: RoadGraph, edge: RoadGraph.RoadEdge, junctions: Dic
 
 ## The edge continuing beyond `node_id`: the only other edge at a pass-through node, or the
 ## through partner at a fork or merge. "" when there is none (junctions, dead ends, the ramp).
-static func _partner_across(graph: RoadGraph, edge: RoadGraph.RoadEdge, node_id: String) -> String:
+static func partner_across(graph: RoadGraph, edge: RoadGraph.RoadEdge, node_id: String) -> String:
 	if graph.degree(node_id) == 2:
 		for other_id in graph.incident(node_id):
 			if other_id != edge.id:
@@ -219,10 +219,10 @@ static func half_width_at(base: float, distance: float, total: float, taper: Dic
 
 
 ## Direction of the road continuing beyond a pass-through node, pointing into this edge.
-static func _continuation_dir(graph: RoadGraph, edge: RoadGraph.RoadEdge, node_id: String, junctions: Dictionary) -> Vector2:
+static func continuation_dir(graph: RoadGraph, edge: RoadGraph.RoadEdge, node_id: String, junctions: Dictionary) -> Vector2:
 	if junctions.has(node_id):
 		return Vector2.ZERO
-	var partner := _partner_across(graph, edge, node_id)
+	var partner := partner_across(graph, edge, node_id)
 	if partner == "":
 		return Vector2.ZERO
 	var other: RoadGraph.RoadEdge = graph.edges[partner]
