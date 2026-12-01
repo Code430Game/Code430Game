@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## hides off the loop.
 
 const TESTBED := preload("res://scenes/play_testbed.tscn")
+const CAR_SCENE := preload("res://actors/vehicles/placeholder_car.tscn")
 
 var _bed: Node
 
@@ -150,3 +151,94 @@ func _assert_vehicle_recovery(player: Player, vehicle: VehicleBody3D, how: Strin
 	for i in range(3):
 		await get_tree().physics_frame
 	assert_vector(player.global_position).is_equal_approx(arrival + Vector3.UP, Vector3(0.1, 0.3, 0.1))
+
+
+## Sends the player through the map's Go to path with a street at the requested heading.
+func _go_to_heading(heading_deg: float) -> void:
+	var pack: MapPack = _bed.get("_pack")
+	var start: Vector3 = pack.spawn_transform().origin
+	var toward: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, -deg_to_rad(heading_deg))
+	var street: RoadGraph.RoadNode = RoadGraph.RoadNode.new()
+	street.id = "facing-test-street"
+	street.position = start + toward * 4.0
+	var place: Services.Place = Services.Place.new()
+	place.at = start - toward * 4.0
+	place.road_node = street.id
+	pack.graph.nodes[street.id] = street
+	_bed.call("_go_to_place", place)
+	pack.graph.nodes.erase(street.id)
+
+
+## Walks long enough for the turn to settle, then compares the rig's front with its travel.
+func _assert_forward_walk(player: Player) -> void:
+	var start: Vector3 = player.global_position
+	Input.action_press("move_forward")
+	for frame in range(36):
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	var travel: Vector3 = player.global_position - start
+	travel.y = 0.0
+	assert_float(travel.length()).is_greater(0.5)
+	var facing: Vector3 = -player.rig().global_basis.z
+	var error_deg: float = rad_to_deg(facing.angle_to(travel))
+	assert_float(error_deg).is_less(30.0)
+
+
+func test_walking_faces_travel_after_map_go_to() -> void:
+	var player: Player = _bed.get("_player")
+	player.exit_vehicle()
+	_go_to_heading(231.0)
+	await _assert_forward_walk(player)
+
+
+func test_walking_faces_travel_after_direct_placement() -> void:
+	var player: Player = _bed.get("_player")
+	player.exit_vehicle()
+	_go_to_heading(231.0)
+	var pack: MapPack = _bed.get("_pack")
+	_bed.call("_place_player", pack.spawn_transform().origin)
+	await _assert_forward_walk(player)
+
+
+func test_walking_faces_travel_after_leaving_a_car() -> void:
+	var player: Player = _bed.get("_player")
+	player.exit_vehicle()
+	_go_to_heading(180.0)
+	var pack: MapPack = _bed.get("_pack")
+	var at: Vector3 = pack.spawn_transform().origin + Vector3.UP * 15.0
+	var floor_body: StaticBody3D = auto_free(StaticBody3D.new())
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(20.0, 1.0, 20.0)
+	shape.shape = box
+	floor_body.add_child(shape)
+	floor_body.position = at - Vector3.UP * 0.5
+	add_child(floor_body)
+	var car: VehicleBody3D = auto_free(CAR_SCENE.instantiate())
+	car.freeze = true
+	car.position = at + Vector3.UP * 0.6
+	add_child(car)
+	for heading_deg: float in [0.0, 90.0, 231.0]:
+		car.rotation.y = -deg_to_rad(heading_deg)
+		player.enter_vehicle(car)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		assert_bool(player.try_exit_vehicle()).is_true()
+		await _assert_forward_walk(player)
+
+
+func test_walking_faces_travel_after_busted_respawn() -> void:
+	var player: Player = _bed.get("_player")
+	player.exit_vehicle()
+	_go_to_heading(231.0)
+	player.enter_vehicle(_car())
+	_bed.call("_caught", "busted")
+	await _assert_forward_walk(player)
+
+
+func test_walking_faces_travel_after_wasted_respawn() -> void:
+	var player: Player = _bed.get("_player")
+	player.exit_vehicle()
+	_go_to_heading(231.0)
+	_bed.call("_caught", "wasted")
+	await _assert_forward_walk(player)

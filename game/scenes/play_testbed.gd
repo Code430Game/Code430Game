@@ -649,29 +649,34 @@ func _go_to_place(place: Services.Place) -> void:
 			if "turf:%s" % t.id == place.id:
 				at = _factions.home(t)
 	var toward := Vector3.ZERO
+	var street_yaw: float = NAN
 	var node: RoadGraph.RoadNode = _pack.graph.nodes.get(place.road_node) if place.road_node != "" else null
 	if node != null:
 		toward = Vector3(node.position.x - at.x, 0.0, node.position.z - at.z)
 	if toward.length() > 1.0:
 		at = go_to_point(at, node.position, _pack.buildings)
+		street_yaw = atan2(-toward.x, -toward.z)
 	at.y = _pack.ground_height(at.x, at.z)
 	_overview.close()
 	if _player.is_driving():
 		_player.try_exit_vehicle()
-	_place_player(at)
-	if toward.length() > 1.0:
-		_player.rotation.y = atan2(-toward.x, -toward.z)
+	_place_player(at, street_yaw)
 
 
 ## Puts the player on foot 1 m above `at`, building the ground there first: after a jump across
 ## the map the chunk's collision may not have streamed in yet, and the player fell through it.
 ## The streamer's anchor moves there at once too: still on the old position, its next update
 ## could downgrade the chunks just built (dropping their collision) as far away (#81).
-func _place_player(at: Vector3) -> void:
+func _place_player(at: Vector3, heading: float = NAN) -> void:
 	_streamer.anchors = PackedVector3Array([at])
 	_streamer.build_now(at)
 	_player.global_position = at + Vector3.UP * 1.0
 	_player.velocity = Vector3.ZERO
+	if is_nan(heading):
+		_player.reset_facing()
+	else:
+		_player.global_rotation.y = heading
+		_player.reset_facing(0.0)
 
 
 ## Where the player stands at the start: on the shoulder beside the start car, not in it.
@@ -1143,6 +1148,7 @@ func _on_joined(_info: Dictionary) -> void:
 	_car.set_spawn(t)
 	if not _player.is_driving():
 		_player.global_position = t.origin + t.basis.x * ON_FOOT_OFFSET_M + Vector3.UP * 0.2
+		_player.reset_facing()
 	_refresh_session_status()
 
 
