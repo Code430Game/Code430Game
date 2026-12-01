@@ -23,6 +23,8 @@ const OBSTACLE_VERTICAL_REACH_M := 3.0
 const CROSSING_PERSON_MARGIN_M := 0.6
 const EMPTY_AGENTS: Array[TrafficAgent] = []
 const SHIFT_CLEARANCE_M := 0.05
+const HEADLIGHT_POOL_LIFT_M := 0.06
+const HEADLIGHT_LAMP_OFFSET := 0.55
 
 
 var config: Dictionary = {}
@@ -1209,6 +1211,7 @@ func _setup_headlights() -> void:
 	_pool_mmi.name = "HeadlightPools"
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
 	mm.mesh = quad
@@ -1231,6 +1234,42 @@ func _setup_headlights() -> void:
 		_beams.append(l)
 
 
+## Fits a pool between two points on the lane, looking ahead onto the next path if needed.
+func _headlight_pool_transform(a: TrafficAgent, length: float, width: float) -> Transform3D:
+	var car_basis := a.transform.basis
+	var half_car := a.length_m * 0.5
+	if mirror or a.path_id < 0 or a.path_id >= lanes.paths.size():
+		## Traffic snapshots only carry the car pose, so mirrors use that pose for the pool.
+		var center := a.position() - car_basis.z * (half_car + length * 0.5)
+		return Transform3D(Basis(car_basis.x * width, Vector3.UP, car_basis.z * length),
+				center + Vector3.UP * HEADLIGHT_POOL_LIFT_M)
+
+	var path := lanes.paths[a.path_id]
+	var near_d := a.distance + half_car
+	var far_d := near_d + length
+	var next_path: LaneGraph.LanePath = null
+	if far_d > path.length:
+		if a.planned_paths.size() > 1 and a.planned_paths[0] == path.id:
+			next_path = lanes.paths[a.planned_paths[1]]
+		elif not path.next.is_empty():
+			next_path = lanes.paths[path.next[0]]
+	var near_point := next_path.position_at(near_d - path.length) if next_path != null and near_d > path.length else path.position_at(near_d)
+	var far_point := next_path.position_at(far_d - path.length) if next_path != null else path.position_at(far_d)
+	var span := near_point - far_point
+	if span.is_zero_approx():
+		## Both ends have reached the lane end, so there is no road left to draw on.
+		return Transform3D(Basis(car_basis.x * width, Vector3.UP, Vector3.ZERO), near_point)
+	var back := span.normalized()
+	var up := back.cross(car_basis.x).normalized()
+	if up.y < 0.1:
+		## Across a sharp turn, keep the pool facing up even when the car faces sideways.
+		up = back.cross(Vector3.UP.cross(back)).normalized()
+	var right := up.cross(back)
+	var shift := right * right.dot(_lane_change_offset(a))
+	return Transform3D(Basis(right * width, up, span),
+			near_point.lerp(far_point, 0.5) + shift + up * HEADLIGHT_POOL_LIFT_M)
+
+
 ## Places the light pools and the real beams for this frame (night only).
 func _render_headlights() -> void:
 	if _pool_mmi == null:
@@ -1245,6 +1284,8 @@ func _render_headlights() -> void:
 	var reach := float(config.get("headlight_pool_m", 120.0))
 	var length := float(config.get("headlight_pool_length_m", 12.0))
 	var width := float(config.get("headlight_pool_width_m", 4.2))
+	if agents.size() > mm.instance_count:
+		mm.instance_count = agents.size()
 	var near: Array = []  # [distance, agent]
 	var n := 0
 	for a in agents:
@@ -1253,13 +1294,13 @@ func _render_headlights() -> void:
 		var d := _distance_to_anchors(a.position())
 		if d > reach:
 			continue
-		var b := a.transform.basis
-		var at := a.position() - b.z * (a.length_m * 0.5 + length * 0.5) + Vector3.UP * 0.06
-		if n >= mm.instance_count:
-			mm.instance_count = n + 16
-		mm.set_instance_transform(n, Transform3D(Basis(b.x * width, Vector3.UP, b.z * length), at))
-		n += 1
 		near.append([d, a])
+		var pool := _headlight_pool_transform(a, length, width)
+		if pool.basis.z.is_zero_approx():
+			continue
+		mm.set_instance_transform(n, pool)
+		mm.set_instance_custom_data(n, Color(HEADLIGHT_LAMP_OFFSET * a.width_m / width, 0.0, 0.0, 0.0))
+		n += 1
 	mm.visible_instance_count = n
 	near.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
 	for i in range(_beams.size()):

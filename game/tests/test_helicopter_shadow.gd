@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## Backlog 2026-10-06 (human: "ideally a shadow would be wicked too"): a soft blob under the
 ## police helicopter by day, on the ground straight below, fading with height and gone at night.
+## The searchlight lens glows while the spotlight is active.
 
 
 func _helicopter() -> PoliceHelicopter:
@@ -45,3 +46,26 @@ func test_the_blob_lies_on_the_ground_straight_below() -> void:
 	h.night = 1.0
 	h.update_shadow()
 	assert_bool(blob.visible).is_false()
+
+
+func test_searchlight_lens_glows_only_while_the_spotlight_is_on() -> void:
+	var h := _helicopter()
+	var target: Node3D = auto_free(Node3D.new())
+	add_child(target)
+	h.position.y = 55.0
+	h.target = target
+	h.last_seen = target.position
+	h.state = PoliceHelicopter.State.CHASE
+	h.night = 1.0
+	h._update_light()
+	assert_bool(h._light.visible and h._beam.visible and h._lamp_material.emission_enabled).is_true()
+	assert_bool(h._lamp_material.emission == h._light.light_color).is_true()
+
+	h.night = 0.0
+	h._update_light()
+	assert_bool(h._light.visible or h._beam.visible or h._lamp_material.emission_enabled).is_false()
+
+	h.night = 1.0
+	h.state = PoliceHelicopter.State.TAKEOFF
+	h._update_light()
+	assert_bool(h._lamp_material.emission_enabled).is_false()

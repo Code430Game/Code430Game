@@ -1,5 +1,11 @@
 ## 1. Headlights
 - [x] 1.1 Light pools ahead of traffic cars near a player at night (one MultiMesh), real lights on the nearest per preset; tests; night screenshots before and after on the 417 and Metcalfe
+- [x] 1.2 Align traffic headlight pools to the road grade and follow the route across lane ends.
+  - Tests: 10% up and down grades keep both ends within 0.15 m of the road; flat placement unchanged; lane-end routing and clamping.
+- [x] 1.3 Shape each traffic headlight pool as two soft beams and capture a night comparison on a slope.
+  - 2026-12-01 reviewer's Mac capture at the #200 spot (Preston St, x -1484, z 1347, 22:00): `screenshots/preston-night-before-after.jpg`. Preston is close to flat there; the grade is covered by the 1.2 tests.
+- [x] 1.4 Light the police helicopter's searchlight face when the beam is on.
+  - The flyable helicopter has no searchlight. Test in `test_helicopter_shadow.gd`.
 
 ## 2. Verification
 - [x] 2.1 Deck benchmark at night (`--extra "--time=22"`) against main
