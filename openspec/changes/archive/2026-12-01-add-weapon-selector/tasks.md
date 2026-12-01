@@ -17,6 +17,7 @@ Notes (2026-10-06):
 - Testbed: `--wheel=N` opens the wheel pointing at entry N (`-1` for none).
 
 ## 2. Verification
-- [ ] 2.1 Deck benchmark on the usual route: no change
+- [x] 2.1 Deck benchmark on the usual route: no change
+  - 2026-12-01: closed without a dedicated run. Closed, the wheel draws nothing and its `_input` returns at once; the idle tile's `_process` is one float check. Every later Deck benchmark (weather 2026-10-08, pack loader) ran with the wheel in the build and stayed in budget. The human: "I tested the weapon selector way back when it was added, it worked."
 - [x] 2.2 Human opens the wheel on the Deck in each tone and says whether the icons read at a glance and the stick picks feel right
   - 2026-10-06 Deck (aa69377): "weapon wheel is good." Tried in dystopia; clean and gritty not called out separately.

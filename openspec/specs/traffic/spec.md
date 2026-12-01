@@ -2,9 +2,7 @@
 
 ## Purpose
 Traffic on the city's lanes around the players: spawning by road and hour, following, junction and signal behaviour, buses, a mix of vehicle classes, and bodies that crash like cars rather than walls.
-
 ## Requirements
-
 ### Requirement: Lane Paths
 The game SHALL derive per-lane centrelines from the road graph, with forward lanes on the right of travel, and SHALL connect them through junctions with turn curves that respect one-way edges.
 
@@ -141,3 +139,11 @@ Lane paths derived from edges of class `parking` SHALL be flagged parking-only: 
 #### Scenario: Player into a lot
 - **WHEN** the player turns from a street into a parking aisle
 - **THEN** the car drives in with collision and markings as on any road
+
+### Requirement: Weather Slows Traffic
+Traffic agents SHALL scale their lane speed limit by the weather state's speed factor, so cars drive slower in rain, snow and fog.
+
+#### Scenario: Snow on Bank Street
+- **WHEN** the state is snow
+- **THEN** every agent's target speed on a 50 km/h street is the configured snow factor of the dry limit
+

@@ -34,7 +34,7 @@ Deck session answers (the human, on the clean-clone build of the rewritten histo
 - **No helicopter to fly (human: "No heli").** `add-flyable-helicopter` 4.3 open. Not a bug:
   it parks on Centretown's one helipad by the river (about x -939, z -1009), far from the start;
   the legend lists it under Helipad. A "Go to" in the legend would make it quick to reach.
-- **No rain or snow during play.** `add-weather` 4.2 open. Not a bug: clear lasts 15 to 40 min
+- **No rain or snow during play.** (`add-weather` archived 2026-12-01.) Not a bug: clear lasts 15 to 40 min
   and is followed by clear 60% of the time, and rain only follows overcast, so most sessions
   end dry. A weather choice in the pause menu would let a player bring it on.
 - **Proving ground credit ran into the HUD** (seen in a screenshot after #133): the long credit
