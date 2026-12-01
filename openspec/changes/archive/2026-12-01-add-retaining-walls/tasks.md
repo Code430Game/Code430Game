@@ -41,4 +41,5 @@
 - [x] 6.2 Measured on the Centretown capture: 109 walls / 3.2 km (the same walls); wall stations with ground over the foot just in front 334 (468 before); 669 wheel traps, 17 of 2,198 junctions, as before
   - A fresh Centretown export (2026-11-28, that day's OSM data, so not comparable count for count): 109 walls / 3.2 km, 653 wheel traps, 16 of 2,180 junctions, Metcalfe under the 417 passes. The export first failed in `yards.py` on the new data (a lot cut to a line: "Overlay input is mixed-dimension"); fixed there, polygons only after the cut. The Glebe and Hintonburg were not exported again (no OSM cache; Overpass was failing).
 - [x] 6.4 Code review (2026-11-30): the cap checked to its back edge and along the wall's own line, a way under the cap never joined across, loose ends tapered, runs only end to end; the spec's verge sentence says what the rule does; tests. Centretown capture: 96 walls / 2.87 km, 562 wheel traps, 16 of 1,929 junctions, each as before the fixes (design.md)
-- [ ] 6.3 **Stop: the human drives the bend under the 417 on the Deck**
+- [x] 6.3 **Stop: the human drives the bend under the 417 on the Deck**
+  - 2026-12-01 the human: "Retaining walls are good, but will need tweaking for sure — they are reduced now and at the point where they are more benefit than harm." Tweaks go in later changes.

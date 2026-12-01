@@ -2,9 +2,7 @@
 
 ## Purpose
 The player fights with fists, kicks and weapons, and the people of the city react: hits, falls, fleeing and fighting back, shaped by the tone mode.
-
 ## Requirements
-
 ### Requirement: Weapons As Tagged Data
 Weapons SHALL be defined in data with a tone-neutral mechanic and per-mode variants, and the game SHALL equip the variant the active tone mode allows, refusing any variant marked lethal when the mode's `lethal_weapons` flag is off.
 
@@ -34,3 +32,27 @@ A player on foot SHALL aim over the shoulder with a reticle, fire hitscan guns, 
 #### Scenario: Projectile hit
 - **WHEN** a paintball strikes a wall
 - **THEN** a paint splat decal appears at the contact point and the ball is gone
+
+### Requirement: Weapon Wheel
+The player SHALL be able to hold the next-weapon button to open a wheel of the weapon slots, built from the weapon data with an icon per slot, and choose one by direction, without the game pausing or slowing. A tap SHALL still step to the next slot, and a tile SHALL show the slot in hand while the wheel is closed.
+
+#### Scenario: Choosing from the wheel
+- **WHEN** the player on foot in gritty holds next weapon, points the right stick at the pistol and releases
+- **THEN** the pistol is in hand, the wheel closes and the game ran at full speed throughout
+
+#### Scenario: Cancelling the wheel
+- **WHEN** the player opens the wheel and presses B
+- **THEN** the wheel closes and the slot in hand is unchanged
+
+#### Scenario: Tapping still cycles
+- **WHEN** the player taps next weapon with fists in hand
+- **THEN** the melee weapon is in hand and the idle tile flashes its icon without the wheel opening
+
+#### Scenario: Segments follow the tone
+- **WHEN** the tone changes from gritty to clean
+- **THEN** the wheel's segments show the fists, paint brush and paintball gun icons in the clean accent colour
+
+#### Scenario: A weapon from data gets a segment
+- **WHEN** a weapon with no icon of its own is added to the weapon data
+- **THEN** the wheel shows a segment for it using its model's icon, or the generic icon for its mechanic, and the game does not fail
+
