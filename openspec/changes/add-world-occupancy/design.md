@@ -64,18 +64,27 @@ Non-goals:
   `add()` their entries, and queries follow. An entry goes into every cell its footprint's
   bounding box touches. Cells are a `Dictionary` from `Vector2i` to `PackedInt32Array` of entry
   indices.
-- Who adds:
+- Who adds (what the grid holds is a filtered snapshot, not every actor):
   - the scene: the local player's body, remote players' bodies, ambulances, and players' parked
     cars that are still in the world;
-  - `TrafficManager`: its active agents within `distant_rate_m` of a player, plus loose cars;
-  - `PedestrianManager`: its active agents;
+  - `PedestrianManager`: people on a crossing, people within `stop_for_player_m` of a player,
+    and, only when `lane_obstacle_kinds` includes `PEDESTRIAN`, roadside people within some
+    traffic car's reach. Sidewalk walkers away from the players are left out;
   - `PoliceManager`: officers on foot and patrol cars;
-  - `FactionManager`: members on foot and the gang car.
-- **Order.** The scene calls `begin_frame()` and adds the players at the top of its
-  `_physics_process`. Each manager adds its own people at the start of its own step, before it
-  queries. A manager that steps earlier in the frame sees the previous frame's positions for
-  managers stepping after it. One frame (16 ms) is acceptable, and is how the hand-built lists
-  behave today. If the existing physics priorities don't give this order, set them and say so.
+  - `FactionManager`: members on foot and the gang car;
+  - `TrafficManager`: knocked-loose cars (in their hit window). Cars driving their lanes are
+    added only when `grid_traffic` is on (off by default: nothing reads them yet, and
+    registering them cost about 0.4 ms a frame on the Deck).
+  - For pedestrian avoidance, `add-foot-navigation` must widen this: register sidewalk walkers
+    near the players, and turn on `grid_traffic`.
+- **Order.** Godot runs `_physics_process` parent before children, so the scene runs first. It
+  calls `begin_frame()`, which empties the grid, then adds the players, parked player cars,
+  ambulances, pedestrians, officers and the gang, all from positions before anyone has stepped
+  this frame. `TrafficManager` then steps: it adds loose cars, rebuilds lane occupancy and runs
+  its queries, so it sees every entry above for this frame. `PedestrianManager` steps after
+  and queries the same entries. No query sees the previous frame's entries (`begin_frame` has
+  cleared them). Entries are at most one step stale for managers that move after the scene's
+  snapshot, which is how the hand-built lists behaved.
 - Queries: `query_circle(centre, radius, kinds) -> PackedInt32Array` (entry indices in insertion
   order, so results are deterministic) and `entry(i)`. No allocation per query beyond the
   result array.

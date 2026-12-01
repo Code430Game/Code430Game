@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Shared Occupancy Grid
-The game SHALL keep one spatial grid of everything that moves in the simulated world, rebuilt once per physics frame. It SHALL hold players in a car or on foot (local and remote), traffic cars near the players, relevant pedestrians, officers, gang members and emergency vehicles. Each entry SHALL carry its kind, ground footprint, height band and velocity. Systems that need nearby actors SHALL query the grid by position, radius and kind, and SHALL NOT keep their own lists of other systems' actors.
+The game SHALL keep one spatial grid of the moving things other systems need to find, rebuilt once per physics frame. It SHALL hold players in a car or on foot (local and remote) and their parked cars, emergency vehicles, officers, gang members, knocked-loose traffic cars, and pedestrians on a crossing or near a player. Traffic cars driving their lanes and other pedestrians SHALL be added when a system that reads them is enabled. Each entry SHALL carry its kind, ground footprint, height band and velocity. Systems that need nearby actors SHALL query the grid by position, radius and kind, and SHALL NOT keep their own lists of other systems' actors.
 
 #### Scenario: Nearby query
 - **WHEN** a pedestrian asks for player cars within 25 m
@@ -28,7 +28,7 @@ Each physics frame, traffic SHALL project reachable obstacles onto queried lanes
 - **THEN** a traffic car in its own lane passes it without slowing
 
 ### Requirement: Simulation Cost Budget
-The occupancy grid and lane occupancy SHALL count their work per frame (entries, cells, query candidates, lanes and segments considered during stamping, stamped intervals, intervals read). Deterministic headless tests SHALL fail when a fixed scenario's per-frame counts exceed its recorded budgets. The scenarios SHALL include active Ottawa crossings with traffic and pedestrians at their Deck caps. The benchmark SHALL print the counts and the time spent.
+The occupancy grid and lane occupancy SHALL count their work per frame (entries, cells, query candidates, lanes and segments considered during stamping, stamped intervals, intervals read). Deterministic headless tests SHALL fail when a fixed scenario's mean count per frame, for any counter, exceeds its recorded budget. The scenarios SHALL include active Ottawa crossings with traffic and pedestrians at their Deck caps. The benchmark SHALL print the counts and the time spent.
 
 #### Scenario: A regression is caught on the pull request
 - **WHEN** a change makes each traffic car test every obstacle along its whole route again

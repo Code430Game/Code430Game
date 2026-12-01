@@ -30,9 +30,12 @@ onto the lanes they block. People avoid only the few neighbours the grid returns
 has a measured cost budget.
 
 ## What Changes
-- **New capability `world-occupancy`: a shared grid.** Each physics frame, everything that moves
-  is registered once into a uniform grid. That covers players (in a car or on foot, local and
-  remote), traffic cars, pedestrians, officers, gang members and emergency vehicles. Each entry
+- **New capability `world-occupancy`: a shared grid.** Each physics frame, the moving things
+  other systems need to see are registered once into a uniform grid. That covers players (in a
+  car or on foot, local and remote) and their parked cars, emergency vehicles, officers, gang
+  members, knocked-loose traffic, and the pedestrians that matter now: on a crossing or near a
+  player. Traffic driving its lanes and sidewalk walkers away from the players are left out
+  until a reader needs them (`grid_traffic`, and foot navigation's pedestrian avoidance). Each entry
   has a footprint, velocity and kind. Any system can ask "what of these kinds is within r of
   here" and visit only nearby cells.
 - **Lane occupancy replaces #191's sweep.** When a stepping car queries a lane, reachable
