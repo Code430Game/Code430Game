@@ -6,6 +6,7 @@
 
 - [x] 1.3 Anchor the aisle network to the ramps, connect the parking rows, and keep stalls and columns clear of crossing ramps and landings
 - [x] 1.4 Test ramp-to-stall reachability and ramp clearance in the three Ottawa packs and in synthetic garages
+- [x] 1.5 Require every Ottawa stall to be reachable, check the whole stall footprint, connect ramp feet by car-clear paths, and account for crossing retaining walls in routes, stall clearances, and the reach test
 
 ## 2. Verification
 - [ ] 2.1 Human drives into the NAC garage on the Deck and watches the minimap
