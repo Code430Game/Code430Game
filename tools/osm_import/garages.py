@@ -20,6 +20,7 @@ import logging
 import math
 from dataclasses import dataclass, field
 
+from shapely import get_coordinates
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
@@ -45,6 +46,8 @@ DEFAULTS = {
     "ramp_width_m": 6.6,
     "door_ramp_m": 8.0,
     "door_drop_m": 1.2,
+    "door_setback_m": 0.5,
+    "door_min_clear_m": 3.0,
     "merge_m": 40.0,
     "building_reach_m": 30.0,  # the Museum of Nature entrance is 25.3 m from its footprint
     "building_inset_m": 2.0,
@@ -160,20 +163,26 @@ def _route(
     building_ids: list[str],
     cfg: dict,
 ) -> None:
-    """Try the shallow part of each corridor before falling back to a facade opening."""
+    """Try each shallow corridor, then stop door ramps short or open a garage facade."""
     drop = e.y - end_y
     half = cfg["ramp_width_m"] / 2.0
     node = Point(e.x, e.z)
 
-    def conflicts(heading: tuple[float, float], length: float) -> list[int]:
+    def conflicts(heading: tuple[float, float], length: float) -> dict[int, float]:
         shallow = min(length, length * cfg["ramp_clearance_m"] / drop) if drop > 0 else length
         end = (e.x + heading[0] * shallow, e.z + heading[1] * shallow)
         corridor = LineString([node, end]).buffer(half, cap_style="flat")
-        return [
-            i
-            for i in blockers.query(corridor, predicate="intersects")
-            if blockers.geometries[i].intersection(corridor).area > 0.0
-        ]
+        hits = {}
+        for i in blockers.query(corridor, predicate="intersects"):
+            overlap = blockers.geometries[i].intersection(corridor)
+            if overlap.area > 0.0:
+                # Measure along the whole corridor, including buildings beside its centreline.
+                hits[int(i)] = (
+                    float(((get_coordinates(overlap) - (e.x, e.z)) @ heading).min())
+                    if door
+                    else 0.0
+                )
+        return hits
 
     def length_for(grade: float) -> float:
         return cfg["door_ramp_m"] if door else max(cfg["ramp_min_m"], drop / grade)
@@ -206,6 +215,16 @@ def _route(
                 e.dir = heading
                 e.ramp = _ramp(e, heading, end_y, length)
                 return
+    if door:
+        clear = max(0.0, min(blocked.values()))
+        length = clear - cfg["door_setback_m"]
+        if clear < cfg["door_min_clear_m"]:
+            log.warning("garage entrance %d: dropped door ramp with %.2f m clear", e.osm_id, clear)
+            e.ramp = []
+        else:
+            end_y = e.y - min(drop, length * cfg["ramp_grade_max"])
+            e.ramp = _ramp(e, e.dir, end_y, length)
+        return
     facades = sorted(
         (blockers.geometries[i].boundary.distance(node), building_ids[i]) for i in blocked
     )
@@ -343,6 +362,9 @@ def build_garages(
                 served = building_by_id.get(e.building)
                 centre = served[1].centroid if served else Point(e.x + e.dir[0], e.z + e.dir[1])
                 _route(e, e.y - cfg["door_drop_m"], True, centre, blockers, solid_ids, cfg)
+            group = [e for e in group if e.ramp]
+            if not group:
+                continue
         garages.append(
             Garage(
                 id=f"g{n}",

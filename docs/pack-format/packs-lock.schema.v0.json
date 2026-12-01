@@ -21,7 +21,8 @@
           "tag": {"type": "string", "pattern": "^[a-z0-9-]+-v\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$", "description": "<pack folder in its repository>-v<version>."},
           "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "The commit the tag points at, for pack authors cloning the source."},
           "asset": {"type": "string", "minLength": 1, "description": "The release zip's file name."},
-          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "tree_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Digest of the unpacked release files used by the deploy guard."}
         }
       }
     }

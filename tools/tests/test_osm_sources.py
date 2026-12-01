@@ -3,6 +3,9 @@
 import json
 from pathlib import Path
 
+import pytest
+
+from osm_import import __main__ as importer
 from osm_import.__main__ import main
 from osm_import.bridges import bridges_query
 from osm_import.buildings import buildings_query
@@ -71,3 +74,100 @@ def test_each_layer_records_its_source_url_and_time(tmp_path: Path):
     for n, s in enumerate(meta["sources"]):
         assert s["url"] == "https://overpass.example/api/interpreter"
         assert s["fetched_at"] == f"2026-10-0{n + 1}T00:00:00+00:00"
+
+
+@pytest.fixture
+def previous_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, Path, list[str]]:
+    bbox = BBox(BASE_LAT - 0.001, BASE_LON - 0.0015, BASE_LAT + 0.001, BASE_LON + 0.0015)
+    _cache(tmp_path / "cache", bbox)
+    monkeypatch.setattr(importer, "REPO_ROOT", tmp_path)
+    previous = tmp_path / "packs" / "district"
+    previous.mkdir(parents=True)
+    (previous / "pack.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "id": "test.district",
+                "content": [{"type": "ads", "path": "content/more-ads.json"}],
+                "supported_modes": ["gritty"],
+                "max_descriptors": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (previous / "ads.v0.json").write_text('{"ads": []}', encoding="utf-8")
+    (previous / "content").mkdir()
+    (previous / "content" / "more-ads.json").write_text('{"ads": []}', encoding="utf-8")
+    (previous / "overrides.json").write_text('{"turf": [{"id": "home"}]}', encoding="utf-8")
+    (previous / "road_graph.v0.json").write_text("old graph", encoding="utf-8")
+    out = tmp_path / "staged" / "fresh"
+    return (
+        previous,
+        out,
+        [
+            "--bbox",
+            ",".join(str(v) for v in bbox.as_list()),
+            "--pack-out",
+            str(out),
+            "--pack-id",
+            "test.district",
+            "--dem",
+            "flat",
+            "--cache-dir",
+            str(tmp_path / "cache"),
+        ],
+    )
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_export_carries_authored_files(
+    previous_export: tuple[Path, Path, list[str]],
+    capsys: pytest.CaptureFixture[str],
+    explicit: bool,
+):
+    previous, out, argv = previous_export
+    if explicit:
+        moved = previous.rename(previous.parent / "another-folder")
+        previous = moved
+        argv += ["--previous", str(moved)]
+    assert main(argv) == 0
+    output = capsys.readouterr().out
+    for rel in ("ads.v0.json", "content/more-ads.json", "overrides.json"):
+        assert (out / rel).read_bytes() == (previous / rel).read_bytes()
+        assert f"carried over {out / rel}" in output
+    assert (out / "road_graph.v0.json").read_bytes() != (
+        previous / "road_graph.v0.json"
+    ).read_bytes()
+    assert json.loads((out / "turf.v0.json").read_text())["turfs"] == [{"id": "home"}]
+    manifest = json.loads((out / "pack.json").read_text())
+    assert manifest["schema_version"] == 1
+    assert manifest["content"] == [{"type": "ads", "path": "content/more-ads.json"}]
+
+
+def test_export_fails_if_indexed_content_is_missing(previous_export: tuple[Path, Path, list[str]]):
+    previous, _, argv = previous_export
+    (previous / "content" / "more-ads.json").unlink()
+    with pytest.raises(SystemExit, match="content/more-ads.json.*missing"):
+        main(argv)
+
+
+def test_export_can_skip_carry_over(previous_export: tuple[Path, Path, list[str]]):
+    _, out, argv = previous_export
+    assert main([*argv, "--no-previous"]) == 0
+    assert not (out / "ads.v0.json").exists()
+    assert not (out / "content").exists()
+    assert not (out / "turf.v0.json").exists()
+
+
+def test_export_refuses_a_previous_pack_with_another_origin(
+    previous_export: tuple[Path, Path, list[str]],
+):
+    previous, _, argv = previous_export
+    manifest = json.loads((previous / "pack.json").read_text())
+    manifest["map"] = {"crs": "EPSG:32618", "origin": {"easting": 1.0, "northing": 2.0}}
+    (previous / "pack.json").write_text(json.dumps(manifest))
+    with pytest.raises(SystemExit):
+        main(argv)
+    assert main([*argv, "--new-origin"]) == 0

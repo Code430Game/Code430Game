@@ -22,11 +22,14 @@ import shutil
 import tempfile
 import urllib.request
 import zipfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from pack_tools.validate import FORMAT_DIR, REPO_ROOT, validate_pack
+from pack_tools import versions
+from pack_tools.validate import FORMAT_DIR, MANIFEST_NAME, REPO_ROOT, validate_pack
 
 LOCK_PATH = REPO_ROOT / "packs.lock.json"
 LOCK_SCHEMA_PATH = FORMAT_DIR / "packs-lock.schema.v0.json"
@@ -59,6 +62,20 @@ def asset_url(entry: dict) -> str:
 
 def _stamp(packs_dir: Path, entry: dict) -> Path:
     return packs_dir / STAMP_DIR / f"{entry['folder']}.sha256"
+
+
+def _archive(packs_dir: Path, entry: dict) -> Path:
+    return packs_dir / STAMP_DIR / f"{entry['sha256']}.zip"
+
+
+def tree_sha256(pack_dir: Path) -> str:
+    """Hash the relative paths and file bytes used to compare deployed packs."""
+    digest = hashlib.sha256()
+    for rel, path in versions.pack_files(pack_dir).items():
+        digest.update(rel.encode("utf-8") + b"\0")
+        with path.open("rb") as file:
+            digest.update(hashlib.file_digest(file, "sha256").digest())
+    return digest.hexdigest()
 
 
 def is_current(packs_dir: Path, entry: dict) -> bool:
@@ -108,6 +125,11 @@ def fetch(entries: list[dict], packs_dir: Path = PACKS_DIR, log=print) -> int:
         _unpack(data, packs_dir / entry["folder"])
         stamp = _stamp(packs_dir, entry)
         stamp.parent.mkdir(exist_ok=True)
+        # Keep the verified release available if a later export edits the unpacked folder.
+        archive = _archive(packs_dir, entry)
+        with tempfile.NamedTemporaryFile(dir=archive.parent, delete=False) as tmp:
+            tmp.write(data)
+        Path(tmp.name).replace(archive)
         stamp.write_text(entry["sha256"] + "\n", encoding="utf-8")
         fetched += 1
     return fetched
@@ -137,17 +159,85 @@ def check(entries: list[dict], packs_dir: Path = PACKS_DIR) -> list[str]:
     return errors
 
 
+@contextmanager
+def _locked_copy(source_packs: Path, entry: dict) -> Iterator[Path]:
+    source = source_packs / entry["folder"]
+    expected = entry.get("tree_sha256")
+    if expected and (source / MANIFEST_NAME).is_file() and tree_sha256(source) == expected:
+        yield source
+        return
+    archive = _archive(source_packs, entry)
+    if archive.is_file():
+        data = archive.read_bytes()
+        if hashlib.sha256(data).hexdigest() == entry["sha256"]:
+            with tempfile.TemporaryDirectory() as tmp:
+                old = Path(tmp) / entry["folder"]
+                _unpack(data, old)
+                yield old
+                return
+    raise LockError(
+        f"need a clean local copy of {entry['tag']} "
+        f"or its verified archive at {archive} to check pack changes"
+    )
+
+
+def guard(
+    entries: list[dict], packs_dir: Path, source_packs: Path, allow_pack_changes: bool = False
+) -> int:
+    """Check changed staged packs against their locked releases before deployment."""
+    problems = []
+    for entry in entries:
+        folder = packs_dir / entry["folder"]
+        try:
+            if not (folder / MANIFEST_NAME).is_file():
+                raise LockError(f"missing {MANIFEST_NAME} for locked pack {entry['tag']}")
+            current = tree_sha256(folder)
+            if current == entry.get("tree_sha256"):
+                continue
+            with _locked_copy(source_packs, entry) as old:
+                if current == tree_sha256(old):
+                    continue
+                change = versions.compare(old, folder)
+                errors = versions.check(old, folder, change=change)
+                versions.print_result(folder, errors)
+                # A change without the version bump it needs blocks too, not only lost ids.
+                problems.extend(f"{folder.name}: {error}" for error in errors)
+                if change.removed_ids:
+                    problems.append(
+                        f"{folder.name}: {len(change.removed_ids)} ID(s) removed, including "
+                        + ", ".join(change.removed_ids[:5])
+                    )
+                problems.extend(
+                    f"{folder.name}: missing content file {name}" for name in change.missing_content
+                )
+        except (LockError, OSError, TypeError, ValueError, zipfile.BadZipFile) as exc:
+            problems.append(f"{folder}: {exc}")
+    for problem in problems:
+        print(f"PACK CHANGE  {problem}")
+    if problems:
+        if allow_pack_changes:
+            print("Continuing because --allow-pack-changes was passed.")
+        else:
+            print("Deployment stopped. Pass --allow-pack-changes to accept these pack changes.")
+            return 1
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m pack_tools lock")
-    parser.add_argument("action", choices=["fetch", "check"])
+    parser.add_argument("action", choices=["fetch", "check", "guard"])
     parser.add_argument("--lock", type=Path, default=LOCK_PATH)
     parser.add_argument("--packs", type=Path, default=PACKS_DIR)
+    parser.add_argument("--source-packs", type=Path, default=PACKS_DIR)
+    parser.add_argument("--allow-pack-changes", action="store_true")
     args = parser.parse_args(argv)
     try:
         entries = load_lock(args.lock)
         if args.action == "fetch":
             fetch(entries, args.packs)
             return 0
+        if args.action == "guard":
+            return guard(entries, args.packs, args.source_packs, args.allow_pack_changes)
         errors = check(entries, args.packs)
     except (LockError, OSError) as exc:
         print(f"FAIL  {exc}")

@@ -24,10 +24,17 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pack_tools.validate import GENERATED, MANIFEST_NAME, V0_CONTENT_FILES, parse_semver
+from pack_tools.validate import (
+    ADS_NAME,
+    CONTENT_SCHEMAS,
+    GENERATED,
+    MANIFEST_NAME,
+    V0_CONTENT_FILES,
+    content_index,
+    parse_semver,
+)
 
-# Files whose ids other packs may reference, and where the ids sit: every importer file the
-# validator knows plus the hand-made content files. Ads are keyed `ads/id`.
+# Files whose IDs other packs may reference include generated layers and indexed content.
 IGNORED_PARTS = {"chunks"}
 IGNORED_NAMES = {"build.json"}
 MANIFEST_FREE_KEYS = {"version", "build"}  # changes to these alone are not a content change
@@ -40,6 +47,7 @@ class Change:
 
     changed_files: list[str] = field(default_factory=list)
     removed_ids: list[str] = field(default_factory=list)
+    missing_content: list[str] = field(default_factory=list)
     added_ids: list[str] = field(default_factory=list)
     breaking: list[str] = field(default_factory=list)  # origin moved, engine_api changed
 
@@ -55,11 +63,12 @@ class Change:
 
 
 def id_paths() -> dict[str, list[tuple[str, ...]]]:
-    """File name -> id paths, from the validator's tables (generated files and ads)."""
+    """Map known generated and legacy content files to their ID paths."""
     out: dict[str, list[tuple[str, ...]]] = {name: paths for name, _s, paths in GENERATED}
     for name, ctype in V0_CONTENT_FILES.items():
-        if ctype == "ads":
-            out.setdefault(name, [("ads", "id")])
+        _, key = CONTENT_SCHEMAS[ctype]
+        if key:
+            out.setdefault(name, [(key, "id")])
     return out
 
 
@@ -74,11 +83,17 @@ def _ids(data: dict, path: tuple[str, ...]) -> set[str]:
     }
 
 
-def _files(pack_dir: Path) -> dict[str, Path]:
+def pack_files(pack_dir: Path) -> dict[str, Path]:
+    """List pack files, excluding local metadata and generated mesh caches."""
     out = {}
     for p in sorted(pack_dir.rglob("*")):
         rel = p.relative_to(pack_dir)
-        if p.is_file() and not (IGNORED_PARTS & set(rel.parts)) and rel.name not in IGNORED_NAMES:
+        if (
+            not any(part.startswith(".") for part in rel.parts)
+            and not (IGNORED_PARTS & set(rel.parts))
+            and rel.name not in IGNORED_NAMES
+            and p.is_file()
+        ):
             out[rel.as_posix()] = p
     return out
 
@@ -93,7 +108,7 @@ def _json(path: Path | None) -> dict:
 def compare(old_dir: Path, new_dir: Path) -> Change:
     """The change from `old_dir` to `new_dir`, both pack folders."""
     change = Change()
-    old_files, new_files = _files(old_dir), _files(new_dir)
+    old_files, new_files = pack_files(old_dir), pack_files(new_dir)
     for rel in sorted(set(old_files) | set(new_files)):
         a, b = old_files.get(rel), new_files.get(rel)
         if rel == MANIFEST_NAME and a and b:
@@ -102,14 +117,31 @@ def compare(old_dir: Path, new_dir: Path) -> Change:
                 change.changed_files.append(rel)
         elif a is None or b is None or a.read_bytes() != b.read_bytes():
             change.changed_files.append(rel)
-    for name, paths in id_paths().items():
+    old_m, new_m = _json(old_files.get(MANIFEST_NAME)), _json(new_files.get(MANIFEST_NAME))
+    old_content = content_index(old_m, old_dir)
+    new_content = content_index(new_m, new_dir)
+    required = set()
+    paths_by_file = id_paths()
+    for entry in old_content + new_content:
+        path = entry.get("path")
+        ctype = entry.get("type")
+        if not isinstance(path, str) or not isinstance(ctype, str):
+            raise TypeError("content index entries need a file path and type")
+        name = Path(path).as_posix()
+        required.add(name)
+        _, key = CONTENT_SCHEMAS.get(ctype, (None, None))
+        if key:
+            paths_by_file.setdefault(name, [(key, "id")])
+    if ADS_NAME in old_files:
+        required.add(ADS_NAME)
+    change.missing_content = sorted(required - new_files.keys())
+    for name, paths in paths_by_file.items():
         old, new = _json(old_files.get(name)), _json(new_files.get(name))
         for path in paths:
             before, after = _ids(old, path), _ids(new, path)
             where = f"{name}:{'/'.join(path)}"
             change.removed_ids += [f"{where} {i}" for i in sorted(before - after)]
             change.added_ids += [f"{where} {i}" for i in sorted(after - before)]
-    old_m, new_m = _json(old_files.get(MANIFEST_NAME)), _json(new_files.get(MANIFEST_NAME))
     if (old_m.get("map") or {}).get("origin") != (new_m.get("map") or {}).get("origin"):
         change.breaking.append("map.origin moved")
     if old_m.get("engine_api") != new_m.get("engine_api"):
@@ -149,7 +181,9 @@ def next_version(old: str, level: str) -> str:
     return f"{v[0]}.{v[1]}.{v[2] + 1}"
 
 
-def check(old_dir: Path | None, new_dir: Path, tag: str | None = None) -> list[str]:
+def check(
+    old_dir: Path | None, new_dir: Path, tag: str | None = None, *, change: Change | None = None
+) -> list[str]:
     """Errors for a pack against its last release (None: the first release)."""
     errors = []
     new_version = str(_json(new_dir / MANIFEST_NAME).get("version", ""))
@@ -158,7 +192,8 @@ def check(old_dir: Path | None, new_dir: Path, tag: str | None = None) -> list[s
     if old_dir is None:
         return errors
     old_version = str(_json(old_dir / MANIFEST_NAME).get("version", ""))
-    change = compare(old_dir, new_dir)
+    if change is None:
+        change = compare(old_dir, new_dir)
     need = change.level
     got = bump_of(old_version, new_version)
     if got is None:
@@ -176,6 +211,14 @@ def check(old_dir: Path | None, new_dir: Path, tag: str | None = None) -> list[s
             + (" …" if len(change.removed_ids) + len(change.added_ids) > 5 else "")
         )
     return errors
+
+
+def print_result(pack_dir: Path, errors: list[str]) -> None:
+    """Print the version check result for a pack."""
+    for error in errors:
+        print(f"FAIL  {pack_dir}: {error}")
+    if not errors:
+        print(f"OK    {pack_dir}: version {_json(pack_dir / MANIFEST_NAME).get('version')}")
 
 
 def _from_ref(pack_dir: Path, ref: str, into: Path) -> Path | None:
@@ -221,8 +264,5 @@ def main(argv: list[str]) -> int:
                 print(f"FAIL  {args.pack}: no pack at {args.ref}")
                 return 1
         errors = check(old, args.pack, args.tag)
-    for e in errors:
-        print(f"FAIL  {args.pack}: {e}")
-    if not errors:
-        print(f"OK    {args.pack}: version {_json(args.pack / MANIFEST_NAME).get('version')}")
+    print_result(args.pack, errors)
     return 1 if errors else 0

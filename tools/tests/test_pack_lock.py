@@ -5,6 +5,10 @@ its sha256, unpacked into packs/<folder> keeping the chunk cache, skipped when c
 import hashlib
 import io
 import json
+import os
+import shutil
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
@@ -32,11 +36,14 @@ def _manifest(version: str = "0.2.0") -> dict:
     }
 
 
-def _release(tmp_path: Path, version: str = "0.2.0", top: str = "town") -> dict:
+def _release(
+    tmp_path: Path, version: str = "0.2.0", top: str = "town", ads: list[dict] | None = None
+) -> dict:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         zf.writestr(f"{top}/pack.json", json.dumps(_manifest(version)))
         zf.writestr(f"{top}/overrides.json", "{}")
+        zf.writestr(f"{top}/ads.v0.json", json.dumps({"ads": ads or []}))
     data = buf.getvalue()
     asset = f"town-v{version}.zip"
     (tmp_path / "releases").mkdir(exist_ok=True)
@@ -126,3 +133,77 @@ def test_a_bad_lock_file_is_refused(tmp_path):
     bad.write_text(json.dumps({"schema_version": 0, "packs": [{"id": "x"}]}))
     with pytest.raises(lock.LockError):
         lock.load_lock(bad)
+
+
+def test_deploy_stops_before_ssh_if_a_locked_pack_lost_content(
+    releases: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entry = _release(releases, ads=[{"id": "shop"}])
+    source = releases / "packs"
+    lock.fetch([entry], source)
+    entry["tree_sha256"] = lock.tree_sha256(source / "test-town")
+    lock_file = releases / "packs.lock.json"
+    lock_file.write_text(json.dumps({"schema_version": 0, "packs": [entry]}))
+    staged = releases / "build" / "linux"
+    shutil.copytree(source / "test-town", staged / "packs" / "test-town")
+    (staged / "code430.x86_64").touch(mode=0o755)
+    scripts = releases / "scripts"
+    scripts.mkdir()
+    script = scripts / "deploy-deck.sh"
+    shutil.copyfile(REPO / "scripts" / script.name, script)
+    (releases / "tools").mkdir()
+
+    bin_dir = releases / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "uv").write_text(
+        '#!/bin/bash\nshift 2\nexec "$TEST_PYTHON" "$@" --lock "$TEST_LOCK" '
+        '--source-packs "$TEST_SOURCE_PACKS"\n'
+    )
+    (bin_dir / "ssh").write_text('#!/bin/bash\necho "test SSH reached"\nexit 1\n')
+    for exe in bin_dir.iterdir():
+        exe.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir), prepend=os.pathsep)
+    monkeypatch.setenv("TEST_PYTHON", sys.executable)
+    monkeypatch.setenv("TEST_LOCK", str(lock_file))
+    monkeypatch.setenv("TEST_SOURCE_PACKS", str(source))
+    monkeypatch.setenv("PYTHONPATH", str(REPO / "tools"))
+
+    def deploy(*options: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["/bin/bash", str(script), *options], capture_output=True, text=True, check=False
+        )
+
+    unchanged = deploy()
+    assert unchanged.stdout.splitlines() == ["test SSH reached"]
+    # Edit both copies to prove that a fetch stamp alone cannot hide a change.
+    (source / "test-town" / "ads.v0.json").unlink()
+    (staged / "packs" / "test-town" / "ads.v0.json").unlink()
+    blocked = deploy()
+    assert blocked.returncode == 1 and "Deployment stopped" in blocked.stdout
+    assert "missing content file ads.v0.json" in blocked.stdout
+    assert "test SSH reached" not in blocked.stdout
+    allowed = deploy("--allow-pack-changes", "test-host")
+    assert "Continuing because --allow-pack-changes was passed" in allowed.stdout
+    assert "test SSH reached" in allowed.stdout
+
+    staged_pack = staged / "packs" / "test-town"
+    (staged_pack / "ads.v0.json").write_text('{"ads": []}')
+    (staged_pack / "pack.json").write_text(json.dumps(_manifest("0.3.0")))
+    removed = deploy()
+    assert "OK " in removed.stdout
+    assert "ads.v0.json:ads/id shop" in removed.stdout
+    assert removed.returncode == 1 and "test SSH reached" not in removed.stdout
+
+
+def test_guard_blocks_a_change_without_its_version_bump(releases: Path) -> None:
+    entry = _release(releases, ads=[{"id": "shop"}])
+    source = releases / "packs"
+    lock.fetch([entry], source)
+    entry["tree_sha256"] = lock.tree_sha256(source / "test-town")
+    staged = releases / "staged"
+    shutil.copytree(source / "test-town", staged / "test-town")
+    (staged / "test-town" / "overrides.json").write_text('{"turf": []}')
+    assert lock.guard([entry], staged, source) == 1
+    assert lock.guard([entry], staged, source, allow_pack_changes=True) == 0
+    (staged / "test-town" / "pack.json").write_text(json.dumps(_manifest("0.2.1")))
+    assert lock.guard([entry], staged, source) == 0

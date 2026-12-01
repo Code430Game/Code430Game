@@ -8,7 +8,8 @@
       "tag": "centretown-v0.6.0",
       "commit": "3e6c71639937d8137ec75d9c85a0a87a39a7d47b",
       "asset": "centretown-v0.6.0.zip",
-      "sha256": "f29159d4ad6b8be5d2ae2cb6e144a0cc44dc6735140551ffdb9eb561dc8ced6a"
+      "sha256": "f29159d4ad6b8be5d2ae2cb6e144a0cc44dc6735140551ffdb9eb561dc8ced6a",
+      "tree_sha256": "1fc1fad345bca38ff7582fdbc8ce5edf86e0232c0343e01e33f8eacbba06da93"
     },
     {
       "id": "code430.ottawa-glebe",
@@ -17,7 +18,8 @@
       "tag": "glebe-v0.3.0",
       "commit": "3e6c71639937d8137ec75d9c85a0a87a39a7d47b",
       "asset": "glebe-v0.3.0.zip",
-      "sha256": "3669e01b4a5af098bd87b233ff353a91f1ee1088bcf9546e7fcfb1a1983ed5a0"
+      "sha256": "3669e01b4a5af098bd87b233ff353a91f1ee1088bcf9546e7fcfb1a1983ed5a0",
+      "tree_sha256": "aad89c691dbf0737be6ce7646941ccaee76d66c03c545fa5d850bfe8e53bd786"
     },
     {
       "id": "code430.ottawa-hintonburg",
@@ -26,7 +28,8 @@
       "tag": "hintonburg-v0.3.0",
       "commit": "3e6c71639937d8137ec75d9c85a0a87a39a7d47b",
       "asset": "hintonburg-v0.3.0.zip",
-      "sha256": "691b5f31f2967ed8f31ca7fa761b04abf38262bde49f492ddd8b10abca233e15"
+      "sha256": "691b5f31f2967ed8f31ca7fa761b04abf38262bde49f492ddd8b10abca233e15",
+      "tree_sha256": "22cda623d9c283e85e5608a16cb069b7847202250edbdb8cfe99b553de128294"
     }
   ]
 }
