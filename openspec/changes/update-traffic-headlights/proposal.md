@@ -14,8 +14,12 @@ so streets stay dark around moving cars and they are hard to read.
   spot light without shadows, moved onto them each frame.
 - Tunables in `traffic_config.json` defaults (`headlight_pool_m`, `headlight_pool_length_m`,
   `headlight_pool_width_m`, `headlight_energy`, `headlight_range_m`).
+- On Deck and High, fit each quad to two samples along the car's route and draw two overlapping
+  beams in the existing additive pass. A co-op mirror uses the replicated car pose when lane
+  data is unavailable in its snapshot.
+- The police helicopter's searchlight lens glows in both presets while the spotlight is on.
 
 ## Impact
 - Affected specs: `traffic` (ADDED: Traffic Headlights At Night).
 - Affected code: `game/world/traffic/traffic_manager.gd`, `headlight_pool.gdshader`,
-  `game/core/settings/presets.json`, the testbed (night value); tests.
+  `game/core/settings/presets.json`, the testbed (night value), the police helicopter; tests.

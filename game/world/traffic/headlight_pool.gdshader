@@ -2,16 +2,30 @@ shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 // The patch of road a traffic car's headlights light at night: one MultiMesh instance per car,
-// a flat quad ahead of it (the plane's -Z end is the far end). Brightest near the car, fading
-// to the sides and toward the far end; `night` (DayNight) fades the whole lot in after dusk.
+// a quad fitted to the road ahead of it. Each lamp casts a widening beam, and DayNight
+// fades both beams in after dusk.
 uniform float night = 0.0;
 uniform vec3 tint : source_color = vec3(1.0, 0.92, 0.75);
 uniform float strength = 0.5;
 
+varying float lamp_offset;
+
+void vertex() {
+	lamp_offset = INSTANCE_CUSTOM.r;
+}
+
+float beam(float across, float half_width) {
+	return 1.0 - smoothstep(half_width * 0.25, half_width, abs(across));
+}
+
 void fragment() {
-	vec2 p = (UV - vec2(0.5)) * 2.0;  // -1..1 across, -1 far .. 1 near
-	float across = 1.0 - smoothstep(0.35, 1.0, abs(p.x) * (0.75 + 0.25 * (p.y * 0.5 + 0.5)));
-	float along = smoothstep(-1.0, -0.2, p.y) * (1.0 - smoothstep(0.75, 1.0, p.y));
-	float near = mix(0.45, 1.0, p.y * 0.5 + 0.5);
-	ALBEDO = tint * across * along * near * strength * night;
+	float across = UV.x * 2.0 - 1.0;
+	float forward = 1.0 - UV.y;
+	float center = min(lamp_offset + 0.08 * forward, 0.85);
+	float half_width = mix(0.12, 1.0 - center, forward);
+	float left = beam(across + center, half_width);
+	float right = beam(across - center, half_width);
+	float overlap = left + right - left * right;
+	float fade = smoothstep(0.0, 0.08, forward) * (1.0 - smoothstep(0.1, 1.0, forward));
+	ALBEDO = tint * overlap * fade * strength * night;
 }

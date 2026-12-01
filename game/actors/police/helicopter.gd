@@ -46,7 +46,9 @@ var night: float = 0.0  # 0 day .. 1 night, set by the manager each frame
 var _angle: float = 0.0
 var _rotor: Node3D
 var _tail_rotor: Node3D
+var _searchlight: Node3D
 var _light: SpotLight3D
+var _lamp_material: StandardMaterial3D
 var _sees: bool = false
 var last_seen: Vector3  # where the crew last had the target, the centre of a search
 var _unseen_s: float = 0.0
@@ -232,10 +234,12 @@ func _clear_line(t: Vector3) -> bool:
 func _update_light() -> void:
 	_light.visible = night > 0.3 and state in [State.CHASE, State.SEARCH] and target != null
 	_beam.visible = _light.visible
+	if _lamp_material.emission_enabled != _light.visible:
+		_lamp_material.emission_enabled = _light.visible
 	if _light.visible:
 		# On them while it has them; sweeping the ground where they were while it searches.
 		var t := target.global_position if _sees else last_seen + Vector3(sin(_strobe_t * 0.7) * 25.0, 0.0, cos(_strobe_t * 0.9) * 25.0)
-		_light.look_at(t, Vector3.UP)
+		_searchlight.look_at(t, Vector3.UP)
 		# A faint cone down to the player: no fog on the deck preset to show the beam itself.
 		var from := _light.global_position
 		var length := from.distance_to(t)
@@ -319,11 +323,42 @@ func _build() -> void:
 	_shadow.visible = false
 	add_child(_beam)
 	add_child(_shadow)
+	_searchlight = Node3D.new()
+	_searchlight.name = "Searchlight"
+	_searchlight.position = Vector3(0, 0.42, -1.5)
+	_searchlight.rotation.x = -PI * 0.5
+	add_child(_searchlight)
 	_light = SpotLight3D.new()
 	_light.light_energy = 12.0
 	_light.spot_range = 120.0
 	_light.spot_angle = 9.0
 	_light.light_color = Color(1.0, 0.98, 0.9)
-	_light.position = Vector3(0, 0.6, -1.5)
 	_light.visible = false
-	add_child(_light)
+	_searchlight.add_child(_light)
+
+	## The housing and lens turn with the spotlight, with the beam starting at the lens.
+	var housing := _searchlight_disk(0.36, 0.22, 0.15)
+	var shell := StandardMaterial3D.new()
+	shell.albedo_color = HelicopterModel.BODY_COLOR
+	housing.material_override = shell
+	var lens := _searchlight_disk(cone.top_radius, 0.04, 0.02)
+	_lamp_material = StandardMaterial3D.new()
+	_lamp_material.albedo_color = Color(0.16, 0.16, 0.15)
+	_lamp_material.emission = _light.light_color
+	_lamp_material.emission_energy_multiplier = 3.0
+	lens.material_override = _lamp_material
+
+
+## Mounts a round part behind the spotlight's origin, facing along the beam.
+func _searchlight_disk(radius: float, depth: float, back_m: float) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	var disk := CylinderMesh.new()
+	disk.top_radius = radius
+	disk.bottom_radius = radius
+	disk.height = depth
+	disk.radial_segments = 16
+	part.mesh = disk
+	part.rotation.x = -PI * 0.5
+	part.position.z = back_m
+	_searchlight.add_child(part)
+	return part
