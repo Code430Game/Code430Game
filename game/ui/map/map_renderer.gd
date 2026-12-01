@@ -100,6 +100,25 @@ class MapCanvas:
 	var lots: Array = []  # ParkingLotBuilder.Lot
 	var green: Array = []  # {"kind", "vertices": PackedVector2Array, "triangles": PackedInt32Array}
 	var turfs: Array = []  # Turf (add-hostile-gang): a hatched fill and an edge over everything
+	var _tri_points := PackedVector2Array()
+	var _tri_colors := PackedColorArray()
+
+	## Queues one filled triangle, skipping slivers and non-finite corners. The canvas
+	## re-triangulates anything given to draw_colored_polygon and prints "Invalid polygon
+	## data, triangulation failed" for triangles it rejects (hundreds per map redraw).
+	func _triangle(a: Vector2, b: Vector2, c: Vector2, col: Color) -> void:
+		if not (a.is_finite() and b.is_finite() and c.is_finite()) or absf((b - a).cross(c - a)) < 0.5:
+			return
+		_tri_points.append_array(PackedVector2Array([a, b, c]))
+		_tri_colors.append_array(PackedColorArray([col, col, col]))
+
+	## Draws the queued triangles in one call, already triangulated (nothing re-checked).
+	func _flush_triangles() -> void:
+		if _tri_points.is_empty():
+			return
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array(), _tri_points, _tri_colors)
+		_tri_points = PackedVector2Array()
+		_tri_colors = PackedColorArray()
 
 	## A faction's turf: hatching in its colour and a solid edge, drawn last so it reads on the
 	## minimap's crop as well as the full map.
@@ -110,7 +129,10 @@ class MapCanvas:
 		if pts.size() < 3:
 			return
 		var col := PlaceIcons.color("turf")
-		draw_colored_polygon(pts, Color(col, 0.18))
+		var idx := Geometry2D.triangulate_polygon(pts)
+		for i in range(0, idx.size(), 3):
+			_triangle(pts[idx[i]], pts[idx[i + 1]], pts[idx[i + 2]], Color(col, 0.18))
+		_flush_triangles()
 		for seg in MapRenderer.turf_hatch(pts, 6.0):
 			draw_polyline(seg, Color(col, 0.45), 1.0, true)
 		var edge := pts.duplicate()
@@ -130,8 +152,8 @@ class MapCanvas:
 				var ga := gp[tris[t]]
 				var gb := gp[tris[t + 1]]
 				var gc := gp[tris[t + 2]]
-				if absf((gb - ga).cross(gc - ga)) >= 0.5:
-					draw_colored_polygon(PackedVector2Array([ga, gb, gc]), col)
+				_triangle(ga, gb, gc, col)
+		_flush_triangles()
 		for lot: ParkingLotBuilder.Lot in lots:
 			if lot.kind == "underground":
 				continue  # drawn on top of the buildings, below
@@ -143,8 +165,8 @@ class MapCanvas:
 				var a := pts[idx[t]]
 				var b := pts[idx[t + 1]]
 				var c := pts[idx[t + 2]]
-				if absf((b - a).cross(c - a)) >= 0.5:
-					draw_colored_polygon(PackedVector2Array([a, b, c]), PARKING)
+				_triangle(a, b, c, PARKING)
+		_flush_triangles()
 		for b in buildings:
 			var pts := PackedVector2Array()
 			for v in b.roof_vertices:
@@ -153,9 +175,8 @@ class MapCanvas:
 				var a := pts[b.roof_triangles[t]]
 				var bb := pts[b.roof_triangles[t + 1]]
 				var c := pts[b.roof_triangles[t + 2]]
-				if absf((bb - a).cross(c - a)) < 0.5:
-					continue
-				draw_colored_polygon(PackedVector2Array([a, bb, c]), BUILDING)
+				_triangle(a, bb, c, BUILDING)
+		_flush_triangles()
 		for lot: ParkingLotBuilder.Lot in lots:
 			if lot.kind != "underground":
 				continue
@@ -172,9 +193,8 @@ class MapCanvas:
 				var a := pts[w.triangles[t]]
 				var b := pts[w.triangles[t + 1]]
 				var c := pts[w.triangles[t + 2]]
-				if absf((b - a).cross(c - a)) < 0.5:
-					continue  # sliver triangle, would be rejected by the canvas
-				draw_colored_polygon(PackedVector2Array([a, b, c]), WATER)
+				_triangle(a, b, c, WATER)
+		_flush_triangles()
 		for eid in graph.sorted_edge_ids():
 			var e: RoadGraph.RoadEdge = graph.edges[eid]
 			var pts := PackedVector2Array()

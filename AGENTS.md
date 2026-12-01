@@ -26,6 +26,7 @@ Every agent (and human) working in this repo follows these rules. If a task conf
 - **Small changes.** One OpenSpec change per coherent capability. If a change grows past what one PR can review, split it.
 - **Clean context.** Start implementation of each change with a fresh context. Read the change folder, this file, and only the code you need.
 - **Tasks are truth.** Tick tasks in `tasks.md` as you finish them. Do not mark a task done if its tests do not pass.
+- **Keep test output small.** Run single test files while working, and `scripts/ci-local.sh --quiet` before you finish: one line per step, and on a failure the failing tests, their messages and the log to read (`build/ci/`). Read only the part of a log the failure points to.
 - **Ask before:** choosing or changing licenses, adding any paid service or dependency with fees, changing a pack format that has already shipped, or deleting data files you did not create.
 
 ## Engine and languages

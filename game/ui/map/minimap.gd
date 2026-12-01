@@ -164,6 +164,8 @@ func _draw_garage(g: GarageBuilder.Garage, at: Vector2, centre: Vector2, rot: fl
 	if not Geometry2D.triangulate_polygon(floor_pts).is_empty():
 		draw_colored_polygon(floor_pts, GARAGE_FLOOR)
 	for r in g.ramps:
+		if r.dir.is_zero_approx():
+			continue  # no direction: its quad would be four collinear points
 		var a := Vector2(r.start.x, r.start.z) - at
 		var b := Vector2(r.end.x, r.end.z) - at
 		var side := Vector2(-r.dir.y, r.dir.x) * GarageBuilder.RAMP_WIDTH_M * 0.5

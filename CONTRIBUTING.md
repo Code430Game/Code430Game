@@ -35,7 +35,10 @@ with only the proposal. The maintainer approves the direction before code is wri
   it" gate) unticked.
 - **Tests:** every behaviour gets a test. gdUnit4 for the game (`game/tests/`, no orphan nodes),
   pytest for the tools (`tools/tests/`). Run `scripts/ci-local.sh` before every push; set
-  `GODOT_BIN` if `godot` isn't on your path. CI runs the same steps.
+  `GODOT_BIN` if `godot` isn't on your path. CI runs the same steps. Agents: use
+  `scripts/ci-local.sh --quiet`. It prints one line per step, and on a failure the failing
+  tests with their messages, the log under `build/ci/` and the command to rerun just that.
+  While working, run single test files rather than the whole suite.
 - **Screenshots:** anything visible needs before and after screenshots in the PR. The testbed
   takes them from the command line:
   ```
