@@ -180,9 +180,10 @@ static func _point_segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float
 	return p.distance_to(a + ab * t)
 
 
-## Inserts extra vertices so no segment is longer than `max_len` within `zone` metres of either end.
+## Samples the end zones and inserts a vertex at each zone boundary.
 static func densify_ends(pl: PackedVector3Array, zone: float, max_len: float) -> PackedVector3Array:
 	var total := length_xz(pl)
+	zone = minf(zone, total * 0.5)
 	var out := PackedVector3Array()
 	var walked := 0.0
 	for i in range(pl.size() - 1):
@@ -191,10 +192,20 @@ static func densify_ends(pl: PackedVector3Array, zone: float, max_len: float) ->
 		var seg := Vector2(b.x - a.x, b.z - a.z).length()
 		out.append(a)
 		var near_end := walked < zone or total - (walked + seg) < zone
-		if near_end and seg > max_len:
-			var steps := int(ceil(seg / max_len))
-			for k in range(1, steps):
-				out.append(a.lerp(b, float(k) / steps))
+		if near_end:
+			var samples: Array[float] = []
+			if seg > max_len:
+				var steps := int(ceil(seg / max_len))
+				for k in range(1, steps):
+					samples.append(float(k) / steps)
+			for boundary: float in [zone, total - zone]:
+				if boundary > walked and boundary < walked + seg:
+					samples.append((boundary - walked) / seg)
+			samples.sort()
+			for t: float in samples:
+				var point := a.lerp(b, t)
+				if point.distance_squared_to(out[-1]) > 1e-8 and point.distance_squared_to(b) > 1e-8:
+					out.append(point)
 		walked += seg
 	out.append(pl[pl.size() - 1])
 	return out

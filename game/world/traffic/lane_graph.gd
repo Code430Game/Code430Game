@@ -32,6 +32,7 @@ class LanePath:
 	var through_heading: Vector3 = Vector3.ZERO  # travel direction for a straight lane-change hand-off
 	var curve_handles := PackedVector3Array()  # entry and exit tangent offsets for a curved through connector
 	var added_lane: bool = false  # a supplemental straight-on exit, behind its continuing lane
+	var merge_taper_start: float = 0.0  # distance along this lane
 	var merge_lane_index: int = -1  # neighbouring lane when this lane ends in a taper
 	var straightness: float = 1.0  # connectors: cos of the turn angle, for straight-preferring choice
 	var points: PackedVector3Array
@@ -119,13 +120,14 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
 		if junctions.has(edge.to_node):
 			trim_end = junctions[edge.to_node].trims.get(eid, 0.0)
 		var pl := RoadGeometry.trim(edge.polyline, trim_start, trim_end)
-		if pl.size() < 2 or RoadGeometry.length_xz(pl) < MIN_PATH_LENGTH_M:
+		var total := RoadGeometry.length_xz(pl)
+		if pl.size() < 2 or total < MIN_PATH_LENGTH_M:
 			continue
 		var taper := RoadMeshBuilder.taper_for(graph, edge, junctions)
 		var start_partner := _taper_partner(graph, edge, edge.from_node, taper["start"])
 		var end_partner := _taper_partner(graph, edge, edge.to_node, taper["end"])
 		if start_partner != null or end_partner != null:
-			pl = RoadGeometry.densify_ends(pl, RoadMeshBuilder.TAPER_LENGTH_M, 5.0)
+			pl = RoadGeometry.densify_ends(pl, taper["length"], 5.0)
 		var normals := RoadGeometry.miter_normals(pl,
 			RoadMeshBuilder.continuation_dir(graph, edge, edge.from_node, junctions),
 			RoadMeshBuilder.continuation_dir(graph, edge, edge.to_node, junctions))
@@ -147,6 +149,8 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
 				var node_id := edge.to_node if forward else edge.from_node
 				var count := partner.lanes_forward if partner.from_node == node_id else partner.lanes_backward
 				if count > 0 and k >= count:
+					var zone := minf(taper["length"], total * 0.5)
+					lp.merge_taper_start = _lane_distance_at_taper_start(lp, pl, forward, zone)
 					lp.merge_lane_index = (0 if forward else edge.lanes_forward) + count - 1
 	for nid in graph.sorted_node_ids():
 		lg._connect_node(graph, nid)
@@ -192,7 +196,7 @@ static func _offset_polyline(pl: PackedVector3Array, normals: PackedVector2Array
 		offset: float, start: float, finish: float, base_half_width: float, taper: Dictionary) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var total := RoadGeometry.length_xz(pl)
-	var zone := minf(RoadMeshBuilder.TAPER_LENGTH_M, total * 0.5)
+	var zone := minf(taper["length"], total * 0.5)
 	var walked := 0.0
 	for i in range(pl.size()):
 		if i > 0:
@@ -204,6 +208,21 @@ static func _offset_polyline(pl: PackedVector3Array, normals: PackedVector2Array
 		var n := normals[i] * clampf(eased, -half_width, half_width)
 		out.append(pl[i] + Vector3(n.x, 0.0, n.y))
 	return out
+
+
+## Maps the road taper boundary to distance along the offset lane.
+static func _lane_distance_at_taper_start(lane: LanePath, pl: PackedVector3Array,
+		forward: bool, zone: float) -> float:
+	var remaining := zone
+	for i in range(lane.points.size() - 1, 0, -1):
+		var end := i if forward else pl.size() - 1 - i
+		var prev := end - 1 if forward else end + 1
+		var segment := Vector2(pl[end].x - pl[prev].x, pl[end].z - pl[prev].z).length()
+		if segment > 0.0 and remaining <= segment:
+			return lerpf(lane.cumulative[i], lane.cumulative[i - 1], remaining / segment)
+		remaining -= segment
+	return 0.0
+
 
 func _add_lane(edge: RoadGraph.RoadEdge, lane_index: int, points: PackedVector3Array, start_node: String, end_node: String) -> LanePath:
 	var lp := LanePath.new()

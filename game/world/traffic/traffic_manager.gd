@@ -467,8 +467,7 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 
 ## Keep the front of the vehicle before the taper until the continuing lane is clear.
 func _merge_yield_line(a: TrafficAgent, path: LaneGraph.LanePath) -> float:
-	var taper := minf(RoadMeshBuilder.TAPER_LENGTH_M, path.length * 0.5)
-	return maxf(path.length - taper - a.length_m * 0.5, 0.0)
+	return maxf(path.merge_taper_start - a.length_m * 0.5, 0.0)
 
 
 ## Blends the residual lane offset over the greater of two vehicle lengths and three seconds' travel.
