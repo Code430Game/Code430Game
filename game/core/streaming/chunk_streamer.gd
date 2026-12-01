@@ -235,7 +235,7 @@ func _build_parts(coord: Vector2i, tier: int) -> Dictionary:
 				if tier >= MapPack.Tier.NEAR:
 					MapPack.prepare_shapes(parts)
 				return parts
-	var heights := TerrainBuilder.load_chunk(pack.pack_dir, pack.terrain_index, entry)
+	var heights := pack.terrain_heights(entry)
 	if heights == null:
 		return {}
 	var parts := pack.build_chunk_meshes(coord, heights, road_result, tier)

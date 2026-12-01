@@ -144,3 +144,42 @@ def test_surface_and_multi_storey_entrances_are_not_garages():
     }
     data, g, proj = _setup([STREET, DRIVE_A, DRIVE_B], tags)
     assert build_garages(data, g, proj, None, [], Flat(), CFG.parking.get("garages")) == []
+
+
+def _public_ramp(buildings):
+    tags = {_ids(make_data([STREET, DRIVE_A]))[2]: {"amenity": "parking_entrance", "fee": "yes"}}
+    data, g, proj = _setup([STREET, DRIVE_A], tags)
+    pack = build_garages(data, g, proj, BuildingsResult(buildings), [], Flat())
+    return pack[0].entrances[0]
+
+
+def test_ramp_turns_to_clear_the_building_across_its_straight_path():
+    obstacle = _building("w9.0", "Obstacle", -3.5, -34, 0.5, -29)
+    ramp = _public_ramp([obstacle])
+    assert ramp.dir[0] > 0
+    assert math.degrees(math.acos(-ramp.dir[1])) <= 45.01
+    assert ramp.facade is None
+
+
+def test_ramp_enters_a_facade_if_no_turn_clears_it():
+    wall = _building("w9.0", "Facade", -35, -45, 35, -22)
+    ramp = _public_ramp([wall])
+    assert abs(ramp.dir[0]) < 0.01
+    assert ramp.facade == wall.id
+
+
+def test_ramp_keeps_its_grade_and_direction_on_an_open_lot():
+    ramp = _public_ramp([])
+    a, b = ramp.ramp
+    assert abs(ramp.dir[0]) < 0.01
+    assert math.isclose((a[1] - b[1]) / math.dist(a[::2], b[::2]), 0.15)
+    assert ramp.facade is None
+
+
+def test_ramp_can_steepen_to_pass_under_a_building():
+    wall = _building("w9.0", "Far wall", -50, -51, 50, -33)
+    ramp = _public_ramp([wall])
+    a, b = ramp.ramp
+    assert abs(ramp.dir[0]) < 0.01
+    assert math.isclose((a[1] - b[1]) / math.dist(a[::2], b[::2]), 0.20)
+    assert ramp.facade is None

@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
+from shapely.strtree import STRtree
 
 from osm_import import tags as T
 from osm_import.buildings import BuildingsResult
@@ -35,8 +36,13 @@ DEFAULTS = {
     "garage_depth_m": 3.2,  # garage floor below the lowest entrance
     "ceiling_m": 2.9,  # floor to ceiling
     "ramp_grade": 0.15,
+    "ramp_grade_max": 0.20,
+    "ramp_clearance_m": 2.5,
+    "ramp_max_turn_deg": 45,
+    "ramp_turn_step_deg": 10,
+    "facade_reach_m": 3.0,
     "ramp_min_m": 12.0,
-    "ramp_width_m": 6.5,
+    "ramp_width_m": 6.6,
     "door_ramp_m": 8.0,
     "door_drop_m": 1.2,
     "merge_m": 40.0,
@@ -47,6 +53,7 @@ DEFAULTS = {
     "public_access": ["yes", "public", "customers", "permissive", "destination"],
     "garage_overrides": [],
 }
+OPEN_BUILDINGS = {"roof", "carport"}  # the game only builds a roof and corner posts
 SKIP_PARKING = {"surface", "multi-storey", "rooftop", "street_side", "lane"}
 
 
@@ -59,6 +66,7 @@ class Entrance:
     dir: tuple[float, float]  # from the street into the garage
     tags: dict
     building: str | None = None  # served building id
+    facade: str | None = None  # blocking building with a mapped entrance at its boundary
     ramp: list[tuple[float, float, float]] = field(default_factory=list)  # start, end
 
     def name(self) -> str:
@@ -102,6 +110,7 @@ class Garage:
                     "at": [r(e.x), r(e.y), r(e.z)],
                     "dir": [round(e.dir[0], 4), round(e.dir[1], 4)],
                     "ramp": [[r(v) for v in p] for p in e.ramp],
+                    "facade": e.facade,
                 }
                 for e in self.entrances
             ],
@@ -138,6 +147,83 @@ def _direction_in(graph: RoadGraph, nid: str) -> tuple[float, float] | None:
     return arrivals[0] if len(arrivals) == 1 else None
 
 
+def _ramp(e: Entrance, heading: tuple[float, float], end_y: float, length: float) -> list:
+    return [(e.x, e.y, e.z), (e.x + heading[0] * length, end_y, e.z + heading[1] * length)]
+
+
+def _route(
+    e: Entrance,
+    end_y: float,
+    door: bool,
+    centre: Point,
+    blockers: STRtree,
+    building_ids: list[str],
+    cfg: dict,
+) -> None:
+    """Try the shallow part of each corridor before falling back to a facade opening."""
+    drop = e.y - end_y
+    half = cfg["ramp_width_m"] / 2.0
+    node = Point(e.x, e.z)
+
+    def conflicts(heading: tuple[float, float], length: float) -> list[int]:
+        shallow = min(length, length * cfg["ramp_clearance_m"] / drop) if drop > 0 else length
+        end = (e.x + heading[0] * shallow, e.z + heading[1] * shallow)
+        corridor = LineString([node, end]).buffer(half, cap_style="flat")
+        return [
+            i
+            for i in blockers.query(corridor, predicate="intersects")
+            if blockers.geometries[i].intersection(corridor).area > 0.0
+        ]
+
+    def length_for(grade: float) -> float:
+        return cfg["door_ramp_m"] if door else max(cfg["ramp_min_m"], drop / grade)
+
+    base_grade = cfg["ramp_grade"]
+    length = length_for(base_grade)
+    e.ramp = _ramp(e, e.dir, end_y, length)
+    blocked = conflicts(e.dir, length)
+    if not blocked:
+        return
+
+    ux, uz = e.dir
+    max_turn = cfg["ramp_max_turn_deg"]
+    turn_step = cfg["ramp_turn_step_deg"]
+    angles = [*range(turn_step, max_turn, turn_step), max_turn]
+    headings = [e.dir]
+    for angle in angles:
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        turns = [(ux * c - uz * s, uz * c + ux * s), (ux * c + uz * s, uz * c - ux * s)]
+        turns.sort(key=lambda h: h[0] * (centre.x - e.x) + h[1] * (centre.y - e.z), reverse=True)
+        headings.extend(turns)
+    max_grade = max(base_grade, cfg["ramp_grade_max"])
+    grades = [base_grade] if door or max_grade == base_grade else [base_grade, max_grade]
+    for grade in grades:
+        for heading in headings:
+            if grade == base_grade and heading == e.dir:
+                continue
+            length = length_for(grade)
+            if not conflicts(heading, length):
+                e.dir = heading
+                e.ramp = _ramp(e, heading, end_y, length)
+                return
+    facades = sorted(
+        (blockers.geometries[i].boundary.distance(node), building_ids[i]) for i in blocked
+    )
+    distance, bid = facades[0]
+    if distance <= cfg["facade_reach_m"]:
+        e.facade = bid
+    else:
+        log.warning(
+            "garage entrance %d at (%.2f, %.2f, %.2f) runs into %s, %.2f m from its facade",
+            e.osm_id,
+            e.x,
+            e.y,
+            e.z,
+            bid,
+            distance,
+        )
+
+
 def build_garages(
     data: OsmData,
     graph: RoadGraph,
@@ -151,11 +237,19 @@ def build_garages(
     cfg.update(rules or {})
     on_graph = _node_index(graph)
     polys = []
+    solids = []
+    solid_ids = []
     if buildings is not None:
         for b in buildings.buildings:
             if b.rings and len(b.rings[0]) >= 3:
                 p = Polygon(b.rings[0], b.rings[1:])
-                polys.append((b.id, b.name or "", p if p.is_valid else p.buffer(0)))
+                if not p.is_valid:
+                    p = p.buffer(0)
+                polys.append((b.id, b.name or "", p))
+                if b.kind not in OPEN_BUILDINGS and not p.is_empty:
+                    solids.append(p)
+                    solid_ids.append(b.id)
+    blockers = STRtree(solids)
     entrances: list[Entrance] = []
     loose_points: list[tuple[float, float, dict]] = []
     for node in data.nodes.values():
@@ -205,7 +299,7 @@ def build_garages(
             for k, v in e.tags.items():
                 tags.setdefault(k, v)
         bids = [e.building for e in group if e.building]
-        building = max(set(bids), key=bids.count) if bids else None
+        building = min(bids, key=lambda bid: (-bids.count(bid), bid)) if bids else None
         bname = building_by_id[building][0] if building else ""
         names = [e.name() for e in group if e.name()] + ([bname] if bname else [])
         overridden = any(o in nm.lower() for nm in names for o in overrides)
@@ -225,11 +319,13 @@ def build_garages(
             for e in group:
                 drop = e.y - floor_y
                 length = max(cfg["ramp_min_m"], drop / cfg["ramp_grade"])
-                e.ramp = [
-                    (e.x, e.y, e.z),
-                    (e.x + e.dir[0] * length, floor_y, e.z + e.dir[1] * length),
-                ]
-            poly, source = _footprint(group, lot_polys, building_by_id.get(building), tags, cfg)
+                e.ramp = _ramp(e, e.dir, floor_y, length)
+            served = building_by_id.get(building)
+            poly, source = _footprint(group, lot_polys, served, tags, cfg)
+            for e in group:
+                _route(e, floor_y, False, poly.centroid, blockers, solid_ids, cfg)
+            if source == "capacity":
+                poly, _ = _footprint(group, lot_polys, served, tags, cfg)
             ends = [Point(e.ramp[1][0], e.ramp[1][2]) for e in group]
             joins = [poly]
             for end in ends:
@@ -244,15 +340,9 @@ def build_garages(
             rings = [list(merged.exterior.coords)[:-1]]
         else:
             for e in group:
-                end_y = e.y - cfg["door_drop_m"]
-                e.ramp = [
-                    (e.x, e.y, e.z),
-                    (
-                        e.x + e.dir[0] * cfg["door_ramp_m"],
-                        end_y,
-                        e.z + e.dir[1] * cfg["door_ramp_m"],
-                    ),
-                ]
+                served = building_by_id.get(e.building)
+                centre = served[1].centroid if served else Point(e.x + e.dir[0], e.z + e.dir[1])
+                _route(e, e.y - cfg["door_drop_m"], True, centre, blockers, solid_ids, cfg)
         garages.append(
             Garage(
                 id=f"g{n}",

@@ -13,11 +13,20 @@ const RAMP_WIDTH_M := 6.0
 const WALL_M := 0.3
 const RAMP_WALL_TOP_M := 0.25
 const COPING_M := 3.2  # coping strip past the wall top, over the terrain cut's edge
+const APRON_FLAT_M := 6.0
+const APRON_BLEND_M := 6.0
+const BANK_PROBE_M := 2.0
+const MAX_BANK_M := 1.5
+const WALL_STEP_M := 1.0
+const WALL_SAMPLE_PAD_M := 0.1
+const PORTAL_INSET_M := 0.27  # the front of the clearance bar meets the start of the cut
 const HOLE_PAD_M := 0.8  # the cut's edge lies this far past the ramp's side: behind the wall, under the coping
 const DOOR_W_M := 4.6
 const DOOR_H_M := 2.6
 const PORTAL_ABOVE_M := 0.9  # portal wall rises this far above the street
-const CELL_M := 2.0  # ceiling cells
+const FOOT_COVER_M := 3.0
+const ROOF_SLAB_M := 0.15
+const RAMP_JOIN_EPSILON_M := 0.002
 const COLUMN_HALF_M := 0.3
 const COLUMN_STALL_STEP := 3
 const LIGHT_GRID_M := 8.0
@@ -47,6 +56,8 @@ const LINE_COLOR := Color(0.85, 0.85, 0.8)
 const LIGHT_COLOR := Color(1.0, 0.97, 0.88)
 const SIGN_BLUE := Color(0.08, 0.3, 0.75)
 const SIGN_M := 1.2  # the P sign's panel
+const FACADE_REACH_M := 3.0
+const HEADER_DEPTH_M := 0.6
 const CLEARANCE_M := 2.3  # the clearance bar's underside above the street
 const RAMP_LIGHT_FIRST_M := 3.0
 const RAMP_LIGHT_STEP_M := 5.0
@@ -58,6 +69,15 @@ class Ramp:
 	var start: Vector3  # at the street, the driveway's end
 	var end: Vector3  # at the garage floor or the door
 	var dir: Vector2
+	var osm_id: int
+	var facade: String = ""
+	var facade_explicit: bool = false
+	var facade_ground_y: float = -INF
+	var facade_at_m: float = INF
+
+	## Horizontal length from the street to the foot.
+	func length() -> float:
+		return Vector2(end.x - start.x, end.z - start.z).length()
 
 
 class Garage:
@@ -217,7 +237,10 @@ static func load_garages(pack_dir: String, graph: RoadGraph, layout: bool = true
 			var b: Array = e["ramp"][1]
 			r.start = Vector3(float(a[0]), float(a[1]), float(a[2]))
 			r.end = Vector3(float(b[0]), float(b[1]), float(b[2]))
-			r.dir = Vector2(float(e["dir"][0]), float(e["dir"][1])).normalized()
+			r.dir = Vector2(r.end.x - r.start.x, r.end.z - r.start.z).normalized()
+			r.osm_id = int(e["osm_id"])
+			r.facade_explicit = e.has("facade")
+			r.facade = str(e["facade"]) if e.get("facade") != null else ""
 			g.ramps.append(r)
 		if g.tier == "garage" and g.outer.size() >= 3:
 			g.lot = _lot_for(g, d, graph)
@@ -556,7 +579,7 @@ static func holes_by_chunk(garages: Array[Garage]) -> Dictionary:
 	for g in garages:
 		for r in g.ramps:
 			var half := RAMP_WIDTH_M * 0.5 + HOLE_PAD_M
-			var hole := {"a": Vector2(r.start.x, r.start.z), "b": Vector2(r.end.x, r.end.z), "half": half, "clip": true}
+			var hole := {"a": Vector2(r.start.x, r.start.z), "b": Vector2(r.end.x, r.end.z), "half": half, "clip": true, "ramp": r}
 			var lo := RoadGeometry.chunk_of(Vector3(minf(r.start.x, r.end.x) - half, 0.0, minf(r.start.z, r.end.z) - half))
 			var hi := RoadGeometry.chunk_of(Vector3(maxf(r.start.x, r.end.x) + half, 0.0, maxf(r.start.z, r.end.z) + half))
 			for cx in range(lo.x, hi.x + 1):
@@ -568,14 +591,215 @@ static func holes_by_chunk(garages: Array[Garage]) -> Dictionary:
 	return out
 
 
+## Pick the nearest blocking facade for legacy entrances and describe the wall cuts.
+static func facade_openings(garages: Array[Garage], buildings: Array[BuildingBuilder.Building]) -> Dictionary:
+	var out := {}
+	var bounds := {}
+	var by_id := {}
+	for building in buildings:
+		if not building.rings.is_empty() and building.kind not in BuildingBuilder.CANOPY_KINDS:
+			bounds[building] = _bounds(building.rings[0])
+			by_id[building.id] = building
+	for g in garages:
+		for r in g.ramps:
+			if r.dir.is_zero_approx():
+				continue
+			if not r.facade_explicit:
+				r.facade = _nearby_facade(r, bounds)
+			var building: BuildingBuilder.Building = by_id.get(r.facade)
+			if building == null:
+				continue
+			r.facade_ground_y = building.ground_y
+			for ring in building.rings:
+				r.facade_at_m = minf(r.facade_at_m, _opening_start(ring, r))
+			var opening := BuildingBuilder.Opening.new()
+			opening.start = Vector2(r.start.x, r.start.z)
+			opening.along = r.dir
+			opening.length = r.length()
+			opening.approach = FACADE_REACH_M
+			opening.half = RAMP_WIDTH_M * 0.5 + WALL_M
+			opening.top = _ramp_wall_top(r) + CLEARANCE_M + HEADER_DEPTH_M
+			if not out.has(r.facade):
+				out[r.facade] = []
+			(out[r.facade] as Array).append(opening)
+	return out
+
+
+static func _nearby_facade(r: Ramp, bounds: Dictionary) -> String:
+	var start := Vector2(r.start.x, r.start.z)
+	var drop := r.start.y - r.end.y
+	var length := r.length()
+	var shallow := minf(length, length * RAMP_DRIVING_HEIGHT_M / drop) if drop > 0.0 else length
+	var strip := TerrainBuilder.strip_rect({
+		"a": start, "b": start + r.dir * shallow, "half": RAMP_WIDTH_M * 0.5 + WALL_M,
+	})
+	var search := Rect2(start, Vector2.ZERO).grow(FACADE_REACH_M)
+	var best := ""
+	var nearest := FACADE_REACH_M
+	for b: BuildingBuilder.Building in bounds:
+		if not search.intersects(bounds[b], true):
+			continue
+		var distance := INF
+		for ring in b.rings:
+			for i in range(ring.size()):
+				var p := Geometry2D.get_closest_point_to_segment(start, ring[i], ring[(i + 1) % ring.size()])
+				distance = minf(distance, start.distance_to(p))
+		if distance > nearest or (distance == nearest and not best.is_empty() and best < b.id):
+			continue
+		var blocked := false
+		for overlap in Geometry2D.intersect_polygons(b.rings[0], strip):
+			var pieces: Array[PackedVector2Array] = [overlap]
+			for i in range(1, b.rings.size()):
+				var remainder: Array[PackedVector2Array] = []
+				for piece in pieces:
+					remainder.append_array(Geometry2D.clip_polygons(piece, b.rings[i]))
+				pieces = remainder
+			if not pieces.is_empty():
+				blocked = true
+				break
+		if blocked:
+			nearest = distance
+			best = b.id
+	return best
+
+
+## Index the terrain aprons whose original banks rise above the ramp walls.
+static func aprons_by_chunk(garages: Array[Garage], ground: Callable) -> Dictionary:
+	var out := {}
+	var coping := RAMP_WIDTH_M * 0.5 + WALL_M + COPING_M
+	var reach := Vector3.ONE * (coping + APRON_FLAT_M + APRON_BLEND_M)
+	for g in garages:
+		for r in g.ramps:
+			var length := r.length()
+			var steps := maxi(1, ceili(length / WALL_STEP_M))
+			var side := Vector2(-r.dir.y, r.dir.x)
+			var high_bank := false
+			for i in range(steps + 1):
+				var p := r.start.lerp(r.end, float(i) / steps)
+				var off := side * (coping + BANK_PROBE_M)
+				if ground.call(p.x + off.x, p.z + off.y) > _ramp_wall_top(r) + MAX_BANK_M or ground.call(p.x - off.x, p.z - off.y) > _ramp_wall_top(r) + MAX_BANK_M:
+					high_bank = true
+					break
+			if not high_bank:
+				continue
+			var apron := {
+				"start": r.start, "along": r.dir, "length": length, "half": coping,
+				"flat": APRON_FLAT_M, "blend": APRON_BLEND_M,
+			}
+			var lo := RoadGeometry.chunk_of(r.start.min(r.end) - reach)
+			var hi := RoadGeometry.chunk_of(r.start.max(r.end) + reach)
+			for x in range(lo.x, hi.x + 1):
+				for z in range(lo.y, hi.y + 1):
+					var key := Vector2i(x, z)
+					if not out.has(key):
+						out[key] = []
+					(out[key] as Array).append(apron)
+	return out
+
+
+## Cut overlapping pavement out of the driving space while keeping any deck above it.
+static func clear_pavement(mesh: RoadMeshBuilder.ChunkTriangles, holes: Array) -> RoadMeshBuilder.ChunkTriangles:
+	var cuts: Array[Array] = []
+	for hole: Dictionary in holes:
+		var r: Ramp = hole.get("ramp")
+		if r != null and not r.dir.is_zero_approx():
+			cuts.append(_driving_space(r, RAMP_WIDTH_M * 0.5 + WALL_M))
+	return _cut_faces(mesh, cuts)
+
+
+static func _driving_space(r: Ramp, half: float) -> Array[Plane]:
+	var along := Vector3(r.dir.x, 0.0, r.dir.y)
+	var side := Vector3(-along.z, 0.0, along.x)
+	var up := (Vector3.UP + along * ((r.start.y - r.end.y) / r.length())).normalized()
+	return [
+		Plane(along, r.start), Plane(-along, r.end),
+		Plane(side, r.start - side * half), Plane(-side, r.start + side * half),
+		Plane(up, r.start - Vector3.UP * 0.02),
+		Plane(-up, r.start + Vector3.UP * RAMP_DRIVING_HEIGHT_M),
+	]
+
+
+static func _cut_faces(mesh: RoadMeshBuilder.ChunkTriangles, cuts: Array[Array], keep_floor: bool = false) -> RoadMeshBuilder.ChunkTriangles:
+	if cuts.is_empty() or mesh.is_empty():
+		return mesh
+	var result := RoadMeshBuilder.ChunkTriangles.new()
+	for i in range(0, mesh.vertices.size(), 3):
+		var colour := mesh.colors[i]
+		if keep_floor and colour == FLOOR_COLOR:
+			result.add_triangle(mesh.vertices[i], mesh.vertices[i + 1], mesh.vertices[i + 2], colour)
+			continue
+		var pieces: Array[PackedVector3Array] = [PackedVector3Array([mesh.vertices[i], mesh.vertices[i + 1], mesh.vertices[i + 2]])]
+		for planes in cuts:
+			var remaining: Array[PackedVector3Array] = []
+			for piece in pieces:
+				remaining.append_array(_outside_cut(piece, planes))
+			pieces = remaining
+		for piece in pieces:
+			for j in range(1, piece.size() - 1):
+				var a := piece[0]
+				var b := piece[j]
+				var c := piece[j + 1]
+				if (b - a).cross(c - a).length_squared() > 1e-10:
+					result.add_triangle(a, b, c, colour)
+	return result
+
+
+static func _outside_cut(poly: PackedVector3Array, planes: Array) -> Array[PackedVector3Array]:
+	# Keep the piece outside each plane, and test the piece inside against the next plane.
+	for plane: Plane in planes:
+		var outside := true
+		for p in poly:
+			if plane.distance_to(p) > 0.0:
+				outside = false
+				break
+		if outside:
+			return [poly]
+	var kept: Array[PackedVector3Array] = []
+	for plane: Plane in planes:
+		var inside := PackedVector3Array()
+		var outside := PackedVector3Array()
+		var a := poly[-1]
+		var da := plane.distance_to(a)
+		for b in poly:
+			var db := plane.distance_to(b)
+			if (da < 0.0) != (db < 0.0):
+				var p := a.lerp(b, da / (da - db))
+				inside.append(p)
+				outside.append(p)
+			if db < 0.0:
+				outside.append(b)
+			else:
+				inside.append(b)
+			a = b
+			da = db
+		if outside.size() >= 3:
+			kept.append(outside)
+		if inside.size() < 3:
+			break
+		poly = inside
+	return kept
+
+
 ## {"structure": chunk -> ChunkTriangles, "lights": chunk -> ChunkTriangles}
-static func build(garages: Array[Garage]) -> Dictionary:
+static func build(garages: Array[Garage], ground: Callable = Callable()) -> Dictionary:
 	var structure := {}
 	var lights := {}
 	for g in garages:
 		for r in g.ramps:
+			if r.dir.is_zero_approx():
+				continue
 			var out := _bucket(structure, (r.start + r.end) * 0.5)
-			_ramp(out, r)
+			var roof_start := _roof_start(g, r, ground) if g.tier == "garage" else INF
+			var neighbour_cuts: Array[Array] = []
+			for other in g.ramps:
+				if other != r and not other.dir.is_zero_approx():
+					neighbour_cuts.append(_driving_space(other, RAMP_WIDTH_M * 0.5))
+			var geometry := RoadMeshBuilder.ChunkTriangles.new() if not neighbour_cuts.is_empty() else out
+			_ramp(geometry, r, ground, roof_start, g.ceiling_y)
+			if geometry != out:
+				geometry = _cut_faces(geometry, neighbour_cuts, true)
+				out.vertices.append_array(geometry.vertices)
+				out.colors.append_array(geometry.colors)
 			_ramp_lights(_bucket(lights, (r.start + r.end) * 0.5), r)
 			if g.tier == "door":
 				_door(out, r)
@@ -597,34 +821,127 @@ static func _quad(out: RoadMeshBuilder.ChunkTriangles, p0: Vector3, p1: Vector3,
 	BarrierBuilder._quad_facing(out, p0, p1, q0, q1, outward, color)
 
 
-## Ramp floor, retaining walls (inner face, top, coping) from the floor up past the street.
-static func _ramp(out: RoadMeshBuilder.ChunkTriangles, r: Ramp) -> void:
+static func _ramp_edge_span(a: Vector2, b: Vector2, r: Ramp, half: float) -> Vector2:
+	return TerrainBuilder.strip_edge_span(a, b, Vector2(r.start.x, r.start.z), r.dir, half, 0.0, r.length())
+
+
+static func _opening_start(poly: PackedVector2Array, r: Ramp) -> float:
+	var start := Vector2(r.start.x, r.start.z)
+	if Geometry2D.is_point_in_polygon(start, poly):
+		return 0.0
+	var first := INF
+	for i in range(poly.size()):
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		var span := _ramp_edge_span(a, b, r, RAMP_WIDTH_M * 0.5 + WALL_M)
+		if span.x <= span.y:
+			var enter := minf((a.lerp(b, span.x) - start).dot(r.dir), (a.lerp(b, span.y) - start).dot(r.dir))
+			first = minf(first, enter)
+	return first
+
+
+static func _roof_start(g: Garage, r: Ramp, ground: Callable) -> float:
+	var length := r.length()
+	var first := minf(length - FOOT_COVER_M, minf(r.facade_at_m, _opening_start(g.outer, r)))
+	# Extend the cover uphill while the roof height fits below the surrounding ground.
+	if ground.is_valid():
+		var d := first - WALL_STEP_M
+		while d > PORTAL_INSET_M:
+			var p := r.start.lerp(r.end, d / length)
+			if ground.call(p.x, p.z) < _ramp_roof_y(r, d, length, g.ceiling_y):
+				break
+			first = d
+			d -= WALL_STEP_M
+	return maxf(PORTAL_INSET_M * 2.0, first - RAMP_JOIN_EPSILON_M)
+
+
+static func _ramp_roof_y(r: Ramp, d: float, length: float, garage_ceiling: float) -> float:
+	var ceiling := garage_ceiling
+	if r.facade_ground_y > ceiling:
+		# The building's ground floor covers the entrance. Drop to the garage ceiling at the foot.
+		ceiling = lerpf(garage_ceiling, r.facade_ground_y, clampf((length - d) / FOOT_COVER_M, 0.0, 1.0))
+	return maxf(lerpf(r.start.y, r.end.y, d / length) + RAMP_DRIVING_HEIGHT_M, ceiling)
+
+
+## Build the ramp floor, split retaining walls, and the roof where the ramp meets its level.
+static func _ramp(out: RoadMeshBuilder.ChunkTriangles, r: Ramp, ground: Callable, roof_start: float, ceiling_y: float) -> void:
 	var side := Vector3(-r.dir.y, 0.0, r.dir.x)
+	var along := Vector3(r.dir.x, 0.0, r.dir.y)
 	var h := RAMP_WIDTH_M * 0.5
-	var top_y := _ramp_wall_top(r)
-	var s0 := r.start - side * h
-	var s1 := r.start + side * h
-	var e0 := r.end - side * h
-	var e1 := r.end + side * h
-	_quad(out, s0, s1, e0, e1, Vector3.UP, FLOOR_COLOR)
-	for sgn: float in [-1.0, 1.0]:
-		var a := r.start + side * (h * sgn)
-		var b := r.end + side * (h * sgn)
-		var a_top := Vector3(a.x, top_y, a.z)
-		var b_top := Vector3(b.x, top_y, b.z)
-		var inward := -side * sgn
-		_quad(out, a, a_top, b, b_top, inward, WALL_COLOR)  # inner face
-		var off := side * (WALL_M * sgn)
-		_quad(out, a_top, a_top + off, b_top, b_top + off, Vector3.UP, WALL_COLOR)  # wall top
-		var cope := side * (COPING_M * sgn)
-		_quad(out, a_top + off, a_top + off + cope, b_top + off, b_top + off + cope, Vector3.UP, WALL_COLOR)
+	var slab := Vector3.UP * ROOF_SLAB_M
+	_quad(out, r.start - side * h, r.start + side * h, r.end - side * h, r.end + side * h, Vector3.UP, FLOOR_COLOR)
+	var length := r.length()
+	var steps := maxi(1, ceili(length / WALL_STEP_M))
+	var stations := PackedFloat32Array([0.0])
+	for i in range(1, steps + 1):
+		stations.append(length * i / steps)
+	if roof_start < length:
+		stations.append(roof_start)
+		var drop := r.start.y - r.end.y
+		if drop > 0.0:
+			var join := length * (r.start.y + RAMP_DRIVING_HEIGHT_M - maxf(ceiling_y, r.facade_ground_y)) / drop
+			if join > roof_start and join < length:
+				stations.append(join)
+		if r.facade_ground_y > ceiling_y and length - FOOT_COVER_M > roof_start:
+			stations.append(length - FOOT_COVER_M)
+		stations.sort()
+	for i in range(1, stations.size()):
+		var d0 := stations[i - 1]
+		var d1 := stations[i]
+		if is_equal_approx(d0, d1):
+			continue
+		var a := r.start.lerp(r.end, d0 / length)
+		var b := r.start.lerp(r.end, d1 / length)
+		var covered := d0 + RAMP_JOIN_EPSILON_M >= roof_start
+		var a_roof := Vector3(a.x, _ramp_roof_y(r, d0, length, ceiling_y), a.z)
+		var b_roof := Vector3(b.x, _ramp_roof_y(r, d1, length, ceiling_y), b.z)
+		if covered:
+			var width := side * (h + WALL_M)
+			_quad(out, a_roof - width, a_roof + width, b_roof - width, b_roof + width, Vector3.DOWN, CEILING_COLOR)
+			_quad(out, a_roof - width + slab, a_roof + width + slab, b_roof - width + slab, b_roof + width + slab, Vector3.UP, CEILING_COLOR)
+			if absf(d0 - roof_start) <= RAMP_JOIN_EPSILON_M:
+				_quad(out, a_roof - width, a_roof + width, a_roof - width + slab, a_roof + width + slab, -along, CEILING_COLOR)
+		for sgn: float in [-1.0, 1.0]:
+			var outward := side * sgn
+			var off := outward * WALL_M
+			var cope := outward * COPING_M
+			var a_inner := a + outward * h
+			var b_inner := b + outward * h
+			var a_top := _sample_wall_top(r, a_inner, outward, ground)
+			var b_top := _sample_wall_top(r, b_inner, outward, ground)
+			if covered:
+				# Continue both inner walls up to the roof wherever the ground is lower.
+				# Keep coping at ground level outside the tunnel.
+				var a_wall := Vector3(a_inner.x, maxf(a_roof.y, a_top.y), a_inner.z)
+				var b_wall := Vector3(b_inner.x, maxf(b_roof.y, b_top.y), b_inner.z)
+				_quad(out, a_inner, a_wall, b_inner, b_wall, -outward, WALL_COLOR)
+				var a_outer := Vector3(a_inner.x, maxf(a_roof.y + ROOF_SLAB_M, a_top.y), a_inner.z) + off
+				var b_outer := Vector3(b_inner.x, maxf(b_roof.y + ROOF_SLAB_M, b_top.y), b_inner.z) + off
+				if a_outer.y > a_top.y or b_outer.y > b_top.y:
+					_quad(out, a_top + off, a_outer, b_top + off, b_outer, outward, WALL_COLOR)
+			else:
+				_quad(out, a_inner, a_top, b_inner, b_top, -outward, WALL_COLOR)
+			_quad(out, a_top, a_top + off, b_top, b_top + off, Vector3.UP, WALL_COLOR)
+			_quad(out, a_top + off, a_top + off + cope, b_top + off, b_top + off + cope, Vector3.UP, WALL_COLOR)
+
+
+static func _sample_wall_top(r: Ramp, inner: Vector3, side: Vector3, ground: Callable) -> Vector3:
+	var top := _ramp_wall_top(r)
+	if ground.is_valid():
+		var coping := inner + side * (WALL_M + COPING_M)
+		var bank := coping + side * BANK_PROBE_M
+		for p: Vector3 in [inner + side * WALL_M, coping, bank]:
+			var y: float = ground.call(p.x, p.z)
+			if is_finite(y):
+				top = maxf(top, y if p != bank else y - MAX_BANK_M + WALL_SAMPLE_PAD_M)
+	return Vector3(inner.x, top, inner.z)
 
 
 ## Light strips down both ramp walls, so a ramp reads as a way in and not a pit (#89, #90).
 static func _ramp_lights(out: RoadMeshBuilder.ChunkTriangles, r: Ramp) -> void:
 	var side := Vector3(-r.dir.y, 0.0, r.dir.x)
 	var along := Vector3(r.dir.x, 0.0, r.dir.y)
-	var length := Vector2(r.end.x - r.start.x, r.end.z - r.start.z).length()
+	var length := r.length()
 	var d := RAMP_LIGHT_FIRST_M
 	while d < length - 1.0:
 		var t := d / length
@@ -646,22 +963,22 @@ static func _entrance(out: RoadMeshBuilder.ChunkTriangles, glow: RoadMeshBuilder
 	var side := Vector3(-r.dir.y, 0.0, r.dir.x)
 	var along := Vector3(r.dir.x, 0.0, r.dir.y)
 	var hw := RAMP_WIDTH_M * 0.5 + WALL_M * 0.5
-	var base := r.start + along * 0.4
+	var base := r.start + along * PORTAL_INSET_M
 	var street := r.start.y + 0.25
 	var bar_y := street + CLEARANCE_M
 	for sgn: float in [-1.0, 1.0]:  # posts on the wall tops
-		BridgeBuilder._box(out, Vector3(base.x, bar_y + 0.6, base.z) + side * (hw * sgn), along, side, 0.2, 0.2, bar_y + 0.6 - street, WALL_COLOR)
-	BridgeBuilder._box(out, Vector3(base.x, bar_y + 0.6, base.z), side, along, hw + 0.2, 0.25, 0.6, WALL_COLOR)  # header beam
+		BridgeBuilder._box(out, Vector3(base.x, bar_y + HEADER_DEPTH_M, base.z) + side * (hw * sgn), along, side, 0.2, 0.2, bar_y + HEADER_DEPTH_M - street, WALL_COLOR)
+	BridgeBuilder._box(out, Vector3(base.x, bar_y + HEADER_DEPTH_M, base.z), side, along, hw + 0.2, 0.25, HEADER_DEPTH_M, WALL_COLOR)  # header beam
 	# Clearance bar: yellow and black stripes under the beam, facing the street.
 	var n := 8
 	for i in range(n):
 		var a := -hw + (2.0 * hw) * float(i) / n
 		var b := -hw + (2.0 * hw) * float(i + 1) / n
 		var c := Color(0.95, 0.78, 0.1) if i % 2 == 0 else Color(0.08, 0.08, 0.08)
-		var f := base - along * 0.27
+		var f := r.start
 		_quad(out, Vector3(f.x, bar_y - 0.25, f.z) + side * a, Vector3(f.x, bar_y - 0.25, f.z) + side * b, Vector3(f.x, bar_y, f.z) + side * a, Vector3(f.x, bar_y, f.z) + side * b, -along, c)
 	# The sign: a blue panel above the beam's middle, the letter in the glow mesh just in front.
-	var panel_c := Vector3(base.x, bar_y + 0.6 + SIGN_M * 0.5 + 0.1, base.z) - along * 0.26
+	var panel_c := Vector3(base.x, bar_y + HEADER_DEPTH_M + SIGN_M * 0.5 + 0.1, base.z) - along * 0.26
 	var u := side * (SIGN_M * 0.5)
 	var v := Vector3.UP * (SIGN_M * 0.5)
 	_quad(out, panel_c - u - v, panel_c + u - v, panel_c - u + v, panel_c + u + v, -along, SIGN_BLUE)
@@ -698,51 +1015,58 @@ static func _door(out: RoadMeshBuilder.ChunkTriangles, r: Ramp) -> void:
 		_quad(out, t0, t0 + Vector3(0, 0.06, 0), t1, t1 + Vector3(0, 0.06, 0), -along, SLAT_COLOR)
 
 
-## One level: floor, ceiling cells (open over the ramps), walls (open where ramps enter),
-## columns, light strips and stall lines.
+## Build exact floor and ceiling outlines and split the walls at each opening.
 static func _box(structure: Dictionary, lights: Dictionary, g: Garage) -> void:
 	var poly := g.outer
 	var idx := Geometry2D.triangulate_polygon(poly)
+	var half := RAMP_WIDTH_M * 0.5 + WALL_M
+	var strips: Array[PackedVector2Array] = []
+	for r in g.ramps:
+		var strip := TerrainBuilder.strip_rect({"a": Vector2(r.start.x, r.start.z), "b": Vector2(r.end.x, r.end.z), "half": half})
+		if not strip.is_empty():
+			strips.append(strip)
 	for i in range(0, idx.size(), 3):
 		var a := poly[idx[i]]
 		var b := poly[idx[i + 1]]
 		var c := poly[idx[i + 2]]
 		var out := _bucket(structure, Vector3((a.x + b.x + c.x) / 3.0, g.floor_y, (a.y + b.y + c.y) / 3.0))
 		_tri_up(out, Vector3(a.x, g.floor_y, a.y), Vector3(b.x, g.floor_y, b.y), Vector3(c.x, g.floor_y, c.y), FLOOR_COLOR)
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for p in poly:
-		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
-		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
-	var x := floorf(lo.x / CELL_M) * CELL_M
-	while x < hi.x:
-		var z := floorf(lo.y / CELL_M) * CELL_M
-		while z < hi.y:
-			var centre := Vector2(x + CELL_M * 0.5, z + CELL_M * 0.5)
-			if Geometry2D.is_point_in_polygon(centre, poly) and not _near_ramp(g, centre, RAMP_WIDTH_M * 0.5 + 0.2):
-				var out := _bucket(structure, Vector3(centre.x, g.ceiling_y, centre.y))
-				var y := g.ceiling_y
-				_quad(out, Vector3(x, y, z), Vector3(x + CELL_M, y, z), Vector3(x, y, z + CELL_M), Vector3(x + CELL_M, y, z + CELL_M), Vector3.DOWN, CEILING_COLOR)
-			z += CELL_M
-		x += CELL_M
-	# Walls, in pieces of at most CELL_M so the ramp openings are no wider than the ramps.
+		var pieces: Array[PackedVector2Array] = [PackedVector2Array([a, b, c])]
+		for strip in strips:
+			var remainder: Array[PackedVector2Array] = []
+			for piece in pieces:
+				remainder.append_array(TerrainBuilder.subtract_convex(piece, strip))
+			pieces = remainder
+		for piece in pieces:
+			var p := piece[0]
+			for j in range(1, piece.size() - 1):
+				var q := piece[j]
+				var s := piece[j + 1]
+				var pa := Vector3(p.x, g.ceiling_y, p.y)
+				var pb := Vector3(q.x, g.ceiling_y, q.y)
+				var pc := Vector3(s.x, g.ceiling_y, s.y)
+				if (pb - pa).cross(pc - pa).y > 0.0:
+					out.add_triangle(pa, pb, pc, CEILING_COLOR)
+				else:
+					out.add_triangle(pa, pc, pb, CEILING_COLOR)
 	var inside_sign := 1.0 if _signed_area(poly) > 0.0 else -1.0
 	for i in range(poly.size()):
 		var a := poly[i]
 		var b := poly[(i + 1) % poly.size()]
-		var n := int(ceil(a.distance_to(b) / CELL_M))
 		var edge := (b - a).normalized()
-		var inward2 := Vector2(-edge.y, edge.x) * inside_sign
-		for k in range(n):
-			var p := a.lerp(b, float(k) / n)
-			var q := a.lerp(b, float(k + 1) / n)
-			if _near_ramp(g, (p + q) * 0.5, RAMP_WIDTH_M * 0.5 + 0.5):
-				continue
-			var out := _bucket(structure, Vector3(p.x, g.floor_y, p.y))
+		var inward := Vector3(-edge.y, 0.0, edge.x) * inside_sign
+		var wall: Array[Vector2] = [Vector2(0, 1)]
+		for r in g.ramps:
+			if not r.dir.is_zero_approx():
+				wall = cut_span(wall, _ramp_edge_span(a, b, r, half))
+		for span in wall:
+			var p := a.lerp(b, span.x)
+			var q := a.lerp(b, span.y)
+			var out := _bucket(structure, Vector3((p.x + q.x) * 0.5, g.floor_y, (p.y + q.y) * 0.5))
 			var p0 := Vector3(p.x, g.floor_y, p.y)
 			var q0 := Vector3(q.x, g.floor_y, q.y)
-			var up := Vector3(0, g.ceiling_y - g.floor_y, 0)
-			_quad(out, p0, p0 + up, q0, q0 + up, Vector3(inward2.x, 0, inward2.y), WALL_COLOR)
+			var up := Vector3.UP * (g.ceiling_y - g.floor_y)
+			_quad(out, p0, p0 + up, q0, q0 + up, inward, WALL_COLOR)
 	# Light strips over the aisles, columns where the stall backs meet.
 	for c in g.lights:
 		var light := _bucket(lights, Vector3(c.x, g.ceiling_y, c.y))
@@ -763,6 +1087,22 @@ static func _box(structure: Dictionary, lights: Dictionary, g: Garage) -> void:
 				var w := r * 0.06
 				var y := g.floor_y + 0.01
 				_quad(out, Vector3(a.x - w.x, y, a.y - w.y), Vector3(a.x + w.x, y, a.y + w.y), Vector3(b.x - w.x, y, b.y - w.y), Vector3(b.x + w.x, y, b.y + w.y), Vector3.UP, LINE_COLOR)
+
+
+## Subtract an opening from a list of intervals.
+static func cut_span(spans: Array[Vector2], cut: Vector2) -> Array[Vector2]:
+	if cut.x >= cut.y:
+		return spans
+	var kept: Array[Vector2] = []
+	for span in spans:
+		if cut.x >= span.y or cut.y <= span.x:
+			kept.append(span)
+		else:
+			if cut.x > span.x:
+				kept.append(Vector2(span.x, cut.x))
+			if cut.y < span.y:
+				kept.append(Vector2(cut.y, span.y))
+	return kept
 
 
 ## One triangle wound to face up (Godot's front: (c - a) x (b - a) for (a, b, c)).

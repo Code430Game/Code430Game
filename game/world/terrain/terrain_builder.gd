@@ -66,6 +66,37 @@ static func load_chunk(pack_dir: String, index: Dictionary, entry: Dictionary) -
 	return ch
 
 
+## Lower only high ground, keeping shared height samples identical across chunk edges.
+static func apply_aprons(ch: ChunkHeights, aprons: Array) -> void:
+	if aprons.is_empty():
+		return
+	var raw := ch.heights.duplicate()
+	var origin := Vector2(ch.cx, ch.cz) * (ch.samples - 1) * ch.resolution_m
+	var last := Vector2i.ONE * (ch.samples - 1)
+	for apron: Dictionary in aprons:
+		var start: Vector3 = apron["start"]
+		var a := Vector2(start.x, start.z)
+		var along: Vector2 = apron["along"]
+		var b := a + along * float(apron["length"])
+		var half: float = apron["half"]
+		var flat: float = apron["flat"]
+		var blend: float = apron["blend"]
+		var reach := half + flat + blend
+		var bounds := Rect2(a, Vector2.ZERO).expand(b).grow(reach)
+		var low := Vector2i(((bounds.position - origin) / ch.resolution_m).floor()).max(Vector2i.ZERO)
+		var high := Vector2i(((bounds.end - origin) / ch.resolution_m).ceil()).min(last)
+		for row in range(low.y, high.y + 1):
+			for col in range(low.x, high.x + 1):
+				var offset := origin + Vector2(col, row) * ch.resolution_m - a
+				var u := offset.dot(along)
+				var beyond := u - clampf(u, 0.0, float(apron["length"]))
+				var across := maxf(absf(along.cross(offset)) - half, 0.0)
+				var distance := Vector2(beyond, across).length()
+				var weight := 1.0 - smoothstep(flat, flat + blend, distance)
+				var i := row * ch.samples + col
+				ch.heights[i] = minf(ch.heights[i], lerpf(raw[i], minf(raw[i], start.y), weight))
+
+
 ## Builds the grid mesh for a chunk at the given LOD (0, 1, 2). `holes` are strips to leave
 ## out (tunnel passages): [{"a": Vector2, "b": Vector2, "half": float}] in xz; a quad is
 ## skipped when its centre lies in the rectangle `half` either side of the segment a-b
@@ -156,6 +187,28 @@ static func strip_rect(h: Dictionary) -> PackedVector2Array:
 	var d := (b - a).normalized()
 	var side := Vector2(-d.y, d.x) * float(h["half"])
 	return PackedVector2Array([a - side, b - side, b + side, a + side])
+
+
+## The interval of an edge inside a ramp strip, as fractions of the edge.
+static func strip_edge_span(a: Vector2, b: Vector2, start: Vector2, along: Vector2, half: float, from_m: float, to_m: float) -> Vector2:
+	var side := Vector2(-along.y, along.x)
+	var low := 0.0
+	var high := 1.0
+	var edge := b - a
+	for axis: Vector2 in [along, side]:
+		var left := from_m if axis == along else -half
+		var right := to_m if axis == along else half
+		var offset := (a - start).dot(axis)
+		var span := edge.dot(axis)
+		if is_zero_approx(span):
+			if offset < left or offset > right:
+				return Vector2(1, 0)
+			continue
+		var u := (left - offset) / span
+		var v := (right - offset) / span
+		low = maxf(low, minf(u, v))
+		high = minf(high, maxf(u, v))
+	return Vector2(low, high)
 
 
 static func _bounds(poly: PackedVector2Array) -> Rect2:
