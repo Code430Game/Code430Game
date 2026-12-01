@@ -187,7 +187,7 @@ func load(dir: String) -> bool:
 		p.address = ""
 		services.append(p)
 	_step(0.9, "garages")
-	garages = GarageBuilder.load_garages(dir, graph)
+	garages = GarageBuilder.load_garages(dir, graph, not part)
 	if not part:
 		var built := GarageBuilder.build(garages)
 		garage_chunks = built["structure"]
@@ -369,6 +369,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 			if not garage_lots.has(lot) and _owner_xz(lot.bounds.get_center(), rects) == k:
 				parking_lots.append(lot)
 	parking_chunks = ParkingLotBuilder.by_chunk(parking_lots, RoadGeometry.CHUNK_SIZE_M)
+	GarageBuilder.layout_garages(garages)
 	var built := GarageBuilder.build(garages)
 	garage_chunks = built["structure"]
 	garage_light_chunks = built["lights"]
