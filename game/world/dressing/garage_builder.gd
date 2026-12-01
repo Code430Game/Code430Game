@@ -6,7 +6,7 @@ extends RefCounted
 ## like the underpasses), with retaining walls up to the street and a coping that hides the
 ## cut's ragged edge. A `door` garage ends its ramp at a closed roll-up door in a concrete
 ## portal. A `garage` garage opens into one level under its footprint: floor, ceiling, walls
-## (open where the ramps come in), columns on a grid, light strips and stall lines; its stalls
+## (open where the ramps come in), columns at stall backs, light strips and stall lines; its stalls
 ## become a ParkingLotBuilder.Lot at floor height so ParkedCars fills them like any lot.
 
 const RAMP_WIDTH_M := 6.0
@@ -18,12 +18,22 @@ const DOOR_H_M := 2.6
 const PORTAL_ABOVE_M := 0.9  # portal wall rises this far above the street
 const CELL_M := 2.0  # ceiling cells
 const COLUMN_HALF_M := 0.3
+const COLUMN_STALL_STEP := 3
 const LIGHT_GRID_M := 8.0
 const STALL_WIDTH_M := 2.6
 const STALL_DEPTH_M := 5.3
+const STALL_EDGE_CLEAR_M := 0.4
 const AISLE_M := 6.5
 const LANDING_M := 12.0  # kept clear past a ramp's foot: room to drive off it and turn into an aisle
 const MODULE_M := STALL_DEPTH_M * 2.0 + AISLE_M  # one aisle with a row of stalls each side
+const AISLE_CAR_HALF_M := 1.2
+const AISLE_GRID_CLEAR_M := 1.55  # leave room between the sampled route and the wall
+const AISLE_GRID_ROWS := 13  # odd so every module has a cell at its aisle centre
+const AISLE_GRID_M := Vector2(STALL_WIDTH_M * 0.5, MODULE_M / AISLE_GRID_ROWS)
+const AISLE_ENTRY_SEARCH_M := 6.0
+const AISLE_PARKING_COST := 12.0  # route along aisles before cutting across a parking row
+const RAMP_STALL_CLEAR_M := 1.0  # clear the ramp wall and leave room beside it
+const RAMP_STALL_HEIGHT_M := 2.5  # ramps on other levels only matter within driving height
 const RAMP_TOP_M := 4.0  # level_at: the top of a ramp still counts as the street
 const LEVEL_BELOW_CEILING_M := 0.5  # level_at: a body this far under the ceiling is on the level (the street can be 0.3 m above it)
 const FLOOR_COLOR := Color(0.33, 0.33, 0.33)
@@ -63,8 +73,96 @@ class Garage:
 	var lights := PackedVector2Array()  # over the aisles
 
 
-## Reads the garages; garage-tier ones get a Lot with stalls laid out on the floor.
-static func load_garages(pack_dir: String, graph: RoadGraph) -> Array[Garage]:
+## Floor in aisle coordinates. Search the walls and favour the open strips when joining aisles
+## that the outline cuts off. Reserve a full aisle's width where the route crosses parking rows.
+class AisleNetwork:
+	var grid := AStarGrid2D.new()
+	var lanes: Dictionary[Vector2i, bool] = {}  # cell -> joined to the main ramp
+	var connectors := PackedVector2Array()
+	var root: Vector2i
+
+	func _init(floor: PackedVector2Array, bounds: Rect2) -> void:
+		var lo := Vector2i((bounds.position / AISLE_GRID_M).ceil())
+		var hi := Vector2i((bounds.end / AISLE_GRID_M).floor())
+		grid.region = Rect2i(lo, (hi - lo + Vector2i.ONE).max(Vector2i.ZERO))
+		grid.cell_size = AISLE_GRID_M
+		grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+		grid.update()
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var cell := Vector2i(x, y)
+				if not GarageBuilder._inside_floor(Vector2(cell) * AISLE_GRID_M, floor, AISLE_GRID_CLEAR_M):
+					grid.set_point_solid(cell)
+
+	## Find the closest floor cell to the ramp foot, within the landing.
+	func entry(foot: Vector2) -> Vector2i:
+		var reach := Vector2.ONE * AISLE_ENTRY_SEARCH_M
+		var lo := Vector2i(((foot - reach) / AISLE_GRID_M).floor()).max(grid.region.position)
+		var hi := Vector2i(((foot + reach) / AISLE_GRID_M).ceil()).min(grid.region.end - Vector2i.ONE)
+		var best := grid.region.end
+		var best_d := AISLE_ENTRY_SEARCH_M * AISLE_ENTRY_SEARCH_M
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var cell := Vector2i(x, y)
+				var d := foot.distance_squared_to(Vector2(cell) * AISLE_GRID_M)
+				if d < best_d and not grid.is_point_solid(cell):
+					best = cell
+					best_d = d
+		return best
+
+	## Open the longitudinal aisles and the perpendicular strips through the landings.
+	func open_lanes(entries: Array[Vector2i]) -> void:
+		root = entries[0]
+		var half := AISLE_M * 0.5 - AISLE_GRID_CLEAR_M
+		for y in range(grid.region.position.y, grid.region.end.y):
+			var longitudinal := mini(posmod(y, AISLE_GRID_ROWS), posmod(-y, AISLE_GRID_ROWS)) * AISLE_GRID_M.y <= half
+			for x in range(grid.region.position.x, grid.region.end.x):
+				var cell := Vector2i(x, y)
+				if grid.is_point_solid(cell):
+					continue
+				var cross := false
+				for at in entries:
+					if absi(x - at.x) * AISLE_GRID_M.x <= half:
+						cross = true
+						break
+				if longitudinal or cross:
+					lanes[cell] = false
+				else:
+					grid.set_point_weight_scale(cell, AISLE_PARKING_COST)
+		_flood([root])
+		for at in entries:
+			join(at)
+
+	## Join an aisle section to the ramp, cutting across rows only where the route needs it.
+	func join(to: Vector2i) -> bool:
+		if lanes.get(to, false):
+			return true
+		if not grid.region.has_point(to) or grid.is_point_solid(to):
+			return false
+		var opened: Array[Vector2i] = []
+		for cell in grid.get_id_path(root, to):
+			if not lanes.has(cell):
+				connectors.append(Vector2(cell) * AISLE_GRID_M)
+				grid.set_point_weight_scale(cell, 1.0)
+			if not lanes.get(cell, false):
+				lanes[cell] = false
+				opened.append(cell)
+		_flood(opened)
+		return lanes.get(to, false)
+
+	func _flood(pending: Array[Vector2i]) -> void:
+		while not pending.is_empty():
+			var cell: Vector2i = pending.pop_back()
+			if lanes.get(cell, true):
+				continue
+			lanes[cell] = true
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if not lanes.get(cell + d, true):
+					pending.append(cell + d)
+
+
+## Reads garages and lays out their stalls once all the ramps are known.
+static func load_garages(pack_dir: String, graph: RoadGraph, layout: bool = true) -> Array[Garage]:
 	var out: Array[Garage] = []
 	var path := pack_dir.path_join("parking.v0.json")
 	if not FileAccess.file_exists(path):
@@ -94,6 +192,8 @@ static func load_garages(pack_dir: String, graph: RoadGraph) -> Array[Garage]:
 		if g.tier == "garage" and g.outer.size() >= 3:
 			g.lot = _lot_for(g, d, graph)
 		out.append(g)
+	if layout:
+		layout_garages(out)
 	return out
 
 
@@ -116,53 +216,110 @@ static func _lot_for(g: Garage, d: Dictionary, graph: RoadGraph) -> ParkingLotBu
 		"aisles": [],
 		"entrances": [],
 	}, graph, {})
-	lot.stalls = _layout(g, Vector2(lot.stall_dir))
 	return lot
 
 
-## Garage stalls: drive aisles every MODULE_M across the floor, a row of stalls each side
-## facing away from the aisle; a stall is kept when all four corners are inside the floor,
-## clear of the walls and the ramps.
-static func _layout(g: Garage, along: Vector2) -> Array[ParkingLotBuilder.Stall]:
+## Lay out the garage floors against all ramps, including those in adjoining districts.
+static func layout_garages(garages: Array[Garage]) -> void:
+	for g in garages:
+		if g.lot != null:
+			_layout(g, _ramp_clearances(g, garages))
+
+
+static func _layout(g: Garage, ramps: Array[PackedVector2Array]) -> void:
+	g.lot.stalls.clear()
+	g.columns.clear()
+	g.lights.clear()
+	if g.ramps.is_empty():
+		return
+	var main := g.ramps[0]
+	var along := main.dir
+	if along.is_zero_approx():
+		along = g.lot.stall_dir
+	g.lot.stall_dir = along
 	var across := Vector2(-along.y, along.x)
-	var lo_u := INF
-	var hi_u := -INF
-	var lo_v := INF
-	var hi_v := -INF
+	var origin := Vector2(main.end.x, main.end.z)
+	var floor := PackedVector2Array()
 	for p in g.outer:
-		lo_u = minf(lo_u, p.dot(along))
-		hi_u = maxf(hi_u, p.dot(along))
-		lo_v = minf(lo_v, p.dot(across))
-		hi_v = maxf(hi_v, p.dot(across))
-	var out: Array[ParkingLotBuilder.Stall] = []
-	var v := lo_v + STALL_DEPTH_M + AISLE_M * 0.5
-	while v < hi_v:
-		for side: float in [-1.0, 1.0]:
-			var cv := v + side * (AISLE_M * 0.5 + STALL_DEPTH_M * 0.5)
-			var u := lo_u + STALL_WIDTH_M * 0.5
-			while u < hi_u:
+		floor.append(Vector2((p - origin).dot(along), (p - origin).dot(across)))
+	var bounds := _bounds(floor)
+	var network := AisleNetwork.new(floor, bounds)
+	var entries: Array[Vector2i] = []
+	for r in g.ramps:
+		var foot := Vector2(r.end.x, r.end.z) - origin
+		var entry := network.entry(Vector2(foot.dot(along), foot.dot(across)))
+		if network.grid.region.has_point(entry):
+			entries.append(entry)
+	if entries.is_empty():
+		return
+	network.open_lanes(entries)
+	var lo := network.grid.region.position
+	var hi := network.grid.region.end
+	var first_x := ceili((bounds.position.x + STALL_WIDTH_M * 0.5) / AISLE_GRID_M.x)
+	var aisles := range(ceili(float(lo.y) / AISLE_GRID_ROWS), ceili(float(hi.y) / AISLE_GRID_ROWS))
+	var candidates: Array[ParkingLotBuilder.Stall] = []
+	for aisle: int in aisles:
+		var y := aisle * AISLE_GRID_ROWS
+		for side: int in [-1, 1]:
+			for x in range(first_x, hi.x, 2):
+				var at := Vector2(x * AISLE_GRID_M.x, y * AISLE_GRID_M.y)
+				if _in_cross_aisle(at.x, entries, STALL_WIDTH_M * 0.5):
+					continue
+				var centre := at + Vector2(0.0, side * (AISLE_M + STALL_DEPTH_M) * 0.5)
 				var s := ParkingLotBuilder.Stall.new()
-				s.centre = along * u + across * cv
+				s.centre = origin + along * centre.x + across * centre.y
 				s.facing = across * side
 				s.width = STALL_WIDTH_M
 				s.depth = STALL_DEPTH_M
-				if _stall_fits(g, s):
-					s.index = out.size()
-					s.y = g.floor_y + 0.02
-					out.append(s)
-				u += STALL_WIDTH_M
-		# Lights down the aisle; columns on the line where this aisle's back row meets the next.
-		var lu := lo_u + LIGHT_GRID_M * 0.5
-		while lu < hi_u:
-			_keep_point(g, g.lights, along * lu + across * v, 1.0)
-			lu += LIGHT_GRID_M
-		var back_v := v + MODULE_M * 0.5
-		var cu := lo_u + STALL_WIDTH_M * 3.0
-		while cu < hi_u:
-			_keep_point(g, g.columns, along * cu + across * back_v, 1.0)
-			cu += STALL_WIDTH_M * 3.0
-		v += MODULE_M
-	return out
+				var approach := at + Vector2(0.0, side * (AISLE_M * 0.5 - AISLE_CAR_HALF_M - 0.5))
+				if _inside_floor(approach, floor, AISLE_GRID_CLEAR_M) and _stall_fits(g, s, ramps) and network.join(Vector2i(x, y + side)):
+					candidates.append(s)
+	var half_stall := Vector2(STALL_WIDTH_M, STALL_DEPTH_M) * 0.5
+	var columns: Dictionary[Vector2i, bool] = {}
+	for s in candidates:
+		var delta := s.centre - origin
+		var at := Vector2(delta.dot(along), delta.dot(across))
+		if _in_connector(Rect2(at - half_stall, half_stall * 2.0), network.connectors):
+			continue
+		s.index = g.lot.stalls.size()
+		s.y = g.floor_y + 0.02
+		g.lot.stalls.append(s)
+		var x := roundi(at.x / AISLE_GRID_M.x)
+		if posmod(x - first_x, COLUMN_STALL_STEP * 2) != 0:
+			continue
+		# At the corner where the stall backs meet, clear of every reserved strip.
+		var back := at + Vector2(half_stall.x, signf(s.facing.dot(across)) * half_stall.y)
+		var key := Vector2i(x, roundi(back.y * 2.0 / MODULE_M))
+		var pad := Vector2.ONE * COLUMN_HALF_M * sqrt(2.0)
+		if columns.has(key) or _in_cross_aisle(back.x, entries, pad.x) or _in_connector(Rect2(back - pad, pad * 2.0), network.connectors):
+			continue
+		var p := origin + along * back.x + across * back.y
+		var h := COLUMN_HALF_M
+		var footprint := PackedVector2Array([p + Vector2(-h, -h), p + Vector2(h, -h), p + Vector2(h, h), p + Vector2(-h, h)])
+		if _inside_floor(p, g.outer, 1.0) and _clear_of_ramp_strips(footprint, ramps):
+			g.columns.append(p)
+			columns[key] = true
+	var light_step := roundi(LIGHT_GRID_M / AISLE_GRID_M.x)
+	for aisle: int in aisles:
+		var y := aisle * AISLE_GRID_ROWS
+		for x in range(lo.x, hi.x, light_step):
+			if network.lanes.get(Vector2i(x, y), false):
+				_keep_point(g, g.lights, origin + along * (x * AISLE_GRID_M.x) + across * (y * AISLE_GRID_M.y), 1.0)
+
+
+static func _in_cross_aisle(u: float, entries: Array[Vector2i], pad: float) -> bool:
+	for at in entries:
+		if absf(u - at.x * AISLE_GRID_M.x) < AISLE_M * 0.5 + pad:
+			return true
+	return false
+
+
+static func _in_connector(rect: Rect2, connectors: PackedVector2Array) -> bool:
+	var padded := rect.grow(AISLE_M * 0.5)
+	for p in connectors:
+		if padded.has_point(p):
+			return true
+	return false
 
 
 static func _keep_point(g: Garage, into: PackedVector2Array, p: Vector2, clearance: float) -> void:
@@ -170,11 +327,64 @@ static func _keep_point(g: Garage, into: PackedVector2Array, p: Vector2, clearan
 		into.append(p)
 
 
-static func _stall_fits(g: Garage, s: ParkingLotBuilder.Stall) -> bool:
-	for c in ParkingLotBuilder.stall_corners(s):
-		if not Geometry2D.is_point_in_polygon(c, g.outer) or not _clear_of_edges(c, g.outer, 0.4):
+static func _stall_fits(g: Garage, s: ParkingLotBuilder.Stall, ramps: Array[PackedVector2Array]) -> bool:
+	var corners := ParkingLotBuilder.stall_corners(s)
+	for c in corners:
+		if not _inside_floor(c, g.outer, STALL_EDGE_CLEAR_M):
 			return false
-	return not _near_ramp(g, s.centre, RAMP_WIDTH_M * 0.5 + STALL_DEPTH_M * 0.5 + 0.5, true)
+	return _clear_of_ramp_strips(corners, ramps)
+
+
+static func _clear_of_ramp_strips(corners: PackedVector2Array, ramps: Array[PackedVector2Array]) -> bool:
+	for ramp in ramps:
+		if not Geometry2D.intersect_polygons(corners, ramp).is_empty():
+			return false
+	return true
+
+
+static func _inside_floor(p: Vector2, floor: PackedVector2Array, clearance: float) -> bool:
+	return Geometry2D.is_point_in_polygon(p, floor) and _clear_of_edges(p, floor, clearance)
+
+
+static func _bounds(poly: PackedVector2Array) -> Rect2:
+	var bounds := Rect2(poly[0], Vector2.ZERO)
+	for p in poly:
+		bounds = bounds.expand(p)
+	return bounds
+
+
+## Collect ramp and landing strips that cross this floor's bounds at driving height.
+static func _ramp_clearances(g: Garage, garages: Array[Garage]) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for other in garages:
+		for r in other.ramps:
+			var a := Vector2(r.start.x, r.start.z)
+			var b := Vector2(r.end.x, r.end.z)
+			var t0 := 0.0
+			var t1 := 1.0
+			var rise := r.end.y - r.start.y
+			if other != g and not is_zero_approx(rise):
+				var low := (g.floor_y - RAMP_STALL_HEIGHT_M - r.start.y) / rise
+				var high := (g.floor_y + RAMP_STALL_HEIGHT_M - r.start.y) / rise
+				t0 = maxf(t0, minf(low, high))
+				t1 = minf(t1, maxf(low, high))
+			if t0 <= t1 and (other == g or not is_zero_approx(rise) or absf(r.start.y - g.floor_y) <= RAMP_STALL_HEIGHT_M):
+				_keep_ramp_strip(out, g.lot.bounds, a.lerp(b, t0), a.lerp(b, t1), r.dir)
+			if other == g or absf(r.end.y - g.floor_y) <= RAMP_STALL_HEIGHT_M:
+				_keep_ramp_strip(out, g.lot.bounds, b, b + r.dir * LANDING_M, r.dir)
+	return out
+
+
+static func _keep_ramp_strip(out: Array[PackedVector2Array], bounds: Rect2, a: Vector2, b: Vector2, dir: Vector2) -> void:
+	if dir.is_zero_approx():
+		return
+	var half := RAMP_WIDTH_M * 0.5 + RAMP_STALL_CLEAR_M
+	var side := Vector2(-dir.y, dir.x) * half
+	var start := a - dir * RAMP_STALL_CLEAR_M
+	var end := b + dir * RAMP_STALL_CLEAR_M
+	var strip := PackedVector2Array([start - side, end - side, end + side, start + side])
+	if bounds.intersects(_bounds(strip)):
+		out.append(strip)
 
 
 static func _long_axis(poly: PackedVector2Array) -> Array:

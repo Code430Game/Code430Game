@@ -4,6 +4,9 @@
 - [x] 1.2 Terrain cut to the ramp strip and coping per cell; screenshots at the museum ramp before and after; test that no terrain hole lies outside a ramp's walls
   - 2026-10-06: garage holes carry `clip`, and `TerrainBuilder.build_mesh` cuts them exactly: a terrain quad a ramp strip touches keeps the part outside the strip (split on its own diagonal, convex pieces as fans, heights on the quad's planes, corners shared with the grid), at every LOD. The cut now ends 0.8 m past the ramp's side, behind the wall and under the coping, and at the ramp's two ends. Underpass holes keep the whole-quad cut. Before, at LOD1 and LOD2 (8 m and 16 m quads) the cut reached well past the coping, which left the dark wedges at the museum ramp, and at LOD0 some quads over a ramp's edge stayed. Tests: a diagonal clipped strip removes exactly its area at each LOD with no face over it, every face up and new vertices on the ground; and for every garage ramp in the pack, at each LOD, ground beside it out to the coping's edge and just past its ends, none over it (fails on the old cut). Mac screenshots of the museum ramp before and after in the PR.
 
+- [x] 1.3 Anchor the aisle network to the ramps, connect the parking rows, and keep stalls and columns clear of crossing ramps and landings
+- [x] 1.4 Test ramp-to-stall reachability and ramp clearance in the three Ottawa packs and in synthetic garages
+
 ## 2. Verification
 - [ ] 2.1 Human drives into the NAC garage on the Deck and watches the minimap
   - 2026-10-21 Deck: not done: the NAC garage wasn't tried; the other garages had issues, already reported.
