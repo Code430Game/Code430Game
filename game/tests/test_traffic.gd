@@ -721,17 +721,42 @@ func test_angled_player_car_blocks_both_lanes_without_physics() -> void:
 	var player := _stopped_player_car(m.lanes.paths[0].position_at(70.0), deg_to_rad(25.0), Vector3(1.8, 1.5, 8.0))
 	m.obstacles = [player]
 	m.anchors = PackedVector3Array([player.position])
+	# The overlap check itself: a car parked on the player's spot overlaps it.
+	var probe := TrafficAgent.new()
+	probe.vehicle_id = VehicleCatalogue.FALLBACK_ID
+	probe.transform = Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP), m.lanes.paths[0].position_at(70.0))
+	assert_bool(_overlaps_player(m, probe, player)).is_true()
 	var first := _add_agent(m, 0, 45.0, 50.0 / 3.6)
 	var second := _add_agent(m, 1, 45.0, 50.0 / 3.6)
-	var farthest := 0.0
+	var overlap := ""  # the first frame a traffic car's footprint overlapped the player car
 	for frame in range(720):
 		m.step(1.0 / 60.0)
-		farthest = maxf(farthest, maxf(first.position().x, second.position().x))
-	assert_float(farthest).is_less(70.0)
+		for car: TrafficAgent in [first, second]:
+			if overlap == "" and _overlaps_player(m, car, player):
+				overlap = "frame %d at %s" % [frame, car.position()]
+	assert_str(overlap).override_failure_message("a traffic car overlapped the angled player car: " + overlap).is_empty()
 	assert_float(first.speed).is_less(0.3)
 	assert_float(second.speed).is_less(0.3)
 	assert_object(first.body).is_null()
 	assert_object(second.body).is_null()
+
+
+## Whether a traffic car's footprint (its width and length at its heading) overlaps the player
+## car's, using the footprint the traffic code builds from the player's collision box.
+func _overlaps_player(m: TrafficManager, car: TrafficAgent, player: Node3D) -> bool:
+	var other := m._vehicle_footprint(player)
+	var width := VehicleMesh.box_size(VehicleCatalogue.entry(car.vehicle_id)).x
+	var length := car.length_m if car.length_m > 0.0 else float(m.config["car_length_m"])
+	var right := Vector2(car.transform.basis.x.x, car.transform.basis.x.z).normalized()
+	var forward := Vector2(car.transform.basis.z.x, car.transform.basis.z.z).normalized()
+	var half := Vector2(width, length) * 0.5
+	var offset := Vector2(car.position().x - other.centre.x, car.position().z - other.centre.z)
+	for axis: Vector2 in [right, forward, other.right, other.forward]:
+		var reach := half.x * absf(right.dot(axis)) + half.y * absf(forward.dot(axis))
+		reach += other.half_size.x * absf(other.right.dot(axis)) + other.half_size.y * absf(other.forward.dot(axis))
+		if absf(offset.dot(axis)) >= reach:
+			return false  # a separating axis: no overlap
+	return true
 
 
 func test_bodyless_car_at_speed_limit_stops_short_of_the_player() -> void:
