@@ -3,6 +3,22 @@
 Things seen while driving that are not yet an OpenSpec change. Newest first.
 Each entry names the place (local x,z where known) so a fresh session can go straight there.
 
+## 2026-12-01
+
+- **The game sometimes doesn't quit after a Deck benchmark.** `scripts/deck-bench.sh` waits
+  280 s, then stops the unit: on aafb614 (before #188) run 1, and on main 2905998 run 2 of the
+  usual route. The benchmark lines had already printed both times, so it's the exit path, not
+  the run. Worth a look at what `_print_benchmark` waits on before `quit()` (chunk workers?).
+
+- **Traffic step about 1 ms over its pre-#191 cost on the Deck (after `add-world-occupancy`,
+  #195).** Usual Ottawa route: 3.1 to 3.3 ms against 2.03 ms after #189; frame avg 17.2 against
+  16.0 ms; p99 about 37 against 33 ms. Profile (Mac, per frame; the Deck is about 2.5 to 3x):
+  lane gap queries 0.34 ms, finding nearby obstacles 0.06 ms, lane rebuild 0.05 ms, the
+  pedestrian loop about 0.1 ms, scene registration 0.05 ms. Most of what's left is cars near
+  busy crossings reading their route's lane intervals each step. Ideas, measured before
+  trying: query every other step for cars far from any obstacle, or cache each car's gap until
+  its route or a nearby obstacle changes. Not urgent: p99 is back to about 37 ms from 94.
+
 ## 2026-10-23
 
 - **Race track dressing, after `add-race-tracks` (human: "I wonder if we put kerbs and gravel

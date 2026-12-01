@@ -9,6 +9,7 @@
   - New testbed flag `--fists=punch|kick` pins the move mid-way. Taken with `--benchmark=5 --preset=deck --traffic=0 --peds=0 --mute --camera=645.5,75.0,1006.5,642,74.5,1005`.
 
 ## 2. Verification
-- [ ] 2.1 Deck benchmark: no change on the usual route
+- [x] 2.1 Deck benchmark: no change on the usual route
+  - 2026-12-01 Deck benchmark (scripts/deck-bench.sh, `--benchmark=40 --autodrive --preset=deck`, one run; run 2 hung at exit and was stopped): working-tree 2905998 (main after #195): render cpu ~1.0 ms, traffic step 2.47 ms, frame avg 16.74 / p99 36.03 ms (paced). Main before #191 (2026-10-21): 13.05 / 24.30 on 6d84c1f; the frame time since is #189's lane changes and #191's stops, both measured in `add-world-occupancy`. No change from unarmed combat (nothing runs until a fight).
 - [x] 2.2 Human tries fists and kicks in clean and gritty on the Deck
   - 2026-10-21 Deck: the human: "You can punch and kick".
