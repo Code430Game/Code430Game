@@ -43,17 +43,31 @@ the content registry see v0 and v1 packs alike.
 | `max_descriptors` | yes | As in v0, now required (may be `{}`). |
 | `content` | no | Index of the pack's content files: `[{"type": "ads", "path": "ads.v0.json"}, ...]`. Types: `ads`, `vehicles`, `weapons`, `factions`, `turf`, `lap`, `radio`, `music`, `palettes`, `presets`, `missions`. Every path is relative to the pack folder, inside it, and must validate against the type's schema. |
 | `character` | character packs | `palettes` (path of a `character-palettes.schema.v1.json` file) and optional `presets` (`character-presets.schema.v1.json`). List the same files in `content[]` as `palettes` and `presets`. |
-| `story` | story packs | `map` (id of the map pack the stories are placed on; also a dependency) and `missions` (paths, add-story-pack). |
+| `story` | story packs except `code430.base` | `map` (id of the map pack the stories are placed on, also declared as a dependency) and `missions` (paths, add-story-pack). |
 
 ### Namespaces and the registry
 
 Every file a pack refers to is addressed as `pack_id:relative/path` and resolved by the
 loader only inside that pack's folder; `..` and absolute paths are refused. Nothing in a
 pack is ever copied under the game's own files, and a pack never overwrites another pack's.
-The content registry (`PackLoader.items(type)`) returns every item of a content type across
-the enabled packs, each tagged with its `pack_id` and `source` file, filtered by the active
-tone mode's descriptor limits. Billboards draw their ads from it, so a story pack can add ads
-to the map it depends on.
+The content registry (`PackLoader.items(type)`) serves items from the loaded packs, tagged
+with their `pack_id` and `source` file. It filters items by the active tone mode's descriptor
+limits and then keeps the first item of each id. The active map comes first, followed by its
+districts (sorted by id), other enabled packs (in dependency order, with ties by id), and the
+base pack. The registry keeps every item without an id.
+
+### Built-in base content
+
+The game bundles the data-only `code430.base` pack under `res://content/base/`. Keep its
+manifest version aligned with the game release. An installed pack with this id shadows the
+bundled folder. The Packs tab lists this slot as built-in and it stays enabled, including
+when the session pins a pack list.
+
+Billboards draw from the registry, so a map with no ads gets the base ads. Give an ad the
+same id as a base ad to override that one ad and keep the rest. To suppress the entire base
+set for a content type, add `"base": "replace"` to a v1 content entry in a loaded pack.
+For example, `{"type": "ads", "path": "ads.v0.json", "base": "replace"}` suppresses all base
+ads while keeping ads from the loaded map, districts and other enabled packs.
 
 ### Character packs
 
@@ -70,10 +84,10 @@ reference.
 newly found pack is enabled and announced once. Map packs are not toggled there: the active
 map is chosen by `--pack=<id>`, the `[map] pack` setting, or the Ottawa default, and the
 other map packs stay available. On the Packs tab in the pause menu, A twice on another map
-pack saves it as the `[map] pack` setting and restarts the game on it (not during co-op); A
-toggles the rest, and those changes apply at the next load. For co-op the host's enabled set is the session's: `hello` and
-`welcome` carry every enabled pack's id, version and content hash, and a join is refused
-naming the first pack that differs or is missing on either side.
+pack saves it as the `[map] pack` setting and restarts the game on it outside co-op. A toggles
+optional data packs and those changes apply at the next load. In co-op, the session uses the
+host's enabled set. `hello` and `welcome` carry every enabled pack's id, version and content
+hash. A join is refused with the name of the first pack that differs or is missing on either side.
 
 ## Manifest fields (`pack.schema.v0.json`)
 

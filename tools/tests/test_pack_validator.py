@@ -369,6 +369,30 @@ def test_v1_manifest_with_content_index_passes(tmp_path: Path) -> None:
     assert any("code430.ottawa-centretown" in w and "not found" in w for w in report.warnings)
 
 
+@pytest.mark.parametrize("base", ["replace", "append", None])
+def test_v1_content_base_replace(tmp_path: Path, base: str | None) -> None:
+    entry = {"type": "ads", "path": "ads.v0.json", "base": base}
+    write_pack(tmp_path, "story", {**GOOD_V1, "content": [entry]}, {"ads.v0.json": OK_ADS})
+    errors = errors_for(tmp_path)
+    if base == "replace":
+        assert errors == []
+    else:
+        assert any(error.startswith("content/0/base:") for error in errors)
+
+
+def test_bundled_base_pack_validates_without_a_map() -> None:
+    (report,) = validate_root(REPO_ROOT / "game" / "content")
+    assert report.manifest["id"] == "code430.base"
+    assert report.errors == []
+    assert report.warnings == []
+
+
+def test_other_v1_story_packs_still_require_a_story_section(tmp_path: Path) -> None:
+    manifest = {key: value for key, value in GOOD_V1.items() if key != "story"}
+    write_pack(tmp_path, "story", manifest, {"ads.v0.json": OK_ADS})
+    assert "(root): 'story' is a required property" in errors_for(tmp_path)
+
+
 def test_v1_requires_supported_modes_and_max_descriptors(tmp_path: Path) -> None:
     manifest = {k: v for k, v in GOOD_V1.items() if k not in ("supported_modes", "max_descriptors")}
     write_pack(tmp_path, "p", manifest, {"ads.v0.json": OK_ADS})

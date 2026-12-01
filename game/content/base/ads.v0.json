@@ -1,0 +1,64 @@
+{
+  "ads": [
+    {"id": "base.puddlemint", "descriptors": {}, "variants": {
+      "clean": {"text": "PUDDLEMINT WASH\nSalt off. Shine on.", "colour": "#136b70"},
+      "gritty": {"text": "PUDDLEMINT WASH\nWe charge extra for the inside.", "colour": "#155052"},
+      "dystopia": {"text": "PUDDLEMINT WASH\nErase your plate scan for $5.", "colour": "#35216e", "descriptors": {"crime": "mild", "dystopia_tech": "strong"}},
+      "fallback": {"text": "PUDDLEMINT WASH\nWash bays open all winter.", "colour": "#136b70"}
+    }},
+    {"id": "base.sleetstack", "descriptors": {}, "variants": {
+      "clean": {"text": "SLEETSTACK DINER\nPancakes all day.", "colour": "#9b3c1e"},
+      "gritty": {"text": "SLEETSTACK DINER\nMidnight special. Pay up front.", "colour": "#793122"},
+      "dystopia": {"text": "SLEETSTACK DINER\nEye scan gets you extra syrup.", "colour": "#792146", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"text": "SLEETSTACK DINER\nBreakfast and bottomless tea.", "colour": "#9b3c1e"}
+    }},
+    {"id": "base.rattleweld", "descriptors": {}, "variants": {
+      "clean": {"text": "RATTLEWELD GARAGE\nWe find that little noise.", "colour": "#24568c"},
+      "gritty": {"text": "RATTLEWELD GARAGE\nCash talks. Your muffler shouldn't.", "colour": "#264569"},
+      "dystopia": {"text": "RATTLEWELD GARAGE\nLease a patch for your brakes.", "colour": "#0f5270", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"text": "RATTLEWELD GARAGE\nRepairs while you wait.", "colour": "#24568c"}
+    }},
+    {"id": "base.dustdrawer", "descriptors": {}, "variants": {
+      "clean": {"text": "DUSTDRAWER STORAGE\nA room for your spare room.", "colour": "#5e427c"},
+      "gritty": {"text": "DUSTDRAWER STORAGE\nYour ex can keep the couch.", "colour": "#473457"},
+      "dystopia": {"text": "DUSTDRAWER STORAGE\nArchive your childhood in 2 TB.", "colour": "#602e70", "descriptors": {"dystopia_tech": "strong"}},
+      "fallback": {"text": "DUSTDRAWER STORAGE\nLockers by the month.", "colour": "#5e427c"}
+    }},
+    {"id": "base.thawpatch", "descriptors": {}, "variants": {
+      "clean": {"text": "THAWPATCH ROOFING\nWe get there before the drip.", "colour": "#286342"},
+      "gritty": {"text": "THAWPATCH ROOFING\nPutting buckets out again?", "colour": "#33503a"},
+      "dystopia": {"text": "THAWPATCH ROOFING\nYour shingles report leaks.", "colour": "#185d5a", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"text": "THAWPATCH ROOFING\nRoof repairs and snow removal.", "colour": "#286342"}
+    }},
+    {"id": "base.greywicket", "descriptors": {}, "variants": {
+      "clean": {"text": "GREYWICKET POST\nYour parcel gets a window seat.", "colour": "#96304c"},
+      "gritty": {"text": "GREYWICKET POST\nYes, we knock.", "colour": "#71283e"},
+      "dystopia": {"text": "GREYWICKET POST\nDelivery drones now knock first.", "colour": "#752d69", "descriptors": {"dystopia_tech": "strong"}},
+      "fallback": {"text": "GREYWICKET POST\nLocal parcels, same day.", "colour": "#96304c"}
+    }},
+    {"id": "base.driftbutton", "descriptors": {}, "variants": {
+      "clean": {"text": "DRIFTBUTTON TAILORS\nMittens mended here.", "colour": "#82601f"},
+      "gritty": {"text": "DRIFTBUTTON TAILORS\nGet another winter out of it.", "colour": "#6d4d20"},
+      "dystopia": {"text": "DRIFTBUTTON TAILORS\nWe sew tracker-free pockets.", "colour": "#66405b", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"text": "DRIFTBUTTON TAILORS\nHems and zipper repairs.", "colour": "#82601f"}
+    }},
+    {"id": "base.snowclasp", "descriptors": {}, "variants": {
+      "clean": {"text": "SNOWCLASP LOCKS\nA spare key for mitten season.", "colour": "#345675"},
+      "gritty": {"text": "SNOWCLASP LOCKS\nSkip the broken window.", "colour": "#30445a"},
+      "dystopia": {"text": "SNOWCLASP LOCKS\nYour door. Your fingerprint data.", "colour": "#244e6f", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"text": "SNOWCLASP LOCKS\nKeys cut while you wait.", "colour": "#345675"}
+    }},
+    {"id": "base.brisktread", "descriptors": {}, "variants": {
+      "clean": {"text": "BRISKTREAD TIRES\nReady when the slush hits.", "colour": "#8b432a"},
+      "gritty": {"text": "BRISKTREAD TIRES\nThe ditch charges more.", "colour": "#694239"},
+      "dystopia": {"text": "BRISKTREAD TIRES\nUnlock winter grip in the app.", "colour": "#583278", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"text": "BRISKTREAD TIRES\nSeasonal tyre swaps.", "colour": "#8b432a"}
+    }},
+    {"id": "base.hushgrout", "descriptors": {}, "variants": {
+      "clean": {"text": "HUSHGROUT FLOORS\nQuiet feet start here.", "colour": "#36605b"},
+      "gritty": {"text": "HUSHGROUT FLOORS\nCover that stain for good.", "colour": "#46554b"},
+      "dystopia": {"text": "HUSHGROUT FLOORS\nTiles that count your steps.", "colour": "#1c5a76", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"text": "HUSHGROUT FLOORS\nTile and laminate fitted.", "colour": "#36605b"}
+    }}
+  ]
+}

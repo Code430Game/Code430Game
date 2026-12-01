@@ -715,7 +715,8 @@ func _pack_row(info: PackLoader.PackInfo) -> Button:
 	state.offset_right = -12.0
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(state)
-	b.pressed.connect(_toggle_pack.bind(info.id))
+	if not info.is_builtin():
+		b.pressed.connect(_toggle_pack.bind(info.id))
 	return b
 
 

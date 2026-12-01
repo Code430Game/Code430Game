@@ -9,9 +9,9 @@ extends Node
 ## allowed file types, it is not a system pack (code is not supported yet) and every dependency
 ## is present in range. Map packs are never toggled here: the scene names the active map and
 ## the other maps stay available. `items(type)` reads the content files the enabled packs index
-## (v1 `content[]`, or the known v0 file names), tags each item with its pack and drops the ones
-## the active tone mode disallows; the cache clears on `mode_changed` and on reload. Every path a
-## pack refers to is `pack_id:relative/path`, resolved by `resolve()` inside that pack only.
+## (v1 `content[]`, or the known v0 file names), keeps the first tone-allowed item per id in
+## registry precedence order, and tags it with its pack. The cache clears on mode change
+## and on reload. Pack references use `pack_id:relative/path`, resolved inside that pack.
 
 signal reloaded
 
@@ -20,6 +20,7 @@ const SECTION := "packs"
 const KEY_ENABLED := "enabled"
 const KEY_SEEN := "seen"
 const FIRST_PARTY_PREFIX := "code430."
+const BASE_ID := "code430.base"
 const MANIFEST_NAME := "pack.json"
 const KNOWN_SCHEMA_VERSIONS: PackedInt32Array = [0, 1]
 const PACK_TYPES: PackedStringArray = ["map", "character", "story", "system"]
@@ -53,7 +54,7 @@ class PackInfo:
 	var dir: String = ""
 	var schema_version: int = -1
 	var manifest: Dictionary = {}
-	var content: Array = []  # [{"type", "path"}]
+	var content: Array = []  # [{"type", "path", optional "base"}]
 	var dependencies: Array = []  # [{"id", "version"}]
 	var trusted: bool = false
 	var enabled: bool = true  # the player's choice (map packs: always true)
@@ -64,6 +65,10 @@ class PackInfo:
 
 	func is_map() -> bool:
 		return type == "map"
+
+	## Whether this pack fills the always-enabled base content slot.
+	func is_builtin() -> bool:
+		return id == BASE_ID
 
 	func is_first_party() -> bool:
 		return id.begins_with(FIRST_PARTY_PREFIX)
@@ -231,13 +236,15 @@ func check_manifest(m: Dictionary, folder: String) -> String:
 				return "a v1 pack.json needs '%s'" % key
 		if str(m["type"]) == "character" and not (m.get("character") is Dictionary):
 			return "character packs need a 'character' section"
-		if str(m["type"]) == "story" and not (m.get("story") is Dictionary):
+		if str(m["type"]) == "story" and str(m["id"]) != BASE_ID and not (m.get("story") is Dictionary):
 			return "story packs need a 'story' section"
 		for entry: Variant in m.get("content", []):
 			if not (entry is Dictionary) or not CONTENT_LIST_KEYS.has(str(entry.get("type", ""))):
 				return "content[] has an entry with an unknown type"
 			if not _inside(str(entry.get("path", ""))):
 				return "content path '%s' leaves the pack folder" % str(entry.get("path", ""))
+			if entry.has("base") and entry["base"] != "replace":
+				return "content[] 'base' must be 'replace'"
 	return ""
 
 
@@ -263,7 +270,7 @@ static func content_index(m: Dictionary, folder: String) -> Array:
 	if int(m.get("schema_version", 0)) == 1:
 		for entry: Variant in m.get("content", []):
 			if entry is Dictionary:
-				out.append({"type": str(entry.get("type", "")), "path": str(entry.get("path", ""))})
+				out.append(entry.duplicate())
 		return out
 	for name: String in V0_CONTENT_FILES:
 		if FileAccess.file_exists(folder.path_join(name)):
@@ -287,6 +294,9 @@ func _read_enabled() -> void:
 	var changed := false
 	for id: String in packs:
 		var info: PackInfo = packs[id]
+		if info.is_builtin():
+			info.enabled = true
+			continue
 		if _pinned:
 			info.enabled = info.is_map() or pinned.has(id)
 			continue
@@ -320,12 +330,12 @@ func is_enabled(id: String) -> bool:
 
 
 ## Enables or disables a non-map pack and saves the choice; takes effect at the next reload.
-## Returns false for unknown ids, map packs and system packs.
+## Returns false for unknown ids, map packs, system packs and built-in content.
 func set_enabled(id: String, on: bool) -> bool:
 	if not packs.has(id):
 		return false
 	var info: PackInfo = packs[id]
-	if info.is_map() or info.type == "system":
+	if info.is_map() or info.is_builtin() or info.type == "system":
 		return false
 	info.enabled = on
 	if on and not _enabled.has(id):
@@ -364,6 +374,9 @@ func _resolve() -> void:
 		elif info.valid:
 			info.reason = ""  # a reason from an earlier resolve
 		if not info.valid:
+			continue
+		if info.is_builtin():
+			candidates.append(id)
 			continue
 		if info.is_map():
 			if id == active_map or id in active_districts:
@@ -519,7 +532,7 @@ static func _inside(rel: String) -> bool:
 	return true
 
 
-## Absolute path of `pack_id:relative/path` inside that pack, or "" (with an error) when the
+## Path of `pack_id:relative/path` inside that pack, or "" (with an error) when the
 ## pack is not loaded, the path escapes the folder, or the file does not exist.
 func resolve(ref: String) -> String:
 	var sep := ref.find(":")
@@ -611,19 +624,25 @@ func listed() -> Array[PackInfo]:
 
 # --- registry ---
 
-## Every item of `type` across the loaded packs, each with `pack_id` and `source`
-## (`pack_id:path`), minus the items whose own descriptors the active mode disallows.
+## Tone-allowed items of `type`, with `pack_id` and `source` (`pack_id:path`).
+## For a matching id, the active map wins, followed by its districts, other packs, and base.
 ## Variant choice stays with ContentMode.pick_variant. Cached per type until the mode changes.
 func items(type: String) -> Array[Dictionary]:
 	if _items_cache.has(type):
 		return _items_cache[type]
 	var out: Array[Dictionary] = []
 	var list_key: String = str(CONTENT_LIST_KEYS.get(type, type))
-	for id in loaded_ids:
+	var seen: Dictionary = {}
+	var replace_base := false
+	for id in _registry_order():
+		if id == BASE_ID and replace_base:
+			continue
 		var info: PackInfo = packs[id]
 		for entry: Dictionary in info.content:
 			if str(entry["type"]) != type:
 				continue
+			if entry.get("base") == "replace":
+				replace_base = true
 			var rel := str(entry["path"])
 			var path := info.dir.path_join(rel)
 			if not FileAccess.file_exists(path):
@@ -634,23 +653,40 @@ func items(type: String) -> Array[Dictionary]:
 				push_warning("PackLoader: %s: %s is not a JSON object" % [id, rel])
 				continue
 			var source := "%s:%s" % [id, rel]
-			if list_key == "":
-				var one: Dictionary = (parsed as Dictionary).duplicate()
-				one["pack_id"] = id
-				one["source"] = source
-				out.append(one)
+			var rows: Variant = [parsed] if list_key == "" else parsed.get(list_key, [])
+			if not rows is Array:
 				continue
-			for raw: Variant in (parsed as Dictionary).get(list_key, []):
-				if not (raw is Dictionary):
+			for raw: Variant in rows:
+				if not (raw is Dictionary) or not ContentMode.allows_descriptors(raw.get("descriptors", {})):
 					continue
+				var item_id: Variant = raw.get("id")
+				if item_id != null and not (item_id is String and item_id.is_empty()):
+					if seen.has(item_id):
+						continue
+					seen[item_id] = true
 				var item: Dictionary = (raw as Dictionary).duplicate()
-				if not ContentMode.allows_descriptors(item.get("descriptors", {})):
-					continue
 				item["pack_id"] = id
 				item["source"] = source
 				out.append(item)
 	_items_cache[type] = out
 	return out
+
+
+## Leaves dependency resolution order intact within the other enabled packs.
+func _registry_order() -> PackedStringArray:
+	var order := loaded_ids.duplicate()
+	var first_district := 1 if order.has(active_map) else 0
+	for id in active_districts:
+		var pos := order.find(id)
+		if pos >= 0:
+			order.remove_at(pos)
+			order.insert(first_district, id)
+			first_district += 1
+	var base_pos := order.find(BASE_ID)
+	if base_pos >= 0:
+		order.remove_at(base_pos)
+		order.append(BASE_ID)
+	return order
 
 
 # --- co-op summary ---
@@ -726,6 +762,8 @@ func state_text(info: PackInfo) -> String:
 		return "runs code: not supported yet"
 	if not info.valid:
 		return info.reason
+	if info.is_builtin() and info.reason == "":
+		return "built-in"
 	if info.is_map():
 		return "active map" if info.id == active_map else "map: A to play it"
 	if not info.enabled:
