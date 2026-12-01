@@ -169,6 +169,30 @@ func _go_to_heading(heading_deg: float) -> void:
 	pack.graph.nodes.erase(street.id)
 
 
+## Turns the rig and the camera orbit away from each other (and from the body), so a reset
+## that doesn't happen shows up before any walking can turn the rig back (CodeRabbit on #207).
+func _scramble(player: Player) -> void:
+	(player.get_node("Mesh") as Node3D).rotation.y += 2.0
+	player.set("_yaw", wrapf(float(player.get("_yaw")) - 1.3, -PI, PI))
+	player.call("_apply_camera_angles")
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z).normalized()
+
+
+## Straight after a reset, before any movement: the rig faces where the camera looks, and
+## (when given) the expected street or car direction.
+func _assert_reset(player: Player, expected: Vector3 = Vector3.ZERO) -> void:
+	var rig_forward := _flat(-player.rig().global_basis.z)
+	var camera_forward := _flat(-(player.get_node("CameraPivot") as Node3D).global_basis.z)
+	assert_float(rad_to_deg(rig_forward.angle_to(camera_forward))).override_failure_message(
+		"rig and camera disagree right after the reset").is_less(5.0)
+	if expected != Vector3.ZERO:
+		assert_float(rad_to_deg(rig_forward.angle_to(_flat(expected)))).override_failure_message(
+			"the rig doesn't face the expected direction right after the reset").is_less(10.0)
+
+
 ## Walks long enough for the turn to settle, then compares the rig's front with its travel.
 func _assert_forward_walk(player: Player) -> void:
 	var start: Vector3 = player.global_position
@@ -187,7 +211,9 @@ func _assert_forward_walk(player: Player) -> void:
 func test_walking_faces_travel_after_map_go_to() -> void:
 	var player: Player = _bed.get("_player")
 	player.exit_vehicle()
+	_scramble(player)
 	_go_to_heading(231.0)
+	_assert_reset(player, Vector3.FORWARD.rotated(Vector3.UP, -deg_to_rad(231.0)))
 	await _assert_forward_walk(player)
 
 
@@ -196,7 +222,9 @@ func test_walking_faces_travel_after_direct_placement() -> void:
 	player.exit_vehicle()
 	_go_to_heading(231.0)
 	var pack: MapPack = _bed.get("_pack")
+	_scramble(player)
 	_bed.call("_place_player", pack.spawn_transform().origin)
+	_assert_reset(player)
 	await _assert_forward_walk(player)
 
 
@@ -223,7 +251,9 @@ func test_walking_faces_travel_after_leaving_a_car() -> void:
 		player.enter_vehicle(car)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
+		_scramble(player)
 		assert_bool(player.try_exit_vehicle()).is_true()
+		_assert_reset(player, -car.global_basis.z)
 		await _assert_forward_walk(player)
 
 
@@ -232,7 +262,9 @@ func test_walking_faces_travel_after_busted_respawn() -> void:
 	player.exit_vehicle()
 	_go_to_heading(231.0)
 	player.enter_vehicle(_car())
+	_scramble(player)
 	_bed.call("_caught", "busted")
+	_assert_reset(player)
 	await _assert_forward_walk(player)
 
 
@@ -240,5 +272,7 @@ func test_walking_faces_travel_after_wasted_respawn() -> void:
 	var player: Player = _bed.get("_player")
 	player.exit_vehicle()
 	_go_to_heading(231.0)
+	_scramble(player)
 	_bed.call("_caught", "wasted")
+	_assert_reset(player)
 	await _assert_forward_walk(player)
