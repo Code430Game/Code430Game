@@ -2,6 +2,9 @@ extends GdUnitTestSuite
 ## Parked cars: deterministic fill, occupancy by lot type and hour, per-chunk caps, taking a
 ## car empties its stall, bodies frozen until a vehicle comes close.
 
+const PLAYER_SCENE := preload("res://actors/player/player.tscn")
+const TESTBED_SCRIPT := preload("res://scenes/play_testbed.gd")
+
 
 func _lot(id: String, origin: Vector2, extra: Dictionary = {}) -> ParkingLotBuilder.Lot:
 	var o := origin
@@ -126,6 +129,78 @@ func test_bodies_are_frozen_until_a_vehicle_comes_close() -> void:
 		await get_tree().physics_frame
 	p._update_bodies()
 	assert_bool(target.body.freeze).is_false()  # dynamic before any contact
+
+
+func test_a_patrol_car_cannot_strand_the_body_pool_after_respawn() -> void:
+	_floor()
+	var chase_lot := _lot("chase", Vector2.ZERO)
+	var respawn_lot := _lot("respawn", Vector2(0, 80))
+	chase_lot.stalls.resize(1)
+	respawn_lot.stalls.resize(1)
+	var preset: Dictionary = Settings.presets[Settings.current_preset_name]
+	var budget: int = preset["parked_car_bodies"]
+	preset["parked_car_bodies"] = 1
+	var p := _parked([chase_lot, respawn_lot], 17.3)
+	preset["parked_car_bodies"] = budget
+	p.occupancy_override = 1.0
+	p.fill()
+	p.set_physics_process(false)
+	var knocked := p.cars[0]
+	var nearby := p.cars[1]
+	var patrol: VehicleBody3D = auto_free(TrafficManager.DRIVABLE_CAR_SCENE.instantiate())
+	patrol.set("vehicle_id", "police")
+	add_child(patrol)
+	var start := knocked.transform()
+	patrol.global_position = start.origin + start.basis.x * 2.6
+	p.anchors = PackedVector3Array([patrol.global_position])
+	p._update_bodies()
+	for i in range(4):
+		await get_tree().physics_frame
+	p._update_bodies()
+	var pooled := knocked.body
+	assert_bool(pooled.freeze).is_false()
+	pooled.global_position += start.basis.x * -0.4
+	pooled.linear_velocity = start.basis.x * -1.0
+	var displaced := pooled.global_transform
+
+	## The police reset removes the patrol car and the player respawns at a new anchor.
+	patrol.queue_free()
+	var player: Player = auto_free(PLAYER_SCENE.instantiate())
+	add_child(player)
+	var stall := nearby.transform()
+	player.global_position = stall.origin + stall.basis.x * 2.3
+	p.anchors = PackedVector3Array([player.global_position])
+	p._update_bodies()
+	for i in range(4):
+		await get_tree().physics_frame
+	p._update_bodies()
+	assert_object(knocked.body).is_null()
+	assert_bool(knocked.transform().is_equal_approx(displaced)).is_true()
+	assert_bool(p.visible_cars().has(nearby)).is_true()
+	assert_object(nearby.body).is_same(pooled)
+	if nearby.body == null:
+		return
+	assert_int(pooled.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
+	assert_bool(pooled.global_transform.is_equal_approx(stall)).is_true()
+	var chest := Vector3.UP * 0.8
+	var ray := PhysicsRayQueryParameters3D.create(player.global_position + chest, stall.origin + chest)
+	ray.exclude = [player.get_rid()]
+	assert_object(player.get_world_3d().direct_space_state.intersect_ray(ray).get("collider")).is_same(pooled)
+	var candidate := player.nearest_traffic_car()
+	assert_object(candidate).is_same(pooled)
+	var bed: Node3D = auto_free(TESTBED_SCRIPT.new())
+	bed.set("_parked", p)
+	bed.set("_player", player)
+	player.take_vehicle_requested.connect(bed._on_take_vehicle_requested)
+	if candidate != null:
+		player.take_vehicle_requested.emit(candidate)
+	var taken := player.vehicle
+	assert_object(taken).is_not_null()
+	if taken != null:
+		auto_free(taken)
+		assert_object(player.controlled_body()).is_same(taken)
+	assert_bool(p.taken.has(nearby.key)).is_true()
+	assert_bool(p.taken.has(knocked.key)).is_false()
 
 
 func test_a_guest_take_empties_the_stall_on_every_peer() -> void:

@@ -9,9 +9,9 @@ extends Node3D
 ## and LOD, refreshed a few times a second, within `draw_radius_m` of a player and no more than
 ## the preset's `parked_cars_per_chunk` per chunk (the stalls farthest from every player stay
 ## empty). The nearest few get a pooled TrafficCar body so they can be hit and taken: frozen
-## while nothing is near, dynamic with their real mass while a vehicle is within a metre, and
-## refrozen where they came to rest, never snapped back (a frozen snap launches what it
-## touches). A taken car's stall stays empty for the session.
+## while nothing is near and dynamic with their real mass while a vehicle is within a metre.
+## Cars keep their position when they settle or give up their body. A taken car's stall stays
+## empty for the session.
 
 ## Emitted when a car is taken from a stall here (the host tells the other peers).
 signal stall_taken(key: String)
@@ -64,6 +64,7 @@ var taken: Dictionary = {}  # Parked.key -> true for the session
 var _bucket: int = -1
 var _meshes: Dictionary = {}  # "vehicle_id:lod" -> MultiMeshInstance3D
 var _bodies: Array[TrafficCar] = []
+var _warned_body_pool: bool = false
 var _refresh_left: float = 0.0
 var _tail_material: ShaderMaterial
 var _body_material: StandardMaterial3D
@@ -271,12 +272,15 @@ func _update_bodies() -> void:
 		wanted[near[i][1]] = true
 	for b in _bodies:
 		var held := car_for(b) if b.agent != null else null
-		if held != null and not wanted.has(held) and b.freeze:
+		if held != null and not wanted.has(held):
 			_release(held)
 	for c: Parked in wanted:
 		if c.body == null:
 			_attach(c)
 		if c.body == null:
+			if not _warned_body_pool:
+				_warned_body_pool = true
+				print("WARNING: parked-car body pool exhausted (%s, %d wanted, %d in range)" % [body_pool_line(), wanted.size(), near.size()])
 			continue
 		if c.body.vehicle_near():
 			if c.body.freeze:
@@ -286,6 +290,15 @@ func _update_bodies() -> void:
 			c.moved = c.body.global_transform  # where it came to rest: it stays there
 			c.moved_set = true
 			c.body.refreeze()
+
+
+## The free and used body counts for diagnostics.
+func body_pool_line() -> String:
+	var used: int = 0
+	for body in _bodies:
+		if body.agent != null:
+			used += 1
+	return "free %d, used %d" % [_bodies.size() - used, used]
 
 
 func _attach(c: Parked) -> void:
@@ -313,6 +326,9 @@ func _attach(c: Parked) -> void:
 func _release(c: Parked) -> void:
 	if c.body == null:
 		return
+	if not c.body.freeze:
+		c.moved = c.body.global_transform
+		c.moved_set = true
 	c.body.agent = null
 	c.body.refreeze()
 	c.body.remove_meta("parked_key")
