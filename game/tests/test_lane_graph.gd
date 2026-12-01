@@ -185,7 +185,9 @@ func test_in_ottawa_a_car_going_straight_on_joins_the_nearest_lane() -> void:
 			continue  # a turn or a U-turn
 		checked += 1
 		var end := a.points[a.points.size() - 1]
-		var same_way := (lanes_of_road[b.edge_id] as Array).filter(func(l: LaneGraph.LanePath) -> bool: return l.direction_at(0.0).dot(b.direction_at(0.0)) > 0.0)
+		var incoming_heading := a.direction_at(a.length)
+		var same_way := (lanes_of_road[b.edge_id] as Array).filter(
+			func(l: LaneGraph.LanePath) -> bool: return incoming_heading.dot(l.direction_at(0.0)) >= LaneGraph.THROUGH_COS)
 		var nearest: LaneGraph.LanePath = LaneGraph._nearest_start(same_way, end)  # lanes leaving this end of the road
 		if nearest != b and (feeders[b.id] as Array).size() > 1:
 			bad += 1
@@ -285,3 +287,78 @@ func test_highway_and_link_reversals_are_blocked_even_without_another_exit() -> 
 				{"id": "return", "pl": [[0, 0, 0], [-100, 0, 5]], "lb": 0, "class": classes[1]},
 			]), {})
 			assert_int(lg.paths[0].next.size()).is_equal(0)
+
+
+func test_an_added_lane_starts_on_its_neighbour_inside_the_road_taper() -> void:
+	var graph := _graph([
+		{"id": "w1.0", "pl": [[0, 0, 0], [100, 0, 0]], "lf": 2, "lb": 0, "w": 7.0},
+		{"id": "w2.0", "pl": [[100, 0, 0], [200, 0, 0]], "lf": 3, "lb": 0, "w": 10.5},
+	])
+	var lg := LaneGraph.build(graph, {})
+	var edge: RoadGraph.RoadEdge = graph.edges["w2.0"]
+	var taper := RoadMeshBuilder.taper_for(graph, edge, {})
+	var wider := _lanes_of(lg, edge.id)
+	var neighbour: LaneGraph.LanePath = wider[1]
+	var added: LaneGraph.LanePath = wider[2]
+	assert_float(added.points[0].distance_to(neighbour.points[0])).is_less(0.5)
+	assert_float(added.points[-1].distance_to(neighbour.points[-1])).is_greater(3.0)
+	for lane: LaneGraph.LanePath in wider:
+		for point in lane.points:
+			var half_width := RoadMeshBuilder.half_width_at(5.25, point.x - 100.0, 100.0, taper)
+			assert_float(absf(point.z)).is_less_equal(half_width)
+	var continuing: LaneGraph.LanePath = lg.paths[1]
+	assert_int(continuing.next.size()).is_equal(2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 430
+	for sample in range(20):
+		var connector: LaneGraph.LanePath = lg.paths[lg.choose_next(continuing, rng)]
+		assert_int(connector.next[0]).is_equal(neighbour.id)
+
+
+func test_ottawa_through_handoffs_are_within_one_lane_and_five_degrees() -> void:
+	_assert_through_connector_geometry("code430.ottawa-centretown")
+
+
+func test_proving_ground_through_handoffs_are_within_one_lane_and_five_degrees() -> void:
+	_assert_through_connector_geometry("code430.proving-ground")
+
+
+func _assert_through_connector_geometry(pack_id: String) -> void:
+	var pack := MapPack.new()
+	if not pack.load(PackLocator.find_pack(pack_id)):
+		assert_bool(false).override_failure_message("Could not load " + pack_id).is_true()
+		return
+	var lg := LaneGraph.build(pack.graph, pack.junctions)
+	var handoffs := 0
+	var curves := 0
+	var bad_handoffs := 0
+	var bad_curves := 0
+	for lane in lg.paths:
+		if lane.is_connector or lane.parking_only:
+			continue
+		var heading := lane.direction_at(lane.length)
+		for cid in lane.next:
+			var connector: LaneGraph.LanePath = lg.paths[cid]
+			var exit: LaneGraph.LanePath = lg.paths[connector.next[0]]
+			if exit.parking_only or connector.straightness < LaneGraph.THROUGH_COS:
+				continue
+			var exit_heading := exit.direction_at(0.0)
+			if connector.through_heading != Vector3.ZERO:
+				handoffs += 1
+				var edge: RoadGraph.RoadEdge = pack.graph.edges[exit.edge_id]
+				var width := edge.carriageway_m() / (edge.lanes_forward + edge.lanes_backward)
+				var offset := connector.points[-1] - exit.points[0]
+				offset.y = 0.0
+				var snap := rad_to_deg(connector.through_heading.angle_to(exit_heading))
+				if snap > 5.01 or offset.length() > width + 0.001:
+					bad_handoffs += 1
+			else:
+				curves += 1
+				if connector.position_at(connector.length).distance_to(exit.points[0]) > 0.001 or (
+						rad_to_deg(connector.direction_at(0.0).angle_to(heading)) > 0.05) or (
+						rad_to_deg(connector.direction_at(connector.length).angle_to(exit_heading)) > 0.05):
+					bad_curves += 1
+	assert_int(bad_handoffs).override_failure_message("%s has %d excessive lane-change hand-offs" % [pack_id, bad_handoffs]).is_equal(0)
+	assert_int(bad_curves).is_equal(0)
+	assert_int(handoffs).is_greater(0)
+	assert_int(curves).is_greater(0)
