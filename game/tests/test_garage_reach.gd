@@ -18,6 +18,9 @@ class FloorGrid:
 	var origin: Vector2
 	var size: Vector2i
 	var free := PackedByteArray()
+	## Cells close enough to a floor edge or wall that a link from them can pass nearer than
+	## the car's clearance at its midpoint (HALF_CAR + STEP / 2): links from these are checked.
+	var near := PackedByteArray()
 	var _floor: PackedVector2Array
 	var _walls: Array[PackedVector2Array]
 
@@ -28,6 +31,7 @@ class FloorGrid:
 		origin = bounds.position
 		size = Vector2i((bounds.size / STEP).ceil()) + Vector2i.ONE
 		free.resize(size.x * size.y)
+		near.resize(size.x * size.y)
 		for y in range(size.y):
 			for x in range(size.x):
 				if Geometry2D.is_point_in_polygon(origin + Vector2(x, y) * STEP, outline):
@@ -42,12 +46,16 @@ class FloorGrid:
 				_block_edge(wall[i], wall[(i + 1) % wall.size()])
 
 	func _block_edge(a: Vector2, b: Vector2) -> void:
-		var area := _cells_in(Rect2(a, Vector2.ZERO).expand(b).grow(HALF_CAR))
+		var reach := HALF_CAR + STEP * 0.5
+		var area := _cells_in(Rect2(a, Vector2.ZERO).expand(b).grow(reach))
 		for y in range(area.position.y, area.end.y):
 			for x in range(area.position.x, area.end.x):
 				var p := origin + Vector2(x, y) * STEP
-				if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < HALF_CAR:
+				var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+				if d < HALF_CAR:
 					free[y * size.x + x] = 0
+				elif d < reach:
+					near[y * size.x + x] = 1
 
 	## Block the cells where the car would touch an occupied stall.
 	func block_stall(stall: ParkingLotBuilder.Stall) -> void:
@@ -110,8 +118,13 @@ class FloorGrid:
 			var cell := Vector2i(index % size.x, index / size.x)
 			for d: Vector2i in NEIGHBOURS:
 				var i := _index(cell + d)
-				if i >= 0 and free[i] != 0 and seen[i] == 0:
-					pending.append(i)
+				if i < 0 or free[i] == 0 or seen[i] != 0:
+					continue
+				# Both ends can clear an edge or wall while the link between them doesn't
+				# (a gap between two wall tips): check the segment like the ramp-foot seeding.
+				if (near[index] != 0 or near[i] != 0) and not _entry_path_clear(origin + Vector2(cell) * STEP, origin + Vector2(cell + d) * STEP):
+					continue
+				pending.append(i)
 		return seen
 
 	## The test point sits in the aisle in front of the stall.
@@ -213,6 +226,24 @@ func test_ramp_foot_cannot_seed_the_other_side_of_a_gap() -> void:
 	var flood := FloorGrid.new(floor)
 	assert_int(flood.entry(Vector3.ZERO)).is_equal(-1)
 	assert_int(flood.entry(Vector3(7.8, 0, 0))).is_greater_equal(0)
+
+
+## Two wall tips 2.38 m apart: the grid points either side of the gap clear the car by
+## about 1.216 m, but the link between them passes 1.19 m from both tips (CodeRabbit on #198).
+func test_flood_does_not_link_through_a_gap_narrower_than_the_car() -> void:
+	var floor := PackedVector2Array([Vector2(-10, -10), Vector2(10, -10), Vector2(10, 10), Vector2(-10, 10)])
+	var walls: Array[PackedVector2Array] = [
+		PackedVector2Array([Vector2(0.2, 1.19), Vector2(0.3, 1.19), Vector2(0.3, 10), Vector2(0.2, 10)]),
+		PackedVector2Array([Vector2(0.2, -10), Vector2(0.3, -10), Vector2(0.3, -1.19), Vector2(0.2, -1.19)]),
+	]
+	var grid := FloorGrid.new(floor, walls)
+	var left := grid.at(Vector2(0, 0))
+	var right := grid.at(Vector2(0.5, 0))
+	assert_int(grid.free[left]).override_failure_message("the point left of the gap should clear the car").is_equal(1)
+	assert_int(grid.free[right]).override_failure_message("the point right of the gap should clear the car").is_equal(1)
+	var seen := grid.flood([grid.at(Vector2(-5, 0))])
+	assert_int(seen[left]).is_equal(1)
+	assert_int(seen[grid.at(Vector2(5, 0))]).override_failure_message("the flood passed through a gap narrower than the car").is_equal(0)
 
 
 ## Walls cross the receiving floor even where the descending ramp runs far below it.
