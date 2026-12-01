@@ -132,7 +132,7 @@ func crossing_open(path: WalkGraph.WalkPath) -> bool:
 
 ## Registers pedestrians, including whether they are on a crossing.
 func register_occupancy(grid: WorldOccupancy, delta: float = 0.0) -> void:
-	var start := Time.get_ticks_usec()
+	var start := Time.get_ticks_usec() if grid.measure_cost else 0
 	var previous_cost := grid.cost_usec
 	var prepared_reach := false
 	var roadside := traffic != null and traffic.includes_roadside_pedestrians()
@@ -140,17 +140,20 @@ func register_occupancy(grid: WorldOccupancy, delta: float = 0.0) -> void:
 	for a in agents:
 		var crossing := a.state == Pedestrian.State.WALKING and walk.paths[a.path_id].kind == "crossing"
 		var position := a.position()
-		if traffic != null and not grid.near_player_bounds(position, reach):
-			if not crossing and not roadside:
+		# People on a crossing are few and always registered: lane occupancy already ignores
+		# what no car can reach. Only roadside people (when traffic stops for them) are
+		# filtered against the cars' reach.
+		if traffic != null and not crossing and not grid.near_player_bounds(position, reach):
+			if not roadside:
 				continue
 			if not prepared_reach:
 				traffic.prepare_pedestrian_reach(delta)
 				prepared_reach = true
-			var radius := grid.person_radius_m + (TrafficManager.CROSSING_PERSON_MARGIN_M if crossing else 0.0)
-			if not traffic.pedestrian_in_reach(position, radius * sqrt(2.0)):
+			if not traffic.pedestrian_in_reach(position, grid.person_radius_m * sqrt(2.0)):
 				continue
 		grid.add_person(position, WorldOccupancy.Kind.PEDESTRIAN, a, a.velocity, crossing)
-	grid.cost_usec = previous_cost + Time.get_ticks_usec() - start
+	if grid.measure_cost:
+		grid.cost_usec = previous_cost + Time.get_ticks_usec() - start
 
 
 func _setup_rendering() -> void:

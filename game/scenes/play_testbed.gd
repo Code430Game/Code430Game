@@ -1209,6 +1209,7 @@ func _setup_traffic() -> void:
 	_traffic = TrafficManager.new()
 	_traffic.occupancy = _occupancy
 	_traffic.lane_occupancy.measure_cost = _bench_seconds > 0.0
+	_occupancy.measure_cost = _bench_seconds > 0.0
 	_traffic.name = "Traffic"
 	_traffic.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_traffic)

@@ -32,6 +32,7 @@
   "time_headway_s": 1.3,
   "lane_obstacle_kinds": ["PLAYER_CAR", "PLAYER_FOOT", "EMERGENCY"],
   "lane_change_reach_m": 4.0,
+  "grid_traffic": false,
   "lookahead_m": 60.0,
   "yield_wait_max_s": 6.0,
   "distant_rate_m": 120.0,

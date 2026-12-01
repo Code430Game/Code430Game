@@ -53,6 +53,8 @@ var cells_visited: int
 var query_calls: int
 var candidates_tested: int
 var cost_usec: int
+## Time the grid's own work into cost_usec (the benchmark and budget tests set this).
+var measure_cost: bool
 var _entries: Array[ObstacleFootprint] = []
 var _pool: Array[ObstacleFootprint] = []
 var _cells: Dictionary[int, Cell] = {}
@@ -80,7 +82,7 @@ func _init() -> void:
 
 ## Clears the frame and recycles its cell buckets.
 func begin_frame(delta: float = 0.0) -> void:
-	var start := Time.get_ticks_usec()
+	var start := Time.get_ticks_usec() if measure_cost else 0
 	var spare := _previous_positions
 	_previous_positions = _positions
 	_positions = spare
@@ -102,7 +104,7 @@ func begin_frame(delta: float = 0.0) -> void:
 	cells_visited = 0
 	query_calls = 0
 	candidates_tested = 0
-	cost_usec = Time.get_ticks_usec() - start
+	cost_usec = Time.get_ticks_usec() - start if measure_cost else 0
 
 
 func _cell(point: Vector2) -> Vector2i:
@@ -129,9 +131,10 @@ func acquire() -> ObstacleFootprint:
 
 ## Registers a footprint in each cell its bounds touch.
 func add(footprint: ObstacleFootprint) -> void:
-	var start := Time.get_ticks_usec()
+	var start := Time.get_ticks_usec() if measure_cost else 0
 	_add(footprint)
-	cost_usec += Time.get_ticks_usec() - start
+	if measure_cost:
+		cost_usec += Time.get_ticks_usec() - start
 
 
 func _add(footprint: ObstacleFootprint) -> void:
@@ -195,7 +198,7 @@ func near_player_bounds(centre: Vector3, radius: float, include_emergency: bool 
 
 ## Finds footprints intersecting the ground circle, in registration order.
 func query_circle(centre: Vector3, radius: float, kinds: int) -> PackedInt32Array:
-	var start := Time.get_ticks_usec()
+	var start := Time.get_ticks_usec() if measure_cost else 0
 	query_calls += 1
 	var result := PackedInt32Array()
 	var point := Vector2(centre.x, centre.z)
@@ -229,14 +232,15 @@ func query_circle(centre: Vector3, radius: float, kinds: int) -> PackedInt32Arra
 					if separation.length_squared() <= radius * radius:
 						result.append(index)
 	result.sort()
-	cost_usec += Time.get_ticks_usec() - start
+	if measure_cost:
+		cost_usec += Time.get_ticks_usec() - start
 	return result
 
 
 ## Registers a person at a simulation position.
 func add_person(centre: Vector3, kind: int, source: Object = null, velocity: Vector3 = Vector3.ZERO,
 		on_crossing: bool = false) -> void:
-	var start := Time.get_ticks_usec()
+	var start := Time.get_ticks_usec() if measure_cost else 0
 	var footprint := acquire()
 	_set_person(footprint, centre, person_radius_m)
 	footprint.kind = kind
@@ -245,14 +249,15 @@ func add_person(centre: Vector3, kind: int, source: Object = null, velocity: Vec
 	footprint.velocity = velocity
 	footprint.on_crossing = on_crossing
 	_add(footprint)
-	cost_usec += Time.get_ticks_usec() - start
+	if measure_cost:
+		cost_usec += Time.get_ticks_usec() - start
 
 
 ## Registers a vehicle or person with a scene body.
 func add_body(body: Node3D, kind: int) -> void:
 	if not is_instance_valid(body):
 		return
-	var start := Time.get_ticks_usec()
+	var start := Time.get_ticks_usec() if measure_cost else 0
 	var vehicle_kinds := Kind.PLAYER_CAR | Kind.TRAFFIC | Kind.TRAFFIC_LOOSE | Kind.EMERGENCY | Kind.POLICE_CAR | Kind.GANG_CAR
 	var position := body.global_position
 	var footprint := acquire()
@@ -273,7 +278,8 @@ func add_body(body: Node3D, kind: int) -> void:
 			footprint.velocity = (position - _previous_positions[id]) / _delta
 		_positions[id] = position
 	_add(footprint)
-	cost_usec += Time.get_ticks_usec() - start
+	if measure_cost:
+		cost_usec += Time.get_ticks_usec() - start
 
 
 ## Builds a circular ground footprint for a person.

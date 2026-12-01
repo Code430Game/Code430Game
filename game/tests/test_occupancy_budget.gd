@@ -44,6 +44,7 @@ func test_occupancy_budget_ottawa_centretown(timeout := 30000) -> void:
 	driver._car.set_spawn(spawn)
 
 	var grid := WorldOccupancy.new()
+	grid.measure_cost = true
 	var traffic: TrafficManager = auto_free(TrafficManager.new())
 	add_child(traffic)
 	traffic.enabled = false

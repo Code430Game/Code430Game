@@ -61,6 +61,7 @@ var _pedestrian_reach := PackedVector3Array()
 var _pedestrian_reach_count: int
 var _pedestrian_reach_open: bool
 var _lane_obstacle_kinds: int
+var _grid_traffic: bool
 var _pullout_lanes: Dictionary[int, bool] = {}
 var _agents_by_path: Dictionary = {}
 var _junction_occupants: Dictionary = {}
@@ -114,6 +115,7 @@ func setup(lane_graph: LaneGraph, graph: RoadGraph = null, junctions: Dictionary
 	_route_visit.resize(lanes.paths.size())
 	_lane_band_m = 0.0
 	_lane_obstacle_kinds = 0
+	_grid_traffic = bool(config.get("grid_traffic", false))
 	for kind: String in config["lane_obstacle_kinds"]:
 		_lane_obstacle_kinds |= int(WorldOccupancy.Kind[kind])
 	var max_length := float(config["car_length_m"])
@@ -258,7 +260,10 @@ func step(delta: float) -> void:
 	var distant := float(config["distant_rate_m"])
 	for a in agents:
 		a.anchor_dist = _distance_to_anchors(a.position())
-		if occupancy != null and (a.anchor_dist <= distant or a.hit_timer > 0.0):
+		# Knocked-loose cars are in the grid for whoever must dodge them. Cars driving their
+		# lanes are only added once something reads them (grid_traffic; foot navigation's
+		# avoidance): each frame's registration costs about 0.4 ms on the Deck.
+		if occupancy != null and (a.hit_timer > 0.0 or (_grid_traffic and a.anchor_dist <= distant)):
 			_register_agent(a)
 		if a.retired:
 			_step_retired(a, delta)
