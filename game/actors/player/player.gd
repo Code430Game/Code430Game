@@ -27,7 +27,7 @@ var _rig: CharacterRig = null
 @onready var _shape: CollisionShape3D = $Shape
 
 var vehicle: VehicleBody3D = null
-## Called with this player when it wants to enter a vehicle; the scene decides which camera to use.
+## The camera's yaw relative to the player body.
 var _yaw: float = 0.0
 ## True while look behind is held: the camera faces back over the shoulder.
 var look_behind: bool = false
@@ -54,7 +54,7 @@ func _ready() -> void:
 	_arm.spring_length = config.camera_distance_m
 	_pivot.position.y = config.camera_height_m
 	_pitch = deg_to_rad(config.camera_default_pitch_deg)
-	_apply_camera_angles()
+	reset_facing()
 	apply_profile(profile)
 	Players.register(peer_id, self)
 
@@ -128,7 +128,7 @@ func _orbit(delta: float) -> void:
 	var look := Vector2.ZERO if look_locked else Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if look_locked:
 		_mouse_look = Vector2.ZERO
-	_yaw -= look.x * config.camera_orbit_speed_rad_s * delta + _mouse_look.x
+	_yaw = wrapf(_yaw - look.x * config.camera_orbit_speed_rad_s * delta - _mouse_look.x, -PI, PI)
 	_pitch = clampf(_pitch + look.y * config.camera_orbit_speed_rad_s * delta + _mouse_look.y, deg_to_rad(config.camera_pitch_min_deg), deg_to_rad(config.camera_pitch_max_deg))
 	_mouse_look = Vector2.ZERO
 	var k := clampf(10.0 * delta, 0.0, 1.0)
@@ -148,6 +148,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _apply_camera_angles() -> void:
 	_pivot.rotation = Vector3(-_pitch, _yaw + (PI if look_behind else 0.0), 0.0)
+
+
+## Aligns the rig with the camera's orbit after placement, optionally setting a new local yaw.
+func reset_facing(local_yaw: float = NAN) -> void:
+	_yaw = wrapf(_yaw if is_nan(local_yaw) else local_yaw, -PI, PI)
+	_body_mesh.rotation.y = _yaw
+	_apply_camera_angles()
 
 
 func _move(delta: float) -> void:
@@ -174,7 +181,8 @@ func _move(delta: float) -> void:
 	if wish.length_squared() > 0.0:
 		wish = wish.normalized()
 		horizontal = horizontal.move_toward(wish * speed, config.acceleration_mps2 * delta)
-		var target_yaw := atan2(-wish.x, -wish.z)
+		var local_wish: Vector3 = global_basis.inverse() * wish
+		var target_yaw: float = atan2(-local_wish.x, -local_wish.z)
 		_body_mesh.rotation.y = lerp_angle(_body_mesh.rotation.y, target_yaw, clampf(config.turn_speed_rad_s * delta, 0.0, 1.0))
 	else:
 		horizontal = horizontal.move_toward(Vector3.ZERO, config.deceleration_mps2 * delta)
@@ -297,8 +305,7 @@ func exit_vehicle() -> void:
 	_body_mesh.visible = true
 	_shape.disabled = false
 	velocity = Vector3.ZERO
-	_yaw = car.global_rotation.y
-	_apply_camera_angles()
+	reset_facing(car.global_rotation.y - global_rotation.y)
 	exited_vehicle.emit(car)
 
 
