@@ -34,6 +34,10 @@ var _report_from_pause: bool = false  # where the report form returns to
 var _billboards: Billboards = null
 const SESSION_SEED := 430  # until sessions carry their own seed
 var _map_renderer: MapRenderer
+var _occupancy := WorldOccupancy.new()
+var _player_cars: Array[VehicleBody3D] = []
+var _occupancy_samples: int
+var _occupancy_totals: PackedFloat64Array = PackedFloat64Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _traffic: TrafficManager
 var _traffic_cap: int = -1
 var _peds: PedestrianManager
@@ -253,6 +257,7 @@ func _load_and_start(dir: String) -> void:
 	_car.set("vehicle_id", _car_id)
 	_car.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_car)
+	_player_cars.append(_car)
 	var spawn := _pack.spawn_transform()
 	var spawn_edge: RoadGraph.RoadEdge = _pack.spawn_edge()
 	var spawn_reverse := false
@@ -395,6 +400,8 @@ func _end_loading() -> void:
 		_loading = null
 
 func _on_entered_vehicle(car: VehicleBody3D) -> void:
+	if not _player_cars.has(car):
+		_player_cars.append(car)
 	if _vehicle_audio != null and not (car is FlyableHelicopter):
 		_vehicle_audio.attach(car)  # the engine follows the player into whichever car they take (the helicopter has its rotor)
 	if _radio != null:
@@ -1185,6 +1192,7 @@ func _setup_pedestrians() -> void:
 	var t0 := Time.get_ticks_msec()
 	var walk := WalkGraph.build(_pack.graph.pedestrian)
 	_peds = PedestrianManager.new()
+	_peds.occupancy = _occupancy
 	_peds.name = "Pedestrians"
 	_peds.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_peds)
@@ -1199,6 +1207,9 @@ func _setup_traffic() -> void:
 	var t0 := Time.get_ticks_msec()
 	var lane_graph := LaneGraph.build(_pack.graph, _pack.junctions)
 	_traffic = TrafficManager.new()
+	_traffic.occupancy = _occupancy
+	_traffic.lane_occupancy.measure_cost = _bench_seconds > 0.0
+	_occupancy.measure_cost = _bench_seconds > 0.0
 	_traffic.name = "Traffic"
 	_traffic.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_traffic)
@@ -1501,6 +1512,53 @@ func menu_open() -> bool:
 	return _pause_menu.visible or _overview.visible or _creator.visible or _report_form.visible
 
 
+func _physics_process(delta: float) -> void:
+	if get_tree().paused or not map_loaded or _traffic == null or _player == null or (Session.is_online() and not Session.is_host()):
+		return
+	var grid := _occupancy
+	if _bench_elapsed > BENCH_WARMUP_S:
+		_record_occupancy_cost(grid, _traffic.lane_occupancy)
+	grid.begin_frame(delta)
+	var body: Node3D = Players.local_controlled_body()
+	grid.add_body(body, WorldOccupancy.Kind.PLAYER_CAR if body is VehicleBody3D else WorldOccupancy.Kind.PLAYER_FOOT)
+	for i in range(_player_cars.size() - 1, -1, -1):
+		var car := _player_cars[i]
+		if not is_instance_valid(car):
+			_player_cars.remove_at(i)
+		elif car != body:
+			grid.add_body(car, WorldOccupancy.Kind.PLAYER_CAR)
+	if _player_sync != null:
+		for id in _player_sync.remotes:
+			var remote: RemotePlayer = _player_sync.remotes[id]
+			var controlled := remote.controlled_body()
+			grid.add_body(controlled, WorldOccupancy.Kind.PLAYER_FOOT if controlled == remote else WorldOccupancy.Kind.PLAYER_CAR)
+	if _ambulances != null:
+		for ambulance in _ambulances.bodies():
+			grid.add_body(ambulance, WorldOccupancy.Kind.EMERGENCY)
+	# Snapshot these managers before they advance. Traffic registers its own agents in step.
+	if _peds != null:
+		_peds.register_occupancy(grid, delta)
+	if _police != null:
+		_police.register_occupancy(grid)
+	if _factions != null:
+		_factions.register_occupancy(grid)
+
+
+func _record_occupancy_cost(grid: WorldOccupancy, lanes: LaneOccupancy) -> void:
+	_occupancy_samples += 1
+	_occupancy_totals[0] += grid.entries_added
+	_occupancy_totals[1] += grid.cells_touched + grid.cells_visited
+	_occupancy_totals[2] += grid.query_calls
+	_occupancy_totals[3] += grid.candidates_tested
+	_occupancy_totals[4] += lanes.intervals_stamped
+	_occupancy_totals[5] += lanes.route_lanes
+	_occupancy_totals[6] += lanes.intervals_read
+	_occupancy_totals[7] += lanes.lanes_considered
+	_occupancy_totals[8] += lanes.segments_tested
+	_occupancy_totals[9] += grid.cost_usec * 0.001
+	_occupancy_totals[10] += (lanes.rebuild_usec + lanes.query_usec) * 0.001
+
+
 func _process(delta: float) -> void:
 	_catch_fallen_player()
 	if _player != null and (get_tree().paused or _player.is_driving() or not _keyboard) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -1522,11 +1580,8 @@ func _process(delta: float) -> void:
 			var heli := body as FlyableHelicopter
 			var reach := float((Settings.presets.get(Settings.current_preset_name, {}) as Dictionary).get("aircraft_lookahead_m", 300.0))
 			anchors.append(ChunkStreamer.look_ahead(heli.global_position, heli.linear_velocity, heli.altitude_m(), heli.tun("lookahead_s"), heli.tun("lookahead_per_height"), reach))
-		var obstacles: Array[Node3D] = [body]
 		if Session.is_host() and _player_sync != null:
 			anchors.append_array(_player_sync.remote_positions())
-			for id in _player_sync.remotes:
-				obstacles.append(_player_sync.remotes[id])
 		if _streamer != null:
 			_streamer.anchors = anchors
 		if _weather != null:
@@ -1535,15 +1590,9 @@ func _process(delta: float) -> void:
 			_traffic.anchors = anchors
 			if _day_night != null:
 				_traffic.hour = _day_night.hour
-			if _ambulances != null:
-				obstacles.append_array(_ambulances.bodies())  # traffic stops for them
-			_traffic.obstacles = obstacles
 		if _peds != null:
 			_peds.anchors = anchors
-			_peds.obstacles = obstacles
 			_peds.emergency = _ambulances.calling_bodies() if _ambulances != null else ([] as Array[Node3D])
-			if _traffic != null:
-				_traffic.obstacle_points = _peds.crossing_positions()
 			if _knockdown_every > 0.0 and _bench_elapsed > BENCH_WARMUP_S and not anchors.is_empty():
 				_knockdown_timer -= delta
 				if _knockdown_timer <= 0.0:
@@ -1715,6 +1764,12 @@ func _print_benchmark() -> void:
 		print("benchmark: traffic agents %d, physics process mean %.2f ms max %.2f ms" % [_traffic.active_count(), phys_mean, phys_max])
 	if _traffic != null:
 		print("benchmark: traffic cost %s" % _traffic.profile_line())
+		var occupancy_means: Array[float] = []
+		for total in _occupancy_totals:
+			occupancy_means.append(total / maxi(_occupancy_samples, 1))
+		print(("benchmark: occupancy entries %.2f cells %.2f queries %.2f candidates %.2f stamped %.2f "
+			+ "route lanes %.2f intervals read %.2f lanes considered %.2f segments tested %.2f " +
+			"(per frame, mean) cost grid %.2f ms lanes %.2f ms") % occupancy_means)
 	if _peds != null:
 		print("benchmark: pedestrians %d, cost %s" % [_peds.active_count(), _peds.profile_line()])
 		if _knockdown_every > 0.0:

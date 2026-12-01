@@ -59,9 +59,7 @@ class LanePath:
 		if distance >= length:
 			return cumulative.size() - 1
 		var d := maxf(distance, 0.0)
-		var i := 0
-		while i < cumulative.size() - 2 and cumulative[i + 1] < d:
-			i += 1
+		var i := clampi(cumulative.bsearch(d) - 1, 0, cumulative.size() - 2)
 		var seg := cumulative[i + 1] - cumulative[i]
 		var t := (d - cumulative[i]) / seg if seg > 0.0 else 0.0
 		return i + t

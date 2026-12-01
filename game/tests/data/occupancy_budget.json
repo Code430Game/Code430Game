@@ -1,0 +1,41 @@
+{
+  "lap": {
+    "entries": 1.25,
+    "cells": 4.6125,
+    "queries": 1.25,
+    "candidates": 3.16042,
+    "lanes_stamped": 1.15625,
+    "intervals_stamped": 1.17709,
+    "route_queries": 187.5,
+    "route_lanes": 6.725,
+    "intervals_read": 3.52292,
+    "lanes_considered": 1.2125,
+    "segments_tested": 2.63542
+  },
+  "parked": {
+    "entries": 1.25,
+    "cells": 10.0,
+    "queries": 1.25,
+    "candidates": 5.09375,
+    "lanes_stamped": 1.49792,
+    "intervals_stamped": 1.49792,
+    "route_queries": 187.74792,
+    "route_lanes": 6.9625,
+    "intervals_read": 6.9625,
+    "lanes_considered": 1.49792,
+    "segments_tested": 2.99584
+  },
+  "ottawa": {
+    "entries": 15.7125,
+    "cells": 20.64792,
+    "queries": 0.09792,
+    "candidates": 0.25,
+    "lanes_stamped": 9.93125,
+    "intervals_stamped": 18.2375,
+    "route_queries": 80.97709,
+    "route_lanes": 129.1375,
+    "intervals_read": 18.40625,
+    "lanes_considered": 43.5,
+    "segments_tested": 112.875
+  }
+}

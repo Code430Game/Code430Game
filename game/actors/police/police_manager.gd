@@ -120,6 +120,14 @@ func _target() -> Node3D:
 	return player.vehicle if player.is_driving() and player.vehicle != null else player
 
 
+## Registers the actors driven by this manager.
+func register_occupancy(grid: WorldOccupancy) -> void:
+	for officer in officers:
+		grid.add_body(officer, WorldOccupancy.Kind.OFFICER)
+	for car in cars:
+		grid.add_body(car, WorldOccupancy.Kind.POLICE_CAR)
+
+
 func _physics_process(delta: float) -> void:
 	if wanted == null or player == null or get_tree().paused:
 		return

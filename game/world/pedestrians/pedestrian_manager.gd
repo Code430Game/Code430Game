@@ -33,8 +33,8 @@ var enabled: bool = true
 var mirror: bool = false
 ## Positions pedestrians are kept around (the players). Set each frame by the scene.
 var anchors: PackedVector3Array = PackedVector3Array()
-## Player bodies pedestrians stop for. Set each frame by the scene.
-var obstacles: Array[Node3D] = []
+## Shared occupancy supplied by the scene or a test.
+var occupancy: WorldOccupancy
 ## Emergency vehicles on a call (lights and siren): nobody steps onto a crossing they are
 ## bearing down on. Set each frame by the scene.
 var emergency: Array[Node3D] = []
@@ -130,13 +130,30 @@ func crossing_open(path: WalkGraph.WalkPath) -> bool:
 	return true
 
 
-## Positions of people currently on a crossing, for traffic to yield to.
-func crossing_positions() -> PackedVector3Array:
-	var out := PackedVector3Array()
+## Registers pedestrians, including whether they are on a crossing.
+func register_occupancy(grid: WorldOccupancy, delta: float = 0.0) -> void:
+	var start := Time.get_ticks_usec() if grid.measure_cost else 0
+	var previous_cost := grid.cost_usec
+	var prepared_reach := false
+	var roadside := traffic != null and traffic.includes_roadside_pedestrians()
+	var reach := float(config["stop_for_player_m"])
 	for a in agents:
-		if a.state == Pedestrian.State.WALKING and walk.paths[a.path_id].kind == "crossing":
-			out.append(a.position())
-	return out
+		var crossing := a.state == Pedestrian.State.WALKING and walk.paths[a.path_id].kind == "crossing"
+		var position := a.position()
+		# People on a crossing are few and always registered: lane occupancy already ignores
+		# what no car can reach. Only roadside people (when traffic stops for them) are
+		# filtered against the cars' reach.
+		if traffic != null and not crossing and not grid.near_player_bounds(position, reach):
+			if not roadside:
+				continue
+			if not prepared_reach:
+				traffic.prepare_pedestrian_reach(delta)
+				prepared_reach = true
+			if not traffic.pedestrian_in_reach(position, grid.person_radius_m * sqrt(2.0)):
+				continue
+		grid.add_person(position, WorldOccupancy.Kind.PEDESTRIAN, a, a.velocity, crossing)
+	if grid.measure_cost:
+		grid.cost_usec = previous_cost + Time.get_ticks_usec() - start
 
 
 func _setup_rendering() -> void:
@@ -257,11 +274,13 @@ func step(delta: float) -> void:
 
 
 func _step_struck(a: Pedestrian, delta: float) -> void:
+	var before := a.position()
 	a.timer -= delta
 	if a.ragdoll != null:
 		a.transform = a.ragdoll.root_transform()
 	elif a.body != null:
 		a.transform = a.body.global_transform
+	a.velocity = (a.position() - before) / maxf(delta, 0.0001)
 	if a.state == Pedestrian.State.HIT and a.timer <= 0.0:
 		a.state = Pedestrian.State.DOWN
 		a.timer = float(config["remove_after_s"])
@@ -274,6 +293,7 @@ func _step_struck(a: Pedestrian, delta: float) -> void:
 func _step_agent(a: Pedestrian, delta: float) -> void:
 	var before := a.position()
 	_move_agent(a, delta)
+	a.velocity = (a.position() - before) / maxf(delta, 0.0001)
 	_animate(a, before, delta)
 
 
@@ -392,16 +412,16 @@ func _turn_at_end(a: Pedestrian, path: WalkGraph.WalkPath) -> void:
 func _player_ahead(a: Pedestrian, dir: Vector3) -> bool:
 	var reach := float(config["stop_for_player_m"])
 	var pos := a.position()
-	for o in obstacles:
-		if o == null or not is_instance_valid(o):
-			continue
-		var rel := o.global_position - pos
-		rel.y = 0.0
-		var along := rel.dot(dir)
-		if along <= 0.0 or along > reach:
-			continue
-		var side := (rel - dir * along).length()
-		if side < 0.9:
+	if occupancy == null or not occupancy.near_player_bounds(pos, reach, true):
+		return false
+	for index in occupancy.query_circle(pos, reach, WorldOccupancy.PEDESTRIAN_STOP_KINDS):
+		var found := occupancy.entry(index)
+		var body := found.source as Node3D
+		var centre := body.global_position if is_instance_valid(body) else found.centre
+		var relative := centre - pos
+		relative.y = 0.0
+		var along := relative.dot(dir)
+		if along > 0.0 and along <= reach and (relative - dir * along).length() < 0.9:
 			return true
 	return false
 

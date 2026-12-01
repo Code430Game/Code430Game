@@ -84,7 +84,8 @@ func test_walk_settles_to_standing_while_waiting() -> void:
 	var player: Node3D = auto_free(Node3D.new())
 	add_child(player)
 	player.global_position = Vector3(13.0, 0.0, 0.0)
-	m.obstacles = [player]
+	m.occupancy = WorldOccupancy.new()
+	m.occupancy.add_body(player, WorldOccupancy.Kind.PLAYER_FOOT)
 	var a := _walker(m, 8.0, 1.3)
 	a.lateral = 0.0
 	for i in range(60 * 4):  # about 2.3 s to reach the player, then waits (gives up after 4 s)
