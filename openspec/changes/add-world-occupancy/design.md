@@ -80,28 +80,22 @@ Non-goals:
   order, so results are deterministic) and `entry(i)`. No allocation per query beyond the
   result array.
 
-### 2. Lane occupancy: obstacles stamped onto lanes once per frame
-- `game/core/occupancy/lane_occupancy.gd`, owned by `TrafficManager` (it needs `lanes` and
-  `_lane_cells`), rebuilt right after the grid has its players and before traffic steps.
-- The lane obstacles are the kinds traffic stops for today: `PLAYER_CAR`, `PLAYER_FOOT`,
-  `EMERGENCY`, plus crossing people. Crossing people are today's `obstacle_points`, kept as
-  `PEDESTRIAN` entries flagged `on_crossing`, or a separate point list if that's simpler. The
-  mask lives in `traffic_config.json` (`lane_obstacle_kinds`). Only obstacles within
-  `lookahead_m` plus the stopping reach of a player are stamped.
-- **Stamping.** For each obstacle, take the lanes in the `_lane_cells` near its footprint. For
-  each lane, project the footprint's four corners (people: centre ± radius) with
-  `LanePath.closest`:
-  - the stations give the interval `[s0, s1]` (min and max);
-  - the signed lateral offsets give the band `[l0, l1]`.
-  - Skip the lane when the band is entirely outside the widest car's half width plus the
-    lane-change reach (`LANE_BAND_M`, from the catalogue's widest vehicle), or when the height
-    band misses the lane's height there (decks and bridges: the existing
-    `OBSTACLE_VERTICAL_REACH_M` rule).
-  - Footprints are much smaller than lane curve radii, so corner projection matches the swept
-    test closely. The #191 tests are the proof. If a curved-connector case fails, add the
-    footprint's edge midpoints as extra projected points rather than going back to sweeping.
-- Each lane's intervals are kept sorted by `s0`: lane id to a small array of
-  `{s0, s1, l0, l1, entry}`.
+### 2. Lane occupancy: lazy projection for stepping traffic
+- `TrafficManager` rebuilds a coarse reach index from the grid before traffic steps. Eligible
+  obstacles are `PLAYER_CAR`, `PLAYER_FOOT`, `EMERGENCY` and pedestrians on crossings. The kind
+  mask lives in `traffic_config.json` (`lane_obstacle_kinds`).
+- A stepping car gathers only obstacles inside its own route reach, including footprint
+  overhang. It requests intervals only for the lanes it queries. The frame cache is keyed by
+  lane and obstacle and expands if a later query needs more coverage.
+- Lane segments are indexed by cell at setup. A query projects the four corners using only
+  segments in the obstacle's expanded footprint cells. Turning connectors use a separate
+  interval per local segment. The height filter still rejects obstacles on other decks.
+- The default lateral band is the catalogue's widest half width plus 0.5 m. The car's remaining
+  lane-change offset widens the band only on the queried lane. The car's half length covers
+  longitudinal overhang at lane seams.
+- Crossing links pick the nearest road at the crossing midpoint for signal and approach
+  checks. A turn from another leg can still intersect the crosswalk. The local geometry and
+  height checks determine which lanes and connector pieces actually overlap it.
 - **The car's query** replaces `_obstacle_gap`:
   - Walk the same planned route as today (`_next_on_route`, `planned_paths`), up to the same
     reach (`maxf(lookahead_m, stopping reach)`).
@@ -118,6 +112,14 @@ Non-goals:
   per-frame `_refresh_obstacles` footprint list. `_vehicle_footprint` moves to the occupancy
   code (decision 1).
 
+Round 3 reuses footprints, cell buckets, route candidates and route-visit storage. Vehicle
+bounds are cached while the collision shape is valid. Pedestrian registration keeps those near
+players and those eligible for an obstacle query within a car's conservative stopping or
+sidestep reach. Spawn ticks retain eligible pedestrians until traffic has spawned.
+The lane projection looks up segment buckets in the obstacle's padded cell rectangle.
+The lane-candidate counter counts lane/obstacle projections with a segment to test, and
+the segment counter counts the distinct pieces in each such projection.
+
 ### 3. `LanePath` lookups by binary search
 `position_at`, `direction_at` and anything else that walks `cumulative` from 0 use
 `cumulative.bsearch(d)`. This is a pure speed-up with the same results (tests compare against
@@ -129,15 +131,20 @@ the linear version on a few lanes), and it helps every caller.
 
 ### 5. Counting work, and a budget check that can't flake
 - `WorldOccupancy` and `LaneOccupancy` count, per frame: entries added, cells touched, query
-  calls, candidates tested, lanes stamped, intervals stamped, route queries and intervals read.
+  calls, candidates tested, lanes considered, distinct candidate segments tested per projection,
+  lanes stamped, intervals stamped, route queries and intervals read.
   `TrafficManager` counts route lanes walked. Counters reset in `begin_frame()`; running totals
   feed the benchmark line.
 - `benchmark: occupancy entries N cells N queries N candidates N stamped N route lanes N
-  intervals read N (per frame, mean) cost grid X ms lanes Y ms`.
+  intervals read N lanes considered N segments tested N (per frame, mean) cost grid X ms lanes Y ms`.
 - `game/tests/test_occupancy_budget.gd`:
   - a fixed, seeded headless scenario on the proving ground pack (no physics bodies needed);
   - full traffic around a scripted player car driving the lap for 600 steps;
   - a second run with the player's car parked across two lanes;
+  - 600 Ottawa Centretown steps with the testbed's player spawn and autodrive, 150 traffic cars
+    and 120 pedestrians with normal crossing rules. Both managers step without agent bodies;
+    the player car runs its usual physics on the spawn chunk ring. Grid, rebuild and query times
+    are printed as diagnostics;
   - it asserts each per-frame mean count is at most its budget in
     `game/tests/data/occupancy_budget.json`.
 - Budgets are recorded from the first passing run plus 25% headroom. They are updated only in

@@ -29,7 +29,7 @@ designing around it.
 
 ## 4. Officers find their way
 - [ ] 4.1 `foot_mover.gd`: path following, re-plan rules, `MOVING` / `ARRIVED` / `UNREACHABLE` / `STUCK` / `NO_NAV`, an avoidance agent (2D, radius 0.35), and a straight-line step for `NO_NAV`.
-- [ ] 4.2 Vehicles as avoidance obstacles: moving cars with radius and velocity; stopped or parked cars (below 0.5 m/s) with their box outline. Cover police cars, traffic near the players and players' cars.
+- [ ] 4.2 Query nearby walkers and vehicles with `WorldOccupancy.query_circle`. Use radius and velocity for moving cars and the box outline below 0.5 m/s. Cover police cars, traffic near the players and players' cars.
 - [ ] 4.3 `police_manager.gd`: chase, cover and walk back through the mover. Remove the height `lerpf` toward the target. Unreachable player: hold at the path's end with the firing rule unchanged. Boarding: mover to `_patrol_door`, then #185's last-step checks. Remove the bumper side-step. Keep the 2.5 s fallback for `UNREACHABLE` / `STUCK` only, and print when it fires.
 - [ ] 4.4 Tests: building between officer and player (goes around); player on a roof (holds at the closest point, never rises onto it); parked car between officer and door (walks around, boards without the fallback); the existing police combat and pursuit tests still pass. Update any that relied on officers passing through things, and say which in the PR.
 - [ ] 4.5 Deck check: a 2- and 3-star chase on foot around buildings in Centretown and on the proving ground. Note how often the boarding fallback printed.
@@ -40,9 +40,9 @@ designing around it.
 - [ ] 5.3 Deck check on the proving ground's turf.
 
 ## 6. Pedestrians get out of the way of cars; traffic stops for people in the road
-- [ ] 6.1 The set of vehicles pedestrians watch (design 6): players' cars, police cars, ambulances, fire trucks (if `add-fire-response` has landed), the gang car, and traffic agents that are `retired` with their hit window running. Build it once per frame in the scene and hand it to `PedestrianManager`, alongside the existing `obstacles` and `emergency`.
+- [ ] 6.1 Query `PLAYER_CAR | EMERGENCY | TRAFFIC_LOOSE | POLICE_CAR | GANG_CAR` for pedestrian dodge candidates (design 6). Fire trucks use `EMERGENCY` if `add-fire-response` has landed.
 - [ ] 6.2 `pedestrian_manager.gd`: for pedestrians with a body, every `dodge_check_every` frames, predict those vehicles over `dodge_horizon_s`. After a seeded reaction delay (0.15-0.45 s, plus `heard_delay_s` for a vehicle from behind without its siren on), dodge 2.5-3.5 m sideways to a spot checked with `FootNav.closest_point` (or a ground ray plus chest ray), then return to the ribbon. With no safe side, flee along the way. Config in `pedestrian_config.json`.
-- [ ] 6.3 Traffic stops for people in the road (design 6b): add officers and gang members on foot, and pedestrians within a lane corridor, to `_traffic.obstacle_points` (capped at `max_person_points`).
+- [ ] 6.3 Add `OFFICER | GANG | PEDESTRIAN` to `lane_obstacle_kinds` (design 6b). Stamp on-foot officers and gang members, and pedestrians off the sidewalk within a lane corridor. Cap stamped person entries at `max_person_points`.
 - [ ] 6.4 Tests: player car onto the sidewalk at 30 km/h from 20 m (dodges, returns); a knocked-loose traffic car sliding at a pedestrian (dodges); a normal traffic car on its lane is not watched; a car arriving sooner than the reaction delay (hit as before); a police car from behind without a siren (reacts later than from the front); wall on the only side (flees along the way); a pedestrian far from the players is never checked; an officer standing in a lane stops the next traffic car; a pedestrian who dodged into the road stops traffic.
 - [ ] 6.5 The benchmark's pedestrian cost line includes the dodge checks. Deck check: drive along a busy Centretown sidewalk, ram a traffic car toward the sidewalk, and get out of a patrol car's way in traffic at two stars.
 

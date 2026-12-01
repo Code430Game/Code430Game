@@ -1,0 +1,8 @@
+{
+  "cell_m": 8.0,
+  "person_radius_m": 0.5,
+  "person_height_m": 1.7,
+  "car_width_m": 1.8,
+  "car_length_m": 4.3,
+  "debug": false
+}

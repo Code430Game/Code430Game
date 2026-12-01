@@ -28,6 +28,12 @@ func _manager(graph: RoadGraph) -> TrafficManager:
 	return m
 
 
+func _register_player(m: TrafficManager, player: Node3D) -> void:
+	m.occupancy.begin_frame()
+	var kind := WorldOccupancy.Kind.PLAYER_CAR if player is VehicleBody3D else WorldOccupancy.Kind.PLAYER_FOOT
+	m.occupancy.add_body(player, kind)
+
+
 func _add_agent(m: TrafficManager, path_id: int, distance: float, speed: float) -> TrafficAgent:
 	var a := TrafficAgent.new()
 	a.path_id = path_id
@@ -128,12 +134,13 @@ func test_agent_stops_behind_a_person_in_its_lane() -> void:
 	var person: Node3D = auto_free(Node3D.new())
 	add_child(person)
 	person.global_position = m.lanes.paths[0].position_at(80.0)
-	m.obstacles = [person]
+	m.occupancy = WorldOccupancy.new()
 	var a := _add_agent(m, 0, 10.0, 15.0)
 	for i in range(900):
+		_register_player(m, person)
 		m.step(1.0 / 60.0)
 	assert_float(a.speed).is_less(0.3)
-	var stop_before := 80.0 - float(m.config["person_radius_m"]) - float(m.config["car_length_m"]) * 0.5
+	var stop_before := 80.0 - m.occupancy.person_radius_m - float(m.config["car_length_m"]) * 0.5
 	assert_float(a.distance).is_less(stop_before)
 	assert_float(a.distance).is_greater(stop_before - float(m.config["min_gap_m"]) - 3.0)
 
@@ -144,9 +151,10 @@ func test_agent_ignores_a_person_beside_the_lane() -> void:
 	var person: Node3D = auto_free(Node3D.new())
 	add_child(person)
 	person.global_position = m.lanes.paths[0].position_at(80.0) + Vector3(0, 0, 4.0)  # on the sidewalk
-	m.obstacles = [person]
+	m.occupancy = WorldOccupancy.new()
 	var a := _add_agent(m, 0, 10.0, 15.0)
 	for i in range(600):
+		_register_player(m, person)
 		m.step(1.0 / 60.0)
 	assert_float(a.distance).is_greater(150.0)
 
@@ -230,10 +238,11 @@ func test_blocked_car_sidesteps_to_the_free_lane_after_a_while() -> void:
 	var parked: Node3D = auto_free(Node3D.new())
 	add_child(parked)
 	parked.global_position = m.lanes.paths[right].position_at(120.0)
-	m.obstacles = [parked]
+	m.occupancy = WorldOccupancy.new()
 	var a := _add_agent(m, right, 60.0, 12.0)
 	var waited := false
 	for i in range(60 * 22):  # about 4 s to stop, 8 s blocked, then time to pull away
+		_register_player(m, parked)
 		m.step(1.0 / 60.0)
 		if a.speed < 0.3 and a.path_id == right:
 			waited = true
@@ -658,15 +667,18 @@ func test_stopped_mid_blend_car_can_sidestep_without_a_position_jump() -> void:
 	player.freeze = true
 	add_child(player)
 	player.global_position = target.position_at(114.0)
-	m.obstacles = [player]
+	m.occupancy = WorldOccupancy.new()
 	var stopped_mid_blend := false
 	var switched := false
 	var delta := 1.0 / 60.0
 	for frame in range(1200):
 		var before := car.position()
 		var blocked_for := car.blocked_time
+		_register_player(m, player)
 		m.step(delta)
 		if car.path_id == target.id and car.speed < 0.1 and car.lane_shift_left_m > 0.0:
+			if not stopped_mid_blend:
+				_assert_legacy_stop("mid-blend", car.distance, 103.523208618164)
 			stopped_mid_blend = true
 		if car.path_id == origin.id:
 			switched = true
@@ -702,15 +714,18 @@ func test_player_car_after_a_junction_is_seen_from_the_approach() -> void:
 	var approach: LaneGraph.LanePath = m.lanes.paths[0]
 	var outgoing: LaneGraph.LanePath = m.lanes.paths[1]
 	var player := _stopped_player_car(outgoing.position_at(3.0), 0.0, Vector3(1.8, 1.5, 4.3))
-	m.obstacles = [player]
+	m.occupancy = WorldOccupancy.new()
 	m.anchors = PackedVector3Array([player.position])
 	var agent := _add_agent(m, approach.id, approach.length - 18.0, 80.0 / 3.6)
-	m._refresh_obstacles()
+	_register_player(m, player)
+	m._rebuild_lane_occupancy()
 	assert_bool(m._obstacle_gap(agent, approach) < INF).is_true()
 	var nearest := INF
 	for frame in range(240):
+		_register_player(m, player)
 		m.step(1.0 / 60.0)
 		nearest = minf(nearest, agent.position().distance_to(player.position))
+	_assert_legacy_stop("junction connector", agent.distance, 6.14043855667114)
 	assert_float(nearest).is_greater(4.3)
 	assert_float(agent.speed).is_less(0.3)
 	assert_object(agent.body).is_null()
@@ -719,7 +734,7 @@ func test_player_car_after_a_junction_is_seen_from_the_approach() -> void:
 func test_angled_player_car_blocks_both_lanes_without_physics() -> void:
 	var m := _manager(_graph([{"id": "street", "pl": [[0, 0, 0], [300, 0, 0]], "lf": 2, "w": 7.0}]))
 	var player := _stopped_player_car(m.lanes.paths[0].position_at(70.0), deg_to_rad(25.0), Vector3(1.8, 1.5, 8.0))
-	m.obstacles = [player]
+	m.occupancy = WorldOccupancy.new()
 	m.anchors = PackedVector3Array([player.position])
 	# The overlap check itself: a car parked on the player's spot overlaps it.
 	var probe := TrafficAgent.new()
@@ -730,11 +745,14 @@ func test_angled_player_car_blocks_both_lanes_without_physics() -> void:
 	var second := _add_agent(m, 1, 45.0, 50.0 / 3.6)
 	var overlap := ""  # the first frame a traffic car's footprint overlapped the player car
 	for frame in range(720):
+		_register_player(m, player)
 		m.step(1.0 / 60.0)
 		for car: TrafficAgent in [first, second]:
 			if overlap == "" and _overlaps_player(m, car, player):
 				overlap = "frame %d at %s" % [frame, car.position()]
 	assert_str(overlap).override_failure_message("a traffic car overlapped the angled player car: " + overlap).is_empty()
+	_assert_legacy_stop("angled car, first lane", first.distance, 61.2767944335938)
+	_assert_legacy_stop("angled car, second lane", second.distance, 62.9088668823242)
 	assert_float(first.speed).is_less(0.3)
 	assert_float(second.speed).is_less(0.3)
 	assert_object(first.body).is_null()
@@ -744,7 +762,7 @@ func test_angled_player_car_blocks_both_lanes_without_physics() -> void:
 ## Whether a traffic car's footprint (its width and length at its heading) overlaps the player
 ## car's, using the footprint the traffic code builds from the player's collision box.
 func _overlaps_player(m: TrafficManager, car: TrafficAgent, player: Node3D) -> bool:
-	var other := m._vehicle_footprint(player)
+	var other := m.occupancy.vehicle_footprint(player)
 	var width := VehicleMesh.box_size(VehicleCatalogue.entry(car.vehicle_id)).x
 	var length := car.length_m if car.length_m > 0.0 else float(m.config["car_length_m"])
 	var right := Vector2(car.transform.basis.x.x, car.transform.basis.x.z).normalized()
@@ -768,14 +786,16 @@ func test_bodyless_car_at_speed_limit_stops_short_of_the_player() -> void:
 	add_child(player)
 	player.global_position = lane.position_at(220.0)
 	player.rotation.y = -PI * 0.5
-	m.obstacles = [player]
+	m.occupancy = WorldOccupancy.new()
 	m.anchors = PackedVector3Array([player.position])
 	var agent := _add_agent(m, lane.id, 100.0, 120.0 / 3.6)
 	var farthest := 0.0
 	for frame in range(480):
+		_register_player(m, player)
 		m.step(1.0 / 60.0)
 		farthest = maxf(farthest, agent.distance)
 	var stop_line := 220.0 - (float(player.get("length_m")) + agent.length_m) * 0.5 - float(m.config["min_gap_m"])
+	_assert_legacy_stop("highway", farthest, 212.550003051758)
 	assert_float(farthest).is_less_equal(stop_line + 0.01)
 	assert_float(farthest).is_greater(stop_line - 3.0)
 	assert_float(agent.speed).is_less(0.3)
@@ -791,3 +811,25 @@ func test_fast_lane_drop_yields_before_the_longer_taper() -> void:
 	var agent := _add_agent(m, dropping.id, 0.0, 0.0)
 	var stop := m._merge_yield_line(agent, dropping)
 	assert_float(dropping.position_at(stop + agent.length_m * 0.5).x).is_equal_approx(120.0, 0.05)
+
+
+func test_parked_player_car_in_the_adjacent_lane_does_not_slow_traffic() -> void:
+	var m := _manager(_graph([{"id": "street", "pl": [[0, 0, 0], [300, 0, 0]], "lf": 2, "w": 7.0}]))
+	var player := _stopped_player_car(m.lanes.paths[0].position_at(70.0), -PI * 0.5, Vector3(1.8, 1.5, 4.3))
+	m.occupancy = WorldOccupancy.new()
+	m.anchors = PackedVector3Array([player.position])
+	var limit := 50.0 / 3.6 * float(m.config["speed_fraction"])
+	var passing := _add_agent(m, 1, 45.0, limit)
+	var slowest := passing.speed
+	for frame in range(240):
+		_register_player(m, player)
+		m.step(1.0 / 60.0)
+		slowest = minf(slowest, passing.speed)
+	assert_float(slowest).is_equal_approx(limit, 0.001)
+	assert_float(passing.distance).is_greater(85.0)
+
+
+# Legacy #191 sweep readings recorded by the round 1 parity harness.
+func _assert_legacy_stop(scenario: String, actual: float, reference: float) -> void:
+	print("occupancy parity %s %.8f -> %.8f m" % [scenario, reference, actual])
+	assert_float(actual).is_equal_approx(reference, 0.25)

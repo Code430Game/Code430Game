@@ -101,7 +101,9 @@
   pending. This is the only place the old movement survives.
 
 ### 3. Cars and other walkers: avoidance, not carving
-- Cars move and aren't in chunk collision, so they're never baked.
+- Use `WorldOccupancy.query_circle` to find nearby walkers and vehicles for avoidance.
+  Read the returned footprints and velocities. Cars move and aren't in chunk collision, so
+  they're never baked.
   - **Moving cars** (traffic near the players, police cars, players' cars) are avoidance
     obstacles with a radius and their velocity.
   - **Stopped and parked cars** are static obstacles with their box outline
@@ -136,15 +138,10 @@
   the player, and the crew's existing "lose the player" timer (`LOSE_S`) ends the attack.
 
 ### 6. Pedestrians dodge the cars that drive badly (no paths)
-- **Which vehicles** (human: "realistically who's going to be driving terribly? Maybe key cars?
-  And cars those cars hit ... most of the problem vehicles would just be you, the police, the
-  ambulance, police officers, etc"):
-  - players' cars, local and remote;
-  - police cars;
-  - ambulances, and fire trucks once `add-fire-response` lands;
-  - the gang's car;
-  - traffic cars knocked loose: a traffic agent that is `retired` with its hit physics window
-    running (`traffic_manager.gd` `_on_body_hit`), sliding where a crash sent it.
+- **Which vehicles:** query the shared occupancy grid with
+  `PLAYER_CAR | EMERGENCY | TRAFFIC_LOOSE | POLICE_CAR | GANG_CAR`. This covers local and
+  remote player cars, ambulances, police and gang cars, and traffic cars in their hit
+  window. Fire trucks use `EMERGENCY` once `add-fire-response` lands.
 
   Traffic driving normally on its lane isn't checked. It stays off the sidewalk, crossings
   already hold it (`crossing_open`), and people standing in its lane elsewhere are handled from
@@ -174,21 +171,11 @@
   checked.
 
 ### 6b. Traffic stops for people standing in its lane
-- Traffic keeps headway from player bodies, ambulances and pedestrians on crossings
-  (`play_testbed.gd` feeds `_traffic.obstacles` and `obstacle_points`). It knows nothing about
-  officers or gang members on foot, or pedestrians in the road away from a crossing
-  (mid-dodge, knocked down, or on a way with no sidewalk). So traffic drives through an
-  officer who got out in the road.
-- The fix: each frame the scene adds to `obstacle_points` the positions of officers and gang
-  members on foot, and of pedestrians within the road surface, all within the traffic
-  lookahead of a player. "Within the road surface" means near a lane's corridor, checked
-  against the lane graph, not with a ray. A cap (`max_person_points`, 24) keeps the
-  `_obstacle_gap` loop cheap.
-- **Not in this change:** traffic sometimes drives into or through the player's *car*. That
-  already breaks the existing "Traffic Yields To Players" requirement, so it's a bug fix with a
-  reproducing test first, tracked on its own. Suspected cause, unverified: `_obstacle_gap`
-  only checks obstacles on the agent's current lane path, so a car just past a junction or on
-  the next segment is seen too late.
+- Add `OFFICER | GANG | PEDESTRIAN` to `lane_obstacle_kinds`, using only on-foot officers
+  and gang members and pedestrians off the sidewalk within a lane corridor. Check the
+  corridor against the lane graph.
+- Stamp those people from the occupancy grid within player lookahead. Cap stamped person
+  entries at `max_person_points` (24). Crossing pedestrians keep their existing handling.
 
 ### 7. Testing the player's movement with the same mesh (human: "can we also use this to test moving like the player? ... some roads have little bumps in them where another object is say 1' above the ground and the player character can not walk over it")
 The mesh is baked to the player's own measurements, so it is a map of where the player should

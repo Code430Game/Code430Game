@@ -35,17 +35,18 @@ has a measured cost budget.
   remote), traffic cars, pedestrians, officers, gang members and emergency vehicles. Each entry
   has a footprint, velocity and kind. Any system can ask "what of these kinds is within r of
   here" and visit only nearby cells.
-- **Lane occupancy replaces #191's sweep.** Once per frame, each lane obstacle (the kinds traffic
-  must stop for) is projected onto the lanes it overlaps. Each lane then holds its blocked
-  intervals: start and end distance along the lane, and the lateral band they cover. A traffic
+- **Lane occupancy replaces #191's sweep.** When a stepping car queries a lane, reachable
+  obstacles are projected onto local lane segments and cached for the frame. Each blocked
+  interval has a start and end distance along the lane and a lateral band. A traffic
   car's obstacle check walks its planned route and finds the first interval ahead whose band
   overlaps the car's own band (including a lane-change offset). That is 1D work per car. #191's
   tests stay as the behaviour contract.
 - **Pedestrians use the grid.** `PedestrianManager`'s per-pedestrian scan of `obstacles` becomes a
   grid query. Nothing new is added for pedestrians here.
 - **A cost check that cannot flake.** The grid and lane occupancy count their work: inserts,
-  cells visited, candidates tested, intervals stamped, and intervals read per route query. A
-  headless test drives a fixed scenario and fails when a count exceeds its recorded budget, so
+  cells visited, query candidates, lane and segment candidates, intervals stamped, and intervals
+  read per route query. Headless scenarios include full traffic and active crossings in Ottawa.
+  They fail when a count exceeds its recorded budget, so
   a #191-style regression is caught on the PR, not weeks later on the Deck. The benchmark
   prints a `benchmark: occupancy ...` line.
 - **Foot navigation builds on it.** `add-foot-navigation`'s design decisions 3, 6 and 6b now use

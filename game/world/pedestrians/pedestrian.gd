@@ -9,6 +9,7 @@ var path_id: int = -1
 var distance: float = 0.0
 var forward: bool = true  # walking toward the path's end
 var speed: float = 1.3
+var velocity: Vector3
 var lateral: float = 0.0  # offset from the ribbon centre, metres, left-positive
 var wait_time: float = 0.0
 var paint_index: int = 0  # 0 clean, else palette index + 1 (pedestrian_walk.gdshader PAINT)

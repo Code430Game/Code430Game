@@ -75,7 +75,8 @@ func test_pedestrian_stops_for_a_player_right_ahead() -> void:
 	var player: Node3D = auto_free(Node3D.new())
 	add_child(player)
 	player.global_position = Vector3(30.0, 0.0, 0.0)
-	m.obstacles = [player]
+	m.occupancy = WorldOccupancy.new()
+	m.occupancy.add_body(player, WorldOccupancy.Kind.PLAYER_FOOT)
 	var a := _add(m, 0, 20.0, true, 1.5)
 	a.lateral = 0.0
 	for i in range(300):  # 5 s would carry it 7.5 m, past the player
@@ -270,9 +271,12 @@ func test_cars_yield_to_a_person_on_the_crossing() -> void:
 	a.transform = Transform3D(Basis(), tm.lanes.paths[lane_id].position_at(60.0))
 	tm.agents.append(a)
 	# A person stands in the lane on the crossing, 138 m along (12 m before the node).
-	tm.obstacle_points = PackedVector3Array([tm.lanes.paths[lane_id].position_at(138.0)])
+	tm.occupancy = WorldOccupancy.new()
+	var crossing := tm.lanes.paths[lane_id].position_at(138.0)
 	tm.signals.time = 0.0
 	for i in range(600):
+		tm.occupancy.begin_frame()
+		tm.occupancy.add_person(crossing, WorldOccupancy.Kind.PEDESTRIAN, null, Vector3.ZERO, true)
 		tm.step(1.0 / 60.0)
 	assert_float(a.speed).is_less(0.5)
 	assert_float(a.distance).is_less(138.0 - 0.5 - float(tm.config["car_length_m"]) * 0.5 + 0.5)

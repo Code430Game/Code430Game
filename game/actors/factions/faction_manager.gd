@@ -243,6 +243,15 @@ func _make_member(f: Dictionary, turf_i: int, leader: bool, at: Vector3, seed: i
 ## ---- the host's step ----
 
 
+## Registers the actors driven by this manager.
+func register_occupancy(grid: WorldOccupancy) -> void:
+	for member in members:
+		if is_instance_valid(member) and member.visible:
+			grid.add_body(member, WorldOccupancy.Kind.GANG)
+	for crew in _crews:
+		grid.add_body(crew.get("car") as Node3D, WorldOccupancy.Kind.GANG_CAR)
+
+
 func _physics_process(delta: float) -> void:
 	if mirror or holder == null or turfs.is_empty() or get_tree().paused:
 		return
