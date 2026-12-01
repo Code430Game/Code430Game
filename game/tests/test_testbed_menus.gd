@@ -220,19 +220,31 @@ func test_holding_reset_on_foot_goes_back_to_the_start() -> void:
 
 func test_a_player_who_falls_out_of_the_world_is_put_back_on_a_road() -> void:
 	var player: Variant = _bed.get("_player")
-	if player.is_driving():
+	# Getting out is refused while the car moves faster than the exit speed or the door is
+	# blocked (a slow CI runner can still have the start car settling): hold it and retry.
+	for i in range(120):
+		if not player.is_driving():
+			break
+		var car: Variant = player.vehicle
+		if car is RigidBody3D:
+			(car as RigidBody3D).linear_velocity = Vector3.ZERO
+			(car as RigidBody3D).angular_velocity = Vector3.ZERO
 		player.try_exit_vehicle()
 		await get_tree().physics_frame
+	assert_bool(player.is_driving()).override_failure_message("the player could not get out of the car (120 physics frames)").is_false()
 	var pack: MapPack = _bed.get("_pack")
 	var start: Vector3 = _bed.call("_on_foot_start", pack.spawn_transform())
 	var ground := pack.ground_height(start.x, start.z)
 	player.global_position = Vector3(start.x, ground - 40.0, start.z)
 	player.velocity = Vector3(0, -30, 0)
 	_bed.call("_catch_fallen_player")
-	assert_float(player.global_position.y).is_greater(ground - 15.0)
-	for i in range(30):
+	assert_float(player.global_position.y).override_failure_message("the fallen player was not put back (y %.1f, ground %.1f)" % [player.global_position.y, ground]).is_greater(ground - 15.0)
+	# Wait for the landing rather than a fixed frame count; slow runners take longer.
+	for i in range(180):
 		await get_tree().physics_frame
-	assert_bool(player.is_on_floor()).override_failure_message("put back but not standing on anything").is_true()
+		if player.is_on_floor():
+			break
+	assert_bool(player.is_on_floor()).override_failure_message("put back at %s but not standing on anything after 180 physics frames" % [player.global_position]).is_true()
 
 
 ## update-menu-design: the HUD (minimap, position line, badges) steps back while a menu is open.
