@@ -19,6 +19,7 @@ enum Page { MAIN, REVIEW, QUEUE }
 const ROWS := ["shot", "area", "severity", "tags", "description", "reporter", "new_id", "review", "send", "queue", "cancel"]
 const THUMB_SIZE := Vector2(160, 100)  # small enough that the form, tags row included, fits 1280x800
 const DESCRIPTION_HEIGHT := 56.0
+const QUEUE_LIST_HEIGHT := 400.0
 
 var store: ReportStore
 ## Sends saved reports: `send(id)` and `send_due()`, signal `report_state_changed(id, state)`. Optional.
@@ -58,6 +59,7 @@ var _review: ScrollContainer
 var _review_text: Label
 var _queue: VBoxContainer
 var _queue_list: Label  # "No saved reports." while empty
+var _queue_scroll: ScrollContainer
 var _queue_rows: VBoxContainer
 var _queue_action_label: Label
 var _hint: HBoxContainer
@@ -220,8 +222,11 @@ func _queue_input(event: InputEvent) -> void:
 			"Delete":
 				store.delete(id)
 				_queue_selected = maxi(0, _queue_selected - 1)
-		_refresh_saved_rows()
-	_refresh_queue()
+		_refresh_queue()
+		return
+	else:
+		return
+	_update_queue_selection()
 
 
 func _queue_actions() -> Array:
@@ -353,6 +358,7 @@ func _refresh_queue() -> void:
 	var rows := _saved_rows
 	_queue_list.text = "No saved reports." if rows.is_empty() else ""
 	_queue_list.visible = rows.is_empty()
+	_queue_scroll.visible = not rows.is_empty()
 	for c in _queue_rows.get_children():
 		_queue_rows.remove_child(c)
 		c.free()
@@ -361,11 +367,23 @@ func _refresh_queue() -> void:
 		var line := Label.new()
 		line.text = "[%s] %s" % [r["state"], r["title"]]
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		MenuTheme.set_selected(line, i == _queue_selected, true)
 		_queue_rows.add_child(line)
+	_queue_selected = clampi(_queue_selected, 0, maxi(0, rows.size() - 1))
+	_update_queue_selection()
+
+
+func _update_queue_selection() -> void:
+	for i in range(_queue_rows.get_child_count()):
+		MenuTheme.set_selected(_queue_rows.get_child(i) as Label, i == _queue_selected, true)
 	var actions := _queue_actions()
 	_queue_action = clampi(_queue_action, 0, actions.size() - 1)
 	_queue_action_label.text = "<  %s  >" % actions[_queue_action]
+	_scroll_to_queue_selection.call_deferred()
+
+
+func _scroll_to_queue_selection() -> void:
+	if _queue_scroll.is_visible_in_tree() and _queue_rows.get_child_count() > 0:
+		_queue_scroll.ensure_control_visible(_queue_rows.get_child(_queue_selected) as Label)
 
 
 ## The saved-reports page as text, one report per line (tests).
@@ -509,14 +527,18 @@ func _build() -> void:
 	outer.add_child(_review)
 
 	_queue = VBoxContainer.new()
-	_queue.custom_minimum_size = Vector2(0, 400)
 	_queue.add_theme_constant_override("separation", 8)
 	_queue_list = Label.new()
 	_queue_list.theme_type_variation = MenuTheme.NOTE
 	_queue.add_child(_queue_list)
+	_queue_scroll = ScrollContainer.new()
+	_queue_scroll.custom_minimum_size.y = QUEUE_LIST_HEIGHT
+	_queue_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_queue.add_child(_queue_scroll)
 	_queue_rows = VBoxContainer.new()
+	_queue_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_queue_rows.add_theme_constant_override("separation", 0)
-	_queue.add_child(_queue_rows)
+	_queue_scroll.add_child(_queue_rows)
 	var action := HBoxContainer.new()
 	action.add_theme_constant_override("separation", 10)
 	action.add_child(MenuTheme.key_cap("A"))
