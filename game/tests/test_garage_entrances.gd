@@ -31,10 +31,8 @@ const LEGACY_BLOCKERS: Dictionary[int, String] = {
 	14209760351: "w264408165.0",
 }
 const ROUTED_BLOCKERS: Dictionary[int, String] = {
-	600099422: "w481816915.0",
 	6377211383: "w649306156.0",
 	6685769694: "w229833075.0",
-	6858994561: "w728085488.0",
 	6871581916: "w264390046.0",
 }
 
@@ -313,6 +311,26 @@ static func _side(r: GarageBuilder.Ramp) -> Vector3:
 
 static func _xz(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
+
+
+## Clipping a sidewalk across the ramp preserves the UVs and slab pattern outside the cut.
+func test_sidewalk_cut_keeps_its_material_coordinates() -> void:
+	var ramp := GarageBuilder.Ramp.new()
+	ramp.start = Vector3(0, 10, 0)
+	ramp.end = Vector3(10, 8, 0)
+	ramp.dir = Vector2.RIGHT
+	var a := Vector3(0.5, 10, 0)
+	var b := Vector3(0.5, 10, 5)
+	var c := Vector3(9, 10, 5)
+	var slab := Vector2(2.0, 1.5)
+	var sidewalk := RoadMeshBuilder.ChunkTriangles.new()
+	sidewalk.add_triangle_uv(a, b, c, Color.WHITE, _xz(a), _xz(b), _xz(c), slab)
+	var cut := GarageBuilder.clear_pavement(sidewalk, [{"ramp": ramp}])
+	assert_int(cut.vertices.size()).is_equal(6)
+	for i in range(cut.vertices.size()):
+		assert_float(cut.vertices[i].z).is_greater_equal(OUTSIDE_WALL - 0.001)
+		assert_bool(cut.uvs[i].is_equal_approx(_xz(cut.vertices[i]))).is_true()
+		assert_that(cut.uv2s[i]).is_equal(slab)
 
 
 ## Both building LODs keep the wall above and beside the opening.

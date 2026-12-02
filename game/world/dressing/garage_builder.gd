@@ -35,6 +35,10 @@ const STALL_DEPTH_M := 5.3
 const STALL_EDGE_CLEAR_M := 0.4
 const AISLE_M := 6.5
 const LANDING_M := 12.0  # kept clear past a ramp's foot: room to drive off it and turn into an aisle
+const TURNAROUND_HALF_M := 10.5  # a sedan's outside sweep through a U-turn, including its nose
+const TURNAROUND_FORWARD_M := 8.0
+const TURNAROUND_PROBE_HALF_M := 1.0  # sedan half-width with room to spare
+const TURNAROUND_HEADING_DOT := cos(deg_to_rad(100.0))  # the floor doubles back beside the ramp
 const MODULE_M := STALL_DEPTH_M * 2.0 + AISLE_M  # one aisle with a row of stalls each side
 const AISLE_CAR_HALF_M := 1.2
 const AISLE_GRID_CLEAR_M := 1.55  # leave room between the sampled route and the wall
@@ -44,6 +48,7 @@ const AISLE_ENTRY_SEARCH_M := 6.0
 const AISLE_PARKING_COST := 12.0  # route along aisles before cutting across a parking row
 const RAMP_STALL_CLEAR_M := 1.0  # clear the ramp wall and leave room beside it
 const RAMP_DRIVING_HEIGHT_M := 2.5
+const RAMP_APPROACH_CUT_M := 3.0  # clearance before the portal where a car lines up on the driveway
 const RAMP_TOP_M := 4.0  # level_at: the top of a ramp still counts as the street
 const LEVEL_BELOW_CEILING_M := 0.5  # level_at: a body this far under the ceiling is on the level (the street can be 0.3 m above it)
 const FLOOR_COLOR := Color(0.33, 0.33, 0.33)
@@ -89,6 +94,7 @@ class Garage:
 	var ceiling_y: float
 	var outer := PackedVector2Array()
 	var ramps: Array[Ramp] = []
+	var turnarounds: Array[PackedVector2Array] = []
 	var lot: ParkingLotBuilder.Lot  # garage tier only: the stalls, at floor height
 	var columns := PackedVector2Array()  # where stall backs meet, every few stalls
 	var lights := PackedVector2Array()  # over the aisles
@@ -243,11 +249,33 @@ static func load_garages(pack_dir: String, graph: RoadGraph, layout: bool = true
 			r.facade = str(e["facade"]) if e.get("facade") != null else ""
 			g.ramps.append(r)
 		if g.tier == "garage" and g.outer.size() >= 3:
+			_extend_turnarounds(g)
 			g.lot = _lot_for(g, d, graph)
 		out.append(g)
 	if layout:
 		layout_garages(out)
 	return out
+
+
+static func _extend_turnarounds(g: Garage) -> void:
+	var centre := _bounds(g.outer).get_center()
+	for r in g.ramps:
+		var foot := Vector2(r.end.x, r.end.z)
+		if (centre - foot).normalized().dot(r.dir) > TURNAROUND_HEADING_DOT:
+			continue
+		if _clear_segment_of_edges(foot, foot + r.dir * TURNAROUND_FORWARD_M, g.outer, TURNAROUND_PROBE_HALF_M):
+			continue
+		# A bulb at the foot lets the car swing around and return alongside the ramp.
+		# Merge it into the floor so the walls and ceiling follow the new driveable space.
+		var pad := TerrainBuilder.strip_rect({
+			"a": foot - r.dir * LANDING_M,
+			"b": foot + r.dir * TURNAROUND_FORWARD_M,
+			"half": TURNAROUND_HALF_M,
+		})
+		var merged := Geometry2D.merge_polygons(g.outer, pad)
+		if merged.size() == 1:
+			g.outer = merged[0]
+			g.turnarounds.append(pad)
 
 
 static func _lot_for(g: Garage, d: Dictionary, graph: RoadGraph) -> ParkingLotBuilder.Lot:
@@ -428,7 +456,7 @@ static func _bounds(poly: PackedVector2Array) -> Rect2:
 
 ## Collect ramp and landing strips to keep stalls and columns away from the ramp walls.
 static func _ramp_clearances(g: Garage, garages: Array[Garage]) -> Array[PackedVector2Array]:
-	var out: Array[PackedVector2Array] = []
+	var out := g.turnarounds.duplicate()
 	for other in garages:
 		for r in other.ramps:
 			var a := Vector2(r.start.x, r.start.z)
@@ -449,8 +477,9 @@ static func ramp_walls_at_floor(g: Garage, garages: Array[Garage]) -> Array[Pack
 	var walls: Array[PackedVector2Array] = []
 	for other in garages:
 		for r in other.ramps:
-			# The primary ramp serves as the entrance to its own floor.
-			if other == g and r == g.ramps[0]:
+			# A turnaround runs alongside the primary ramp, where its retaining walls
+			# separate the landing from the descent.
+			if other == g and r == g.ramps[0] and g.turnarounds.is_empty():
 				continue
 			if r.dir.is_zero_approx() or _ramp_wall_top(r) < g.floor_y:
 				continue
@@ -622,7 +651,27 @@ static func facade_openings(garages: Array[Garage], buildings: Array[BuildingBui
 			if not out.has(r.facade):
 				out[r.facade] = []
 			(out[r.facade] as Array).append(opening)
+		for pad in g.turnarounds:
+			_clear_foundations(pad, g.ceiling_y, bounds, out)
 	return out
+
+
+static func _clear_foundations(pad: PackedVector2Array, ceiling: float, bounds: Dictionary, openings: Dictionary) -> void:
+	var area := _bounds(pad)
+	var along := pad[1] - pad[0]
+	for building: BuildingBuilder.Building in bounds:
+		if not area.intersects(bounds[building]) or building.ground_y - BuildingBuilder.WALL_EMBED_M >= ceiling:
+			continue
+		# The extruded facade's buried skirt can cut across the expanded parking level.
+		var opening := BuildingBuilder.Opening.new()
+		opening.start = (pad[0] + pad[3]) * 0.5
+		opening.along = along.normalized()
+		opening.length = along.length()
+		opening.half = TURNAROUND_HALF_M
+		opening.top = minf(ceiling, building.ground_y)
+		if not openings.has(building.id):
+			openings[building.id] = []
+		(openings[building.id] as Array).append(opening)
 
 
 static func _nearby_facade(r: Ramp, bounds: Dictionary) -> String:
@@ -707,12 +756,12 @@ static func clear_pavement(mesh: RoadMeshBuilder.ChunkTriangles, holes: Array) -
 	return _cut_faces(mesh, cuts)
 
 
-static func _driving_space(r: Ramp, half: float) -> Array[Plane]:
+static func _driving_space(r: Ramp, half: float, approach_m: float = 0.0) -> Array[Plane]:
 	var along := Vector3(r.dir.x, 0.0, r.dir.y)
 	var side := Vector3(-along.z, 0.0, along.x)
 	var up := (Vector3.UP + along * ((r.start.y - r.end.y) / r.length())).normalized()
 	return [
-		Plane(along, r.start), Plane(-along, r.end),
+		Plane(along, r.start - along * approach_m), Plane(-along, r.end),
 		Plane(side, r.start - side * half), Plane(-side, r.start + side * half),
 		Plane(up, r.start - Vector3.UP * 0.02),
 		Plane(-up, r.start + Vector3.UP * RAMP_DRIVING_HEIGHT_M),
@@ -723,12 +772,14 @@ static func _cut_faces(mesh: RoadMeshBuilder.ChunkTriangles, cuts: Array[Array],
 	if cuts.is_empty() or mesh.is_empty():
 		return mesh
 	var result := RoadMeshBuilder.ChunkTriangles.new()
+	var textured := mesh.uvs.size() == mesh.vertices.size()
 	for i in range(0, mesh.vertices.size(), 3):
 		var colour := mesh.colors[i]
 		if keep_floor and colour == FLOOR_COLOR:
 			result.add_triangle(mesh.vertices[i], mesh.vertices[i + 1], mesh.vertices[i + 2], colour)
 			continue
-		var pieces: Array[PackedVector3Array] = [PackedVector3Array([mesh.vertices[i], mesh.vertices[i + 1], mesh.vertices[i + 2]])]
+		var source := PackedVector3Array([mesh.vertices[i], mesh.vertices[i + 1], mesh.vertices[i + 2]])
+		var pieces: Array[PackedVector3Array] = [source]
 		for planes in cuts:
 			var remaining: Array[PackedVector3Array] = []
 			for piece in pieces:
@@ -739,9 +790,32 @@ static func _cut_faces(mesh: RoadMeshBuilder.ChunkTriangles, cuts: Array[Array],
 				var a := piece[0]
 				var b := piece[j]
 				var c := piece[j + 1]
-				if (b - a).cross(c - a).length_squared() > 1e-10:
+				if (b - a).cross(c - a).length_squared() <= 1e-10:
+					continue
+				if textured:
+					_add_textured_cut(result, a, b, c, mesh, i)
+				else:
 					result.add_triangle(a, b, c, colour)
 	return result
+
+
+static func _add_textured_cut(out: RoadMeshBuilder.ChunkTriangles, a: Vector3, b: Vector3, c: Vector3, source: RoadMeshBuilder.ChunkTriangles, i: int) -> void:
+	# The clipped vertices stay on the source triangle, so its barycentric weights
+	# preserve the sidewalk's along/across UVs through the opening.
+	var origin := source.vertices[i]
+	var ab := source.vertices[i + 1] - origin
+	var ac := source.vertices[i + 2] - origin
+	var normal := ab.cross(ac)
+	var weight_b := ac.cross(normal) / normal.length_squared()
+	var weight_c := normal.cross(ab) / normal.length_squared()
+	var uv0 := source.uvs[i]
+	var uv_ab := source.uvs[i + 1] - uv0
+	var uv_ac := source.uvs[i + 2] - uv0
+	var uv := PackedVector2Array()
+	for p: Vector3 in [a, b, c]:
+		var d := p - origin
+		uv.append(uv0 + uv_ab * d.dot(weight_b) + uv_ac * d.dot(weight_c))
+	out.add_triangle_uv(a, b, c, source.colors[i], uv[0], uv[1], uv[2], source.uv2s[i])
 
 
 static func _outside_cut(poly: PackedVector3Array, planes: Array) -> Array[PackedVector3Array]:
@@ -793,7 +867,8 @@ static func build(garages: Array[Garage], ground: Callable = Callable()) -> Dict
 			var neighbour_cuts: Array[Array] = []
 			for other in g.ramps:
 				if other != r and not other.dir.is_zero_approx():
-					neighbour_cuts.append(_driving_space(other, RAMP_WIDTH_M * 0.5))
+					# A neighbouring ramp's coping can reach across the driveway at its mouth.
+					neighbour_cuts.append(_driving_space(other, RAMP_WIDTH_M * 0.5, RAMP_APPROACH_CUT_M))
 			var geometry := RoadMeshBuilder.ChunkTriangles.new() if not neighbour_cuts.is_empty() else out
 			_ramp(geometry, r, ground, roof_start, g.ceiling_y)
 			if geometry != out:
