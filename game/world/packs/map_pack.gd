@@ -675,9 +675,10 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 		chunk.add_child(_mesh_instance("bridges_lod0", mbr, bridge_material, 0.0, ROAD_LOD1_END_M))
 		collision_meshes.append(mbr)
 	if near and sidewalk_chunks.has(coord):
-		var ms: ArrayMesh = sidewalk_chunks[coord].to_mesh()
-		chunk.add_child(_mesh_instance("sidewalks_lod0", ms, sidewalk_material, 0.0, SidewalkBuilder.VISIBLE_TO_M))
-		collision_meshes.append(ms)
+		var ms := _pavement_mesh(sidewalk_chunks[coord], holes)
+		if ms != null:
+			chunk.add_child(_mesh_instance("sidewalks_lod0", ms, sidewalk_material, 0.0, SidewalkBuilder.VISIBLE_TO_M))
+			collision_meshes.append(ms)
 	if near and underpass_chunks.has(coord):
 		var mu: ArrayMesh = underpass_chunks[coord].to_mesh()
 		chunk.add_child(_mesh_instance("underpasses_lod0", mu, underpass_material, 0.0, SidewalkBuilder.VISIBLE_TO_M))
