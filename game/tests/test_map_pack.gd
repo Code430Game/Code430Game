@@ -72,26 +72,31 @@ func test_build_chunk_has_collision_and_lods() -> void:
 	assert_float(lod0.visibility_range_end).is_equal(lod1.visibility_range_begin)
 
 
+## The Portage chunk retains its road, terrain and garage collision through the cache.
 func test_glb_round_trip_keeps_meshes() -> void:
 	var road_result := RoadMeshBuilder.build(_pack.graph, _pack.junctions)
-	var coord: Vector2i = road_result.roads.keys()[0]
+	var coord := Vector2i(-6, -4)  # Portage II north ramp and its driveway
 	var entry: Dictionary = {}
 	for e in _pack.terrain_index["chunks"]:
 		if int(e["cx"]) == coord.x and int(e["cz"]) == coord.y:
 			entry = e
-	var heights := TerrainBuilder.load_chunk(_pack.pack_dir, _pack.terrain_index, entry)
+	var heights := _pack.terrain_heights(entry)
 	var chunk: Node3D = auto_free(_pack.build_chunk(coord, heights, road_result, false))
 	var path := ProjectSettings.globalize_path("user://test_chunk_%d.glb" % Time.get_ticks_usec())
 	assert_int(GlbChunks.export_chunk(chunk, path)).is_equal(OK)
-	var back: Node3D = auto_free(GlbChunks.import_chunk(path, _pack.road_material, _pack.terrain_material, true))
+	var parts := GlbChunks.import_chunk_parts(path, _pack.materials(), MapPack.Tier.NEAR)
+	var back: Node3D = auto_free(parts["node"])
 	assert_object(back).is_not_null()
-	for role in ["roads_lod0", "terrain_lod0", "terrain_lod1", "terrain_lod2"]:
+	for role in ["roads_lod0", "terrain_lod0", "terrain_lod1", "terrain_lod2", "garages_lod0", "garage_lights"]:
 		var a: MeshInstance3D = chunk.get_node(role)
 		var b: MeshInstance3D = back.get_node_or_null(role)
 		assert_object(b).override_failure_message("missing %s after import" % role).is_not_null()
 		# Triangles, not vertices: glTF import drops vertices no triangle uses (a terrain hole
 		# for a garage ramp leaves a few).
 		assert_int(_triangles(b.mesh)).override_failure_message("%s triangles" % role).is_equal(_triangles(a.mesh))
+	var garage: MeshInstance3D = back.get_node("garages_lod0")
+	assert_bool((parts["collision_meshes"] as Array).has(garage.mesh)).is_true()
+	MapPack.attach_collision(parts)
 	assert_object(back.get_node_or_null("collision")).is_not_null()
 	DirAccess.remove_absolute(path)
 

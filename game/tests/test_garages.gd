@@ -4,17 +4,7 @@ extends GdUnitTestSuite
 
 const PACK_ID := "code430.ottawa-centretown"
 const GEORGE_ST_ENTRANCE := 6685882022
-const SEAM_POSITION_TOLERANCE_M := 1.5
-const SEAM_HEIGHT_TOLERANCE_M := 0.1
-const SEDAN_EXCEPTIONS := {
-	9993534731: {"inbound": "no sedan turn", "outbound": "no sedan turn", "reason": "Les Suites ramp pocket pinches before the main floor."},
-	14141384001: {
-		"inbound": "",
-		"outbound_step_axle": Vector2(-1432.865, -871.6473),
-		"outbound_step_m": 0.42,
-		"reason": "Portage II north driveway drops 0.42 m at the upper seam.",
-	},
-}
+const PORTAGE_NORTH_ENTRANCE := 14141384001
 const PACK_DIR := "res://../packs/ottawa-centretown"
 const NAC_DRIVEWAY := "w745799077.0"
 const NAC_ENTRANCE := 6980334527
@@ -262,7 +252,6 @@ class DriveResult:
 	var progress := -INF
 	var axle: Vector2
 	var heading: Vector2
-	var step_m: float
 
 	func _init(message: String = "") -> void:
 		issue = message
@@ -297,7 +286,7 @@ class RampDrive:
 	var clearance: float
 	var radius: float
 	var ramp: GarageBuilder.Ramp
-	var floor: PackedVector2Array
+	var garage: GarageBuilder.Garage
 	var mouth: Vector2
 	var exiting: bool
 
@@ -322,7 +311,7 @@ class RampDrive:
 	## Find clear landing poses in the given direction, or return the furthest failure.
 	func drive(g: GarageBuilder.Garage, r: GarageBuilder.Ramp, outbound: bool, all_landings: bool = false) -> Array[DriveResult]:
 		ramp = r
-		floor = g.outer
+		garage = g
 		mouth = Vector2(r.start.x, r.start.z)
 		exiting = outbound
 		var nose_offset := front + wheelbase
@@ -421,7 +410,7 @@ class RampDrive:
 		var tail := axle - heading * (length - wheelbase - front)
 		var nose := axle + heading * (wheelbase + front)
 		for p: Vector2 in [tail - side, tail + side, nose - side, nose + side]:
-			if _on_ramp(p) or not Geometry2D.is_point_in_polygon(p, floor):
+			if _on_ramp(p) or not garage.contains_floor(p):
 				return false
 		return true
 
@@ -534,7 +523,7 @@ class RampDrive:
 			var delta := (heights - last).abs()
 			var step := maxf(maxf(delta.x, delta.y), maxf(delta.z, delta.w))
 			if step > MAX_STEP_M:
-				return _failure("step %.3f m at %s (wheels %s to %s)" % [step, p, last, heights], p, step)
+				return _failure("step %.3f m at %s (wheels %s to %s)" % [step, p, last, heights], p)
 		var rear := (heights.x + heights.y) * 0.5
 		var nose := (heights.z + heights.w) * 0.5
 		var forward := Vector3(heading.x, (nose - rear) / wheelbase, heading.y).normalized()
@@ -554,10 +543,9 @@ class RampDrive:
 		path.append(dir)
 		return null
 
-	func _failure(issue: String, axle: Vector2, step_m: float = 0.0) -> DriveResult:
+	func _failure(issue: String, axle: Vector2) -> DriveResult:
 		var result := DriveResult.new(issue)
 		result.axle = axle
-		result.step_m = step_m
 		return result
 
 	func _wheel_heights(p: Vector2, dir: Vector2) -> Vector4:
@@ -615,7 +603,6 @@ func test_centretown_sedan_can_drive_the_garage_ramps(timeout := 30000) -> void:
 	var count := 0
 	var clear := 0
 	var checked_report := false
-	var visited_exceptions: Dictionary[int, bool] = {}
 	for g in _pack.garages:
 		if g.tier != "garage":
 			continue  # No drivable level behind the permanent door.
@@ -624,23 +611,12 @@ func test_centretown_sedan_can_drive_the_garage_ramps(timeout := 30000) -> void:
 			checked_report = checked_report or r.osm_id == GEORGE_ST_ENTRANCE
 			var inbound := driver.drive(g, r, false)[0]
 			var outbound := driver.drive(g, r, true)[0]
-			var exception: Dictionary = SEDAN_EXCEPTIONS.get(r.osm_id, {})
-			if not exception.is_empty():
-				visited_exceptions[r.osm_id] = true
-			if inbound.issue.is_empty() and outbound.issue.is_empty():
-				if not driver.connects(inbound, outbound) and not _connect_alternative_landings(driver, g, r):
-					failures.append("%s n%d no sedan manoeuvre on the level from %s to %s" % [g.id, r.osm_id, inbound.axle, outbound.axle])
-					continue
-				clear += 1
-				if not exception.is_empty():
-					failures.append("remove resolved sedan exception for n%d" % r.osm_id)
-			elif not exception.is_empty() and _matches_issue(inbound.issue, exception["inbound"]) and _matches_outbound(outbound, exception):
-				print("GARAGE SEDAN EXPECTED %s n%d %s" % [g.id, r.osm_id, exception["reason"]])
-			else:
+			if not inbound.issue.is_empty() or not outbound.issue.is_empty():
 				failures.append("%s n%d inbound [%s] outbound [%s]" % [g.id, r.osm_id, inbound.issue, outbound.issue])
-	for id: int in SEDAN_EXCEPTIONS:
-		if not visited_exceptions.has(id):
-			failures.append("unvisited sedan exception for n%d" % id)
+			elif not driver.connects(inbound, outbound) and not _connect_alternative_landings(driver, g, r):
+				failures.append("%s n%d no sedan manoeuvre on the level from %s to %s" % [g.id, r.osm_id, inbound.axle, outbound.axle])
+			else:
+				clear += 1
 	print("GARAGE SEDAN %d of %d ramps clear in both directions" % [clear, count])
 	for issue in failures:
 		print("GARAGE SEDAN ", issue)
@@ -660,6 +636,35 @@ func _connect_alternative_landings(driver: RampDrive, g: GarageBuilder.Garage, r
 	return false
 
 
+## Follow both outbound wheel lines over the Portage II junction, driveway and ramp seams.
+func test_portage_north_driveway_seam() -> void:
+	var ramp: GarageBuilder.Ramp
+	var portage := _garage("Portage II Garage Maisonneuve")
+	for r in portage.ramps:
+		if r.osm_id == PORTAGE_NORTH_ENTRANCE:
+			ramp = r
+	assert_object(ramp).is_not_null()
+	_streamer.build_now(ramp.start, RoadGeometry.CHUNK_SIZE_M)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var driver := RampDrive.new(_world.get_world_3d().direct_space_state, VehicleCatalogue.entry("sedan"))
+	driver.ramp = ramp
+	driver.mouth = Vector2(ramp.start.x, ramp.start.z)
+	var largest_step := 0.0
+	for across: float in [1.2 - driver.track * 0.5, 1.2 + driver.track * 0.5]:
+		var line := driver.mouth + ramp.dir.orthogonal() * across
+		var previous := driver._surface(line + ramp.dir * 0.6)
+		assert_bool(is_finite(previous)).is_true()
+		for i in range(1, 10):
+			var at := line + ramp.dir * (0.6 - i * RampDrive.SAMPLE_M)
+			var next := driver._surface(at)
+			assert_bool(is_finite(next)).override_failure_message("missing driveway surface at %s" % at).is_true()
+			largest_step = maxf(largest_step, absf(next - previous))
+			previous = next
+	print("GARAGE SEAM Portage II north maximum wheel step %.3f m" % largest_step)
+	assert_float(largest_step).is_less(RampDrive.MAX_STEP_M)
+
+
 ## Two individually clear poses require a collision-free turn across the same level.
 func test_sedan_level_manoeuvre_requires_connected_poses() -> void:
 	var origin := Vector3(4000.0, 10.0, 4000.0)
@@ -669,7 +674,8 @@ func test_sedan_level_manoeuvre_requires_connected_poses() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var driver := RampDrive.new(_world.get_world_3d().direct_space_state, VehicleCatalogue.entry("sedan"))
-	driver.floor = PackedVector2Array([
+	driver.garage = GarageBuilder.Garage.new()
+	driver.garage.outer = PackedVector2Array([
 		center - half, center + Vector2(half.x, -half.y),
 		center + half, center + Vector2(-half.x, half.y),
 	])
@@ -703,16 +709,3 @@ func _add_sedan_fixture_box(at: Vector3, size: Vector3) -> void:
 	body.add_child(collider)
 	body.position = at
 	_world.add_child(body)
-
-
-static func _matches_issue(issue: String, expected: String) -> bool:
-	return issue.is_empty() if expected.is_empty() else issue.begins_with(expected)
-
-
-static func _matches_outbound(result: DriveResult, exception: Dictionary) -> bool:
-	if not exception.has("outbound_step_m"):
-		return _matches_issue(result.issue, exception["outbound"])
-	var axle: Vector2 = exception["outbound_step_axle"]
-	var step_m: float = exception["outbound_step_m"]
-	return (absf(result.step_m - step_m) <= SEAM_HEIGHT_TOLERANCE_M
-		and result.axle.distance_to(axle) <= SEAM_POSITION_TOLERANCE_M)

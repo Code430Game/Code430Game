@@ -10,9 +10,10 @@ const HALF_CAR := 1.2
 const FOOT_SEARCH_M := 6.0
 const RAMP_HEIGHT_CLEAR_M := 2.5
 const NEIGHBOURS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
-# Les Suites has a pinch in its outline between the ramp pocket and the main floor.
+# Probe the main floor beyond the former pinch at Les Suites.
 const LES_SUITES_ENTRANCE := 9993534731
 const LES_SUITES_MAIN_FLOOR := Vector2(515.58, -679.89)
+const LES_SUITES_COURTYARD := Vector2(498.02, -672.51)
 
 
 class FloorGrid:
@@ -316,7 +317,9 @@ func _check_garage(g: GarageBuilder.Garage, garages: Array[GarageBuilder.Garage]
 	assert_object(g.lot).override_failure_message("%s, reachable 0 of 0, has no lot" % label).is_not_null()
 	if g.lot == null:
 		return
-	var grid := FloorGrid.new(g.outer, GarageBuilder.ramp_walls_at_floor(g, garages))
+	var walls := GarageBuilder.ramp_walls_at_floor(g, garages)
+	walls.append_array(g.holes)
+	var grid := FloorGrid.new(g.outer, walls)
 	for stall in g.lot.stalls:
 		grid.block_stall(stall)
 	for p in g.columns:
@@ -332,16 +335,15 @@ func _check_garage(g: GarageBuilder.Garage, garages: Array[GarageBuilder.Garage]
 			reached += 1
 	var total := g.lot.stalls.size()
 	var message := "%s, reachable %d of %d" % [label, reached, total]
+	assert_int(total).override_failure_message(message).is_greater(0)
+	assert_int(reached).override_failure_message(message).is_equal(total)
 	if source == "code430.ottawa-centretown" and g.ramps[0].osm_id == LES_SUITES_ENTRANCE:
-		var bare := FloorGrid.new(g.outer)
-		var main_floor := bare.at(LES_SUITES_MAIN_FLOOR)
-		var bare_seen := bare.flood([bare.entry(g.ramps[0].end)])
-		assert_bool(main_floor >= 0 and bare.free[main_floor] != 0 and bare_seen[main_floor] == 0).override_failure_message(
-			"%s, the mapped pinch no longer separates the ramp from the main floor" % message).is_true()
-		assert_int(total).override_failure_message(message).is_equal(0)
-	else:
-		assert_int(total).override_failure_message(message).is_greater(0)
-		assert_int(reached).override_failure_message(message).is_equal(total)
+		var main_floor := grid.at(LES_SUITES_MAIN_FLOOR)
+		assert_bool(main_floor >= 0 and seen[main_floor] != 0).override_failure_message(
+			"%s, the ramp must reach the main floor with every stall occupied" % message).is_true()
+		assert_bool(g.contains_floor(LES_SUITES_COURTYARD)).is_false()
+		for part in g.floor_parts:
+			assert_bool(Geometry2D.is_point_in_polygon(LES_SUITES_COURTYARD, part)).is_false()
 	if not starts.is_empty():
 		var from_first := grid.flood([starts[0]])
 		for start in starts:
