@@ -17,12 +17,10 @@ const FACE_CELL_M := 8.0
 
 # Each exception is tied to the OSM entrance and the specific footprint it still hits.
 const LEGACY_BLOCKERS: Dictionary[int, String] = {
-	600099422: "w481816915.0",
 	2800146809: "w68588621.0",
 	2801270233: "w55439779.0",
 	6377211383: "w649306156.0",
 	6685769694: "w229833075.0",
-	6858994561: "w728085488.0",
 	6871581916: "w264390046.0",
 	6960505495: "w262867474.0",
 	14141327480: "w714799364.0",
