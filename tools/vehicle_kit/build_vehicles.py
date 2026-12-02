@@ -39,6 +39,8 @@ RECIPES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "recipes.json
 
 WHEEL_SIDES = 16
 ARCH_CLEAR_M = 0.09  # gap between tyre and arch
+CAB_CUT_WELD_M = 0.00001  # join coincident cut vertices across glTF material seams
+CAB_WINDOW_OFFSET_M = 0.004  # keep the glass clear of the painted cap
 
 
 # --- scene helpers ---
@@ -167,28 +169,41 @@ def join_into(target, parts):
 # --- the cab ---
 
 
+def cap_cab_cut(bm, cut_y, paint):
+    """Weld the cut perimeter across material seams and close it with rear-facing triangles."""
+    cut_verts = [v for v in bm.verts if abs(v.co.y - cut_y) <= CAB_CUT_WELD_M]
+    bmesh.ops.remove_doubles(bm, verts=cut_verts, dist=CAB_CUT_WELD_M)
+    edges = [
+        e
+        for e in bm.edges
+        if e.is_boundary and all(abs(v.co.y - cut_y) <= CAB_CUT_WELD_M for v in e.verts)
+    ]
+    filled = bmesh.ops.triangle_fill(
+        bm, use_beauty=True, use_dissolve=False, edges=edges, normal=(0, 1, 0)
+    )
+    faces = [f for f in filled["geom"] if isinstance(f, bmesh.types.BMFace)]
+    if not faces or any(e.is_boundary for e in edges):
+        raise RuntimeError(f"Could not close the cab at y={cut_y}")
+    for face in faces:
+        face.normal_update()
+        if face.normal.y < 0:
+            face.normal_flip()
+        face.material_index = paint
+
+
 def cut_cab(body, cab, wheels):
-    """Keeps the body in front of `cut_y`, caps the cut, drops the roof rails, then scales the
+    """Keeps the body in front of `cut_y`, drops the roof rails, caps the cut, then scales the
     cab from its front bottom (`scale_y` squashes it forward, `scale_z` makes it taller)."""
     cut_y = cab["cut_y"]
     bm = bmesh.new()
     bm.from_mesh(body.data)
-    res = bmesh.ops.bisect_plane(
+    bmesh.ops.bisect_plane(
         bm,
         geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
         plane_co=(0, cut_y, 0),
         plane_no=(0, 1, 0),
         clear_outer=True,
     )
-    edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
-    if edges:
-        filled = bmesh.ops.triangle_fill(
-            bm, use_beauty=True, use_dissolve=False, edges=edges, normal=(0, 1, 0)
-        )
-        paint = body.data.materials.find("Paint")
-        for f in filled["geom"]:
-            if isinstance(f, bmesh.types.BMFace):
-                f.material_index = paint
     if cab.get("drop_roof_rails", False):
         black = body.data.materials.find("Black")
         rails = [
@@ -199,6 +214,14 @@ def cut_cab(body, cab, wheels):
             and f.calc_center_median().y > -0.6
         ]
         bmesh.ops.delete(bm, geom=rails, context="FACES")
+    cap_cab_cut(bm, cut_y, body.data.materials.find("Paint"))
+    if "rear_window" in cab:
+        window = cab["rear_window"]
+        hw, z0, z1 = window["half_width"], window["bottom_z"], window["top_z"]
+        y = cut_y + CAB_WINDOW_OFFSET_M
+        corners = [(-hw, y, z0), (-hw, y, z1), (hw, y, z1), (hw, y, z0)]
+        face = bm.faces.new([bm.verts.new(co) for co in corners])
+        face.material_index = body.data.materials.find("Windows")
     sy, sz = cab.get("scale_y", 1.0), cab.get("scale_z", 1.0)
     if sy != 1.0 or sz != 1.0:
         y0 = min(v.co.y for v in bm.verts)
