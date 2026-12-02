@@ -332,8 +332,14 @@ func _connect_node(graph: RoadGraph, nid: String) -> void:
 			if not has_exit:
 				for b: LanePath in reversals[a.id]:
 					_add_connector(a, b, nid, graph)
-		if a.next.is_empty():
-			# Dead end (or only way out is back the same road): U-turn to a lane leaving along our own edge.
+		var public_exit := false
+		for connector_id in a.next:
+			if not paths[paths[connector_id].next[0]].parking_only:
+				public_exit = true
+				break
+		if a.next.is_empty() or (not a.parking_only and not public_exit):
+			# Dead end (or only way out is back the same road, or into a driveway traffic may not
+			# use): U-turn to a lane leaving along our own edge.
 			for b_id in leaving:
 				var b: LanePath = paths[b_id]
 				if b.edge_id == a.edge_id:

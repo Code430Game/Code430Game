@@ -548,6 +548,23 @@ func test_a_street_ending_in_a_driveway_is_a_dead_end_to_traffic() -> void:
 			assert_int(m.lanes.choose_next(p, RandomNumberGenerator.new())).is_equal(-1)
 
 
+func test_a_two_way_street_ending_in_a_driveway_turns_around() -> void:
+	# CodeRabbit on #227: the only exit was a driveway traffic may not use, so cars stopped at the
+	# lane end for good. A two-way street turns them around instead.
+	var g := _graph([
+		{"id": "w1.0", "pl": [[-100, 0, 0], [0, 0, 0]], "lb": 1},
+		{"id": "w3.0", "pl": [[0, 0, 0], [0, 0, 60]], "class": "parking"},
+	])
+	var m := _manager(g)
+	var rng := RandomNumberGenerator.new()
+	for p in m.lanes.paths:
+		if p.edge_id == "w1.0" and p.points[-1].x > p.points[0].x:
+			var next := m.lanes.choose_next(p, rng)
+			assert_int(next).is_not_equal(-1)
+			var after: LaneGraph.LanePath = m.lanes.paths[m.lanes.paths[next].next[0]]
+			assert_str(after.edge_id).is_equal("w1.0")
+
+
 func test_nothing_spawns_on_a_parking_aisle() -> void:
 	var m := _manager(_graph([{"id": "w1.0", "pl": [[-200, 0, 0], [200, 0, 0]], "class": "parking"}]))
 	m.anchors = PackedVector3Array([Vector3(0, 0, 120)])

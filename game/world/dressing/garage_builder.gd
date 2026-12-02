@@ -24,6 +24,7 @@ const WALL_SAMPLE_PAD_M := 0.1
 const PORTAL_INSET_M := 0.27  # the front of the clearance bar meets the start of the cut
 const MOUTH_CUT_MAX_M := 12.0  # the longest open cut in front of a buried ramp's mouth
 const MOUTH_CUT_STEP_M := 0.5
+const SIGN_FACE_CLEAR_M := 0.06  # the sign stands this far in front of a buried mouth's face wall
 const MOUTH_GROUND_CLEAR_M := 0.3  # a bank higher than a kerb above the road is cut away
 const HOLE_PAD_M := 0.8  # the cut's edge lies this far past the ramp's side: behind the wall, under the coping
 const DOOR_W_M := 4.6
@@ -112,18 +113,23 @@ class EntranceArea:
 	var strip: PackedVector2Array
 	var bounds: Rect2
 	var apron_m: float
+	var from_m: float  # along the ramp from its start: the exposed strip begins here (negative: in front)
+	var to_m: float  # and ends here
 
-	func _init(r: Ramp, apron: float) -> void:
+	## `mouth_only`: a buried ramp, exposed only in the open cut in front of its mouth.
+	func _init(r: Ramp, apron: float, mouth_only: bool = false) -> void:
 		ramp = r
-		apron_m = apron
+		apron_m = 0.0 if mouth_only else apron
+		from_m = -r.mouth_cut_m if mouth_only else -MOUTH_APPROACH_M
+		to_m = 0.0 if mouth_only else r.length()
 		var start := Vector2(r.start.x, r.start.z)
-		var end := Vector2(r.end.x, r.end.z)
 		strip = TerrainBuilder.strip_rect({
-			"a": start - r.dir * MOUTH_APPROACH_M, "b": end, "half": COPING_HALF_M,
+			"a": start + r.dir * from_m, "b": start + r.dir * to_m, "half": COPING_HALF_M,
 		})
-		bounds = GarageBuilder._bounds(strip).merge(
-			GarageBuilder._bounds(TerrainBuilder.strip_rect({
-				"a": start, "b": end, "half": COPING_HALF_M,
+		bounds = GarageBuilder._bounds(strip)
+		if apron_m > 0.0:
+			bounds = bounds.merge(GarageBuilder._bounds(TerrainBuilder.strip_rect({
+				"a": start, "b": start + r.dir * to_m, "half": COPING_HALF_M,
 			})).grow(apron_m))
 
 	## True if a trunk, canopy or prop reaches the mouth, ramp or rounded terrain apron.
@@ -132,12 +138,11 @@ class EntranceArea:
 			return false
 		var offset := p - Vector2(ramp.start.x, ramp.start.z)
 		var along := offset.dot(ramp.dir)
-		var length := ramp.length()
 		var across := maxf(absf(ramp.dir.cross(offset)) - COPING_HALF_M, 0.0)
-		var beyond := along - clampf(along, -MOUTH_APPROACH_M, length)
+		var beyond := along - clampf(along, from_m, to_m)
 		if Vector2(beyond, across).length_squared() <= radius * radius:
 			return true
-		beyond = along - clampf(along, 0.0, length)
+		beyond = along - clampf(along, 0.0, to_m)
 		return apron_m > 0.0 and Vector2(beyond, across).length_squared() <= (apron_m + radius) ** 2
 
 	## True if the padded segment reaches the exposed ramp or its apron.
@@ -147,10 +152,9 @@ class EntranceArea:
 		if not bounds.intersects(Rect2(a, Vector2.ZERO).expand(b).grow(radius), true):
 			return false
 		var start := Vector2(ramp.start.x, ramp.start.z)
-		var length := ramp.length()
-		if _near_strip(a, b, start, length, -MOUTH_APPROACH_M, radius):
+		if _near_strip(a, b, start, to_m, from_m, radius):
 			return true
-		return apron_m > 0.0 and _near_strip(a, b, start, length, 0.0, radius + apron_m)
+		return apron_m > 0.0 and _near_strip(a, b, start, to_m, 0.0, radius + apron_m)
 
 	func _near_strip(a: Vector2, b: Vector2, start: Vector2, length: float, from_m: float, radius: float) -> bool:
 		var span := TerrainBuilder.strip_edge_span(a, b, start, ramp.dir, COPING_HALF_M, from_m, length)
@@ -651,9 +655,9 @@ static func entrance_areas_by_chunk(garages: Array[Garage], aprons: Dictionary) 
 	var out := {}
 	for g in garages:
 		for r in g.ramps:
-			if r.buried or r.dir.is_zero_approx():
+			if r.dir.is_zero_approx() or (r.buried and r.mouth_cut_m <= 0.0):
 				continue
-			var area := EntranceArea.new(r, padded.get(r, 0.0))
+			var area := EntranceArea.new(r, padded.get(r, 0.0), r.buried)
 			var lo := _entrance_chunk(area.bounds.position)
 			var hi := _entrance_chunk(area.bounds.end)
 			for x in range(lo.x, hi.x + 1):
@@ -1080,12 +1084,11 @@ static func build(garages: Array[Garage], ground: Callable = Callable()) -> Dict
 				out.vertices.append_array(geometry.vertices)
 				out.colors.append_array(geometry.colors)
 			_ramp_lights(_bucket(lights, (r.start + r.end) * 0.5), r)
+			if r.buried and r.mouth_cut_m > 0.0:
+				_mouth_cut(_bucket(structure, r.start), r, ground, g.ceiling_y)
 			if g.tier == "door":
 				_door(out, r)
-			elif not r.buried:
-				_entrance(_bucket(structure, r.start), _bucket(lights, r.start), r)
-			elif r.mouth_cut_m > 0.0:
-				_mouth_cut(_bucket(structure, r.start), r, ground, g.ceiling_y)
+			elif not r.buried or r.mouth_cut_m > 0.0:
 				_entrance(_bucket(structure, r.start), _bucket(lights, r.start), r)
 		if g.tier == "garage" and g.outer.size() >= 3:
 			_box(structure, lights, g)
@@ -1303,7 +1306,9 @@ static func _entrance(out: RoadMeshBuilder.ChunkTriangles, glow: RoadMeshBuilder
 		var f := r.start
 		_quad(out, Vector3(f.x, bar_y - 0.25, f.z) + side * a, Vector3(f.x, bar_y - 0.25, f.z) + side * b, Vector3(f.x, bar_y, f.z) + side * a, Vector3(f.x, bar_y, f.z) + side * b, -along, c)
 	# The sign: a blue panel above the beam's middle, the letter in the glow mesh just in front.
-	var panel_c := Vector3(base.x, bar_y + HEADER_DEPTH_M + SIGN_M * 0.5 + 0.1, base.z) - along * 0.26
+	# A buried ramp's face wall stands on the mouth line: keep the panel in front of it.
+	var panel_out := 0.26 + (SIGN_FACE_CLEAR_M if r.buried else 0.0)
+	var panel_c := Vector3(base.x, bar_y + HEADER_DEPTH_M + SIGN_M * 0.5 + 0.1, base.z) - along * panel_out
 	var u := side * (SIGN_M * 0.5)
 	var v := Vector3.UP * (SIGN_M * 0.5)
 	_quad(out, panel_c - u - v, panel_c + u - v, panel_c - u + v, panel_c + u + v, -along, SIGN_BLUE)

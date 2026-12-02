@@ -236,6 +236,19 @@ func test_city_hall_p2_keeps_the_park_surface_and_street_minimap() -> void:
 	# stays over the ramp itself.
 	assert_float(ramp.mouth_cut_m).is_greater(4.0)
 	assert_bool(ramp_mesh.colors.has(GarageBuilder.SIGN_BLUE)).is_true()
+	# The sign stands in front of the face wall over the mouth, not behind it.
+	var along := Vector3(ramp.dir.x, 0.0, ramp.dir.y)
+	var colors := ramp_mesh.colors
+	for i in range(0, ramp_mesh.vertices.size(), 3):
+		if colors[i] == GarageBuilder.SIGN_BLUE:
+			assert_float((ramp_mesh.vertices[i] - ramp.start).dot(along)).is_less(-0.02)
+	# Plants and stalls keep out of the open cut, but the park over the ramp is not an entrance.
+	var areas: Array = GarageBuilder.entrance_areas_by_chunk([p2], {}).get(GarageBuilder._entrance_chunk(Vector2(ramp.start.x, ramp.start.z)), [])
+	assert_int(areas.size()).is_equal(1)
+	var mouth: GarageBuilder.EntranceArea = areas[0]
+	var start := Vector2(ramp.start.x, ramp.start.z)
+	assert_bool(mouth.overlaps_circle(start - ramp.dir * (ramp.mouth_cut_m * 0.5), 0.5)).is_true()
+	assert_bool(mouth.overlaps_circle(Vector2(centre.x, centre.z), 0.5)).is_false()
 	assert_float(_first_surface_below(ramp_mesh.vertices, centre + Vector3.UP * 5.0)).is_equal_approx(
 		centre.y + GarageBuilder.RAMP_DRIVING_HEIGHT_M + GarageBuilder.ROOF_SLAB_M, 0.02)
 	for entry: Dictionary in _pack.terrain_index["chunks"]:
