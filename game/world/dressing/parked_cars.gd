@@ -45,6 +45,7 @@ class Parked:
 			return Vector2(moved.origin.x, moved.origin.z)
 		return stall.centre
 
+	## The asphalt or garage floor transform, or where a physics body left the car.
 	func transform() -> Transform3D:
 		if moved_set:
 			return moved
@@ -74,6 +75,7 @@ var _by_key: Dictionary = {}  # Parked.key -> Parked
 var taken: Dictionary = {}  # Parked.key -> true for the session
 var _bucket: int = -1
 var _meshes: Dictionary = {}  # "vehicle_id:lod" -> MultiMeshInstance3D
+var _vehicle_footprints: Dictionary[String, Vector2] = {}  # centred width and length enclosing both LODs and the body
 var _bodies: Array[TrafficCar] = []
 var _warned_body_pool: bool = false
 var _refresh_left: float = 0.0
@@ -101,6 +103,8 @@ func setup(pack_lots: Array) -> void:
 	for id: String in (config.get("vehicle_weights", {}) as Dictionary):
 		if not VehicleCatalogue.has(id):
 			continue
+		var size := VehicleMesh.box_size(VehicleCatalogue.entry(id))
+		var footprint := Vector2(size.x, size.z)
 		for lod in [VehicleMesh.Lod.LOD0, VehicleMesh.Lod.LOD1]:
 			var mmi := MultiMeshInstance3D.new()
 			mmi.name = "parked_%s_lod%d" % [id, lod]
@@ -109,6 +113,9 @@ func setup(pack_lots: Array) -> void:
 			mm.use_colors = true
 			mm.use_custom_data = true
 			var mesh := VehicleMesh.build(VehicleCatalogue.entry(id), lod, true, VehicleCatalogue.livery(id))
+			var bounds := mesh.get_aabb()
+			var half := bounds.position.abs().max(bounds.end.abs())
+			footprint = footprint.max(Vector2(half.x, half.z) * 2.0)
 			mesh.surface_set_material(0, _body_material)
 			mesh.surface_set_material(3, _tail_material)
 			mm.mesh = mesh
@@ -117,6 +124,7 @@ func setup(pack_lots: Array) -> void:
 			mmi.multimesh = mm
 			add_child(mmi)
 			_meshes["%s:%d" % [id, lod]] = mmi
+		_vehicle_footprints[id] = footprint
 	for i in range(bodies_max):
 		var body: TrafficCar = BODY_SCENE.instantiate()
 		body.set_meta("parked", true)
@@ -153,12 +161,13 @@ func fill() -> void:
 	_by_key.clear()
 	_bucket = bucket_of(hour)
 	var weights: Dictionary = config.get("vehicle_weights", {"sedan": 1.0})
-	var ids: Array = []
+	var ids: Array[String] = []
 	var total := 0.0
 	for id: String in weights:
 		if VehicleCatalogue.has(id):
 			ids.append(id)
 			total += float(weights[id])
+	var choices_by_size := {}
 	var mid_hour := (_bucket + 0.5) * float(config.get("hour_bucket", 3))
 	for lot: ParkingLotBuilder.Lot in lots:
 		var share := occupancy(lot, mid_hour)
@@ -166,13 +175,31 @@ func fill() -> void:
 		rng.seed = hash(lot.id) ^ (_bucket * 7919)
 		for s in lot.stalls:
 			var roll := rng.randf()
-			var pick := rng.randf() * total
+			var pick := rng.randf()
 			var colour_roll := rng.randi()
 			var key := "%s#%d" % [lot.id, s.index]
 			if roll >= share or taken.has(key):
 				continue
-			var id: String = ids[ids.size() - 1]
-			for candidate: String in ids:
+			var choices := ids
+			var weight := total
+			if ParkingLotBuilder.DRAWN_KINDS.has(lot.kind):
+				var stall_size := Vector2(s.width, s.depth)
+				if not choices_by_size.has(stall_size):
+					var fitting: Array[String] = []
+					var fitting_weight := 0.0
+					for candidate in ids:
+						var footprint: Vector2 = _vehicle_footprints.get(candidate, Vector2.INF)
+						if footprint.x <= stall_size.x and footprint.y <= stall_size.y:
+							fitting.append(candidate)
+							fitting_weight += float(weights[candidate])
+					choices_by_size[stall_size] = [fitting, fitting_weight]
+				choices = choices_by_size[stall_size][0]
+				weight = choices_by_size[stall_size][1]
+			if weight <= 0.0:
+				continue
+			pick *= weight
+			var id: String = choices[choices.size() - 1]
+			for candidate in choices:
 				pick -= float(weights[candidate])
 				if pick <= 0.0:
 					id = candidate

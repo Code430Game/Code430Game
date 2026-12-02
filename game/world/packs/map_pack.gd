@@ -209,6 +209,7 @@ func load(dir: String) -> bool:
 			if not terrain_holes.has(coord):
 				terrain_holes[coord] = []
 			(terrain_holes[coord] as Array).append_array(garage_holes[coord])
+		_seat_parking_stalls()
 	_step(1.0, "done")
 	return terrain_index.size() > 0
 
@@ -389,6 +390,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 		if not terrain_holes.has(coord):
 			terrain_holes[coord] = []
 		(terrain_holes[coord] as Array).append_array(garage_holes[coord])
+	_seat_parking_stalls()
 	green_areas = []
 	services = []
 	turfs = []
@@ -569,6 +571,21 @@ var _height_chunks: Dictionary = {}  # Vector2i -> TerrainBuilder.ChunkHeights, 
 func _prepare_garage_terrain() -> void:
 	_garage_aprons = GarageBuilder.aprons_by_chunk(garages, ground_height)
 	_height_chunks.clear()
+
+
+func _seat_parking_stalls() -> void:
+	for entry: Dictionary in terrain_index.get("chunks", []):
+		var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))
+		if not parking_chunks.has(coord):
+			continue
+		var heights: TerrainBuilder.ChunkHeights = _height_chunks.get(coord)
+		if heights == null:
+			heights = terrain_heights(entry)
+		if heights != null:
+			ParkingLotBuilder.seat_stalls(parking_chunks[coord], heights, RoadGeometry.CHUNK_SIZE_M, terrain_holes.get(coord, []))
+	for lot in parking_lots:
+		if ParkingLotBuilder.DRAWN_KINDS.has(lot.kind):
+			lot.stalls = lot.stalls.filter(func(stall: ParkingLotBuilder.Stall) -> bool: return is_finite(stall.y))
 
 
 ## Decode the terrain with the same entrance aprons for streaming, collision, and export.

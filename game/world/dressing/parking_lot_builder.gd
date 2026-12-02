@@ -23,6 +23,8 @@ const KERB_W_M := 0.25
 const KERB_H_M := 0.1
 const AISLE_HALF_DEFAULT_M := 2.75
 const EDGE_CLEAR_M := 0.3  # a stall's corners must be this far inside the lot
+const STALL_EDGE_EPSILON_M := 0.001  # adjacent stall edges may touch
+const TRIANGLE_EDGE_EPSILON := 0.0001  # clipping rounds vertices near terrain cell edges
 const ASPHALT := Color(0.33, 0.33, 0.34)  # close to the aisle roads drawn over it
 const KERB := Color(0.55, 0.55, 0.53)
 const CURB_STOP := Color(0.62, 0.6, 0.56)
@@ -41,7 +43,7 @@ class Stall:
 	var width: float
 	var depth: float
 	var index: int  # within its lot, stable
-	var y: float = NAN  # ground under the stall, set when its chunk builds (NAN until then)
+	var y: float = NAN  # asphalt or garage floor, resolved at map load
 
 
 class Lot:
@@ -115,6 +117,7 @@ static func street_grid(graph: RoadGraph) -> Dictionary:
 	return grid
 
 
+## Reads a lot and lays out its stalls against the road graph.
 static func lot_from_dict(d: Dictionary, graph: RoadGraph, streets: Dictionary = {}) -> Lot:
 	var lot := Lot.new()
 	lot.id = str(d["id"])
@@ -228,8 +231,8 @@ static func layout_stalls(lot: Lot, graph: RoadGraph, streets: Dictionary = {}) 
 	var depth := STALL_D_M
 	var step := STALL_W_M
 	if lot.orientation == "parallel":
-		w = PARALLEL_W_M
-		depth = PARALLEL_D_M
+		w = PARALLEL_D_M
+		depth = PARALLEL_W_M
 		step = PARALLEL_W_M
 	elif lot.orientation == "diagonal":
 		step = DIAGONAL_STEP_M
@@ -254,7 +257,11 @@ static func layout_stalls(lot: Lot, graph: RoadGraph, streets: Dictionary = {}) 
 					var facing := n * side
 					if lot.orientation == "diagonal":
 						facing = (n * side + d).normalized()  # nose-in at 45 degrees, with the flow
-					var centre := along + n * side * (half + depth * 0.5)
+					elif lot.orientation == "parallel":
+						facing = d * side
+					var right := Vector2(-facing.y, facing.x)
+					var across := (absf(facing.dot(n)) * depth + absf(right.dot(n)) * w) * 0.5
+					var centre := along + n * side * (half + across)
 					var s := Stall.new()
 					s.centre = centre
 					s.facing = facing
@@ -342,6 +349,7 @@ static func _virtual_aisle(lot: Lot) -> PackedVector2Array:
 	return PackedVector2Array([c - lot.stall_dir * 5.0, c + lot.stall_dir * 5.0])
 
 
+## Returns the four corners of the marked stall in map coordinates.
 static func stall_corners(s: Stall) -> PackedVector2Array:
 	var f := s.facing * s.depth * 0.5
 	var r := Vector2(-s.facing.y, s.facing.x) * s.width * 0.5
@@ -366,7 +374,7 @@ static func _fits(lot: Lot, s: Stall, placed: Array[Stall], aisles: Array, own: 
 		if not contains(lot, c) or edge_distance(lot, c) < EDGE_CLEAR_M:
 			return false
 	for other in placed:
-		if other.centre.distance_to(s.centre) < minf(s.width, s.depth) * 0.95:
+		if _stalls_overlap(s, other):
 			return false
 	for aisle: Array in aisles:
 		if aisle == own:
@@ -377,6 +385,21 @@ static func _fits(lot: Lot, s: Stall, placed: Array[Stall], aisles: Array, own: 
 			var q := Geometry2D.get_closest_point_to_segment(s.centre, pl[i], pl[i + 1])
 			if q.distance_to(s.centre) < half + minf(s.width, s.depth) * 0.5:
 				return false
+	return true
+
+
+static func _stalls_overlap(a: Stall, b: Stall) -> bool:
+	var delta := b.centre - a.centre
+	var reach := maxf(a.width, a.depth) + maxf(b.width, b.depth)
+	if absf(delta.x) >= reach or absf(delta.y) >= reach:
+		return false
+	var a_side := Vector2(-a.facing.y, a.facing.x)
+	var b_side := Vector2(-b.facing.y, b.facing.x)
+	for axis: Vector2 in [a.facing, a_side, b.facing, b_side]:
+		var extent := (absf(a.facing.dot(axis)) * a.depth + absf(a_side.dot(axis)) * a.width
+			+ absf(b.facing.dot(axis)) * b.depth + absf(b_side.dot(axis)) * b.width) * 0.5
+		if absf(delta.dot(axis)) >= extent - STALL_EDGE_EPSILON_M:
+			return false
 	return true
 
 
@@ -393,6 +416,39 @@ static func by_chunk(lots: Array[Lot], chunk_size: float) -> Dictionary:
 					out[key] = []
 				(out[key] as Array).append(lot)
 	return out
+
+
+## Resolves stall heights from the same asphalt cells used by the chunk mesh.
+static func seat_stalls(lots: Array, heights: TerrainBuilder.ChunkHeights, chunk_size: float, holes: Array) -> void:
+	var origin := Vector2(heights.cx, heights.cz) * chunk_size
+	var chunk_rect := Rect2(origin, Vector2.ONE * chunk_size)
+	var res := heights.resolution_m
+	for lot: Lot in lots:
+		var cells := {}
+		for s in lot.stalls:
+			if not chunk_rect.has_point(s.centre):
+				continue
+			var cell := Vector2i(((s.centre - origin) / res).floor())
+			if not cells.has(cell):
+				var tris := RoadMeshBuilder.ChunkTriangles.new()
+				_add_surface_cell(tris, lot, heights, origin + Vector2(cell) * res)
+				cells[cell] = GarageBuilder.clear_pavement(tris, holes).vertices
+			var vertices: PackedVector3Array = cells[cell]
+			for i in range(0, vertices.size(), 3):
+				var a := vertices[i]
+				var ab := vertices[i + 1] - a
+				var ac := vertices[i + 2] - a
+				var b := Vector2(ab.x, ab.z)
+				var c := Vector2(ac.x, ac.z)
+				var area := b.cross(c)
+				if is_zero_approx(area):
+					continue
+				var p := s.centre - Vector2(a.x, a.z)
+				var u := p.cross(c) / area
+				var v := b.cross(p) / area
+				if minf(u, v) >= -TRIANGLE_EDGE_EPSILON and u + v <= 1.0 + TRIANGLE_EDGE_EPSILON:
+					s.y = a.y + ab.y * u + ac.y * v
+					break
 
 
 ## Builds the lots overlapping `coord` on its terrain: {"surface", "markings", "props"}
@@ -414,11 +470,7 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 		var c1 := Vector2i(int(ceil((area.end.x - origin.x) / res)), int(ceil((area.end.y - origin.y) / res)))
 		for cz in range(c0.y, c1.y):
 			for cx in range(c0.x, c1.x):
-				var x0 := origin.x + cx * res
-				var z0 := origin.y + cz * res
-				var cell := PackedVector2Array([Vector2(x0, z0), Vector2(x0 + res, z0), Vector2(x0 + res, z0 + res), Vector2(x0, z0 + res)])
-				for piece in _clip_to_lot(cell, lot):
-					_add_flat_polygon(surface, piece, heights, LIFT_M, ASPHALT)
+				_add_surface_cell(surface, lot, heights, origin + Vector2(cx, cz) * res)
 		# Kerb round the edge, the parts in this chunk.
 		for ring: PackedVector2Array in [lot.outer] + lot.holes:
 			for i in range(ring.size()):
@@ -432,7 +484,6 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 		for s in lot.stalls:
 			if not chunk_rect.has_point(s.centre):
 				continue
-			s.y = heights.sample(s.centre.x, s.centre.y) + LIFT_M  # where a parked car stands
 			var r := Vector2(-s.facing.y, s.facing.x)
 			var back := s.centre + s.facing * s.depth * 0.5
 			var front := s.centre - s.facing * s.depth * 0.5
@@ -455,6 +506,14 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 				var basis := Basis.looking_at(Vector3(toward.x, 0.0, toward.y), Vector3.UP)
 				labels.append([Vector3(spot.x, y + 2.4, spot.y) - Vector3(toward.x, 0.0, toward.y) * 0.05, basis, text])
 	return {"surface": surface, "markings": markings, "props": props, "labels": labels}
+
+
+static func _add_surface_cell(tris: RoadMeshBuilder.ChunkTriangles, lot: Lot, heights: TerrainBuilder.ChunkHeights, origin: Vector2) -> void:
+	var east := Vector2(heights.resolution_m, 0.0)
+	var south := Vector2(0.0, heights.resolution_m)
+	var cell := PackedVector2Array([origin, origin + east, origin + east + south, origin + south])
+	for piece in _clip_to_lot(cell, lot):
+		_add_flat_polygon(tris, piece, heights, LIFT_M, ASPHALT)
 
 
 ## The parts of a convex cell inside the lot (outer ring minus holes). The clipper returns
