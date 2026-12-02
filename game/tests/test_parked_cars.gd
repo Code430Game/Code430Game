@@ -47,6 +47,18 @@ func test_the_same_hour_fills_the_same_stalls_with_the_same_cars() -> void:
 		assert_bool(c.vehicle_id in ["bus", "box_truck"]).is_false()
 
 
+func test_parked_headlights_never_glow_at_night() -> void:
+	var p := _parked([_lot("w1.0", Vector2(0, 0))], 23.0)
+	VehicleMesh.light_material().emission_energy_multiplier = 2.0  # what DayNight does after dusk
+	assert_bool(p._meshes.is_empty()).is_false()
+	for key: String in p._meshes:
+		var mesh: Mesh = (p._meshes[key] as MultiMeshInstance3D).multimesh.mesh
+		var lamp := mesh.surface_get_material(2) as StandardMaterial3D
+		assert_object(lamp).is_not_same(VehicleMesh.light_material())
+		assert_bool(lamp.emission_enabled).is_false()
+	VehicleMesh.light_material().emission_energy_multiplier = 0.0
+
+
 func _share(p: ParkedCars, lot: ParkingLotBuilder.Lot) -> float:
 	var n := 0
 	for c in p.cars:

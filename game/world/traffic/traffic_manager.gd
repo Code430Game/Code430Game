@@ -1234,15 +1234,18 @@ func _setup_headlights() -> void:
 		_beams.append(l)
 
 
-## Fits a pool between two points on the lane, looking ahead onto the next path if needed.
+## Fits a pool ahead of the car along its heading, so the light turns only when the car does.
+## The lane (looking ahead onto the next path if needed) gives only the road height at each end,
+## which keeps the pool on slopes and ramps.
 func _headlight_pool_transform(a: TrafficAgent, length: float, width: float) -> Transform3D:
 	var car_basis := a.transform.basis
 	var half_car := a.length_m * 0.5
+	var near_point := a.position() - car_basis.z * half_car
+	var far_point := near_point - car_basis.z * length
 	if mirror or a.path_id < 0 or a.path_id >= lanes.paths.size():
 		## Traffic snapshots only carry the car pose, so mirrors use that pose for the pool.
-		var center := a.position() - car_basis.z * (half_car + length * 0.5)
 		return Transform3D(Basis(car_basis.x * width, Vector3.UP, car_basis.z * length),
-				center + Vector3.UP * HEADLIGHT_POOL_LIFT_M)
+				near_point.lerp(far_point, 0.5) + Vector3.UP * HEADLIGHT_POOL_LIFT_M)
 
 	var path := lanes.paths[a.path_id]
 	var near_d := a.distance + half_car
@@ -1253,21 +1256,18 @@ func _headlight_pool_transform(a: TrafficAgent, length: float, width: float) -> 
 			next_path = lanes.paths[a.planned_paths[1]]
 		elif not path.next.is_empty():
 			next_path = lanes.paths[path.next[0]]
-	var near_point := next_path.position_at(near_d - path.length) if next_path != null and near_d > path.length else path.position_at(near_d)
-	var far_point := next_path.position_at(far_d - path.length) if next_path != null else path.position_at(far_d)
+	var near_lane := next_path.position_at(near_d - path.length) if next_path != null and near_d > path.length else path.position_at(near_d)
+	var far_lane := next_path.position_at(far_d - path.length) if next_path != null else path.position_at(far_d)
+	near_point.y = near_lane.y
+	far_point.y = far_lane.y
 	var span := near_point - far_point
-	if span.is_zero_approx():
-		## Both ends have reached the lane end, so there is no road left to draw on.
-		return Transform3D(Basis(car_basis.x * width, Vector3.UP, Vector3.ZERO), near_point)
 	var back := span.normalized()
 	var up := back.cross(car_basis.x).normalized()
 	if up.y < 0.1:
-		## Across a sharp turn, keep the pool facing up even when the car faces sideways.
-		up = back.cross(Vector3.UP.cross(back)).normalized()
+		up = Vector3.UP
 	var right := up.cross(back)
-	var shift := right * right.dot(_lane_change_offset(a))
 	return Transform3D(Basis(right * width, up, span),
-			near_point.lerp(far_point, 0.5) + shift + up * HEADLIGHT_POOL_LIFT_M)
+			near_point.lerp(far_point, 0.5) + up * HEADLIGHT_POOL_LIFT_M)
 
 
 ## Places the light pools and the real beams for this frame (night only).
