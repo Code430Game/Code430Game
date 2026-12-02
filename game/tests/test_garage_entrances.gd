@@ -149,10 +149,11 @@ static func _survey(pack: MapPack) -> Survey:
 		if not near.has(coord):
 			continue
 		var heights := pack.terrain_heights(entry)
-		var parts := TerrainBuilder.build_mesh(heights, 0, pack.terrain_holes.get(coord, []))
+		var holes: Array = pack.terrain_holes.get(coord, [])
+		var parts := TerrainBuilder.build_mesh(heights, 0, holes)
 		result.terrain.add(parts.get_faces())
-		var lots := ParkingLotBuilder.build_chunk(pack.parking_chunks.get(coord, []), coord, heights, RoadGeometry.CHUNK_SIZE_M, pack.garage_entrances)
-		result.pavement.add(GarageBuilder.clear_pavement(lots["surface"], pack.terrain_holes.get(coord, [])).vertices)
+		var lots := ParkingLotBuilder.build_chunk(pack.parking_chunks.get(coord, []), coord, heights, RoadGeometry.CHUNK_SIZE_M, pack.garage_entrances, holes)
+		result.pavement.add((lots["surface"] as RoadMeshBuilder.ChunkTriangles).vertices)
 	var roads := RoadMeshBuilder.build(pack.graph, pack.junctions)
 	for coord: Vector2i in near:
 		for buckets: Dictionary in [roads.roads, roads.junctions, pack.sidewalk_chunks]:

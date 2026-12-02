@@ -7,8 +7,8 @@ extends RefCounted
 ## inside the lot on both sides, or along one virtual aisle through the lot's middle when it
 ## has none, and kept only where the whole stall lies inside the lot, clear of other aisles and
 ## other stalls. Per chunk, the lot polygon is clipped against every 4 m terrain cell and each
-## piece is triangulated at the terrain's own heights, so the asphalt follows the ground the
-## car drives on with no gap or step. Multi-storey, underground and rooftop lots are skipped
+## piece is triangulated on the terrain collision planes and clipped to their ramp cuts.
+## Multi-storey, underground and rooftop lots are skipped
 ## (the first are buildings already). Parked cars (ParkedCars) fill the same stalls.
 
 const LIFT_M := 0.05  # asphalt above the terrain
@@ -424,16 +424,19 @@ static func seat_stalls(lots: Array, heights: TerrainBuilder.ChunkHeights, chunk
 	var origin := Vector2(heights.cx, heights.cz) * chunk_size
 	var chunk_rect := Rect2(origin, Vector2.ONE * chunk_size)
 	var res := heights.resolution_m
+	var clips := TerrainBuilder.terrain_cut_rects(holes)
+	var plain := TerrainBuilder.whole_cell_holes(holes)
 	for lot: Lot in lots:
 		var cells := {}
 		for s in lot.stalls:
 			if not chunk_rect.has_point(s.centre):
 				continue
+			s.y = NAN
 			var cell := Vector2i(((s.centre - origin) / res).floor())
 			if not cells.has(cell):
 				var tris := RoadMeshBuilder.ChunkTriangles.new()
-				_add_surface_cell(tris, lot, heights, origin + Vector2(cell) * res)
-				cells[cell] = GarageBuilder.clear_pavement(tris, holes).vertices
+				_add_surface_cell(tris, lot, heights, cell, origin + Vector2(cell) * res, plain, clips)
+				cells[cell] = GarageBuilder.clear_terrain_cuts(tris, holes).vertices
 			var vertices: PackedVector3Array = cells[cell]
 			for i in range(0, vertices.size(), 3):
 				var a := vertices[i]
@@ -454,7 +457,7 @@ static func seat_stalls(lots: Array, heights: TerrainBuilder.ChunkHeights, chunk
 
 ## Builds the lots overlapping `coord` on its terrain: {"surface", "markings", "props"}
 ## ChunkTriangles plus "labels" ([position, basis, text] for the main thread to add).
-static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float, entrances: Dictionary = {}) -> Dictionary:
+static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float, entrances: Dictionary = {}, holes: Array = []) -> Dictionary:
 	var surface := RoadMeshBuilder.ChunkTriangles.new()
 	var markings := RoadMeshBuilder.ChunkTriangles.new()
 	var props := RoadMeshBuilder.ChunkTriangles.new()
@@ -462,6 +465,8 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 	var origin := Vector2(coord.x * chunk_size, coord.y * chunk_size)
 	var chunk_rect := Rect2(origin, Vector2(chunk_size, chunk_size))
 	var res := heights.resolution_m
+	var clips := TerrainBuilder.terrain_cut_rects(holes)
+	var plain := TerrainBuilder.whole_cell_holes(holes)
 	for lot: Lot in lots:
 		var area := lot.bounds.intersection(chunk_rect)
 		if area.size.x <= 0.0 or area.size.y <= 0.0:
@@ -471,7 +476,8 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 		var c1 := Vector2i(int(ceil((area.end.x - origin.x) / res)), int(ceil((area.end.y - origin.y) / res)))
 		for cz in range(c0.y, c1.y):
 			for cx in range(c0.x, c1.x):
-				_add_surface_cell(surface, lot, heights, origin + Vector2(cx, cz) * res)
+				var cell := Vector2i(cx, cz)
+				_add_surface_cell(surface, lot, heights, cell, origin + Vector2(cell) * res, plain, clips)
 		# Kerb round the edge, the parts in this chunk.
 		for ring: PackedVector2Array in [lot.outer] + lot.holes:
 			for i in range(ring.size()):
@@ -507,25 +513,32 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 				# A Label3D reads from its +Z side: point -Z into the lot so the text faces the street.
 				var basis := Basis.looking_at(Vector3(toward.x, 0.0, toward.y), Vector3.UP)
 				labels.append([Vector3(spot.x, y + 2.4, spot.y) - Vector3(toward.x, 0.0, toward.y) * 0.05, basis, text])
-	return {"surface": surface, "markings": markings, "props": props, "labels": labels}
+	return {
+		"surface": GarageBuilder.clear_terrain_cuts(surface, holes),
+		"markings": GarageBuilder.clear_terrain_cuts(markings, holes),
+		"props": GarageBuilder.clear_terrain_cuts(props, holes),
+		"labels": labels,
+	}
 
 
-static func _add_surface_cell(tris: RoadMeshBuilder.ChunkTriangles, lot: Lot, heights: TerrainBuilder.ChunkHeights, origin: Vector2) -> void:
-	var east := Vector2(heights.resolution_m, 0.0)
-	var south := Vector2(0.0, heights.resolution_m)
-	var cell := PackedVector2Array([origin, origin + east, origin + east + south, origin + south])
-	for piece in _clip_to_lot(cell, lot):
-		_add_flat_polygon(tris, piece, heights, LIFT_M, ASPHALT)
-
-
-## The parts of a convex cell inside the lot (outer ring minus holes). The clipper returns
-## holes wound opposite to their outer polygon; a cell can only get one when a lot hole lies
-## wholly inside it (rare at 4 m), and then the cell piece is kept uncut.
-static func _clip_to_lot(cell: PackedVector2Array, lot: Lot) -> Array[PackedVector2Array]:
-	return clip_to_rings(cell, lot.outer, lot.holes)
+static func _add_surface_cell(tris: RoadMeshBuilder.ChunkTriangles, lot: Lot, heights: TerrainBuilder.ChunkHeights, cell: Vector2i, origin: Vector2, plain: Array, clips: Array[Dictionary]) -> void:
+	var bounds := Rect2(origin, Vector2.ONE * heights.resolution_m)
+	var centre := bounds.get_center()
+	if TerrainBuilder.in_hole_strip(Vector3(centre.x, 0.0, centre.y), plain):
+		return
+	# Start with the actual terrain triangles so tiny fragments discarded at cut edges stay bare.
+	for ground in TerrainBuilder.cell_triangles(bounds, TerrainBuilder.cell_cutters(bounds, clips)):
+		for piece in clip_to_rings(ground, lot.outer, lot.holes):
+			var vertices := PackedVector3Array()
+			for p in piece:
+				vertices.append(Vector3(p.x, heights.cell_surface_height(cell, p - origin) + LIFT_M, p.y))
+			var indices := Geometry2D.triangulate_polygon(piece)
+			for i in range(0, indices.size(), 3):
+				_add_up(tris, vertices[indices[i]], vertices[indices[i + 1]], vertices[indices[i + 2]], ASPHALT)
 
 
 ## The parts of a convex cell inside the polygon `outer` minus `holes` (lots, yards).
+## A hole wholly inside a piece is kept uncut because triangulation takes a single ring.
 static func clip_to_rings(cell: PackedVector2Array, outer: PackedVector2Array, holes: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
 	var cw := Geometry2D.is_polygon_clockwise(cell)
 	var pieces: Array[PackedVector2Array] = []

@@ -125,7 +125,7 @@ func test_a_clipped_cut_removes_exactly_the_strip_at_every_lod() -> void:
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		for i in range(0, idx.size(), 3):
 			var centroid := (v[idx[i]] + v[idx[i + 1]] + v[idx[i + 2]]) / 3.0
-			assert_bool(TerrainBuilder._in_hole([hole], centroid)).override_failure_message("lod %d: terrain over the ramp at %s" % [lod, centroid]).is_false()
+			assert_bool(TerrainBuilder.in_hole_strip(centroid, [hole])).override_failure_message("lod %d: terrain over the ramp at %s" % [lod, centroid]).is_false()
 			# Same winding as the grid: every face looks up.
 			var face := (v[idx[i + 2]] - v[idx[i]]).cross(v[idx[i + 1]] - v[idx[i]])
 			assert_float(face.y).is_greater(0.0)
@@ -288,7 +288,7 @@ static func _near_other_hole(holes: Array, p: Vector2, r: GarageBuilder.Ramp) ->
 		var d := (b - a).normalized() * 12.0
 		grown["a"] = a - d
 		grown["b"] = b + d
-		if TerrainBuilder._in_hole([grown], Vector3(p.x, 0.0, p.y)):
+		if TerrainBuilder.in_hole_strip(Vector3(p.x, 0.0, p.y), [grown]):
 			return true
 	return false
 

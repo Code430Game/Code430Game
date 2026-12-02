@@ -102,6 +102,21 @@ func test_lots_are_bucketed_into_every_chunk_they_touch() -> void:
 	assert_bool(buckets.has(Vector2i(1, 0))).is_true()
 
 
+## A buried ramp's open mouth has a terrain cut even without an exposed ramp volume.
+func test_stall_seating_drops_asphalt_over_a_buried_mouth() -> void:
+	var lot := ParkingLotBuilder.lot_from_dict(_lot(SQUARE), null)
+	assert_int(lot.stalls.size()).is_greater(1)
+	var under_cut := lot.stalls[0]
+	var p := under_cut.centre
+	var holes := [{"a": p - Vector2.RIGHT, "b": p + Vector2.RIGHT, "half": 1.0, "clip": true}]
+	var heights := _sloped_heights()
+	ParkingLotBuilder.seat_stalls([lot], heights, RoadGeometry.CHUNK_SIZE_M, [])
+	assert_bool(is_finite(under_cut.y)).is_true()
+	ParkingLotBuilder.seat_stalls([lot], heights, RoadGeometry.CHUNK_SIZE_M, holes)
+	assert_bool(is_nan(under_cut.y)).is_true()
+	assert_bool(is_finite(lot.stalls[-1].y)).is_true()
+
+
 func test_stalls_keep_off_a_street_the_lot_outline_overlaps() -> void:
 	# The lot's south edge runs over the middle of a 7 m street along z = 6.
 	var nodes := [
