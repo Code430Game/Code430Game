@@ -1,0 +1,227 @@
+extends GdUnitTestSuite
+## Exercise the event producers in the shipped testbed and read back what they actually logged.
+
+const TESTBED := preload("res://scenes/play_testbed.tscn")
+const CHARACTERS := "code430.characters"
+
+var _bed: Node
+var _mode: String
+var _map: String
+var _pinned: bool
+var _pinned_ids: PackedStringArray
+
+
+func before() -> void:
+	_mode = ContentMode.current
+	_map = PackLoader.active_map
+	_pinned = PackLoader._pinned
+	_pinned_ids = PackLoader.pinned.duplicate()
+	ContentMode.set_mode("gritty", false)
+	_bed = TESTBED.instantiate()
+	_bed.set("_pack_id", "code430.proving-ground")
+	_bed.set("_packs_pinned", PackedStringArray([CHARACTERS]))
+	_bed.set("_start_in_car", true)
+	_bed.set("_start_hour", 22.0)
+	_bed.set("_weather_pin", "clear")
+	_bed.set("_traffic_cap", 0)
+	_bed.set("_peds_cap", 0)
+	add_child(_bed)
+	await _bed.map_ready
+	var camera: ChaseCamera = _bed.get("_camera")
+	camera.process_mode = Node.PROCESS_MODE_DISABLED
+	await _settle()
+
+
+func after_test() -> void:
+	await _settle()
+
+
+func _settle() -> void:
+	var streamer: ChunkStreamer = _bed.get("_streamer")
+	for i in range(1200):
+		if not streamer.is_busy():
+			break
+		await get_tree().process_frame
+	streamer.flush()
+	for i in range(10):
+		await get_tree().process_frame
+
+
+func after() -> void:
+	get_tree().paused = false
+	if is_instance_valid(_bed):
+		var streamer: ChunkStreamer = _bed.get("_streamer")
+		if streamer != null:
+			streamer.process_mode = Node.PROCESS_MODE_DISABLED
+			streamer.flush()
+		var radio: Radio = _bed.get("_radio")
+		for i in range(1200):
+			if radio == null or not radio.rendering():
+				break
+			await get_tree().process_frame
+		_bed.queue_free()
+		await get_tree().process_frame
+	if FileAccess.file_exists("user://playlog-test-radio.cfg"):
+		DirAccess.remove_absolute("user://playlog-test-radio.cfg")
+	PackLoader._pinned = _pinned
+	PackLoader.pinned = _pinned_ids
+	PackLoader.reload()
+	PackLoader.set_active_map(_map)
+	ContentMode.set_mode(_mode, false)
+
+
+func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
+	var session_path := PlayLog.directory.path_join(PlayLog._session + ".jsonl")
+	var player: Player = _bed.get("_player")
+	var car := player.vehicle
+	var at := car.global_position
+	var radio: Radio = _bed.get("_radio")
+	radio.settings_path = "user://playlog-test-radio.cfg"
+	radio.select(Radio.OFF)
+	PackLoader.set_enabled(CHARACTERS, false)
+	PackLoader.set_enabled(CHARACTERS, true)
+	_exercise_garage(car)
+	_exercise_weather_and_testing()
+	_exercise_traffic(car)
+	_exercise_responders(at)
+	_exercise_map_and_catches(at)
+
+	PlayLog.flush()
+	var rows := await _read_when_flushed(session_path)
+	var kinds := []
+	for row in rows:
+		kinds.append(row["kind"])
+	var definitions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PlayLog.EVENTS_PATH))
+	assert_array(kinds).contains(definitions.keys())
+	assert_int(kinds.count("garage_entered")).is_equal(1)
+	assert_int(kinds.count("police_helicopter_sight_lost")).is_equal(1)
+	assert_int(kinds.count("police_helicopter_chase_lost")).is_equal(1)
+	assert_int(kinds.count("go_to")).is_equal(1)
+	assert_int(kinds.find("ambulance_dispatched")).is_less(kinds.find("ambulance_arrived"))
+	_assert_fields(rows, "garage_entered", {"id": "garage-fixture", "driving": true})
+	_assert_fields(rows, "radio_station", {"station": Radio.OFF, "vehicle": car.vehicle_id})
+	_assert_fields(rows, "weather_changed", {"kind": "rain"})
+	_assert_fields(rows, "gang_fight_started", {"turf": "here", "tone": "gritty"})
+	_assert_fields(rows, "police_officer_hit", {"tone": "gritty"})
+	_assert_fields(rows, "vehicle_entered", {"kind": "helicopter", "helicopter": true})
+	_assert_fields(rows, "traffic_night_headlights", {"count": 1.0, "driving": true})
+	_assert_fields(rows, "pack_toggled", {"id": CHARACTERS, "kind": "character", "enabled": false})
+	_assert_fields(rows, "pack_toggled", {"id": CHARACTERS, "kind": "character", "enabled": true})
+	_assert_fields(rows, "legend_place_picked", {"kind": "helipad", "id": "test-pad"})
+	_assert_fields(rows, "go_to", {"kind": "helipad", "id": "test-pad"})
+	_assert_fields(rows, "tester_hour_picked", {"hour": 22.0, "auto": false})
+
+
+func _exercise_garage(car: VehicleBody3D) -> void:
+	var map: Minimap = _bed.get("_minimap")
+	var original := map.garages
+	var garage := GarageBuilder.Garage.new()
+	garage.id = "garage-fixture"
+	garage.tier = "garage"
+	garage.floor_y = car.global_position.y
+	garage.ceiling_y = garage.floor_y + 4.0
+	var at := Vector2(car.global_position.x, car.global_position.z)
+	garage.outer = PackedVector2Array([
+		at + Vector2(-5, -5), at + Vector2(5, -5), at + Vector2(5, 5), at + Vector2(-5, 5),
+	])
+	map.garages = [garage]
+	map._process(0.0)
+	map._process(0.0)
+	map.garages = original
+
+
+func _exercise_weather_and_testing() -> void:
+	var weather: WeatherController = _bed.get("_weather")
+	var menu: PauseMenu = _bed.get("_pause_menu")
+	var choices := menu.weather_choices()
+	menu._step_weather(choices.find("rain") - choices.find("clear"))
+	weather.step(float(weather.states["rain"]["transition_s"]))
+	menu._step_hour(PauseMenu.TEST_HOURS.find(22.0))
+	menu._step_day_minutes(1)
+
+
+func _exercise_traffic(car: VehicleBody3D) -> void:
+	var traffic: TrafficManager = _bed.get("_traffic")
+	traffic.night = 1.0
+	for offset in [Vector3(10, 0, 0), Vector3(1000, 0, 0)]:
+		var agent := TrafficAgent.new()
+		agent.path_id = -1
+		agent.transform.origin = car.global_position + offset
+		traffic.agents.append(agent)
+	_bed.call("_sample_play_log")
+	traffic.agents.clear()
+
+
+func _exercise_responders(at: Vector3) -> void:
+	var ambulance: AmbulanceManager = _bed.get("_ambulances")
+	var callout := AmbulanceManager.Call.new()
+	callout.at = at
+	assert_bool(ambulance._dispatch(callout)).is_true()
+	if callout.run != null:
+		ambulance._arrive(callout.run)
+	var factions: FactionManager = _bed.get("_factions")
+	var turf := factions.add_turf_around(at, 30.0, 1)
+	factions._set_crew(turf, FactionManager.Crew.ATTACK)
+	var player: Player = _bed.get("_player")
+	var police: PoliceManager = _bed.get("_police")
+	var officer := police.place_officer(at + Vector3.RIGHT * 3.0)
+	police.hit_officer(officer, {"impact": "fist"}, officer.global_position, at)
+	police.park_helicopter()
+	police.wanted.set_stars(3)
+	police._step_helicopter(player.vehicle)
+	var helicopter := police.helicopter
+	assert_object(helicopter).is_not_null()
+	if helicopter != null:
+		helicopter.state = PoliceHelicopter.State.CHASE
+		helicopter._sees = true  # it had visual contact before the target moved out of range
+		helicopter.global_position = at + Vector3.UP * (helicopter.tun("sight_m") + 100.0)
+		helicopter._physics_process(0.01)
+		helicopter._physics_process(0.01)
+	police.wanted.set_stars(2)
+	police._step_helicopter(player.vehicle)
+	police._step_helicopter(player.vehicle)
+
+
+func _exercise_map_and_catches(at: Vector3) -> void:
+	var player: Player = _bed.get("_player")
+	var police: PoliceManager = _bed.get("_police")
+	var overview: OverviewMap = _bed.get("_overview")
+	var place := Services.Place.new()
+	place.id = "test-pad"
+	place.kind = "helipad"
+	place.at = at
+	overview.legend.places = [place]
+	overview.legend.level = MapLegend.Level.PLACES
+	overview.legend.kind = place.kind
+	overview.legend.go_to_enabled = true
+	overview.legend.rebuild()
+	overview.legend.accept()
+	overview.legend.go_to()  # refused while wanted
+	police.busted.emit()
+	overview.legend.go_to()  # accepted after clearing the chase
+	var heli := FlyableHelicopter.new()
+	_bed.add_child(heli)
+	heli.global_position = at
+	player.enter_vehicle(heli)
+	_bed.call("_hurt", player.health)
+
+
+func _assert_fields(rows: Array[Dictionary], kind: String, fields: Dictionary) -> void:
+	for row in rows:
+		if row["kind"] == kind and fields.keys().all(func(key: String) -> bool: return row["fields"].get(key) == fields[key]):
+			return
+	assert_bool(false).override_failure_message("Missing %s with fields %s" % [kind, fields]).is_true()
+
+
+func _read_when_flushed(path: String) -> Array[Dictionary]:
+	var until := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < until:
+		if FileAccess.file_exists(path):
+			var contents := FileAccess.get_file_as_string(path)
+			if contents.contains('"kind":"wasted"') and contents.ends_with("\n"):
+				var rows: Array[Dictionary] = []
+				for line in contents.split("\n", false):
+					rows.append(JSON.parse_string(line))
+				return rows
+		await get_tree().create_timer(0.01).timeout
+	return []

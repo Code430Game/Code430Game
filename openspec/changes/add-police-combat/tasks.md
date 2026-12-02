@@ -47,4 +47,6 @@
     | `--wanted=3` | 0.47 ms | 5.26 ms |
 
     That's in line with today's main (render about 0.4–0.5 ms, physics about 4–5 ms).
-- [ ] 3.3 Human fights the police on the Deck in clean and gritty and says whether it's fun and fair
+- [ ] 3.3 Hit a police officer on the Deck in clean. <!-- playlog: police_officer_hit tone=clean -->
+- [ ] 3.4 Hit a police officer on the Deck in gritty. <!-- playlog: police_officer_hit tone=gritty -->
+- [ ] 3.5 Human fights the police in both tones and says whether it's fun and fair.

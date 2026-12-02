@@ -85,6 +85,7 @@ func _set_stars(n: int) -> void:
 	if n == stars:
 		return
 	stars = n
+	PlayLog.event("wanted_level", {"stars": stars}, target.global_position if is_instance_valid(target) and target.is_inside_tree() else Vector3.INF)
 	stars_changed.emit(stars)
 
 

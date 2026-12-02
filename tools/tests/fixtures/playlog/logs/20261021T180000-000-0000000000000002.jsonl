@@ -1,0 +1,4 @@
+{"kind":"session","version":1,"session":"20261021T180000-000-0000000000000002","started_at":"2026-10-21T18:00:00Z","tone":"clean"}
+{"kind":"weather_changed","time_ms":1000,"x":10,"z":10,"fields":{"kind":"snow"}}
+{"kind":"weather_changed","time_ms":2000,"x":10,"z":10,"fields":{"kind":"rain"}}
+{"kind":"gang_spawned","time_ms":3000,"x":10,"z":10,"fields":{

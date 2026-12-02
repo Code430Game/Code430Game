@@ -54,18 +54,21 @@ Coordinate (or land one before the other) when two changes share these:
 
 ## Waiting on the maintainer's Deck try
 
-Built and merged; each is archived once it has been played on the Deck. The Deck benchmark
-tasks among them can be run with `scripts/deck-bench.sh --change <id> --task <n.n>` (it needs
-the Deck on the network and the game closed); the "human tries it" tasks still need the
-maintainer:
+Built and merged; each is archived once its Deck checks pass. Run
+`scripts/deck-bench.sh --change <id> --task <n.n>` for benchmarks with the Deck on the network
+and the game closed. After a play session, run `scripts/deck-playlog.sh` to see which annotated
+tasks have matching events. Pass `--tick` to record that evidence in OpenSpec. The maintainer
+still checks appearance, feel and routes that the log does not capture.
 - `add-road-shoulders` 3.2 (now with the 1.4 infill and gores)
-- `update-garage-polish` 2.1 (`--spawn=97,62.6,-377` starts on the NAC garage floor)
-- `update-junction-surfaces` 3.1 (Deck benchmark; the human's try is in)
-- `add-police-combat` 3.2 and 3.3
+- `update-garage-polish` 2.1 (NAC drive, logged) and 2.2 (minimap)
+- `update-garage-entrances` 5.1 (entrance review), 5.2 and 5.3 (garage drives, logged)
+- `update-junction-surfaces` 3.1 (Deck benchmark)
+- `add-police-combat` 3.2 (benchmark), 3.3 and 3.4 (logged), and 3.5 (feel)
 - `update-shared-deck-heights` 2.1
-- `add-hostile-gang` 4.2
-- `add-pack-loader` 4.3
-- `update-traffic-headlights` 2.2 (the human drives at night; the benchmark is in)
+- `add-hostile-gang` 4.2 and 4.3 (logged), and 4.4 (feel)
+- `add-pack-loader` 4.3 (pack toggle, logged) and 4.4 (palette after restart)
+- `update-traffic-headlights` 2.2 (night drive, logged) and 2.3 (visibility)
+- `add-world-menu` 3.2 (Testing tab and Go to picks, logged)
 
 `add-coop-multiplayer` still needs:
 - the tone sent on join (1.3);

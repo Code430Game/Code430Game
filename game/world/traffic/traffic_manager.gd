@@ -23,6 +23,7 @@ const OBSTACLE_VERTICAL_REACH_M := 3.0
 const CROSSING_PERSON_MARGIN_M := 0.6
 const EMPTY_AGENTS: Array[TrafficAgent] = []
 const SHIFT_CLEARANCE_M := 0.05
+const HEADLIGHT_NIGHT_MIN := 0.02
 const HEADLIGHT_POOL_LIFT_M := 0.06
 const HEADLIGHT_LAMP_OFFSET := 0.55
 
@@ -1270,12 +1271,27 @@ func _headlight_pool_transform(a: TrafficAgent, length: float, width: float) -> 
 			near_point.lerp(far_point, 0.5) + up * HEADLIGHT_POOL_LIFT_M)
 
 
+## Counts the light pools near this body using the renderer's range and route checks.
+func headlights_near(at: Vector3) -> int:
+	if _pool_mmi == null or night < HEADLIGHT_NIGHT_MIN:
+		return 0
+	var reach := float(config.get("headlight_pool_m", 120.0))
+	var length := float(config.get("headlight_pool_length_m", 12.0))
+	var width := float(config.get("headlight_pool_width_m", 4.2))
+	var count := 0
+	for a in agents:
+		if not a.retired and Vector2(a.position().x - at.x, a.position().z - at.z).length() <= reach:
+			if not _headlight_pool_transform(a, length, width).basis.z.is_zero_approx():
+				count += 1
+	return count
+
+
 ## Places the light pools and the real beams for this frame (night only).
 func _render_headlights() -> void:
 	if _pool_mmi == null:
 		return
 	var mm := _pool_mmi.multimesh
-	if night < 0.02 or anchors.is_empty():
+	if night < HEADLIGHT_NIGHT_MIN or anchors.is_empty():
 		mm.visible_instance_count = 0
 		for l in _beams:
 			l.visible = false

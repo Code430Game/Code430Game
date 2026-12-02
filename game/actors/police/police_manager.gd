@@ -873,6 +873,7 @@ func _step_helicopter(target: Node3D) -> void:
 			helicopter.global_position = target.global_position + from + Vector3.UP * helicopter.tun("cruise_m")
 			helicopter.state = PoliceHelicopter.State.CHASE
 		helicopter.landed.connect(_on_helicopter_landed)
+		PlayLog.event("police_helicopter_spawned", {}, helicopter.global_position)
 	if helicopter == null:
 		wanted.helicopter_sees = false
 		return
@@ -881,6 +882,8 @@ func _step_helicopter(target: Node3D) -> void:
 	if wanted.police_sees(target.global_position):
 		helicopter.tip(target.global_position)  # a car or officer has them: search there
 	if wanted.stars < 3:
+		if helicopter.state != PoliceHelicopter.State.RETURN:
+			PlayLog.event("police_helicopter_chase_lost", {}, target.global_position)
 		helicopter.go_home()
 		if helicopter.global_position.distance_to(target.global_position) > HELI_FAR_PAD_M:
 			_on_helicopter_landed()  # well out of sight on its way home
@@ -944,6 +947,7 @@ func in_fight(o: Node3D) -> bool:
 func hit_officer(o: Node3D, w: Dictionary, pos: Vector3, from: Vector3) -> String:
 	if not in_fight(o):
 		return ""
+	PlayLog.event("police_officer_hit", {"tone": ContentMode.current}, pos)
 	if wanted != null:
 		wanted.report("assault_officer", o.global_position, true)
 	var kind := str(w.get("impact", ""))
