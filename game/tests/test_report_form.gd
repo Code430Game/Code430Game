@@ -166,6 +166,48 @@ func test_saved_reports_page_deletes() -> void:
 	assert_int(_form.store.list().size()).is_equal(0)
 
 
+func _open_populated_queue() -> void:
+	const REPORT_COUNT := 30
+	for i in range(REPORT_COUNT):
+		var report := ReportStore.build({}, {}, [], false, float(i))
+		report["title"] = "Report %d" % (i + 1)
+		_form.store.save(report)
+	await _go_to("queue")
+	await _press(JOY_BUTTON_A)
+
+
+## A long queue fits on the Deck with the action row and controller hints below the list.
+func test_saved_reports_page_fits_a_deck_screen() -> void:
+	await _open_populated_queue()
+	var viewport: SubViewport = auto_free(SubViewport.new())
+	viewport.size = Vector2i(1280, 800)
+	add_child(viewport)
+	_form.reparent(viewport)
+	await get_tree().process_frame
+	var screen := Rect2(Vector2.ZERO, Vector2(viewport.size))
+	var panel := _form._panel.get_global_rect()
+	assert_bool(screen.encloses(panel)).override_failure_message("Saved reports panel %s leaves the Deck screen" % panel).is_true()
+	assert_bool(screen.encloses(_form._queue_action_label.get_global_rect())).is_true()
+	assert_bool(screen.encloses(_form._hint.get_global_rect())).is_true()
+	assert_str(_form.queue_text()).starts_with("[queued] Report 30\n")
+	assert_str(_form.queue_text()).ends_with("[queued] Report 1")
+
+
+## Moving the D-pad selection scrolls the selected report into view in either direction.
+func test_saved_reports_selection_scrolls_into_view() -> void:
+	await _open_populated_queue()
+	var scroll := _form._queue_scroll
+	assert_int(scroll.scroll_vertical).is_equal(0)
+	await _press(JOY_BUTTON_DPAD_UP)  # wrap from the first report to the last
+	assert_int(_form._queue_selected).is_equal(29)
+	assert_int(scroll.scroll_vertical).is_greater(0)
+	var last_row := _form._queue_rows.get_child(29) as Label
+	assert_bool(scroll.get_global_rect().encloses(last_row.get_global_rect())).is_true()
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	assert_int(_form._queue_selected).is_equal(0)
+	assert_int(scroll.scroll_vertical).is_equal(0)
+
+
 func test_holding_menu_opens_the_report_and_a_tap_does_not() -> void:
 	_form.close()
 	var menu: PauseMenu = auto_free(PAUSE_SCENE.instantiate())
