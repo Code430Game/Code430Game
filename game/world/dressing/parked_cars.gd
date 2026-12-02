@@ -78,6 +78,7 @@ var _bodies: Array[TrafficCar] = []
 var _warned_body_pool: bool = false
 var _refresh_left: float = 0.0
 var _tail_material: ShaderMaterial
+var _lamp_material: StandardMaterial3D
 var _body_material: StandardMaterial3D
 
 
@@ -98,6 +99,9 @@ func setup(pack_lots: Array) -> void:
 	_tail_material = ShaderMaterial.new()
 	_tail_material.shader = TAIL_SHADER
 	_body_material = VehicleMesh.body_material(Color.WHITE)
+	## Parked cars are switched off: their headlights keep the lamp colour but never glow.
+	_lamp_material = VehicleMesh.light_material().duplicate()
+	_lamp_material.emission_enabled = false
 	for id: String in (config.get("vehicle_weights", {}) as Dictionary):
 		if not VehicleCatalogue.has(id):
 			continue
@@ -110,6 +114,7 @@ func setup(pack_lots: Array) -> void:
 			mm.use_custom_data = true
 			var mesh := VehicleMesh.build(VehicleCatalogue.entry(id), lod, true, VehicleCatalogue.livery(id))
 			mesh.surface_set_material(0, _body_material)
+			mesh.surface_set_material(2, _lamp_material)
 			mesh.surface_set_material(3, _tail_material)
 			mm.mesh = mesh
 			mm.instance_count = 16

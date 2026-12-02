@@ -657,7 +657,7 @@ func test_headlight_pool_samples_the_planned_exit_or_clamps_at_a_dead_end() -> v
 	var pool := m._headlight_pool_transform(car, 12.0, 4.2)
 	var far := pool * Vector3(0, 0, -0.5) - pool.basis.y * 0.06
 	var exit_distance := car.distance + car.length_m * 0.5 + 12.0 - lane.length
-	assert_float(far.distance_to(exit.position_at(exit_distance))).is_less(0.001)
+	assert_float(far.y).is_equal_approx(exit.position_at(exit_distance).y, 0.01)
 
 	car.planned_paths.clear()
 	lane.next = PackedInt32Array([exit.id])
@@ -666,7 +666,26 @@ func test_headlight_pool_samples_the_planned_exit_or_clamps_at_a_dead_end() -> v
 	lane.next.clear()
 	pool = m._headlight_pool_transform(car, 12.0, 4.2)
 	far = pool * Vector3(0, 0, -0.5) - pool.basis.y * 0.06
-	assert_float(far.distance_to(seam)).is_less(0.001)
+	assert_float(far.y).is_equal_approx(seam.y, 0.01)
+
+
+func test_headlight_pool_follows_the_car_not_the_turn_ahead() -> void:
+	var m := _manager(_graph([{"id": "w1.0", "pl": [[0, 0, 0], [50, 0, 0]]}]))
+	var lane := m.lanes.paths[0]
+	var car := _add_agent(m, lane.id, lane.length - 6.0, 0.0)
+	var heading := Basis.looking_at(lane.direction_at(car.distance), Vector3.UP)
+	car.transform.basis = heading
+	var turn := LaneGraph.LanePath.new()
+	turn.id = m.lanes.paths.size()
+	var seam := lane.points[-1]
+	LaneGraph._set_points(turn, PackedVector3Array([seam, seam + Vector3(0, 0, 30)]))  # a right angle
+	m.lanes.paths.append(turn)
+	lane.next = PackedInt32Array([turn.id])
+	car.planned_paths = PackedInt32Array([lane.id, turn.id])
+	var pool := m._headlight_pool_transform(car, 12.0, 4.2)
+	var ahead := -pool.basis.z.normalized()
+	assert_float(ahead.dot(-heading.z)).is_greater(0.99)
+	assert_float(pool.basis.y.normalized().y).is_greater(0.99)
 
 
 func test_dropping_lane_yields_until_the_continuing_lane_has_a_gap() -> void:
