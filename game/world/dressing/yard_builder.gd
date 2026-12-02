@@ -137,7 +137,7 @@ static func _entry(out: Dictionary, key: Vector2i) -> Dictionary:
 
 ## Builds one chunk's yards on its terrain: {"lawns": ChunkTriangles (lawns and paths),
 ## "props": ChunkTriangles (fences, hedges, shrubs; these collide)}.
-static func build_chunk(entry: Dictionary, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float) -> Dictionary:
+static func build_chunk(entry: Dictionary, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float, entrances: Dictionary = {}) -> Dictionary:
 	var lawns := RoadMeshBuilder.ChunkTriangles.new()
 	var props := RoadMeshBuilder.ChunkTriangles.new()
 	var origin := Vector2(coord.x * chunk_size, coord.y * chunk_size)
@@ -166,16 +166,20 @@ static func build_chunk(entry: Dictionary, coord: Vector2i, heights: TerrainBuil
 		if y.has_hedge():
 			for line in y.frontage:
 				for seg in hedge_segments(line, y.path):
-					ParkingLotBuilder._add_strip(props, seg[0], seg[1], HEDGE_W_M, heights, 0.0, HEDGE_H_M, HEDGE)
+					if not GarageBuilder.blocks_entrance(entrances, seg[0], seg[1], HEDGE_W_M * 0.5):
+						ParkingLotBuilder._add_strip(props, seg[0], seg[1], HEDGE_W_M, heights, 0.0, HEDGE_H_M, HEDGE)
 		elif y.path.size() == 2:
 			var d := (y.path[1] - y.path[0]).normalized()
 			var side := Vector2(-d.y, d.x)
 			for s: float in [-1.0, 1.0]:
 				var p := y.path[0] + d * 1.2 + side * s * (PATH_W_M * 0.5 + SHRUB_M * 0.6)
+				if GarageBuilder.blocks_entrance(entrances, p, p, SHRUB_M * sqrt(0.5)):
+					continue
 				var g := heights.sample(p.x, p.y)
 				ParkingLotBuilder._add_box(props, Vector3(p.x, g + SHRUB_M * 0.5, p.y), Vector3(SHRUB_M, SHRUB_M, SHRUB_M), HEDGE)
 	for seg: PackedVector2Array in entry["fences"]:
-		_fence(props, seg[0], seg[1], heights)
+		if not GarageBuilder.blocks_entrance(entrances, seg[0], seg[1], FENCE_POST_M * sqrt(0.5)):
+			_fence(props, seg[0], seg[1], heights)
 	return {"lawns": lawns, "props": props}
 
 

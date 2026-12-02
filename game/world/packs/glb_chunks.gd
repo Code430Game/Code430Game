@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 15  # garage turnarounds and driveway clearance
+const GENERATOR_VERSION := 16  # clear garage entrances and cover buried ramps
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, importer

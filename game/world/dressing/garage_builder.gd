@@ -13,6 +13,8 @@ const RAMP_WIDTH_M := 6.0
 const WALL_M := 0.3
 const RAMP_WALL_TOP_M := 0.25
 const COPING_M := 3.2  # coping strip past the wall top, over the terrain cut's edge
+const COPING_HALF_M := RAMP_WIDTH_M * 0.5 + WALL_M + COPING_M
+const MOUTH_APPROACH_M := 3.0  # keep the driveway clear immediately in front of the portal
 const APRON_FLAT_M := 6.0
 const APRON_BLEND_M := 6.0
 const BANK_PROBE_M := 2.0
@@ -20,6 +22,10 @@ const MAX_BANK_M := 1.5
 const WALL_STEP_M := 1.0
 const WALL_SAMPLE_PAD_M := 0.1
 const PORTAL_INSET_M := 0.27  # the front of the clearance bar meets the start of the cut
+const MOUTH_CUT_MAX_M := 12.0  # the longest open cut in front of a buried ramp's mouth
+const MOUTH_CUT_STEP_M := 0.5
+const SIGN_FACE_CLEAR_M := 0.06  # the sign stands this far in front of a buried mouth's face wall
+const MOUTH_GROUND_CLEAR_M := 0.3  # a bank higher than a kerb above the road is cut away
 const HOLE_PAD_M := 0.8  # the cut's edge lies this far past the ramp's side: behind the wall, under the coping
 const DOOR_W_M := 4.6
 const DOOR_H_M := 2.6
@@ -75,6 +81,8 @@ class Ramp:
 	var end: Vector3  # at the garage floor or the door
 	var dir: Vector2
 	var osm_id: int
+	var buried: bool = false  # the mapped approach already runs below ground
+	var mouth_cut_m: float = 0.0  # buried ramps: how far the open cut runs back from the mouth through a bank
 	var facade: String = ""
 	var facade_explicit: bool = false
 	var facade_ground_y: float = -INF
@@ -98,6 +106,69 @@ class Garage:
 	var lot: ParkingLotBuilder.Lot  # garage tier only: the stalls, at floor height
 	var columns := PackedVector2Array()  # where stall backs meet, every few stalls
 	var lights := PackedVector2Array()  # over the aisles
+
+
+class EntranceArea:
+	var ramp: Ramp
+	var strip: PackedVector2Array
+	var bounds: Rect2
+	var apron_m: float
+	var from_m: float  # along the ramp from its start: the exposed strip begins here (negative: in front)
+	var to_m: float  # and ends here
+
+	## `mouth_only`: a buried ramp, exposed only in the open cut in front of its mouth.
+	func _init(r: Ramp, apron: float, mouth_only: bool = false) -> void:
+		ramp = r
+		apron_m = 0.0 if mouth_only else apron
+		from_m = -r.mouth_cut_m if mouth_only else -MOUTH_APPROACH_M
+		to_m = 0.0 if mouth_only else r.length()
+		var start := Vector2(r.start.x, r.start.z)
+		strip = TerrainBuilder.strip_rect({
+			"a": start + r.dir * from_m, "b": start + r.dir * to_m, "half": COPING_HALF_M,
+		})
+		bounds = GarageBuilder._bounds(strip)
+		if apron_m > 0.0:
+			bounds = bounds.merge(GarageBuilder._bounds(TerrainBuilder.strip_rect({
+				"a": start, "b": start + r.dir * to_m, "half": COPING_HALF_M,
+			})).grow(apron_m))
+
+	## True if a trunk, canopy or prop reaches the mouth, ramp or rounded terrain apron.
+	func overlaps_circle(p: Vector2, radius: float) -> bool:
+		if not bounds.intersects(Rect2(p, Vector2.ZERO).grow(radius), true):
+			return false
+		var offset := p - Vector2(ramp.start.x, ramp.start.z)
+		var along := offset.dot(ramp.dir)
+		var across := maxf(absf(ramp.dir.cross(offset)) - COPING_HALF_M, 0.0)
+		var beyond := along - clampf(along, from_m, to_m)
+		if Vector2(beyond, across).length_squared() <= radius * radius:
+			return true
+		beyond = along - clampf(along, 0.0, to_m)
+		return apron_m > 0.0 and Vector2(beyond, across).length_squared() <= (apron_m + radius) ** 2
+
+	## True if the padded segment reaches the exposed ramp or its apron.
+	func overlaps_segment(a: Vector2, b: Vector2, radius: float) -> bool:
+		if a == b:
+			return overlaps_circle(a, radius)
+		if not bounds.intersects(Rect2(a, Vector2.ZERO).expand(b).grow(radius), true):
+			return false
+		var start := Vector2(ramp.start.x, ramp.start.z)
+		if _near_strip(a, b, start, to_m, from_m, radius):
+			return true
+		return apron_m > 0.0 and _near_strip(a, b, start, to_m, 0.0, radius + apron_m)
+
+	func _near_strip(a: Vector2, b: Vector2, start: Vector2, length: float, from_m: float, radius: float) -> bool:
+		var span := TerrainBuilder.strip_edge_span(a, b, start, ramp.dir, COPING_HALF_M, from_m, length)
+		if span.x <= span.y:
+			return true
+		var side := ramp.dir.orthogonal() * COPING_HALF_M
+		var first := start + ramp.dir * from_m
+		var end := start + ramp.dir * length
+		var corners := PackedVector2Array([first - side, end - side, end + side, first + side])
+		for i in range(corners.size()):
+			var closest := Geometry2D.get_closest_points_between_segments(a, b, corners[i], corners[(i + 1) % corners.size()])
+			if closest[0].distance_squared_to(closest[1]) <= radius * radius:
+				return true
+		return false
 
 
 ## Floor in aisle coordinates. Search the walls and favour the open strips when joining aisles
@@ -575,30 +646,155 @@ static func level_at(garages: Array[Garage], p: Vector3) -> Garage:
 	return null
 
 
-## Drops surface-lot stalls that would stand on a ramp's cut (a lot outline drawn over the
-## driveway put a parked car on top of the portal).
-static func clear_ramps(lots: Array[ParkingLotBuilder.Lot], garages: Array[Garage]) -> void:
-	var reach := RAMP_WIDTH_M * 0.5 + COPING_M + 1.0
+## Index exposed ramp, mouth and apron footprints by the chunks they overlap.
+static func entrance_areas_by_chunk(garages: Array[Garage], aprons: Dictionary) -> Dictionary:
+	var padded := {}
+	for chunk: Array in aprons.values():
+		for apron: Dictionary in chunk:
+			padded[apron["ramp"]] = float(apron["flat"]) + float(apron["blend"])
+	var out := {}
+	for g in garages:
+		for r in g.ramps:
+			if r.dir.is_zero_approx() or (r.buried and r.mouth_cut_m <= 0.0):
+				continue
+			var area := EntranceArea.new(r, padded.get(r, 0.0), r.buried)
+			var lo := _entrance_chunk(area.bounds.position)
+			var hi := _entrance_chunk(area.bounds.end)
+			for x in range(lo.x, hi.x + 1):
+				for z in range(lo.y, hi.y + 1):
+					var key := Vector2i(x, z)
+					if not out.has(key):
+						out[key] = []
+					(out[key] as Array).append(area)
+	return out
+
+
+## Return the exposed entrances touching the bounds of a placement.
+static func entrance_areas_near(index: Dictionary, bounds: Rect2) -> Array[EntranceArea]:
+	var lo := _entrance_chunk(bounds.position)
+	var hi := _entrance_chunk(bounds.end)
+	var seen := {}
+	var areas: Array[EntranceArea] = []
+	for x in range(lo.x, hi.x + 1):
+		for z in range(lo.y, hi.y + 1):
+			for area: EntranceArea in index.get(Vector2i(x, z), []):
+				if not seen.has(area) and area.bounds.intersects(bounds, true):
+					seen[area] = true
+					areas.append(area)
+	return areas
+
+
+static func _entrance_chunk(p: Vector2) -> Vector2i:
+	return RoadGeometry.chunk_of(Vector3(p.x, 0.0, p.y))
+
+
+## True if a surface prop with this centreline and radius overlaps an exposed entrance.
+static func blocks_entrance(index: Dictionary, a: Vector2, b: Vector2, radius: float) -> bool:
+	for area in entrance_areas_near(index, Rect2(a, Vector2.ZERO).expand(b).grow(radius)):
+		if area.overlaps_segment(a, b, radius):
+			return true
+	return false
+
+
+## Drop surface stalls and signs overlapping the exposed entrance.
+static func clear_ramps(lots: Array[ParkingLotBuilder.Lot], index: Dictionary) -> void:
+	var sign := ParkingLotBuilder.SIGN_SIZE_M
+	var sign_radius := Vector2(sign.x, sign.z).length() * 0.5
 	for lot in lots:
-		var near: Array[Garage] = []
-		for g in garages:
-			for r in g.ramps:
-				if lot.bounds.grow(reach).has_point(Vector2(r.start.x, r.start.z)) or lot.bounds.grow(reach).has_point(Vector2(r.end.x, r.end.z)):
-					near.append(g)
-					break
-		if near.is_empty():
+		var strips: Array[PackedVector2Array] = []
+		for area in entrance_areas_near(index, lot.bounds):
+			strips.append(area.strip)
+		if strips.is_empty():
 			continue
 		var kept: Array[ParkingLotBuilder.Stall] = []
 		for s in lot.stalls:
-			var clear := true
-			for g in near:
-				if _near_ramp(g, s.centre, reach + s.depth * 0.5):
-					clear = false
-					break
-			if clear:
-				s.index = kept.size()
+			if _clear_of_ramp_strips(ParkingLotBuilder.stall_corners(s), strips):
 				kept.append(s)
 		lot.stalls = kept
+		if lot.sign_spot.is_finite() and blocks_entrance(index, lot.sign_spot, lot.sign_spot, sign_radius):
+			lot.sign_spot = Vector2.INF
+
+
+## Reserve garage access spurs, including paired one-way driveways to the same junction.
+static func access_edges(garages: Array[Garage], graph: RoadGraph) -> Dictionary:
+	var edges := {}
+	for g in garages:
+		for r in g.ramps:
+			var node := graph.node_id_for_osm(r.osm_id)
+			var spurs := PackedStringArray()
+			var approach := ""
+			var terminal := true
+			for id: String in graph.incident(node):
+				var edge: RoadGraph.RoadEdge = graph.edges[id]
+				if edge.road_class == "parking":
+					continue
+				if edge.tunnel or edge.layer < 0:
+					if edge.road_class == "service":
+						edges[id] = true
+					continue
+				var other := edge.to_node if edge.from_node == node else edge.from_node
+				if edge.road_class not in ["service", "residential"] or (approach != "" and approach != other):
+					terminal = false
+				approach = other
+				spurs.append(id)
+			if terminal:
+				for id in spurs:
+					edges[id] = true
+	return edges
+
+
+## Keep the terrain over ramps reached underground wherever it already clears the roof.
+static func classify_buried_ramps(garages: Array[Garage], graph: RoadGraph, ground: Callable) -> void:
+	for g in garages:
+		for r in g.ramps:
+			var incident := graph.incident(graph.node_id_for_osm(r.osm_id))
+			r.buried = not incident.is_empty() and incident.all(func(id: String) -> bool:
+				var edge: RoadGraph.RoadEdge = graph.edges[id]
+				return edge.tunnel or edge.layer < 0) and _has_roof_cover(g, r, ground)
+			r.mouth_cut_m = _mouth_cut_length(r, ground) if r.buried else 0.0
+
+
+## How far back from a buried ramp's mouth the ground stands above the road: the bank a car
+## would drive into (City Hall P2, #215), cut open so the approach keeps full headroom.
+static func _mouth_cut_length(r: Ramp, ground: Callable) -> float:
+	var along := Vector2(r.dir.x, r.dir.y)
+	var side := r.dir.orthogonal()
+	var half := RAMP_WIDTH_M * 0.5 + WALL_M
+	var cut := 0.0
+	var d := 0.0
+	while d <= MOUTH_CUT_MAX_M:
+		var p := Vector2(r.start.x, r.start.z) - along * d
+		# The road may climb away from the mouth: measure a side against the road beside it.
+		var centre: float = ground.call(p.x, p.y)
+		var road := maxf(r.start.y, centre) if is_finite(centre) else r.start.y
+		var bank := is_finite(centre) and centre > r.start.y + MOUTH_GROUND_CLEAR_M
+		for across: float in [-half, half]:
+			var y: float = ground.call(p.x + side.x * across, p.y + side.y * across)
+			if is_finite(y) and y > road + MOUTH_GROUND_CLEAR_M:
+				bank = true
+		if not bank:
+			break
+		cut = d + MOUTH_CUT_STEP_M
+		d += MOUTH_CUT_STEP_M
+	return cut
+
+
+static func _has_roof_cover(g: Garage, r: Ramp, ground: Callable) -> bool:
+	var length := r.length()
+	if r.dir.is_zero_approx():
+		return false
+	var half := RAMP_WIDTH_M * 0.5 + WALL_M
+	var side := r.dir.orthogonal()
+	var steps := maxi(1, ceili(length / WALL_STEP_M))
+	for i in range(steps + 1):
+		var t := float(i) / steps
+		var p := r.start.lerp(r.end, t)
+		var roof := _ramp_roof_y(r, t * length, length, g.ceiling_y) + ROOF_SLAB_M
+		for across: float in [-half, 0.0, half]:
+			var y: float = ground.call(p.x + side.x * across, p.z + side.y * across)
+			if not is_finite(y) or y < roof:
+				return false
+	return true
 
 
 ## chunk -> [{"a", "b", "half", "clip"}]: the terrain cut over each ramp, clipped to the strip
@@ -607,10 +803,20 @@ static func holes_by_chunk(garages: Array[Garage]) -> Dictionary:
 	var out := {}
 	for g in garages:
 		for r in g.ramps:
+			if r.dir.is_zero_approx() or (r.buried and r.mouth_cut_m <= 0.0):
+				continue
 			var half := RAMP_WIDTH_M * 0.5 + HOLE_PAD_M
-			var hole := {"a": Vector2(r.start.x, r.start.z), "b": Vector2(r.end.x, r.end.z), "half": half, "clip": true, "ramp": r}
-			var lo := RoadGeometry.chunk_of(Vector3(minf(r.start.x, r.end.x) - half, 0.0, minf(r.start.z, r.end.z) - half))
-			var hi := RoadGeometry.chunk_of(Vector3(maxf(r.start.x, r.end.x) + half, 0.0, maxf(r.start.z, r.end.z) + half))
+			var start := r.start
+			var end := r.end
+			if r.buried:
+				# Only the bank in front of the mouth is cut; the ground over the ramp stays.
+				end = r.start
+				start = r.start - Vector3(r.dir.x, 0.0, r.dir.y) * r.mouth_cut_m
+			var hole := {"a": Vector2(start.x, start.z), "b": Vector2(end.x, end.z), "half": half, "clip": true}
+			if not r.buried:
+				hole["ramp"] = r
+			var lo := RoadGeometry.chunk_of(Vector3(minf(start.x, end.x) - half, 0.0, minf(start.z, end.z) - half))
+			var hi := RoadGeometry.chunk_of(Vector3(maxf(start.x, end.x) + half, 0.0, maxf(start.z, end.z) + half))
 			for cx in range(lo.x, hi.x + 1):
 				for cz in range(lo.y, hi.y + 1):
 					var key := Vector2i(cx, cz)
@@ -631,7 +837,7 @@ static func facade_openings(garages: Array[Garage], buildings: Array[BuildingBui
 			by_id[building.id] = building
 	for g in garages:
 		for r in g.ramps:
-			if r.dir.is_zero_approx():
+			if r.buried or r.dir.is_zero_approx():
 				continue
 			if not r.facade_explicit:
 				r.facade = _nearby_facade(r, bounds)
@@ -715,10 +921,12 @@ static func _nearby_facade(r: Ramp, bounds: Dictionary) -> String:
 ## Index the terrain aprons whose original banks rise above the ramp walls.
 static func aprons_by_chunk(garages: Array[Garage], ground: Callable) -> Dictionary:
 	var out := {}
-	var coping := RAMP_WIDTH_M * 0.5 + WALL_M + COPING_M
+	var coping := COPING_HALF_M
 	var reach := Vector3.ONE * (coping + APRON_FLAT_M + APRON_BLEND_M)
 	for g in garages:
 		for r in g.ramps:
+			if r.buried or r.dir.is_zero_approx():
+				continue
 			var length := r.length()
 			var steps := maxi(1, ceili(length / WALL_STEP_M))
 			var side := Vector2(-r.dir.y, r.dir.x)
@@ -733,7 +941,7 @@ static func aprons_by_chunk(garages: Array[Garage], ground: Callable) -> Diction
 				continue
 			var apron := {
 				"start": r.start, "along": r.dir, "length": length, "half": coping,
-				"flat": APRON_FLAT_M, "blend": APRON_BLEND_M,
+				"flat": APRON_FLAT_M, "blend": APRON_BLEND_M, "ramp": r,
 			}
 			var lo := RoadGeometry.chunk_of(r.start.min(r.end) - reach)
 			var hi := RoadGeometry.chunk_of(r.start.max(r.end) + reach)
@@ -863,7 +1071,7 @@ static func build(garages: Array[Garage], ground: Callable = Callable()) -> Dict
 			if r.dir.is_zero_approx():
 				continue
 			var out := _bucket(structure, (r.start + r.end) * 0.5)
-			var roof_start := _roof_start(g, r, ground) if g.tier == "garage" else INF
+			var roof_start := 0.0 if r.buried else (_roof_start(g, r, ground) if g.tier == "garage" else INF)
 			var neighbour_cuts: Array[Array] = []
 			for other in g.ramps:
 				if other != r and not other.dir.is_zero_approx():
@@ -876,9 +1084,11 @@ static func build(garages: Array[Garage], ground: Callable = Callable()) -> Dict
 				out.vertices.append_array(geometry.vertices)
 				out.colors.append_array(geometry.colors)
 			_ramp_lights(_bucket(lights, (r.start + r.end) * 0.5), r)
+			if r.buried and r.mouth_cut_m > 0.0:
+				_mouth_cut(_bucket(structure, r.start), r, ground, g.ceiling_y)
 			if g.tier == "door":
 				_door(out, r)
-			else:
+			elif not r.buried or r.mouth_cut_m > 0.0:
 				_entrance(_bucket(structure, r.start), _bucket(lights, r.start), r)
 		if g.tier == "garage" and g.outer.size() >= 3:
 			_box(structure, lights, g)
@@ -982,6 +1192,10 @@ static func _ramp(out: RoadMeshBuilder.ChunkTriangles, r: Ramp, ground: Callable
 			var cope := outward * COPING_M
 			var a_inner := a + outward * h
 			var b_inner := b + outward * h
+			if r.buried:
+				_quad(out, a_inner, Vector3(a_inner.x, a_roof.y, a_inner.z),
+					b_inner, Vector3(b_inner.x, b_roof.y, b_inner.z), -outward, WALL_COLOR)
+				continue
 			var a_top := _sample_wall_top(r, a_inner, outward, ground)
 			var b_top := _sample_wall_top(r, b_inner, outward, ground)
 			if covered:
@@ -998,6 +1212,45 @@ static func _ramp(out: RoadMeshBuilder.ChunkTriangles, r: Ramp, ground: Callable
 				_quad(out, a_inner, a_top, b_inner, b_top, -outward, WALL_COLOR)
 			_quad(out, a_top, a_top + off, b_top, b_top + off, Vector3.UP, WALL_COLOR)
 			_quad(out, a_top + off, a_top + off + cope, b_top + off, b_top + off + cope, Vector3.UP, WALL_COLOR)
+
+
+## The open cut in front of a buried ramp: walls up to the bank either side, coping over the
+## terrain cut's edge, and a face wall from the roof slab up to the ground over the mouth.
+static func _mouth_cut(out: RoadMeshBuilder.ChunkTriangles, r: Ramp, ground: Callable, ceiling_y: float) -> void:
+	var along := Vector3(r.dir.x, 0.0, r.dir.y)
+	var side := Vector3(-r.dir.y, 0.0, r.dir.x)
+	var h := RAMP_WIDTH_M * 0.5
+	var steps := maxi(1, ceili(r.mouth_cut_m / WALL_STEP_M))
+	for i in range(steps):
+		var a := r.start - along * (r.mouth_cut_m * (1.0 - float(i) / steps))
+		var b := r.start - along * (r.mouth_cut_m * (1.0 - float(i + 1) / steps))
+		for sgn: float in [-1.0, 1.0]:
+			var outward := side * sgn
+			var off := outward * WALL_M
+			var a_inner := a + outward * h
+			var b_inner := b + outward * h
+			var a_top := Vector3(a_inner.x, maxf(a_inner.y, _bank_y(ground, a_inner + outward * HOLE_PAD_M)), a_inner.z)
+			var b_top := Vector3(b_inner.x, maxf(b_inner.y, _bank_y(ground, b_inner + outward * HOLE_PAD_M)), b_inner.z)
+			_quad(out, a_inner, a_top, b_inner, b_top, -outward, WALL_COLOR)
+			_quad(out, a_top, a_top + off, b_top, b_top + off, Vector3.UP, WALL_COLOR)
+			_quad(out, a_top + off, a_top + off + outward * COPING_M, b_top + off, b_top + off + outward * COPING_M, Vector3.UP, WALL_COLOR)
+	var length := r.length()
+	var slab_top := _ramp_roof_y(r, 0.0, length, ceiling_y) + ROOF_SLAB_M
+	var w := side * (h + WALL_M)
+	var face_top := slab_top
+	for across: float in [-1.0, 0.0, 1.0]:
+		face_top = maxf(face_top, _bank_y(ground, r.start + w * across - along * MOUTH_CUT_STEP_M))
+	if face_top > slab_top:
+		var lo := Vector3(r.start.x, slab_top, r.start.z)
+		var hi := Vector3(r.start.x, face_top, r.start.z)
+		_quad(out, lo - w, lo + w, hi - w, hi + w, -along, WALL_COLOR)
+
+
+static func _bank_y(ground: Callable, p: Vector3) -> float:
+	if not ground.is_valid():
+		return p.y
+	var y: float = ground.call(p.x, p.z)
+	return y if is_finite(y) else p.y
 
 
 static func _sample_wall_top(r: Ramp, inner: Vector3, side: Vector3, ground: Callable) -> Vector3:
@@ -1053,7 +1306,9 @@ static func _entrance(out: RoadMeshBuilder.ChunkTriangles, glow: RoadMeshBuilder
 		var f := r.start
 		_quad(out, Vector3(f.x, bar_y - 0.25, f.z) + side * a, Vector3(f.x, bar_y - 0.25, f.z) + side * b, Vector3(f.x, bar_y, f.z) + side * a, Vector3(f.x, bar_y, f.z) + side * b, -along, c)
 	# The sign: a blue panel above the beam's middle, the letter in the glow mesh just in front.
-	var panel_c := Vector3(base.x, bar_y + HEADER_DEPTH_M + SIGN_M * 0.5 + 0.1, base.z) - along * 0.26
+	# A buried ramp's face wall stands on the mouth line: keep the panel in front of it.
+	var panel_out := 0.26 + (SIGN_FACE_CLEAR_M if r.buried else 0.0)
+	var panel_c := Vector3(base.x, bar_y + HEADER_DEPTH_M + SIGN_M * 0.5 + 0.1, base.z) - along * panel_out
 	var u := side * (SIGN_M * 0.5)
 	var v := Vector3.UP * (SIGN_M * 0.5)
 	_quad(out, panel_c - u - v, panel_c + u - v, panel_c - u + v, panel_c + u + v, -along, SIGN_BLUE)
@@ -1073,7 +1328,7 @@ static func _door(out: RoadMeshBuilder.ChunkTriangles, r: Ramp) -> void:
 	var side := Vector3(-r.dir.y, 0.0, r.dir.x)
 	var hw := RAMP_WIDTH_M * 0.5 + WALL_M
 	var base := r.end
-	var top := r.start.y + PORTAL_ABOVE_M
+	var top := r.end.y + maxf(DOOR_H_M, RAMP_DRIVING_HEIGHT_M) if r.buried else r.start.y + PORTAL_ABOVE_M
 	var l := base - side * hw
 	var rr := base + side * hw
 	_quad(out, l, Vector3(l.x, top, l.z), rr, Vector3(rr.x, top, rr.z), -along, WALL_COLOR)

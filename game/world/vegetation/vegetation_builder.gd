@@ -13,6 +13,8 @@ const TRUNK_HALF_M := 0.25
 const TRUNK_HEIGHT_M := 3.0
 const LOD1_END_M := 1400.0
 const STREET_SOURCES := ["tagged", "row"]
+const SWAY_AMOUNT := 0.03  # local mesh units, as used by canopy.gdshader
+const BROADLEAF_RADIUS_SCALE := 1.11  # bounds the wider LOD1 and the offset LOD0 crown
 
 static var _material: ShaderMaterial
 
@@ -33,6 +35,40 @@ static func load_by_chunk(pack_dir: String, chunk_size: float) -> Dictionary:
 				out[c] = {"trees": [], "bushes": []}
 			(out[c][kind] as Array).append(row)
 	return out
+
+
+## Bound both mesh LODs, the high-preset sway and the mapped trunk collision.
+static func placement_radius(row: Array) -> float:
+	var archetype: String = row[3]
+	var crown := float(row[5])
+	var mesh_radius := crown * (BROADLEAF_RADIUS_SCALE if archetype == "broadleaf" else 1.0)
+	var sway := crown / float(TreeMeshes.RATIO[archetype]) * Vector2(SWAY_AMOUNT, SWAY_AMOUNT * 0.7).length()
+	var trunk := TRUNK_HALF_M * sqrt(2.0) if row[7] in STREET_SOURCES else 0.0
+	return maxf(mesh_radius + sway, trunk)
+
+
+## Exclude whole plants before the caps, render LODs and trunk collision are built.
+static func clear_entrances(chunks: Dictionary, entrances: Dictionary) -> void:
+	if entrances.is_empty():
+		return
+	for coord: Vector2i in chunks:
+		var entry: Dictionary = chunks[coord]
+		var reach := 0.0
+		for kind: String in ["trees", "bushes"]:
+			for row: Array in entry[kind]:
+				reach = maxf(reach, placement_radius(row))
+		var chunk_size := Vector2.ONE * RoadGeometry.CHUNK_SIZE_M
+		var areas := GarageBuilder.entrance_areas_near(entrances, Rect2(Vector2(coord) * chunk_size, chunk_size).grow(reach))
+		if areas.is_empty():
+			continue
+		for kind: String in ["trees", "bushes"]:
+			var kept: Array = []
+			for row: Array in entry[kind]:
+				var p := Vector2(float(row[0]), float(row[2]))
+				var radius := placement_radius(row)
+				if not areas.any(func(area: GarageBuilder.EntranceArea) -> bool: return area.overlaps_circle(p, radius)):
+					kept.append(row)
+			entry[kind] = kept
 
 
 ## Green areas for the maps: [{"kind", "vertices": PackedVector2Array, "triangles": PackedInt32Array}].
@@ -56,6 +92,7 @@ static func material(sway: bool) -> ShaderMaterial:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = SHADER
+		_material.set_shader_parameter("sway_amount", SWAY_AMOUNT)
 	_material.set_shader_parameter("sway", sway)
 	return _material
 

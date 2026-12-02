@@ -107,8 +107,8 @@ var _by_edge_end: Dictionary = {}  # node id -> Array[int] of lane path ids arri
 var _by_edge_start: Dictionary = {}  # node id -> Array[int] of lane path ids leaving that node
 
 
-## Builds all lane paths and connectors. `junctions` from JunctionBuilder.build_all.
-static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
+## Builds lane paths and connectors, reserving the specified garage access edges for players.
+static func build(graph: RoadGraph, junctions: Dictionary, garage_access: Dictionary = {}) -> LaneGraph:
 	var lg := LaneGraph.new()
 	for eid in graph.sorted_edge_ids():
 		var edge: RoadGraph.RoadEdge = graph.edges[eid]
@@ -145,7 +145,7 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
 			var lp := lg._add_lane(edge, index, points, edge.from_node if forward else edge.to_node,
 				edge.to_node if forward else edge.from_node)
 			lp.bus_only = edge.bus == "only" or (forward and edge.bus == "lane" and k == edge.bus_lane)
-			lp.parking_only = edge.road_class == "parking"
+			lp.parking_only = edge.road_class == "parking" or garage_access.has(eid)
 			var partner := end_partner if forward else start_partner
 			if partner != null:
 				var node_id := edge.to_node if forward else edge.from_node
@@ -332,8 +332,14 @@ func _connect_node(graph: RoadGraph, nid: String) -> void:
 			if not has_exit:
 				for b: LanePath in reversals[a.id]:
 					_add_connector(a, b, nid, graph)
-		if a.next.is_empty():
-			# Dead end (or only way out is back the same road): U-turn to a lane leaving along our own edge.
+		var public_exit := false
+		for connector_id in a.next:
+			if not paths[paths[connector_id].next[0]].parking_only:
+				public_exit = true
+				break
+		if a.next.is_empty() or (not a.parking_only and not public_exit):
+			# Dead end (or only way out is back the same road, or into a driveway traffic may not
+			# use): U-turn to a lane leaving along our own edge.
 			for b_id in leaving:
 				var b: LanePath = paths[b_id]
 				if b.edge_id == a.edge_id:

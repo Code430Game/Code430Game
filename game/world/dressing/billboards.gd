@@ -21,6 +21,7 @@ const CONFIG_PATH := "res://world/dressing/billboards_config.json"
 const CELL_M := 32.0  # obstacle index cell
 const MAX_CLEARANCE_M := 2.0  # ribbons are indexed this far past their edge, the largest clearance a lookup can ask for
 const POST_H_M := 4.0
+const POST_W_M := 0.3
 const PANEL_W_M := 6.0
 const PANEL_H_M := 3.0
 const PANEL_T_M := 0.2
@@ -45,6 +46,7 @@ class Obstacles:
 	var area_cells: Dictionary = {}  # Vector2i -> Array[int] into areas
 	var junctions: Dictionary = {}  # Vector2i -> PackedVector2Array of junction node positions
 	var trees: Dictionary = {}  # Vector2i -> Array of [Vector2 at, float crown_low_y, float crown_high_y, float crown_r]
+	var garage_entrances: Dictionary = {}
 
 	## Adds a ribbon `half_m` either side of `polyline`.
 	func add_ribbon(polyline: PackedVector3Array, half_m: float, kind: String = "road") -> void:
@@ -150,6 +152,7 @@ class Obstacles:
 static func obstacles_from_pack(pack: MapPack) -> Obstacles:
 	var cfg := config()
 	var o := Obstacles.new()
+	o.garage_entrances = pack.garage_entrances
 	var degree: Dictionary = {}
 	for eid in pack.graph.sorted_edge_ids():
 		var e: RoadGraph.RoadEdge = pack.graph.edges[eid]
@@ -260,6 +263,9 @@ static func footprint_blocked(t: Transform3D, obstacles: Obstacles) -> String:
 			return why
 	var a := t.origin + across
 	var b := t.origin - across
+	if GarageBuilder.blocks_entrance(obstacles.garage_entrances, post, post, POST_W_M * sqrt(0.5)) \
+			or GarageBuilder.blocks_entrance(obstacles.garage_entrances, Vector2(a.x, a.z), Vector2(b.x, b.z), PANEL_T_M * 0.5):
+		return "garage"
 	return obstacles.tree_blocked(post, Vector2(a.x, a.z), Vector2(b.x, b.z), t.origin.y + POST_H_M, t.origin.y + POST_H_M + PANEL_H_M,
 		float(cfg.get("trunk_clear_m", 0.75)), float(cfg.get("crown_clear_m", 0.5)))
 
@@ -318,7 +324,7 @@ func _build() -> void:
 		c.queue_free()
 	_labels.clear()
 	var post := BoxMesh.new()
-	post.size = Vector3(0.3, POST_H_M, 0.3)
+	post.size = Vector3(POST_W_M, POST_H_M, POST_W_M)
 	post.material = _material(Color(0.25, 0.25, 0.27))
 	var panel := BoxMesh.new()
 	panel.size = Vector3(PANEL_W_M, PANEL_H_M, PANEL_T_M)

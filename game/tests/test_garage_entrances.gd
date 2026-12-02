@@ -104,15 +104,14 @@ func test_ottawa_entrances() -> void:
 				assert_float(length).override_failure_message("%s %s ramp %d has no length" % [id, g.id, i]).is_greater(0.0)
 				if length <= 0.0:
 					continue
-				var checks := {
-					"a": _building_clearance(survey, ramp, length),
-					"b": _portal_and_cut(survey, ramp, length),
-					"c": _side_slopes(survey, ramp, length),
-				}
+				var checks := {"b": _portal_and_cut(survey, ramp, length)}
+				if not ramp.buried:
+					checks["a"] = _building_clearance(survey, ramp, length)
+					checks["c"] = _side_slopes(survey, ramp, length)
 				if g.tier == "garage":
 					checks["d"] = _foot_seal(survey, g, ramp, length)
 				var expected: Dictionary[int, String] = ROUTED_BLOCKERS if ramp.facade_explicit else LEGACY_BLOCKERS
-				if (checks["a"] as Array).is_empty() and expected.has(ramp.osm_id):
+				if checks.has("a") and (checks["a"] as Array).is_empty() and expected.has(ramp.osm_id):
 					failures.append("remove resolved building conflict for entrance %d" % ramp.osm_id)
 				for check: String in checks:
 					checked[check] += 1
@@ -154,11 +153,11 @@ static func _survey(pack: MapPack) -> Survey:
 		var heights := pack.terrain_heights(entry)
 		var parts := TerrainBuilder.build_mesh(heights, 0, pack.terrain_holes.get(coord, []))
 		result.terrain.add(parts.get_faces())
-		var lots := ParkingLotBuilder.build_chunk(pack.parking_chunks.get(coord, []), coord, heights, RoadGeometry.CHUNK_SIZE_M)
+		var lots := ParkingLotBuilder.build_chunk(pack.parking_chunks.get(coord, []), coord, heights, RoadGeometry.CHUNK_SIZE_M, pack.garage_entrances)
 		result.pavement.add(GarageBuilder.clear_pavement(lots["surface"], pack.terrain_holes.get(coord, [])).vertices)
 	var roads := RoadMeshBuilder.build(pack.graph, pack.junctions)
 	for coord: Vector2i in near:
-		for buckets: Dictionary in [roads.roads, roads.junctions]:
+		for buckets: Dictionary in [roads.roads, roads.junctions, pack.sidewalk_chunks]:
 			if buckets.has(coord):
 				result.pavement.add(GarageBuilder.clear_pavement(buckets[coord], pack.terrain_holes.get(coord, [])).vertices)
 	for coord: Vector2i in near:
@@ -242,7 +241,9 @@ static func _portal_and_cut(survey: Survey, r: GarageBuilder.Ramp, length: float
 			var ray := p + Vector3.UP * ROAD_LIP_M
 			var ground := survey.terrain.above(ray)
 			var pavement := survey.pavement.above(ray)
-			if ground < INF or pavement < p.y + CLEARANCE_M:
+			if r.buried and ground < p.y + CLEARANCE_M:
+				return [p, "terrain intrudes into the underground ramp"]
+			if not r.buried and (ground < INF or pavement < p.y + CLEARANCE_M):
 				var surface := "terrain" if ground < INF else "pavement"
 				return [p, "%s %.2f m above the ramp" % [surface, (ground if ground < INF else pavement) - p.y]]
 			if m <= 2.0 and survey.floors.above(p - Vector3.UP * ROAD_LIP_M) > p.y + ROAD_LIP_M:
