@@ -626,6 +626,8 @@ func listed() -> Array[PackInfo]:
 
 ## Tone-allowed items of `type`, with `pack_id` and `source` (`pack_id:path`).
 ## For a matching id, the active map wins, followed by its districts, other packs, and base.
+## An item with variants but none the active mode may show is skipped, so it never hides a
+## lower-precedence item with the same id (a map ad with no clean text leaves the base ad).
 ## Variant choice stays with ContentMode.pick_variant. Cached per type until the mode changes.
 func items(type: String) -> Array[Dictionary]:
 	if _items_cache.has(type):
@@ -658,6 +660,8 @@ func items(type: String) -> Array[Dictionary]:
 				continue
 			for raw: Variant in rows:
 				if not (raw is Dictionary) or not ContentMode.allows_descriptors(raw.get("descriptors", {})):
+					continue
+				if raw.has("variants") and ContentMode.allowed_variant(raw).is_empty():
 					continue
 				var item_id: Variant = raw.get("id")
 				if item_id != null and not (item_id is String and item_id.is_empty()):

@@ -168,6 +168,22 @@ func test_enabled_pack_overrides_one_base_ad() -> void:
 	assert_bool(_ad_ids().has("base.sleetstack")).is_true()
 
 
+func test_override_with_nothing_to_show_in_this_mode_leaves_the_base_ad() -> void:
+	var hidden_in_clean := {"id": "base.puddlemint", "descriptors": {},
+		"variants": {"fallback": {"text": "Scan wash", "descriptors": {"dystopia_tech": "strong"}}}}
+	_write_ad_pack("test.district-west", [hidden_in_clean])
+	_load_ad_packs("test.district-west")
+	ContentMode.set_mode("clean", false)
+	var ads := PackLoader.items("ads")
+	var hits := ads.filter(func(ad: Dictionary) -> bool: return ad["id"] == "base.puddlemint")
+	assert_int(hits.size()).is_equal(1)
+	assert_str(hits[0]["pack_id"]).is_equal(PackLoader.BASE_ID)
+	assert_dict(ContentMode.pick_variant(hits[0])).is_not_empty()
+	ContentMode.set_mode("dystopia", false)
+	hits = PackLoader.items("ads").filter(func(ad: Dictionary) -> bool: return ad["id"] == "base.puddlemint")
+	assert_str(hits[0]["pack_id"]).is_equal("test.district-west")
+
+
 func test_map_can_replace_base_ads_without_hiding_other_packs() -> void:
 	_write_ad_pack("test.advertiser", [_ad("other.one", "Other ad")])
 	_write_ad_pack("test.district-west", [_ad("map.one", "Map ad")], true)
