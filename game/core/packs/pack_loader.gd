@@ -337,6 +337,7 @@ func set_enabled(id: String, on: bool) -> bool:
 	var info: PackInfo = packs[id]
 	if info.is_map() or info.is_builtin() or info.type == "system":
 		return false
+	var changed := info.enabled != on
 	info.enabled = on
 	if on and not _enabled.has(id):
 		_enabled.append(id)
@@ -346,6 +347,8 @@ func set_enabled(id: String, on: bool) -> bool:
 			_enabled.remove_at(i)
 	if not _pinned:
 		_save_enabled()
+	if changed:
+		PlayLog.event("pack_toggled", {"id": id, "kind": info.type, "enabled": on})
 	return true
 
 

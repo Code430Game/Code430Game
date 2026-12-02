@@ -195,7 +195,7 @@ func _ready() -> void:
 	Session.peer_left.connect(func(_id: int) -> void: _refresh_session_status())
 	Session.joined.connect(_on_joined)
 	Session.refused.connect(func(reason: String) -> void: _pause_menu.set_status("join refused: " + reason); _set_mirror(false))
-	Session.session_ended.connect(func() -> void: _pause_menu.set_status("offline"); _set_mirror(false))
+	Session.session_ended.connect(func() -> void: _pause_menu.set_status("offline"); _set_mirror(false); _begin_play_log())
 	# --pack=<id> wins, then the saved map_pack setting, then the Ottawa default. The loader
 	# discovered every pack at start; --packs=id,id pins the non-map set for this run.
 	if _pack_id == "":
@@ -302,6 +302,9 @@ func _load_and_start(dir: String) -> void:
 	_setup_traffic()
 	_setup_pedestrians()
 	_setup_day_night()  # before the parked cars, which fill their stalls for the clock's hour
+	_begin_play_log()
+	if _player.is_driving():
+		PlayLog.vehicle_entered(_player.vehicle)
 	_setup_parked_cars()
 	_setup_audio()
 	_setup_combat()
@@ -400,6 +403,7 @@ func _end_loading() -> void:
 		_loading = null
 
 func _on_entered_vehicle(car: VehicleBody3D) -> void:
+	PlayLog.vehicle_entered(car)
 	if not _player_cars.has(car):
 		_player_cars.append(car)
 	if _vehicle_audio != null and not (car is FlyableHelicopter):
@@ -613,6 +617,7 @@ func _hurt(damage: float) -> void:
 ## Busted or wasted: a banner, the wanted level and the police cleared, health and weapons
 ## refilled, and the player respawned on foot.
 func _caught(how: String) -> void:
+	PlayLog.event(how)
 	# Taken to the nearest police station when busted, the nearest hospital when wasted
 	# (add-emergency-services); the start when the pack has none.
 	var place := Services.nearest(_pack.services, "hospital" if how == "wasted" else "police", _player.global_position)
@@ -661,6 +666,7 @@ func _go_to_place(place: Services.Place) -> void:
 	if _player.is_driving():
 		_player.try_exit_vehicle()
 	_place_player(at, street_yaw)
+	PlayLog.event("go_to", {"kind": place.kind, "id": place.id}, _player.global_position)
 
 
 ## Puts the player on foot 1 m above `at`, building the ground there first: after a jump across
@@ -1110,6 +1116,7 @@ func _host_game(port: int = Session.DEFAULT_PORT) -> void:
 		return
 	if Session.host(port) == OK:
 		_set_mirror(false)
+		_begin_play_log()
 		_refresh_session_status()
 
 
@@ -1128,6 +1135,7 @@ func _join_game(address: String) -> void:
 
 func _on_joined(_info: Dictionary) -> void:
 	_set_mirror(true)
+	_begin_play_log()
 	# Wait a moment for the other players' positions, then take the first slot along the road
 	# from the host's spawn that nobody is standing in.
 	await get_tree().create_timer(1.0).timeout
@@ -1180,6 +1188,41 @@ func _refresh_session_status() -> void:
 	if Session.is_host():
 		where = "\nfriends join at: %s  port %d" % [", ".join(Session.local_addresses()), Session.DEFAULT_PORT]
 	_pause_menu.set_status("%s: %d/%d players: %s, %s%s%s" % [Session.role, Session.peers.size(), Session.max_players, ", ".join(names), tone, warn, where])
+
+
+func _begin_play_log() -> void:
+	if _day_night == null:
+		return
+	var packs := PackLoader.loaded_ids.duplicate()
+	for id in _pack.districts:
+		if not packs.has(id):
+			packs.append(id)
+	PlayLog.begin(_pack_id, packs, _weather.state if _weather != null else "unknown", _day_night.hour, _sample_play_log)
+
+
+func _sample_play_log() -> void:
+	var body := Players.local_controlled_body()
+	if body == null:
+		return
+	var driving := body is VehicleBody3D
+	var speed: float = 0.0
+	if not get_tree().paused:
+		speed = body.linear_velocity.length() if driving else _player.velocity.length()
+	PlayLog.event("sample", {
+		"frame_ms": Performance.get_monitor(Performance.TIME_PROCESS) * PlayLog.MSEC_PER_SECOND,
+		"physics_ms": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * PlayLog.MSEC_PER_SECOND,
+		"fps": Engine.get_frames_per_second(), "driving": driving, "hour": _day_night.hour, "speed_mps": speed,
+	}, body.global_position)
+	if _traffic != null and _traffic.night >= TrafficManager.HEADLIGHT_NIGHT_MIN:
+		PlayLog.event("traffic_night_headlights", {
+			"count": _traffic.headlights_near(body.global_position), "driving": driving,
+			"speed_mps": speed, "hour": _day_night.hour,
+		}, body.global_position)
+
+
+func _exit_tree() -> void:
+	if _day_night != null:
+		PlayLog.end()
 
 
 func _setup_parked_cars() -> void:

@@ -9,5 +9,6 @@
 - [x] 1.5 Require every Ottawa stall to be reachable, check the whole stall footprint, connect ramp feet by car-clear paths, and account for crossing retaining walls in routes, stall clearances, and the reach test
 
 ## 2. Verification
-- [ ] 2.1 Human drives into the NAC garage on the Deck and watches the minimap
+- [ ] 2.1 Drive into the NAC garage on the Deck. <!-- playlog: garage_entered id=g19 driving=true x>=35 x<=240 z>=-420 z<=-225 -->
+- [ ] 2.2 Human checks how the minimap reads inside the NAC garage.
   - 2026-10-21 Deck: not done: the NAC garage wasn't tried; the other garages had issues, already reported.

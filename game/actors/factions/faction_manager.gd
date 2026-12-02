@@ -177,6 +177,8 @@ func spawn_crew(i: int, member_count: int = -1) -> void:
 		var at := home(t) if leader else _waypoint(t)
 		_make_member(f, i, leader, at, _next_seed)
 		_next_seed += 1
+		if leader:
+			PlayLog.event("gang_spawned", {"turf": t.id, "count": count + 1, "tone": ContentMode.current}, at)
 
 
 ## Where the crew gathers: the walk-graph point nearest the turf's centre when the pack has
@@ -327,6 +329,8 @@ func _set_crew(i: int, state: int) -> void:
 		return
 	c["state"] = state
 	c["t"] = 0.0
+	if state == Crew.ATTACK:
+		PlayLog.event("gang_fight_started", {"turf": turfs[i].id, "tone": ContentMode.current}, home(turfs[i]))
 	for m in _crew_members(i):
 		_set_state(m, _member_state_for(state))
 		if state == Crew.PATROL:

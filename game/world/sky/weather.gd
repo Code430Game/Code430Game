@@ -163,6 +163,8 @@ func step(delta: float) -> void:
 	time += delta
 	if t < 1.0:
 		# A transition blends on every peer; only the host (or a solo session) walks the table.
+		if t == 0.0 and delta > 0.0 and not mirror:
+			PlayLog.event("weather_changed", {"kind": next_state})
 		var tr := float(states[next_state].get("transition_s", 120.0))
 		t = minf(t + delta / maxf(tr, 0.01), 1.0)
 		if t >= 1.0:

@@ -27,4 +27,6 @@
 - [ ] 4.4 Mac screenshots of the five Deck places, before and after, from the same spot (`--spawn=x,y,z`).
 
 ## 5. Deck
-- [ ] 5.1 **Stop: the human drives into Glebe g2 (both entrances), the NAC and two others on the Deck.**
+- [ ] 5.1 **Stop: the human checks both entrances to Glebe g2 and drives into two other garages on the Deck.**
+- [ ] 5.2 Drive into Glebe g2 on the Deck. <!-- playlog: garage_entered id=g2 driving=true x>=735 x<=935 z>=2275 z<=2435 -->
+- [ ] 5.3 Drive into the NAC garage on the Deck. <!-- playlog: garage_entered id=g19 driving=true x>=35 x<=240 z>=-420 z<=-225 -->

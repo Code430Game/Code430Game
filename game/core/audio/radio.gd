@@ -140,6 +140,7 @@ func select(id: String) -> void:
 	chosen_id = id
 	if car != null and is_instance_valid(car) and "radio_station" in car:
 		car.set("radio_station", id)
+		PlayLog.event("radio_station", {"station": id, "vehicle": PlayLog.vehicle_kind(car)})
 	save()
 	if id == OFF:
 		_show_toast("Radio off", "")
@@ -163,6 +164,7 @@ func car_entered(entered: Node = null) -> void:
 		if own != station_id:
 			_pause_current()
 			station_id = own
+		PlayLog.event("radio_station", {"station": station_id, "vehicle": PlayLog.vehicle_kind(car)})
 	if station_id != OFF:
 		var v := variant(station_id)
 		_show_toast(str(v.get("name", "")), str(v.get("tagline", "")))

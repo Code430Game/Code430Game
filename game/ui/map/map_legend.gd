@@ -135,6 +135,7 @@ func accept() -> void:
 		selected = 0
 		rebuild()
 	elif e is Services.Place:
+		PlayLog.event("legend_place_picked", {"kind": e.kind, "id": e.id}, e.at)
 		place_chosen.emit(e)
 
 

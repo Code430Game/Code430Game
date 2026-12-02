@@ -211,6 +211,7 @@ func _dispatch(c: Call) -> bool:
 	r.home = home
 	c.run = r
 	runs.append(r)
+	PlayLog.event("ambulance_dispatched", {}, c.at)
 	return true
 
 
@@ -341,6 +342,7 @@ func _stalled(r: Run, delta: float) -> bool:
 
 
 func _arrive(r: Run) -> void:
+	PlayLog.event("ambulance_arrived", {}, r.car.global_position)
 	r.phase = Phase.TEND
 	r.t = 0.0
 	_brake(r.car)

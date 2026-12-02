@@ -587,6 +587,7 @@ func _step_weather(delta: int) -> void:
 		weather.release()
 	else:
 		weather.hold(pick)
+	PlayLog.event("tester_weather_picked", {"kind": pick})
 	_rebuild_testing()
 	_highlight()
 
@@ -604,6 +605,7 @@ func _step_hour(delta: int) -> void:
 		day_night.run()
 	else:
 		day_night.fix_hour(pick)
+	PlayLog.event("tester_hour_picked", {"hour": pick, "auto": pick < 0.0})
 	_rebuild_testing()
 	_highlight()
 
@@ -619,6 +621,7 @@ func _step_day_minutes(delta: int) -> void:
 			best = d
 			i = k
 	day_night.set_day_minutes(TEST_DAY_MINUTES[clampi(i + delta, 0, TEST_DAY_MINUTES.size() - 1)])
+	PlayLog.event("tester_day_length_picked", {"minutes": day_night.day_minutes()})
 	_rebuild_testing()
 	_highlight()
 

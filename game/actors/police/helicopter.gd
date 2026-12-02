@@ -101,7 +101,10 @@ func _physics_process(delta: float) -> void:
 				return
 			_angle += tun("orbit_rad_s") * delta
 			var t := target.global_position
+			var had_sight := _sees
 			_sees = _can_see(t)
+			if had_sight and not _sees:
+				PlayLog.event("police_helicopter_sight_lost", {}, last_seen)
 			if _sees:
 				last_seen = t
 				_unseen_s = 0.0

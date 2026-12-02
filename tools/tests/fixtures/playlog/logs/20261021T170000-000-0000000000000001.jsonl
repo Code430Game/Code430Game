@@ -1,0 +1,5 @@
+{"kind":"session","version":1,"session":"20261021T170000-000-0000000000000001","started_at":"2026-10-21T17:00:00Z","map":"code430.proving-ground","packs":["code430.proving-ground"],"build":{"commit":"1234567","source":"export","dirty":false},"tone":"gritty","preset":"deck","coop_role":"offline","weather":"clear","hour":14}
+{"kind":"ambulance_arrived","time_ms":13000,"x":100,"z":-50,"fields":{}}
+{"kind":"tester_hour_picked","time_ms":21000,"x":100,"z":-50,"fields":{"hour":22,"auto":false}}
+{"kind":"weather_changed","time_ms":81000,"x":80,"z":-220,"fields":{"kind":"rain"}}
+{"kind":"garage_entered","time_ms":92765,"x":80,"z":-220,"fields":{"id":"garage-1","driving":true}}

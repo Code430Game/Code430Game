@@ -31,8 +31,8 @@ with only the proposal. The maintainer approves the direction before code is wri
 
 - **Branch:** `change/<id>` for a change, `fix/<topic>` for a bug fix.
 - **Tasks:** work through `tasks.md`. Tick a task only when its tests pass, and write what you
-  found under it. Leave the maintainer's tasks (the Steam Deck benchmark and the "human tries
-  it" gate) unticked.
+  found under it. Leave Steam Deck benchmarks and the maintainer's play gates open until the
+  Deck pass supplies evidence.
 - **Tests:** every behaviour gets a test. gdUnit4 for the game (`game/tests/`, no orphan nodes),
   pytest for the tools (`tools/tests/`). Run `scripts/ci-local.sh` before every push; set
   `GODOT_BIN` if `godot` isn't on your path. CI runs the same steps. Agents: use
@@ -67,6 +67,21 @@ with only the proposal. The maintainer approves the direction before code is wri
   - `--dry-run` shows the plan.
 
   It refuses while the game is running on the Deck.
+- **Deck play checks:** After playing and quitting on the Deck, run
+  `scripts/deck-playlog.sh [host]` to copy local logs into `build/playlog/` and report the
+  annotated tasks it saw. Use `--dry-run` to preview the commands and `--tick` to record the
+  session and elapsed event times beside seen tasks. To recheck existing copies, run
+  `cd tools && uv run python -m playlog check` (add `--tick` to update the tasks).
+  The game samples position and frame times once a minute and counts nearby traffic headlights
+  in each nighttime sample. Give those checks a minute in play. Co-op hosts supply the world events. Guests log their own
+  actions and samples.
+
+  Add a `<!-- playlog: … -->` comment on an open task or the line immediately below it.
+  Write an event from `game/core/playlog/events.json`, optionally with field comparisons such
+  as `weather_changed kind=rain` or `traffic_night_headlights count>=1 driving=true`.
+  Join requirements with commas to require all of them in a single session. Use `session.tone`
+  for a session-header field. Keep questions about appearance, feel and fairness as separate
+  tasks for the maintainer.
 - **Map data:** changes under `tools/osm_import` mean re-exporting the Ottawa pack (command in
   the README) and regenerating the golden fixture in `tools/tests/golden/`. Overpass can be
   slow or fail. Set `CODE430_OSM_CACHE` to a directory of your choice to cache its responses

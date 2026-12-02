@@ -46,7 +46,10 @@ var garage: GarageBuilder.Garage
 
 
 func _process(_delta: float) -> void:
+	var previous := garage
 	garage = GarageBuilder.level_at(garages, player.global_position) if player != null and not garages.is_empty() else null
+	if garage != null and garage != previous:
+		PlayLog.event("garage_entered", {"id": garage.id, "driving": player is VehicleBody3D}, player.global_position)
 	queue_redraw()
 
 
