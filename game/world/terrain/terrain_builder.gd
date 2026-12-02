@@ -284,15 +284,17 @@ static func _vertex_for(q: Vector2, cell: Rect2, c0: Vector3, c1: Vector3, c2: V
 	return base + extra.size() - 1
 
 
-## Convex `poly` less the convex quad `rect`: up to four convex pieces, one past each of the
-## rect's edges (each also inside the edges before it, so the pieces do not overlap).
-static func subtract_convex(poly: PackedVector2Array, rect: PackedVector2Array) -> Array[PackedVector2Array]:
+## Cut one convex polygon from another, keeping a convex piece past each edge of the cut.
+static func subtract_convex(poly: PackedVector2Array, cut: PackedVector2Array) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
-	var centre := (rect[0] + rect[1] + rect[2] + rect[3]) * 0.25
+	var centre := Vector2.ZERO
+	for p in cut:
+		centre += p
+	centre /= cut.size()
 	var rest := poly
-	for i in range(rect.size()):
-		var a := rect[i]
-		var e := rect[(i + 1) % rect.size()] - a
+	for i in range(cut.size()):
+		var a := cut[i]
+		var e := cut[(i + 1) % cut.size()] - a
 		var nrm := Vector2(-e.y, e.x)
 		if nrm.dot(centre - a) > 0.0:
 			nrm = -nrm  # outward

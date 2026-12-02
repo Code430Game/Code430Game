@@ -197,7 +197,7 @@ func load(dir: String) -> bool:
 	if not part:
 		GarageBuilder.layout_garages(garages)
 		_prepare_garage_terrain()
-		var built := GarageBuilder.build(garages, ground_height)
+		var built := GarageBuilder.build(garages, ground_height, graph)
 		garage_chunks = built["structure"]
 		garage_light_chunks = built["lights"]
 	garage_material = GarageBuilder.material()
@@ -382,7 +382,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
 	building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings))
 	_prepare_garage_terrain()
-	var built := GarageBuilder.build(garages, ground_height)
+	var built := GarageBuilder.build(garages, ground_height, graph)
 	garage_chunks = built["structure"]
 	garage_light_chunks = built["lights"]
 	for g in garages:
@@ -831,7 +831,11 @@ static func downgrade_chunk(node: Node3D) -> void:
 
 ## Materials keyed by role family, for chunk importers running off the main thread.
 func materials() -> Dictionary:
-	return {"road": road_material, "terrain": terrain_material, "water": water_material, "marking": marking_material, "building": building_material, "sidewalk": sidewalk_material, "barrier": barrier_material}
+	return {
+		"road": road_material, "terrain": terrain_material, "water": water_material,
+		"marking": marking_material, "building": building_material, "sidewalk": sidewalk_material,
+		"barrier": barrier_material, "garage": garage_material, "garage_light": garage_light_material,
+	}
 
 
 ## Wading floor: the water surface sunk by WADE_DEPTH_M, on the water physics layer so only

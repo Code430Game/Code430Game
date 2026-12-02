@@ -15,6 +15,7 @@ const RAMP_WALL_TOP_M := 0.25
 const COPING_M := 3.2  # coping strip past the wall top, over the terrain cut's edge
 const COPING_HALF_M := RAMP_WIDTH_M * 0.5 + WALL_M + COPING_M
 const MOUTH_APPROACH_M := 3.0  # keep the driveway clear immediately in front of the portal
+const DRIVEWAY_JOIN_TOLERANCE_M := 0.05  # legacy packs round the ramp endpoint separately
 const APRON_FLAT_M := 6.0
 const APRON_BLEND_M := 6.0
 const BANK_PROBE_M := 2.0
@@ -101,11 +102,24 @@ class Garage:
 	var floor_y: float
 	var ceiling_y: float
 	var outer := PackedVector2Array()
+	var holes: Array[PackedVector2Array] = []
+	var floor_parts: Array[PackedVector2Array] = []  # convex pieces when the outline encloses holes
 	var ramps: Array[Ramp] = []
 	var turnarounds: Array[PackedVector2Array] = []
 	var lot: ParkingLotBuilder.Lot  # garage tier only: the stalls, at floor height
 	var columns := PackedVector2Array()  # where stall backs meet, every few stalls
 	var lights := PackedVector2Array()  # over the aisles
+
+	## Whether a plan-view point lies on the garage floor with room to its walls.
+	func contains_floor(p: Vector2, clearance: float = 0.0) -> bool:
+		if not Geometry2D.is_point_in_polygon(p, outer):
+			return false
+		if clearance > 0.0 and not GarageBuilder._clear_of_edges(p, outer, clearance):
+			return false
+		for hole in holes:
+			if Geometry2D.is_point_in_polygon(p, hole) or (clearance > 0.0 and not GarageBuilder._clear_of_edges(p, hole, clearance)):
+				return false
+		return true
 
 
 class EntranceArea:
@@ -331,28 +345,75 @@ static func load_garages(pack_dir: String, graph: RoadGraph, layout: bool = true
 static func _extend_turnarounds(g: Garage) -> void:
 	var centre := _bounds(g.outer).get_center()
 	for r in g.ramps:
-		var foot := Vector2(r.end.x, r.end.z)
-		if (centre - foot).normalized().dot(r.dir) > TURNAROUND_HEADING_DOT:
+		if r.dir.is_zero_approx():
 			continue
+		var foot := Vector2(r.end.x, r.end.z)
 		if _clear_segment_of_edges(foot, foot + r.dir * TURNAROUND_FORWARD_M, g.outer, TURNAROUND_PROBE_HALF_M):
 			continue
-		# A bulb at the foot lets the car swing around and return alongside the ramp.
-		# Merge it into the floor so the walls and ceiling follow the new driveable space.
+		var doubles_back := (centre - foot).normalized().dot(r.dir) <= TURNAROUND_HEADING_DOT
+		var landing := foot + r.dir * LANDING_M
+		# A concave outline can pinch off the landing even when the floor continues ahead.
+		var pinched := g.contains_floor(foot, TURNAROUND_PROBE_HALF_M) and g.contains_floor(landing, TURNAROUND_PROBE_HALF_M)
+		if not doubles_back and not pinched:
+			continue
+		# Carry the walls and ceiling around the wider landing, and reserve it for driving.
 		var pad := TerrainBuilder.strip_rect({
 			"a": foot - r.dir * LANDING_M,
-			"b": foot + r.dir * TURNAROUND_FORWARD_M,
+			"b": landing + r.dir * TURNAROUND_PROBE_HALF_M if pinched else foot + r.dir * TURNAROUND_FORWARD_M,
 			"half": TURNAROUND_HALF_M,
 		})
 		var merged := Geometry2D.merge_polygons(g.outer, pad)
-		if merged.size() == 1:
-			g.outer = merged[0]
-			g.turnarounds.append(pad)
+		var outlines: Array[PackedVector2Array] = []
+		var holes: Array[PackedVector2Array] = []
+		for ring in merged:
+			if Geometry2D.is_polygon_clockwise(ring):
+				holes.append(ring)
+			else:
+				outlines.append(ring)
+		if outlines.size() != 1:
+			continue
+		# Bridging a pinch can close a courtyard. Keep the void and its walls.
+		for hole in g.holes:
+			for remainder in Geometry2D.clip_polygons(hole, pad):
+				remainder.reverse()
+				holes.append(remainder)
+		g.outer = outlines[0]
+		g.holes = holes
+		g.turnarounds.append(pad)
+	if not g.holes.is_empty():
+		g.floor_parts = _floor_parts(g.outer, g.holes)
+
+
+static func _floor_parts(outer: PackedVector2Array, holes: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	var parts := _triangles(outer)
+	for hole in holes:
+		for cut in _triangles(hole):
+			var bounds := _bounds(cut)
+			var kept: Array[PackedVector2Array] = []
+			for part in parts:
+				if bounds.intersects(_bounds(part)):
+					kept.append_array(TerrainBuilder.subtract_convex(part, cut))
+				else:
+					kept.append(part)
+			parts = kept
+	return parts
+
+
+static func _triangles(poly: PackedVector2Array) -> Array[PackedVector2Array]:
+	var parts: Array[PackedVector2Array] = []
+	var idx := Geometry2D.triangulate_polygon(poly)
+	for i in range(0, idx.size(), 3):
+		parts.append(PackedVector2Array([poly[idx[i]], poly[idx[i + 1]], poly[idx[i + 2]]]))
+	return parts
 
 
 static func _lot_for(g: Garage, d: Dictionary, graph: RoadGraph) -> ParkingLotBuilder.Lot:
-	var ring: Array = []
-	for p in g.outer:
-		ring.append([p.x, p.y])
+	var rings: Array = []
+	for outline: PackedVector2Array in [g.outer] + g.holes:
+		var ring: Array = []
+		for p in outline:
+			ring.append([p.x, p.y])
+		rings.append(ring)
 	var lot := ParkingLotBuilder.lot_from_dict({
 		"id": "garage:" + g.id,
 		"kind": "underground",
@@ -364,7 +425,7 @@ static func _lot_for(g: Garage, d: Dictionary, graph: RoadGraph) -> ParkingLotBu
 		"orientation": "perpendicular",
 		"stall_dir": _long_axis(g.outer),
 		"ground_y": g.floor_y,
-		"rings": [ring],
+		"rings": rings,
 		"aisles": [],
 		"entrances": [],
 	}, graph, {})
@@ -393,8 +454,9 @@ static func _layout(g: Garage, ramps: Array[PackedVector2Array], walls: Array[Pa
 	var origin := Vector2(main.end.x, main.end.z)
 	var floor := _aisle_coordinates(g.outer, origin, along, across)
 	var aisle_walls: Array[PackedVector2Array] = []
-	for wall in walls:
+	for wall: PackedVector2Array in walls + g.holes:
 		aisle_walls.append(_aisle_coordinates(wall, origin, along, across))
+	ramps.append_array(g.holes)
 	var bounds := _bounds(floor)
 	var network := AisleNetwork.new(floor, bounds, aisle_walls)
 	var entries: Array[Vector2i] = []
@@ -630,7 +692,7 @@ static func level_at(garages: Array[Garage], p: Vector3) -> Garage:
 	for g in garages:
 		if g.tier != "garage" or g.outer.size() < 3:
 			continue
-		if p.y < g.ceiling_y - LEVEL_BELOW_CEILING_M and p.y > g.floor_y - 2.0 and Geometry2D.is_point_in_polygon(q, g.outer):
+		if p.y < g.ceiling_y - LEVEL_BELOW_CEILING_M and p.y > g.floor_y - 2.0 and g.contains_floor(q):
 			return g
 		for r in g.ramps:
 			var a := Vector2(r.start.x, r.start.z)
@@ -1062,8 +1124,8 @@ static func _outside_cut(poly: PackedVector3Array, planes: Array) -> Array[Packe
 	return kept
 
 
-## {"structure": chunk -> ChunkTriangles, "lights": chunk -> ChunkTriangles}
-static func build(garages: Array[Garage], ground: Callable = Callable()) -> Dictionary:
+## Build garage structures and lights by chunk, with paved transitions from narrow driveways.
+static func build(garages: Array[Garage], ground: Callable = Callable(), graph: RoadGraph = null) -> Dictionary:
 	var structure := {}
 	var lights := {}
 	for g in garages:
@@ -1090,9 +1152,38 @@ static func build(garages: Array[Garage], ground: Callable = Callable()) -> Dict
 				_door(out, r)
 			elif not r.buried or r.mouth_cut_m > 0.0:
 				_entrance(_bucket(structure, r.start), _bucket(lights, r.start), r)
+			if g.tier == "garage" and not r.buried and graph != null:
+				_driveway_apron(structure, r, graph)
 		if g.tier == "garage" and g.outer.size() >= 3:
 			_box(structure, lights, g)
 	return {"structure": structure, "lights": lights}
+
+
+static func _driveway_apron(structure: Dictionary, r: Ramp, graph: RoadGraph) -> void:
+	var node := graph.node_id_for_osm(r.osm_id)
+	var incident := graph.incident(node)
+	if incident.size() != 1:
+		return
+	var edge: RoadGraph.RoadEdge = graph.edges[incident[0]]
+	if edge.road_class != "service" or edge.width_m >= RAMP_WIDTH_M or edge.tunnel or edge.layer < 0:
+		return
+	if r.start.distance_to(graph.end_point(edge, node)) > DRIVEWAY_JOIN_TOLERANCE_M:
+		return
+	var length := RoadGeometry.length_xz(edge.polyline)
+	if length < MOUTH_APPROACH_M:
+		return
+	var from_m := MOUTH_APPROACH_M if node == edge.from_node else length - MOUTH_APPROACH_M
+	var approach := RoadGeometry.point_at(edge.polyline, from_m)
+	var delta := Vector2(r.start.x - approach.x, r.start.z - approach.z)
+	if delta.dot(r.dir) <= 0.0 or absf(delta.cross(r.dir)) > WALL_M:
+		return
+	# Stay below the road ribbon and flare to the full ramp width. This keeps a wheel
+	# on the driveway where a junction cap retreats or the ribbon leaves a low shoulder.
+	var side := Vector3(-r.dir.y, 0.0, r.dir.x)
+	var outer := side * (edge.width_m * 0.5)
+	var inner := side * (RAMP_WIDTH_M * 0.5)
+	_quad(_bucket(structure, r.start), approach - outer, approach + outer,
+		r.start - inner, r.start + inner, Vector3.UP, FLOOR_COLOR)
 
 
 static func _bucket(buckets: Dictionary, p: Vector3) -> RoadMeshBuilder.ChunkTriangles:
@@ -1347,21 +1438,25 @@ static func _door(out: RoadMeshBuilder.ChunkTriangles, r: Ramp) -> void:
 
 ## Build exact floor and ceiling outlines and split the walls at each opening.
 static func _box(structure: Dictionary, lights: Dictionary, g: Garage) -> void:
-	var poly := g.outer
-	var idx := Geometry2D.triangulate_polygon(poly)
 	var half := RAMP_WIDTH_M * 0.5 + WALL_M
 	var strips: Array[PackedVector2Array] = []
 	for r in g.ramps:
 		var strip := TerrainBuilder.strip_rect({"a": Vector2(r.start.x, r.start.z), "b": Vector2(r.end.x, r.end.z), "half": half})
 		if not strip.is_empty():
 			strips.append(strip)
-	for i in range(0, idx.size(), 3):
-		var a := poly[idx[i]]
-		var b := poly[idx[i + 1]]
-		var c := poly[idx[i + 2]]
-		var out := _bucket(structure, Vector3((a.x + b.x + c.x) / 3.0, g.floor_y, (a.y + b.y + c.y) / 3.0))
-		_tri_up(out, Vector3(a.x, g.floor_y, a.y), Vector3(b.x, g.floor_y, b.y), Vector3(c.x, g.floor_y, c.y), FLOOR_COLOR)
-		var pieces: Array[PackedVector2Array] = [PackedVector2Array([a, b, c])]
+	var floor := _triangles(g.outer) if g.holes.is_empty() else g.floor_parts
+	for part in floor:
+		var bounds := _bounds(part)
+		var centre := bounds.get_center()
+		if part.size() == 3:
+			centre = (part[0] + part[1] + part[2]) / 3.0
+		var out := _bucket(structure, Vector3(centre.x, g.floor_y, centre.y))
+		var a := part[0]
+		for i in range(1, part.size() - 1):
+			var b := part[i]
+			var c := part[i + 1]
+			_tri_up(out, Vector3(a.x, g.floor_y, a.y), Vector3(b.x, g.floor_y, b.y), Vector3(c.x, g.floor_y, c.y), FLOOR_COLOR)
+		var pieces: Array[PackedVector2Array] = [part]
 		for strip in strips:
 			var remainder: Array[PackedVector2Array] = []
 			for piece in pieces:
@@ -1379,24 +1474,7 @@ static func _box(structure: Dictionary, lights: Dictionary, g: Garage) -> void:
 					out.add_triangle(pa, pb, pc, CEILING_COLOR)
 				else:
 					out.add_triangle(pa, pc, pb, CEILING_COLOR)
-	var inside_sign := 1.0 if _signed_area(poly) > 0.0 else -1.0
-	for i in range(poly.size()):
-		var a := poly[i]
-		var b := poly[(i + 1) % poly.size()]
-		var edge := (b - a).normalized()
-		var inward := Vector3(-edge.y, 0.0, edge.x) * inside_sign
-		var wall: Array[Vector2] = [Vector2(0, 1)]
-		for r in g.ramps:
-			if not r.dir.is_zero_approx():
-				wall = cut_span(wall, _ramp_edge_span(a, b, r, half))
-		for span in wall:
-			var p := a.lerp(b, span.x)
-			var q := a.lerp(b, span.y)
-			var out := _bucket(structure, Vector3((p.x + q.x) * 0.5, g.floor_y, (p.y + q.y) * 0.5))
-			var p0 := Vector3(p.x, g.floor_y, p.y)
-			var q0 := Vector3(q.x, g.floor_y, q.y)
-			var up := Vector3.UP * (g.ceiling_y - g.floor_y)
-			_quad(out, p0, p0 + up, q0, q0 + up, inward, WALL_COLOR)
+	_box_walls(structure, g, half)
 	# Light strips over the aisles, columns where the stall backs meet.
 	for c in g.lights:
 		var light := _bucket(lights, Vector3(c.x, g.ceiling_y, c.y))
@@ -1417,6 +1495,28 @@ static func _box(structure: Dictionary, lights: Dictionary, g: Garage) -> void:
 				var w := r * 0.06
 				var y := g.floor_y + 0.01
 				_quad(out, Vector3(a.x - w.x, y, a.y - w.y), Vector3(a.x + w.x, y, a.y + w.y), Vector3(b.x - w.x, y, b.y - w.y), Vector3(b.x + w.x, y, b.y + w.y), Vector3.UP, LINE_COLOR)
+
+
+static func _box_walls(structure: Dictionary, g: Garage, half: float) -> void:
+	var inside_sign := 1.0 if _signed_area(g.outer) > 0.0 else -1.0
+	var up := Vector3.UP * (g.ceiling_y - g.floor_y)
+	for ring: PackedVector2Array in [g.outer] + g.holes:
+		for i in range(ring.size()):
+			var a := ring[i]
+			var b := ring[(i + 1) % ring.size()]
+			var edge := (b - a).normalized()
+			var inward := Vector3(-edge.y, 0.0, edge.x) * inside_sign
+			var wall: Array[Vector2] = [Vector2(0, 1)]
+			for r in g.ramps:
+				if not r.dir.is_zero_approx():
+					wall = cut_span(wall, _ramp_edge_span(a, b, r, half))
+			for span in wall:
+				var p := a.lerp(b, span.x)
+				var q := a.lerp(b, span.y)
+				var out := _bucket(structure, Vector3((p.x + q.x) * 0.5, g.floor_y, (p.y + q.y) * 0.5))
+				var p0 := Vector3(p.x, g.floor_y, p.y)
+				var q0 := Vector3(q.x, g.floor_y, q.y)
+				_quad(out, p0, p0 + up, q0, q0 + up, inward, WALL_COLOR)
 
 
 ## Subtract an opening from a list of intervals.

@@ -158,11 +158,13 @@ static func pin_to_edge(px: Vector2, centre: Vector2, inner: Rect2) -> Vector2:
 ## around the player through the same centre-rotate transform as the street map.
 func _draw_garage(g: GarageBuilder.Garage, at: Vector2, centre: Vector2, rot: float, px_per_m: float) -> void:
 	draw_set_transform(centre, rot, Vector2(px_per_m, px_per_m))
-	var floor_pts := PackedVector2Array()
-	for p in g.outer:
-		floor_pts.append(p - at)
-	if not Geometry2D.triangulate_polygon(floor_pts).is_empty():
-		draw_colored_polygon(floor_pts, GARAGE_FLOOR)
+	var floor: Array[PackedVector2Array] = [g.outer] if g.holes.is_empty() else g.floor_parts
+	for part in floor:
+		var points := PackedVector2Array()
+		for p in part:
+			points.append(p - at)
+		if not Geometry2D.triangulate_polygon(points).is_empty():
+			draw_colored_polygon(points, GARAGE_FLOOR)
 	for r in g.ramps:
 		if r.dir.is_zero_approx():
 			continue  # no direction: its quad would be four collinear points
@@ -179,10 +181,13 @@ func _draw_garage(g: GarageBuilder.Garage, at: Vector2, centre: Vector2, rot: fl
 			draw_polyline(c, GARAGE_STALL, 1.0 / px_per_m)
 	for p in g.columns:
 		draw_rect(Rect2(p - at - Vector2(0.5, 0.5), Vector2(1.0, 1.0)), GARAGE_COLUMN)
-	var ring := floor_pts.duplicate()
-	if not ring.is_empty():
-		ring.append(ring[0])
-		draw_polyline(ring, MapRenderer.GARAGE, 2.0 / px_per_m)
+	for outline: PackedVector2Array in [g.outer] + g.holes:
+		if not outline.is_empty():
+			var ring := PackedVector2Array()
+			for p in outline:
+				ring.append(p - at)
+			ring.append(ring[0])
+			draw_polyline(ring, MapRenderer.GARAGE, 2.0 / px_per_m)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
