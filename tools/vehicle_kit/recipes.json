@@ -42,7 +42,8 @@
   {
    "id": "pickup", "source": "SUV.glb", "paint": ["White"], "length_m": 5.6,
    "derive": "pickup",
-   "cab": {"cut_y": 1.02, "scale_y": 1.0, "scale_z": 1.0, "drop_roof_rails": true},
+   "cab": {"cut_y": 1.02, "scale_y": 1.0, "scale_z": 1.0, "drop_roof_rails": true,
+           "rear_window": {"half_width": 0.55, "bottom_z": 1.17, "top_z": 1.40}},
    "bed": {"y1": 3.05, "floor_z": 0.72, "top_z": 1.12, "wall": 0.07, "skirt_z": 0.30},
    "rear_axle_y": 2.25
   }

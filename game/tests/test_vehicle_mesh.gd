@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## VehicleMesh: every catalogue class at LOD0 and LOD1 within budget, wound outward, body
-## white, glass and lights coloured, bounds matching the dims. Entries are read without their
-## kit `model` so the parametric builder (LOD1 and the fallback) is what's tested; the kit
-## models have test_kit_vehicle.gd.
+## white, glass and lights coloured, bounds matching the dims. The rear rays check the
+## meshes traffic actually draws. The other checks remove the kit `model` to exercise the
+## parametric builder at both LODs.
 
 const CatalogueScript := preload("res://actors/vehicles/vehicle_catalogue.gd")
 
@@ -83,6 +83,65 @@ func test_every_triangle_is_wound_to_face_out() -> void:
 					total += 1
 			assert_int(wrong).override_failure_message("%s LOD%d: %d triangles wound inward" % [id, lod, wrong]).is_equal(0)
 			assert_float(float(away) / total).override_failure_message("%s LOD%d: only %d of %d face away" % [id, lod, away, total]).is_greater(0.85)
+
+
+## A cab-height ray must hit the visible rear surface before reaching the windscreen.
+func test_every_vehicle_blocks_a_rear_ray_at_cab_height() -> void:
+	for id: String in _cat.ids():
+		var entry: Dictionary = _cat.entry(id)
+		var dims: Dictionary = entry["dims"]
+		var length_m := float(dims["length_m"])
+		var cab_front_z := -length_m * 0.5 + float(dims.get("cabin_start_m", length_m * 0.5))
+		var window_y := float(dims["height_m"]) * 0.83
+		for lod: VehicleMesh.Lod in [VehicleMesh.Lod.LOD0, VehicleMesh.Lod.LOD1]:
+			var mesh := VehicleMesh.build(entry, lod, true, _cat.livery(id))
+			var rear_z := mesh.get_aabb().end.z + 1.0
+			var surface := _rear_ray_surface(mesh, Vector3(0.0, window_y, rear_z), cab_front_z)
+			assert_int(surface).override_failure_message("%s LOD%d has no outward cab-height face from behind" % [id, lod]).is_greater_equal(0)
+			if id == "pickup":
+				assert_int(surface).override_failure_message("pickup LOD%d rear glass" % lod).is_equal(1)
+				var header_y := float(dims["height_m"]) * 0.99
+				var header := _rear_ray_surface(mesh, Vector3(0.0, header_y, rear_z), cab_front_z)
+				assert_int(header).override_failure_message("pickup LOD%d rear panel above the glass" % lod).is_equal(0)
+
+
+## Probe just aft of each kit cab cut so the cargo body cannot hide a missing cab wall.
+func test_kit_cabs_are_closed_behind_the_cargo_body() -> void:
+	var origins := {
+		"box_truck": Vector3(0.0, 1.45, -1.07),
+		"van": Vector3(0.0, 1.30, -0.26),
+		"ambulance": Vector3(0.0, 1.35, -0.53),
+	}
+	for id: String in origins:
+		var mesh := VehicleMesh.build(_cat.entry(id), VehicleMesh.Lod.LOD0)
+		var origin: Vector3 = origins[id]
+		var surface := _rear_ray_surface(mesh, origin, origin.z - 0.06)
+		assert_int(surface).override_failure_message("%s kit cab is open at its rear cut" % id).is_equal(0)
+
+
+func _rear_ray_surface(mesh: ArrayMesh, origin: Vector3, cab_front_z: float) -> int:
+	var nearest_z := cab_front_z
+	var surface := -1
+	for s in range(mesh.get_surface_count()):
+		var arrays := mesh.surface_get_arrays(s)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var indexed := not indices.is_empty()
+		var corner_count := indices.size() if indexed else vertices.size()
+		for t in range(0, corner_count, 3):
+			var a := indices[t] if indexed else t
+			var b := indices[t + 1] if indexed else t + 1
+			var c := indices[t + 2] if indexed else t + 2
+			# Godot culls by clockwise winding. Check both the geometric and stored normals.
+			var normal := (vertices[c] - vertices[a]).cross(vertices[b] - vertices[a])
+			if normal.dot(Vector3.FORWARD) >= 0.0 or (normals[a] + normals[b] + normals[c]).dot(Vector3.FORWARD) >= 0.0:
+				continue
+			var hit: Variant = Geometry3D.ray_intersects_triangle(origin, Vector3.FORWARD, vertices[a], vertices[b], vertices[c])
+			if hit != null and hit.z > nearest_z:
+				nearest_z = hit.z
+				surface = s
+	return surface
 
 
 func test_body_is_white_and_glass_and_lights_are_not() -> void:
