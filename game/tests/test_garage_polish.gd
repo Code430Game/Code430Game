@@ -232,7 +232,10 @@ func test_city_hall_p2_keeps_the_park_surface_and_street_minimap() -> void:
 	assert_float(_first_surface_below(path_mesh.get_faces(), crossing + Vector3.UP)).is_equal_approx(crossing.y, 0.25)
 	var garage_meshes: Dictionary = GarageBuilder.build([p2], _pack.ground_height)["structure"]
 	var ramp_mesh: RoadMeshBuilder.ChunkTriangles = garage_meshes[coord]
-	assert_bool(ramp_mesh.colors.has(GarageBuilder.SIGN_BLUE)).is_false()
+	# The street end is an open cut through the bank with the usual portal and sign; the park
+	# stays over the ramp itself.
+	assert_float(ramp.mouth_cut_m).is_greater(4.0)
+	assert_bool(ramp_mesh.colors.has(GarageBuilder.SIGN_BLUE)).is_true()
 	assert_float(_first_surface_below(ramp_mesh.vertices, centre + Vector3.UP * 5.0)).is_equal_approx(
 		centre.y + GarageBuilder.RAMP_DRIVING_HEIGHT_M + GarageBuilder.ROOF_SLAB_M, 0.02)
 	for entry: Dictionary in _pack.terrain_index["chunks"]:

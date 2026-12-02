@@ -22,6 +22,9 @@ const MAX_BANK_M := 1.5
 const WALL_STEP_M := 1.0
 const WALL_SAMPLE_PAD_M := 0.1
 const PORTAL_INSET_M := 0.27  # the front of the clearance bar meets the start of the cut
+const MOUTH_CUT_MAX_M := 12.0  # the longest open cut in front of a buried ramp's mouth
+const MOUTH_CUT_STEP_M := 0.5
+const MOUTH_GROUND_CLEAR_M := 0.3  # a bank higher than a kerb above the road is cut away
 const HOLE_PAD_M := 0.8  # the cut's edge lies this far past the ramp's side: behind the wall, under the coping
 const DOOR_W_M := 4.6
 const DOOR_H_M := 2.6
@@ -78,6 +81,7 @@ class Ramp:
 	var dir: Vector2
 	var osm_id: int
 	var buried: bool = false  # the mapped approach already runs below ground
+	var mouth_cut_m: float = 0.0  # buried ramps: how far the open cut runs back from the mouth through a bank
 	var facade: String = ""
 	var facade_explicit: bool = false
 	var facade_ground_y: float = -INF
@@ -743,6 +747,32 @@ static func classify_buried_ramps(garages: Array[Garage], graph: RoadGraph, grou
 			r.buried = not incident.is_empty() and incident.all(func(id: String) -> bool:
 				var edge: RoadGraph.RoadEdge = graph.edges[id]
 				return edge.tunnel or edge.layer < 0) and _has_roof_cover(g, r, ground)
+			r.mouth_cut_m = _mouth_cut_length(r, ground) if r.buried else 0.0
+
+
+## How far back from a buried ramp's mouth the ground stands above the road: the bank a car
+## would drive into (City Hall P2, #215), cut open so the approach keeps full headroom.
+static func _mouth_cut_length(r: Ramp, ground: Callable) -> float:
+	var along := Vector2(r.dir.x, r.dir.y)
+	var side := r.dir.orthogonal()
+	var half := RAMP_WIDTH_M * 0.5 + WALL_M
+	var cut := 0.0
+	var d := 0.0
+	while d <= MOUTH_CUT_MAX_M:
+		var p := Vector2(r.start.x, r.start.z) - along * d
+		# The road may climb away from the mouth: measure a side against the road beside it.
+		var centre: float = ground.call(p.x, p.y)
+		var road := maxf(r.start.y, centre) if is_finite(centre) else r.start.y
+		var bank := is_finite(centre) and centre > r.start.y + MOUTH_GROUND_CLEAR_M
+		for across: float in [-half, half]:
+			var y: float = ground.call(p.x + side.x * across, p.y + side.y * across)
+			if is_finite(y) and y > road + MOUTH_GROUND_CLEAR_M:
+				bank = true
+		if not bank:
+			break
+		cut = d + MOUTH_CUT_STEP_M
+		d += MOUTH_CUT_STEP_M
+	return cut
 
 
 static func _has_roof_cover(g: Garage, r: Ramp, ground: Callable) -> bool:
@@ -769,12 +799,20 @@ static func holes_by_chunk(garages: Array[Garage]) -> Dictionary:
 	var out := {}
 	for g in garages:
 		for r in g.ramps:
-			if r.buried or r.dir.is_zero_approx():
+			if r.dir.is_zero_approx() or (r.buried and r.mouth_cut_m <= 0.0):
 				continue
 			var half := RAMP_WIDTH_M * 0.5 + HOLE_PAD_M
-			var hole := {"a": Vector2(r.start.x, r.start.z), "b": Vector2(r.end.x, r.end.z), "half": half, "clip": true, "ramp": r}
-			var lo := RoadGeometry.chunk_of(Vector3(minf(r.start.x, r.end.x) - half, 0.0, minf(r.start.z, r.end.z) - half))
-			var hi := RoadGeometry.chunk_of(Vector3(maxf(r.start.x, r.end.x) + half, 0.0, maxf(r.start.z, r.end.z) + half))
+			var start := r.start
+			var end := r.end
+			if r.buried:
+				# Only the bank in front of the mouth is cut; the ground over the ramp stays.
+				end = r.start
+				start = r.start - Vector3(r.dir.x, 0.0, r.dir.y) * r.mouth_cut_m
+			var hole := {"a": Vector2(start.x, start.z), "b": Vector2(end.x, end.z), "half": half, "clip": true}
+			if not r.buried:
+				hole["ramp"] = r
+			var lo := RoadGeometry.chunk_of(Vector3(minf(start.x, end.x) - half, 0.0, minf(start.z, end.z) - half))
+			var hi := RoadGeometry.chunk_of(Vector3(maxf(start.x, end.x) + half, 0.0, maxf(start.z, end.z) + half))
 			for cx in range(lo.x, hi.x + 1):
 				for cz in range(lo.y, hi.y + 1):
 					var key := Vector2i(cx, cz)
@@ -1046,6 +1084,9 @@ static func build(garages: Array[Garage], ground: Callable = Callable()) -> Dict
 				_door(out, r)
 			elif not r.buried:
 				_entrance(_bucket(structure, r.start), _bucket(lights, r.start), r)
+			elif r.mouth_cut_m > 0.0:
+				_mouth_cut(_bucket(structure, r.start), r, ground, g.ceiling_y)
+				_entrance(_bucket(structure, r.start), _bucket(lights, r.start), r)
 		if g.tier == "garage" and g.outer.size() >= 3:
 			_box(structure, lights, g)
 	return {"structure": structure, "lights": lights}
@@ -1168,6 +1209,45 @@ static func _ramp(out: RoadMeshBuilder.ChunkTriangles, r: Ramp, ground: Callable
 				_quad(out, a_inner, a_top, b_inner, b_top, -outward, WALL_COLOR)
 			_quad(out, a_top, a_top + off, b_top, b_top + off, Vector3.UP, WALL_COLOR)
 			_quad(out, a_top + off, a_top + off + cope, b_top + off, b_top + off + cope, Vector3.UP, WALL_COLOR)
+
+
+## The open cut in front of a buried ramp: walls up to the bank either side, coping over the
+## terrain cut's edge, and a face wall from the roof slab up to the ground over the mouth.
+static func _mouth_cut(out: RoadMeshBuilder.ChunkTriangles, r: Ramp, ground: Callable, ceiling_y: float) -> void:
+	var along := Vector3(r.dir.x, 0.0, r.dir.y)
+	var side := Vector3(-r.dir.y, 0.0, r.dir.x)
+	var h := RAMP_WIDTH_M * 0.5
+	var steps := maxi(1, ceili(r.mouth_cut_m / WALL_STEP_M))
+	for i in range(steps):
+		var a := r.start - along * (r.mouth_cut_m * (1.0 - float(i) / steps))
+		var b := r.start - along * (r.mouth_cut_m * (1.0 - float(i + 1) / steps))
+		for sgn: float in [-1.0, 1.0]:
+			var outward := side * sgn
+			var off := outward * WALL_M
+			var a_inner := a + outward * h
+			var b_inner := b + outward * h
+			var a_top := Vector3(a_inner.x, maxf(a_inner.y, _bank_y(ground, a_inner + outward * HOLE_PAD_M)), a_inner.z)
+			var b_top := Vector3(b_inner.x, maxf(b_inner.y, _bank_y(ground, b_inner + outward * HOLE_PAD_M)), b_inner.z)
+			_quad(out, a_inner, a_top, b_inner, b_top, -outward, WALL_COLOR)
+			_quad(out, a_top, a_top + off, b_top, b_top + off, Vector3.UP, WALL_COLOR)
+			_quad(out, a_top + off, a_top + off + outward * COPING_M, b_top + off, b_top + off + outward * COPING_M, Vector3.UP, WALL_COLOR)
+	var length := r.length()
+	var slab_top := _ramp_roof_y(r, 0.0, length, ceiling_y) + ROOF_SLAB_M
+	var w := side * (h + WALL_M)
+	var face_top := slab_top
+	for across: float in [-1.0, 0.0, 1.0]:
+		face_top = maxf(face_top, _bank_y(ground, r.start + w * across - along * MOUTH_CUT_STEP_M))
+	if face_top > slab_top:
+		var lo := Vector3(r.start.x, slab_top, r.start.z)
+		var hi := Vector3(r.start.x, face_top, r.start.z)
+		_quad(out, lo - w, lo + w, hi - w, hi + w, -along, WALL_COLOR)
+
+
+static func _bank_y(ground: Callable, p: Vector3) -> float:
+	if not ground.is_valid():
+		return p.y
+	var y: float = ground.call(p.x, p.z)
+	return y if is_finite(y) else p.y
 
 
 static func _sample_wall_top(r: Ramp, inner: Vector3, side: Vector3, ground: Callable) -> Vector3:
