@@ -46,6 +46,7 @@ var sidewalk_material: Material
 var sidewalk_chunks: Dictionary = {}
 var underpass_chunks: Dictionary = {}
 var _garage_aprons: Dictionary = {}
+var garage_entrances: Dictionary = {}  # Vector2i -> exposed ramp, mouth and apron footprints
 var terrain_holes: Dictionary = {}  # chunk -> strips cut from the terrain under tunnels
 var underpass_material: Material = UnderpassBuilder.material()
 var barrier_material: Material
@@ -94,6 +95,7 @@ func load(dir: String) -> bool:
 	_content_hash = ""
 	_height_chunks.clear()
 	_garage_aprons.clear()
+	garage_entrances.clear()
 	var manifest_path := dir.path_join("pack.json")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
 	if typeof(parsed) != TYPE_DICTIONARY:
@@ -143,6 +145,7 @@ func load(dir: String) -> bool:
 	garages = GarageBuilder.load_garages(dir, graph, false)
 	_step(0.55, "building meshes")
 	if not part:
+		GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
 		building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings))
 	_step(0.65, "sidewalks")
 	sidewalk_material = SidewalkBuilder.material()
@@ -199,7 +202,6 @@ func load(dir: String) -> bool:
 		garage_light_chunks = built["lights"]
 	garage_material = GarageBuilder.material()
 	garage_light_material = GarageBuilder.light_material()
-	GarageBuilder.clear_ramps(parking_lots, garages)  # no surface stall on a ramp cut
 	for g in garages:
 		if g.lot != null:
 			parking_lots.append(g.lot)
@@ -311,6 +313,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	terrain_index["chunks"] = chunks
 	_height_chunks.clear()
 	_garage_aprons.clear()
+	garage_entrances.clear()
 	water_polygons = []
 	var seen_water := {}
 	for p in parts:
@@ -376,12 +379,12 @@ func load_districts(dirs: PackedStringArray) -> bool:
 				parking_lots.append(lot)
 	parking_chunks = ParkingLotBuilder.by_chunk(parking_lots, RoadGeometry.CHUNK_SIZE_M)
 	GarageBuilder.layout_garages(garages)
+	GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
 	building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings))
 	_prepare_garage_terrain()
 	var built := GarageBuilder.build(garages, ground_height)
 	garage_chunks = built["structure"]
 	garage_light_chunks = built["lights"]
-	GarageBuilder.clear_ramps(parking_lots, garages)
 	for g in garages:
 		if g.lot != null:
 			parking_lots.append(g.lot)
@@ -571,6 +574,9 @@ var _height_chunks: Dictionary = {}  # Vector2i -> TerrainBuilder.ChunkHeights, 
 func _prepare_garage_terrain() -> void:
 	_garage_aprons = GarageBuilder.aprons_by_chunk(garages, ground_height)
 	_height_chunks.clear()
+	garage_entrances = GarageBuilder.entrance_areas_by_chunk(garages, _garage_aprons)
+	GarageBuilder.clear_ramps(parking_lots, garage_entrances)
+	VegetationBuilder.clear_entrances(vegetation_chunks, garage_entrances)
 
 
 func _seat_parking_stalls() -> void:
@@ -696,7 +702,7 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 		water_mesh = mw
 	var labels: Array = []
 	if parking_chunks.has(coord):
-		var lots := ParkingLotBuilder.build_chunk(parking_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M)
+		var lots := ParkingLotBuilder.build_chunk(parking_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M, garage_entrances)
 		var surface := GarageBuilder.clear_pavement(lots["surface"], holes)
 		if not surface.is_empty():
 			var mp := surface.to_mesh()
@@ -715,9 +721,10 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 			labels = lots["labels"]
 	# Yards in plain vertex colour (the barrier material): the asphalt grain streaked the hedges.
 	if near and yard_chunks.has(coord):
-		var yards := YardBuilder.build_chunk(yard_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M)
-		if not (yards["lawns"] as RoadMeshBuilder.ChunkTriangles).is_empty():
-			var lawn_mi := _mesh_instance("yards_lod0", (yards["lawns"] as RoadMeshBuilder.ChunkTriangles).to_mesh(), barrier_material, 0.0, YardBuilder.VISIBLE_TO_M)
+		var yards := YardBuilder.build_chunk(yard_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M, garage_entrances)
+		var lawn := _pavement_mesh(yards["lawns"], holes)
+		if lawn != null:
+			var lawn_mi := _mesh_instance("yards_lod0", lawn, barrier_material, 0.0, YardBuilder.VISIBLE_TO_M)
 			lawn_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.add_child(lawn_mi)
 		if not (yards["props"] as RoadMeshBuilder.ChunkTriangles).is_empty():

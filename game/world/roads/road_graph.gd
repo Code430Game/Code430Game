@@ -69,6 +69,7 @@ var pedestrian: Array[PedestrianWay] = []
 var bus_stops: Array = []  # [{"id", "position": Vector3, "edge"}]
 var gores: Array = []  # [{"id", "points": PackedVector3Array, "half_m": PackedFloat32Array}] (add-road-shoulders 1.4)
 var _incident: Dictionary = {}  # node id -> Array[String] of edge ids
+var _osm_node_aliases: Dictionary[int, String] = {}
 
 
 ## Loads a graph from an absolute or res:// path. Returns null and logs on failure.
@@ -96,6 +97,10 @@ static func from_dict(data: Dictionary) -> RoadGraph:
 		node.control = str(n.get("control", "none"))
 		g.nodes[node.id] = node
 		g._incident[node.id] = []
+		for source_id: Variant in n.get("osm_node_ids", []):
+			var osm_id := int(source_id)
+			if node.id != "n%d" % osm_id:
+				g._osm_node_aliases[osm_id] = node.id
 	for e: Dictionary in data.get("edges", []):
 		var edge := RoadEdge.new()
 		edge.id = e["id"]
@@ -161,6 +166,11 @@ static func _vec(p: Array) -> Vector3:
 ## Edge ids touching a node.
 func incident(node_id: String) -> Array:
 	return _incident.get(node_id, [])
+
+
+## Graph node id for an OSM node, including when the importer merged it into a junction.
+func node_id_for_osm(osm_id: int) -> String:
+	return _osm_node_aliases.get(osm_id, "n%d" % osm_id)
 
 
 ## Number of edges touching a node.

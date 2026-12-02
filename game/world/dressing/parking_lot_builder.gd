@@ -33,6 +33,7 @@ const SIGN_EDGE_M := 0.6  # the sign keeps this far inside the lot's outline
 const SIGN_ROAD_CLEAR_M := 1.2  # and this far beyond any road or aisle ribbon
 const SIGN_BLUE := Color(0.12, 0.3, 0.62)
 const SIGN_POST := Color(0.35, 0.36, 0.38)
+const SIGN_SIZE_M := Vector3(0.9, 0.9, 0.08)
 const DRAWN_KINDS := ["surface", "street_side"]
 
 
@@ -453,7 +454,7 @@ static func seat_stalls(lots: Array, heights: TerrainBuilder.ChunkHeights, chunk
 
 ## Builds the lots overlapping `coord` on its terrain: {"surface", "markings", "props"}
 ## ChunkTriangles plus "labels" ([position, basis, text] for the main thread to add).
-static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float) -> Dictionary:
+static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float, entrances: Dictionary = {}) -> Dictionary:
 	var surface := RoadMeshBuilder.ChunkTriangles.new()
 	var markings := RoadMeshBuilder.ChunkTriangles.new()
 	var props := RoadMeshBuilder.ChunkTriangles.new()
@@ -479,7 +480,8 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 				var mid := (a + b) * 0.5
 				if not chunk_rect.has_point(mid):
 					continue
-				_add_strip(props, a, b, KERB_W_M, heights, LIFT_M, KERB_H_M, KERB)
+				if not GarageBuilder.blocks_entrance(entrances, a, b, KERB_W_M * 0.5):
+					_add_strip(props, a, b, KERB_W_M, heights, LIFT_M, KERB_H_M, KERB)
 		# Stalls whose centres are in this chunk: side lines and a curb stop.
 		for s in lot.stalls:
 			if not chunk_rect.has_point(s.centre):
@@ -500,7 +502,7 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 				var toward := (lot.bounds.get_center() - Vector2(e.x, e.z)).normalized()
 				var y := heights.sample(spot.x, spot.y)
 				_add_box(props, Vector3(spot.x, y + 1.1, spot.y), Vector3(0.1, 2.2, 0.1), SIGN_POST)
-				_add_box(props, Vector3(spot.x, y + 2.4, spot.y), Vector3(0.9, 0.9, 0.08), SIGN_BLUE, toward)
+				_add_box(props, Vector3(spot.x, y + 2.4, spot.y), SIGN_SIZE_M, SIGN_BLUE, toward)
 				var text := lot.operator if lot.operator != "" else "P"
 				# A Label3D reads from its +Z side: point -Z into the lot so the text faces the street.
 				var basis := Basis.looking_at(Vector3(toward.x, 0.0, toward.y), Vector3.UP)

@@ -15,6 +15,9 @@ const SEDAN_EXCEPTIONS := {
 		"reason": "Portage II north driveway drops 0.42 m at the upper seam.",
 	},
 }
+const PACK_DIR := "res://../packs/ottawa-centretown"
+const NAC_DRIVEWAY := "w745799077.0"
+const NAC_ENTRANCE := 6980334527
 
 var _pack: MapPack
 var _world: Node3D
@@ -23,7 +26,7 @@ var _streamer: ChunkStreamer
 
 func before() -> void:
 	_pack = MapPack.new()
-	assert_bool(_pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	assert_bool(_pack.load(PACK_DIR)).is_true()
 	_world = Node3D.new()
 	add_child(_world)
 	_streamer = ChunkStreamer.new()
@@ -99,14 +102,142 @@ func test_parked_cars_fill_garage_stalls_at_floor_height() -> void:
 	assert_int(in_garage).is_equal(nac.lot.stalls.size())
 
 
-func test_no_surface_stall_sits_on_a_ramp() -> void:
+## Check the full stall rectangle against every exposed Centretown ramp and mouth.
+func test_no_surface_stall_overlaps_a_ramp_or_mouth() -> void:
+	var strips: Array[PackedVector2Array] = []
+	var bounds: Array[Rect2] = []
+	for g in _pack.garages:
+		for r in g.ramps:
+			if not r.buried:
+				var strip := _mouth_strip(r, GarageBuilder.MOUTH_APPROACH_M)
+				strips.append(strip)
+				bounds.append(GarageBuilder._bounds(strip))
+	assert_int(strips.size()).is_greater(40)
 	for lot in _pack.parking_lots:
 		if lot.kind == "underground":
 			continue
 		for s in lot.stalls:
-			for g in _pack.garages:
-				assert_bool(GarageBuilder._near_ramp(g, s.centre, GarageBuilder.RAMP_WIDTH_M * 0.5)).override_failure_message(
-					"stall %s#%d on %s's ramp" % [lot.id, s.index, g.id]).is_false()
+			var corners := ParkingLotBuilder.stall_corners(s)
+			var stall_bounds := GarageBuilder._bounds(corners)
+			for i in range(strips.size()):
+				if bounds[i].intersects(stall_bounds):
+					assert_bool(Geometry2D.intersect_polygons(corners, strips[i]).is_empty()).override_failure_message(
+						"stall %s#%d overlaps ramp %s" % [lot.id, s.index, strips[i]]).is_true()
+
+
+## Check the reported bush, neighbouring canopy and every exposed Centretown entrance.
+func test_centretown_entrances_clear_vegetation_and_its_canopies() -> void:
+	var raw := VegetationBuilder.load_by_chunk(_pack.pack_dir, RoadGeometry.CHUNK_SIZE_M)
+	var report_chunk := RoadGeometry.chunk_of(Vector3(142.14, 0.0, -233.07))
+	var report_plants := {"trees": 6473453085, "bushes": 32326734124318}
+	for kind: String in report_plants:
+		var seed: int = report_plants[kind]
+		var is_reported := func(row: Array) -> bool: return int(row[6]) == seed
+		assert_bool((raw[report_chunk][kind] as Array).any(is_reported)).is_true()
+		assert_bool((_pack.vegetation_chunks[report_chunk][kind] as Array).any(is_reported)).is_false()
+	for g in _pack.garages:
+		for r in g.ramps:
+			if r.buried:
+				continue
+			var mouth := _mouth_strip(r, GarageBuilder.MOUTH_APPROACH_M)
+			var ramp := _mouth_strip(r, 0.0)
+			var apron := 0.0
+			for entry: Dictionary in _pack._garage_aprons.get(RoadGeometry.chunk_of(r.start), []):
+				if entry["ramp"] == r:
+					apron = float(entry["flat"]) + float(entry["blend"])
+			var bounds := GarageBuilder._bounds(mouth).grow(apron)
+			for coord: Vector2i in _pack.vegetation_chunks:
+				var chunk_size := RoadGeometry.CHUNK_SIZE_M
+				var chunk_rect := Rect2(Vector2(coord) * chunk_size, Vector2.ONE * chunk_size)
+				# Check the ramp's chunks and their neighbours for overhanging canopies.
+				if not bounds.intersects(chunk_rect.grow(chunk_size)):
+					continue
+				for kind: String in ["trees", "bushes"]:
+					for row: Array in _pack.vegetation_chunks[coord][kind]:
+						var p := Vector2(float(row[0]), float(row[2]))
+						var radius := VegetationBuilder.placement_radius(row)
+						if not bounds.grow(radius).has_point(p):
+							continue
+						assert_float(_distance_to_polygon(p, mouth)).override_failure_message(
+							"%s plant %s overlaps the mouth at %s" % [g.id, row[6], p]).is_greater(radius)
+						if apron > 0.0:
+							assert_float(_distance_to_polygon(p, ramp)).override_failure_message(
+								"%s plant %s overlaps the apron at %s" % [g.id, row[6], p]).is_greater(radius + apron)
+
+
+static func _mouth_strip(r: GarageBuilder.Ramp, approach: float) -> PackedVector2Array:
+	return TerrainBuilder.strip_rect({
+		"a": Vector2(r.start.x, r.start.z) - r.dir * approach,
+		"b": Vector2(r.end.x, r.end.z), "half": GarageBuilder.COPING_HALF_M,
+	})
+
+
+static func _distance_to_polygon(p: Vector2, polygon: PackedVector2Array) -> float:
+	if Geometry2D.is_point_in_polygon(p, polygon):
+		return 0.0
+	var distance := INF
+	for i in range(polygon.size()):
+		var closest := Geometry2D.get_closest_point_to_segment(p, polygon[i], polygon[(i + 1) % polygon.size()])
+		distance = minf(distance, p.distance_to(closest))
+	return distance
+
+
+## #216 was a service lane ending at the portal, with no surface stall there.
+func test_nac_service_driveway_is_reserved_for_garage_access() -> void:
+	var nac := _garage("NAC underground parking")
+	var graph := _pack.graph
+	var ramp: GarageBuilder.Ramp
+	for r in nac.ramps:
+		if r.osm_id == NAC_ENTRANCE:
+			ramp = r
+	assert_object(ramp).is_not_null()
+	assert_bool(ramp.buried).is_false()
+	var mouth := _mouth_strip(ramp, GarageBuilder.MOUTH_APPROACH_M)
+	var mouth_bounds := GarageBuilder._bounds(mouth)
+	for lot in ParkingLotBuilder.load_lots(PACK_DIR, graph):
+		if not lot.bounds.intersects(mouth_bounds):
+			continue
+		for s in lot.stalls:
+			assert_bool(Geometry2D.intersect_polygons(ParkingLotBuilder.stall_corners(s), mouth).is_empty()).is_true()
+	var access := GarageBuilder.access_edges(_pack.garages, graph)
+	assert_bool(access.has(NAC_DRIVEWAY)).is_true()
+	assert_bool(access.has("w275492678.0") and access.has("w275492679.0")).is_true()
+	assert_bool(access.has("w466337763.0")).is_true()  # a residential stub before an underground parking lane
+	var lanes := LaneGraph.build(graph, _pack.junctions, access)
+	var driveway_count := 0
+	var connectors := 0
+	for path in lanes.paths:
+		if path.edge_id == NAC_DRIVEWAY:
+			driveway_count += 1
+			assert_bool(path.parking_only).is_true()
+		elif path.is_connector and path.next.size() == 1 and lanes.paths[path.next[0]].edge_id == NAC_DRIVEWAY:
+			connectors += 1
+			assert_bool(path.parking_only).is_true()
+	assert_int(driveway_count).is_equal(1)
+	assert_int(connectors).is_greater(0)
+
+
+## A ramp can cross a lot even when both endpoints and the stall centre miss the overlap.
+func test_corner_overlap_removes_only_the_conflicting_stall() -> void:
+	var ramp := GarageBuilder.Ramp.new()
+	ramp.start = Vector3(0, 10, 0)
+	ramp.end = Vector3(60, 6, 0)
+	ramp.dir = Vector2.RIGHT
+	var garage := GarageBuilder.Garage.new()
+	garage.ramps = [ramp]
+	var lot := ParkingLotBuilder.Lot.new()
+	lot.bounds = Rect2(25, 5, 10, 10)
+	for z: float in [8.0, 12.0]:
+		var s := ParkingLotBuilder.Stall.new()
+		s.centre = Vector2(30, z)
+		s.facing = Vector2.DOWN
+		s.width = 2.6
+		s.depth = 5.3
+		s.index = lot.stalls.size()
+		lot.stalls.append(s)
+	GarageBuilder.clear_ramps([lot], GarageBuilder.entrance_areas_by_chunk([garage], {}))
+	assert_int(lot.stalls.size()).is_equal(1)
+	assert_int(lot.stalls[0].index).is_equal(1)
 
 
 ## Issue #60: parked cars and a column stood where the ramp meets the floor.

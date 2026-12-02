@@ -1211,7 +1211,7 @@ func _setup_pedestrians() -> void:
 
 func _setup_traffic() -> void:
 	var t0 := Time.get_ticks_msec()
-	var lane_graph := LaneGraph.build(_pack.graph, _pack.junctions)
+	var lane_graph := LaneGraph.build(_pack.graph, _pack.junctions, GarageBuilder.access_edges(_pack.garages, _pack.graph))
 	_traffic = TrafficManager.new()
 	_traffic.occupancy = _occupancy
 	_traffic.lane_occupancy.measure_cost = _bench_seconds > 0.0

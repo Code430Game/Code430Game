@@ -107,8 +107,8 @@ var _by_edge_end: Dictionary = {}  # node id -> Array[int] of lane path ids arri
 var _by_edge_start: Dictionary = {}  # node id -> Array[int] of lane path ids leaving that node
 
 
-## Builds all lane paths and connectors. `junctions` from JunctionBuilder.build_all.
-static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
+## Builds lane paths and connectors, reserving the specified garage access edges for players.
+static func build(graph: RoadGraph, junctions: Dictionary, garage_access: Dictionary = {}) -> LaneGraph:
 	var lg := LaneGraph.new()
 	for eid in graph.sorted_edge_ids():
 		var edge: RoadGraph.RoadEdge = graph.edges[eid]
@@ -145,7 +145,7 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
 			var lp := lg._add_lane(edge, index, points, edge.from_node if forward else edge.to_node,
 				edge.to_node if forward else edge.from_node)
 			lp.bus_only = edge.bus == "only" or (forward and edge.bus == "lane" and k == edge.bus_lane)
-			lp.parking_only = edge.road_class == "parking"
+			lp.parking_only = edge.road_class == "parking" or garage_access.has(eid)
 			var partner := end_partner if forward else start_partner
 			if partner != null:
 				var node_id := edge.to_node if forward else edge.from_node

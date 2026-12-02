@@ -174,6 +174,8 @@ func test_no_terrain_hole_lies_outside_a_ramps_walls() -> void:
 	var museum_checked := 0
 	for g in _pack.garages:
 		for r in g.ramps:
+			if r.buried:
+				continue
 			var a := Vector2(r.start.x, r.start.z)
 			var b := Vector2(r.end.x, r.end.z)
 			var along := (b - a).normalized()
@@ -209,6 +211,51 @@ func test_no_terrain_hole_lies_outside_a_ramps_walls() -> void:
 						museum_checked += 1
 	assert_int(checked).is_greater(5000)
 	assert_int(museum_checked).is_greater(100)
+
+
+## #215: the P2 ramp extends a tunnel below the park, with terrain and paths above it.
+func test_city_hall_p2_keeps_the_park_surface_and_street_minimap() -> void:
+	var p2 := _pack_garage("Ottawa City Hall Parking P2")
+	assert_object(p2).is_not_null()
+	var ramp: GarageBuilder.Ramp = p2.ramps[0]
+	assert_bool(ramp.buried).is_true()
+	var view := Vector3(320.7, 69.6, -115.4)
+	assert_bool(Geometry2D.is_point_in_polygon(Vector2(view.x, view.z), p2.outer)).is_true()
+	assert_object(GarageBuilder.level_at(_pack.garages, view)).is_null()
+	var centre := ramp.start.lerp(ramp.end, 0.5)
+	assert_object(GarageBuilder.level_at(_pack.garages, centre + Vector3.UP)).is_same(p2)
+	var coord := RoadGeometry.chunk_of(centre)
+	# The mapped park path p131905474 crosses the ramp underground at this point.
+	var crossing := Vector3(293.319, 68.961, -121.065)
+	var holes: Array = _pack.terrain_holes.get(coord, [])
+	var path_mesh := MapPack._pavement_mesh(_pack.sidewalk_chunks[coord], holes)
+	assert_float(_first_surface_below(path_mesh.get_faces(), crossing + Vector3.UP)).is_equal_approx(crossing.y, 0.25)
+	var garage_meshes: Dictionary = GarageBuilder.build([p2], _pack.ground_height)["structure"]
+	var ramp_mesh: RoadMeshBuilder.ChunkTriangles = garage_meshes[coord]
+	assert_bool(ramp_mesh.colors.has(GarageBuilder.SIGN_BLUE)).is_false()
+	assert_float(_first_surface_below(ramp_mesh.vertices, centre + Vector3.UP * 5.0)).is_equal_approx(
+		centre.y + GarageBuilder.RAMP_DRIVING_HEIGHT_M + GarageBuilder.ROOF_SLAB_M, 0.02)
+	for entry: Dictionary in _pack.terrain_index["chunks"]:
+		if Vector2i(int(entry["cx"]), int(entry["cz"])) != coord:
+			continue
+		var heights := _pack.terrain_heights(entry)
+		var raw := TerrainBuilder.load_chunk(_pack.pack_dir, _pack.terrain_index, entry)
+		assert_float(heights.sample(centre.x, centre.z)).is_equal_approx(raw.sample(centre.x, centre.z), 0.01)
+		assert_float(heights.sample(centre.x, centre.z) - centre.y).is_greater(8.0)
+		for lod in range(3):
+			var terrain := TerrainBuilder.build_mesh(heights, lod, holes)
+			assert_bool(_covered(_buckets(terrain), Vector2(centre.x, centre.z))).is_true()
+		return
+	fail("Missing terrain chunk above City Hall P2")
+
+
+static func _first_surface_below(faces: PackedVector3Array, origin: Vector3) -> float:
+	var height := -INF
+	for i in range(0, faces.size(), 3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(origin, Vector3.DOWN, faces[i], faces[i + 1], faces[i + 2])
+		if hit != null:
+			height = maxf(height, (hit as Vector3).y)
+	return height
 
 
 ## True when `p` is in, or within a cell of, a hole other than ramp `r`'s (two ramps side by
