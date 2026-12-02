@@ -1,0 +1,214 @@
+extends GdUnitTestSuite
+## Sample the same upward-facing triangles that the game turns into collision shapes.
+
+const OTTAWA_PACKS := ["centretown", "glebe", "hintonburg"]
+const REPORTED_JUNCTION := "n901048036"
+const SAMPLE_STEP_M := 0.25
+const MAX_LIP_M := 0.03
+const TRIANGLE_EPS := 0.00001
+const CELL_M := 12.0
+const MIN_OVERHEAD_M := 5.0
+const OVERHEAD := {
+	"code430.ottawa-centretown": [
+		"n1417117485",  # Sussex Drive bridge sidewalk over the motorway
+		"n472497779",  # ground-level walk over the Maisonneuve/Courcelette tunnel
+		"n6858994558", "n6858994560",  # ground-level ways over underground parking aisles
+		"w510049468.0",  # Booth Street sidewalk over the Jemruss Private tunnel
+	],
+	"code430.ottawa-glebe": ["n901055442"],  # Bronson Bridge over Queen Elizabeth Driveway
+}
+
+
+class SurfaceSamples:
+	var cells: Dictionary = {}
+
+	## Index the upward faces of each bucket in world space.
+	func add(buckets: Dictionary) -> void:
+		for bucket: RoadMeshBuilder.ChunkTriangles in buckets.values():
+			add_bucket(bucket)
+
+	## Index a generated chunk bucket when it has a surface.
+	func add_bucket(bucket: RoadMeshBuilder.ChunkTriangles) -> void:
+		if bucket == null:
+			return
+		for i in range(0, bucket.vertices.size(), 3):
+			var a := bucket.vertices[i]
+			var u := bucket.vertices[i + 1] - a
+			var v := bucket.vertices[i + 2] - a
+			var det := u.x * v.z - u.z * v.x
+			if det <= TRIANGLE_EPS:
+				continue
+			var bounds := Rect2(Vector2(a.x, a.z), Vector2.ZERO)
+			bounds = bounds.expand(Vector2(a.x + u.x, a.z + u.z)).expand(Vector2(a.x + v.x, a.z + v.z)).grow(TRIANGLE_EPS)
+			var first := Vector2i((bounds.position / CELL_M).floor())
+			var last := Vector2i((bounds.end / CELL_M).floor())
+			var face := [a, u, v, det]
+			for x in range(first.x, last.x + 1):
+				for z in range(first.y, last.y + 1):
+					var key := Vector2i(x, z)
+					if not cells.has(key):
+						cells[key] = []
+					cells[key].append(face)
+
+	func heights(p: Vector3) -> Array[float]:
+		var key := Vector2i((Vector2(p.x, p.z) / CELL_M).floor())
+		var hits: Array[float] = []
+		for face: Array in cells.get(key, []):
+			var a: Vector3 = face[0]
+			var u: Vector3 = face[1]
+			var v: Vector3 = face[2]
+			var det: float = face[3]
+			var dx := p.x - a.x
+			var dz := p.z - a.z
+			var s := (dx * v.z - dz * v.x) / det
+			var t := (u.x * dz - u.z * dx) / det
+			if minf(s, t) >= 0.0 and s + t <= 1.0:
+				hits.append(a.y + s * u.y + t * v.y)
+		return hits
+
+
+## Recheck all twelve connectors at the intersection from the player report.
+func test_somerset_and_cartier() -> void:
+	var pack := _load_pack("centretown")
+	var points: Array[Vector3] = []
+	var counts := _sweep(pack, REPORTED_JUNCTION, points)
+	assert_int(counts["connectors"]).is_equal(12)
+	assert_int(counts["samples"]).is_equal(551)
+	assert_int(counts["holes"]).is_equal(0)
+	assert_int(counts["violations"]).is_equal(0)
+
+	var world := Node3D.new()
+	add_child(auto_free(world))
+	var streamer := ChunkStreamer.new()
+	streamer.set_process(false)
+	add_child(auto_free(streamer))
+	streamer.setup(pack, world)
+	var junction: JunctionBuilder.Junction = pack.junctions[REPORTED_JUNCTION]
+	assert_int(streamer.build_now(junction.centre, RoadGeometry.CHUNK_SIZE_M * 0.75)).is_greater_equal(2)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := world.get_world_3d().direct_space_state
+	var missed := 0
+	var raised := 0
+	for p: Vector3 in points:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP, p + Vector3.DOWN))
+		if hit.is_empty():
+			missed += 1
+		elif float(hit["position"].y) - p.y > MAX_LIP_M:
+			raised += 1
+	assert_int(missed).is_equal(0)
+	assert_int(raised).is_equal(0)
+
+
+## Audit every lane connector in each Ottawa road graph.
+func test_ottawa_junction_clearance() -> void:
+	for district: String in OTTAWA_PACKS:
+		var counts := _sweep(_load_pack(district))
+		assert_int(counts["connectors"]).is_greater(0)
+		assert_int(counts["violations"]).override_failure_message(
+			"%s raised pedestrian samples: %s" % [district, counts]).is_equal(0)
+
+
+
+## Keep the off-road kerb and a separate upper deck when clearing a sloping roadway.
+func test_clipping_preserves_the_two_levels_and_the_kerb() -> void:
+	var roads := RoadMeshBuilder.Result.new()
+	var chunk := Vector2i.ZERO
+	var road := roads.get_bucket(roads.roads, chunk + Vector2i.LEFT)  # the face overhangs its owner
+	road.add_quad(Vector3(0, 0, -2), Vector3(0, 0, 2),
+		Vector3(6, 0.3, -2), Vector3(6, 0.8, 2), Color.BLACK)
+	var ribbons: Array[RoadGraph.PedestrianWay] = []
+	for height: float in [1.0, 6.0]:
+		var walk := RoadGraph.PedestrianWay.new()
+		walk.kind = "sidewalk"
+		walk.width_m = 2.0
+		walk.polyline = PackedVector3Array([Vector3(0, height, 3), Vector3(6, height, 0)])
+		ribbons.append(walk)
+	var pack := MapPack.new()
+	pack.sidewalk_chunks = SidewalkBuilder.build(ribbons)
+	var detail := pack.build_pedestrian_detail(chunk, roads)
+	var walks := SurfaceSamples.new()
+	walks.add_bucket(detail.sidewalks)
+	var on_road := walks.heights(Vector3(5, 0, 0.5))
+	var beside_road := walks.heights(Vector3(0.5, 0, 3))
+	assert_array(on_road).has_size(1)
+	assert_float(on_road[0]).is_equal_approx(6.0 + SidewalkBuilder.SURFACE_LIFT_M, TRIANGLE_EPS)
+	assert_float(beside_road.min()).is_equal_approx(1.0 + SidewalkBuilder.SURFACE_LIFT_M, TRIANGLE_EPS)
+
+	var paint := RoadMeshBuilder.ChunkTriangles.new()
+	paint.add_quad(Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(5, 0, -1), Vector3(5, 0, 1), Color.WHITE)
+	var lift := 0.032
+	var pavement := PavementSurface.new(roads, paint.xz_bounds())
+	var painted := pavement.drape_markings(paint, lift)
+	assert_int(painted.vertices.size()).is_greater(6)  # split at the pavement's change in slope
+	var surface := SurfaceSamples.new()
+	surface.add(roads.roads)
+	for i in range(0, painted.vertices.size(), 3):
+		var centre := (painted.vertices[i] + painted.vertices[i + 1] + painted.vertices[i + 2]) / 3.0
+		assert_float(centre.y - float(surface.heights(centre).max())).is_equal_approx(lift, TRIANGLE_EPS)
+
+
+func _load_pack(district: String) -> MapPack:
+	var pack := MapPack.new()
+	assert_bool(pack.load(PackLocator.find_pack("code430.ottawa-" + district))).is_true()
+	return pack
+
+
+func _sweep(pack: MapPack, only_node: String = "", points: Array[Vector3] = []) -> Dictionary:
+	var roads := RoadMeshBuilder.build(pack.graph, pack.junctions)
+	var lanes := LaneGraph.build(pack.graph, pack.junctions)
+	var pavement := SurfaceSamples.new()
+	pavement.add(roads.roads)
+	pavement.add(roads.junctions)
+	var walks := SurfaceSamples.new()
+	var detail_coords := pack.sidewalk_chunks.duplicate()
+	detail_coords.merge(pack.curb_chunks)
+	for coord: Vector2i in detail_coords:
+		var detail := pack.build_pedestrian_detail(coord, roads)
+		walks.add_bucket(detail.sidewalks)
+		walks.add_bucket(detail.curbs)
+	var pack_id: String = pack.manifest["id"]
+	var exception_keys: Array = OVERHEAD.get(pack_id, [])
+	var counts := {"connectors": 0, "samples": 0, "holes": 0, "violations": 0, "over_10cm": 0}
+	var overhead := {}
+	var worst := ""
+	for lane: LaneGraph.LanePath in lanes.paths:
+		if not lane.is_connector or (not only_node.is_empty() and lane.junction_node != only_node):
+			continue
+		var key := lane.junction_node
+		if key.is_empty() and lane.tunnel:
+			var outgoing: LaneGraph.LanePath = lanes.paths[lane.next[0]]
+			key = outgoing.edge_id
+		counts["connectors"] += 1
+		var steps := ceili(lane.length / SAMPLE_STEP_M)
+		for i in range(1, steps):
+			var p := lane.position_at(lane.length * float(i) / steps)
+			counts["samples"] += 1
+			var road_hits := pavement.heights(p)
+			if road_hits.is_empty():
+				counts["holes"] += 1
+				continue
+			var surface: float = road_hits.max()
+			if not only_node.is_empty():
+				points.append(Vector3(p.x, surface, p.z))
+			var violation := false
+			var high := false
+			var separated := false
+			for height: float in walks.heights(p):
+				var lip := height - surface
+				high = high or lip > 0.10
+				if lip <= MAX_LIP_M:
+					continue
+				if lip >= MIN_OVERHEAD_M and key in exception_keys:
+					separated = true
+				else:
+					violation = true
+					worst = "lane %d at %s, %.3f m above pavement" % [lane.id, p, lip]
+			counts["over_10cm"] += int(high)
+			counts["violations"] += int(violation)
+			if separated:
+				overhead[key] = int(overhead.get(key, 0)) + 1
+	print("Crossing clearance ", pack_id, " ", only_node, " ", counts, " overhead=", overhead)
+	if not worst.is_empty():
+		print("At-grade lip: ", worst)
+	return counts

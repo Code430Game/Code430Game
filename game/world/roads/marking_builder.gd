@@ -81,7 +81,7 @@ func lines_for(edge: RoadGraph.RoadEdge) -> Array[Dictionary]:
 ## a through road's ribbon covers them, and a through road's edge line turns to dashes where a
 ## ramp's ribbon meets it. Both tests sample the line every `cover_sample_m` against a grid of
 ## the other kind's ribbon segments.
-func build(graph: RoadGraph, junctions: Dictionary) -> Dictionary:
+func build(graph: RoadGraph, junctions: Dictionary, include_crossings: bool = true) -> Dictionary:
 	var buckets := {}
 	var shapes: Array[Dictionary] = []
 	for eid in graph.sorted_edge_ids():
@@ -94,7 +94,8 @@ func build(graph: RoadGraph, junctions: Dictionary) -> Dictionary:
 		_index_ribbon(shape, link_cover if RoadMeshBuilder.is_link(shape["edge"]) else through_cover)
 	for shape: Dictionary in shapes:
 		_build_edge(shape, through_cover, link_cover, buckets)
-	build_crossings(graph, buckets, marking_lift(null), color("white"))
+	if include_crossings:
+		build_crossings(graph, buckets, marking_lift(null), color("white"))
 	return buckets
 
 
@@ -331,7 +332,7 @@ const CROSSING_REACH_M := 15.0
 ## Zebra stripes on every crossing (bars across the road, long side along it, like Abbey Road)
 ## and, where the crossing sits by a signalised junction, a stop line for the traffic heading
 ## into that junction. Returns how many crossings got stripes.
-static func build_crossings(graph: RoadGraph, buckets: Dictionary, lift: float, white: Color) -> int:
+static func build_crossings(graph: RoadGraph, buckets: Dictionary, lift: float, white: Color, use_road_height: bool = false) -> int:
 	var striped := 0
 	for w in graph.pedestrian:
 		if w.kind != "crossing" or w.polyline.size() < 2 or w.covered:
@@ -351,8 +352,8 @@ static func build_crossings(graph: RoadGraph, buckets: Dictionary, lift: float, 
 		var across := Vector2(-t.y, t.x)
 		var hw := e.width_m * 0.5
 		var half_len := maxf(w.width_m, 2.0) * 0.5  # bars as long as the crossing is wide
-		# On top of the crossing's own strip (the import sets it just above the road).
-		var y := maxf(centre.y + lift, maxf(a.y, b.y) + SidewalkBuilder.SURFACE_LIFT_M + 0.008)
+		# Keep the reference elevation on the selected road when the paint will be projected.
+		var y := centre.y + lift if use_road_height else maxf(centre.y + lift, maxf(a.y, b.y) + SidewalkBuilder.SURFACE_LIFT_M + 0.008)
 		var s := -hw + ZEBRA_EDGE_M + ZEBRA_BAR_M * 0.5
 		var bars := 0
 		while s <= hw - ZEBRA_EDGE_M - ZEBRA_BAR_M * 0.5 + 0.001:
