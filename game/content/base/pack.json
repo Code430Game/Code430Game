@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "code430.base",
+  "name": "Code 430 Base Content",
+  "version": "0.2.0",
+  "type": "story",
+  "engine_api": 0,
+  "license": "CC-BY-SA-4.0",
+  "attribution": ["Code 430 contributors"],
+  "supported_modes": ["clean", "gritty", "dystopia"],
+  "max_descriptors": {"crime": "mild", "dystopia_tech": "strong"},
+  "content": [{"type": "ads", "path": "ads.v0.json"}]
+}

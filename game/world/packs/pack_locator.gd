@@ -1,8 +1,8 @@
 class_name PackLocator
 extends RefCounted
-## Finds pack folders on disk. Packs live outside the Godot project (data-only,
-## never inside res://): next to the executable, in user://packs, or, when
-## running from the editor or a dev checkout, in <repo>/packs.
+## Finds installed pack folders and the packs bundled with the game.
+
+const BUILTIN_DIR := "res://content"
 
 
 ## Candidate directories that may contain pack folders, most specific first.
@@ -12,10 +12,11 @@ static func search_dirs() -> PackedStringArray:
 	dirs.append(OS.get_executable_path().get_base_dir().path_join("packs"))
 	if OS.has_feature("editor"):
 		dirs.append(ProjectSettings.globalize_path("res://").path_join("../packs").simplify_path())
+	dirs.append(BUILTIN_DIR)
 	return dirs
 
 
-## Absolute path of the folder holding pack.json for the given pack id, or "".
+## Path of the folder holding pack.json for the given pack id, or "".
 static func find_pack(pack_id: String) -> String:
 	for dir in search_dirs():
 		var da := DirAccess.open(dir)

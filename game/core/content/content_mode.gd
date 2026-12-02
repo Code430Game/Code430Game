@@ -111,6 +111,18 @@ func hud_accent() -> Color:
 ## The variant of `item` to show: the active mode's when present and allowed, else the
 ## fallback when allowed, else {} (hidden; warned once per item id).
 func pick_variant(item: Dictionary) -> Dictionary:
+	var v := allowed_variant(item)
+	if not v.is_empty():
+		return v
+	var id: String = str(item.get("id", "?"))
+	if not _hidden_warned.has(id):
+		_hidden_warned[id] = true
+		print("content: '%s' has nothing allowed in mode '%s', hidden" % [id, current])
+	return {}
+
+
+## pick_variant without the warning: the variant the active mode would show, or {}.
+func allowed_variant(item: Dictionary) -> Dictionary:
 	var variants: Dictionary = item.get("variants", {})
 	var key: String = str(mode().get("variant_key", current))
 	for candidate: String in [key, "fallback"]:
@@ -118,10 +130,6 @@ func pick_variant(item: Dictionary) -> Dictionary:
 			var v: Dictionary = variants[candidate]
 			if allows_descriptors(v.get("descriptors", {})):
 				return v
-	var id: String = str(item.get("id", "?"))
-	if not _hidden_warned.has(id):
-		_hidden_warned[id] = true
-		print("content: '%s' has nothing allowed in mode '%s', hidden" % [id, current])
 	return {}
 
 

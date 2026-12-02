@@ -93,6 +93,16 @@ func test_pack_flag_starts_on_the_proving_ground_start_line() -> void:
 	assert_float(car.global_position.z).is_equal_approx(-340.0, 2.0)
 
 
+func test_proving_ground_places_billboards_with_base_ads() -> void:
+	var boards: Billboards = _bed.get("_billboards")
+	assert_object(boards).is_not_null()
+	if boards == null:
+		return
+	assert_int(boards.count()).is_greater(0)
+	var sources: Array = boards.sites.map(func(site: Dictionary) -> String: return site["ad"].get("pack_id", ""))
+	assert_array(sources).contains([PackLoader.BASE_ID])
+
+
 func test_lap_readout_shows_on_the_loop_starts_at_the_line_and_hides_off_it() -> void:
 	var label := _lap_label()
 	assert_object(label).is_not_null()
