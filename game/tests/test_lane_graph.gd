@@ -87,6 +87,44 @@ func test_dead_end_gets_a_u_turn() -> void:
 	assert_float(back.points[0].x).is_greater(back.points[back.points.size() - 1].x)
 
 
+func test_a_short_road_between_two_junctions_keeps_its_lanes() -> void:
+	# George Street at a lot entrance: 6 m of road between two crossroads, both trimming more
+	# than half of it. Traffic must drive through, not see two dead ends and U-turn.
+	var g := _graph([
+		{"id": "w1.0", "pl": [[-100, 0, 0], [0, 0, 0]]},
+		{"id": "w2.0", "pl": [[0, 0, 0], [6, 0, 0]]},
+		{"id": "w3.0", "pl": [[6, 0, 0], [100, 0, 0]]},
+		{"id": "w4.0", "pl": [[0, 0, 0], [0, 0, -60]]},
+		{"id": "w5.0", "pl": [[6, 0, 0], [6, 0, 60]]},
+	])
+	var junctions := JunctionBuilder.build_all(g)
+	var trims := float(junctions["n_0_0"].trims.get("w2.0", 0.0)) + float(junctions["n_6_0"].trims.get("w2.0", 0.0))
+	assert_float(trims).is_greater(6.0)
+	var lg := LaneGraph.build(g, junctions)
+	var short := lg.paths.filter(func(p: LaneGraph.LanePath) -> bool: return p.edge_id == "w2.0")
+	assert_int(short.size()).is_equal(2)
+	for p: LaneGraph.LanePath in lg.paths:
+		if p.is_connector:
+			var a := p.points[1] - p.points[0]
+			var b := p.points[-1] - p.points[-2]
+			assert_float(Vector2(a.x, a.z).normalized().dot(Vector2(b.x, b.z).normalized())) \
+				.override_failure_message("a U-turn at %s" % p.junction_node).is_greater(-0.5)
+	# Eastbound from w1 reaches w3 through the short road.
+	var east: LaneGraph.LanePath = lg.paths.filter(func(p: LaneGraph.LanePath) -> bool: return p.edge_id == "w1.0" and p.points[-1].x > p.points[0].x)[0]
+	var reached := {}
+	var frontier: Array[int] = [east.id]
+	while not frontier.is_empty():
+		var id: int = frontier.pop_back()
+		if reached.has(id):
+			continue
+		reached[id] = true
+		frontier.append_array(Array(lg.paths[id].next))
+	var edges := {}
+	for id: int in reached:
+		edges[lg.paths[id].edge_id] = true
+	assert_bool(edges.has("w3.0")).is_true()
+
+
 func test_position_and_direction_along_path() -> void:
 	var g := _graph([{"id": "w1.0", "pl": [[0, 0, 0], [50, 0, 0], [50, 0, 50]], "lf": 1, "lb": 0, "w": 3.0}])
 	var lg := LaneGraph.build(g, {})

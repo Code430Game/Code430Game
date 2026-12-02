@@ -17,6 +17,7 @@ const REVERSAL_COS := cos(deg_to_rad(150.0))
 const HIGHWAY_CLASSES := ["motorway", "motorway_link", "trunk", "trunk_link"]
 const CONNECTOR_STEPS := 6
 const MIN_PATH_LENGTH_M := 1.0
+const SHORTEST_ROAD_M := 0.1  # a road shorter than this (two OSM nodes on one spot) gets no lanes
 
 
 class LanePath:
@@ -119,7 +120,10 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
 			trim_end = junctions[edge.to_node].trims.get(eid, 0.0)
 		var pl := RoadGeometry.trim(edge.polyline, trim_start, trim_end)
 		var total := RoadGeometry.length_xz(pl)
-		if pl.size() < 2 or total < MIN_PATH_LENGTH_M:
+		if total < MIN_PATH_LENGTH_M and graph.degree(edge.from_node) > 1 and graph.degree(edge.to_node) > 1:
+			pl = _short_road(edge.polyline, trim_start, trim_end)
+			total = RoadGeometry.length_xz(pl)
+		if pl.size() < 2 or total < SHORTEST_ROAD_M:
 			continue
 		var taper := RoadMeshBuilder.taper_for(graph, edge, junctions)
 		var start_partner := _taper_partner(graph, edge, edge.from_node, taper["start"])
@@ -159,6 +163,20 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> LaneGraph:
 			lp.parking_only = lg.paths[lp.next[0]].parking_only
 			lp.tunnel = lg.paths[lp.next[0]].tunnel
 	return lg
+
+
+## A road between two junctions that would trim it away completely (a stub to a dead end
+## stays dropped, so traffic never turns into it just to turn around): both trims shrink by the
+## same share so it keeps MIN_PATH_LENGTH_M of lane, or it keeps its whole length when it is
+## shorter than that. Dropping it would leave each end looking like a dead end, so traffic
+## U-turned mid-street (George Street, report acb6c803).
+static func _short_road(polyline: PackedVector3Array, trim_start: float, trim_end: float) -> PackedVector3Array:
+	var spare := RoadGeometry.length_xz(polyline) - MIN_PATH_LENGTH_M
+	var trims := trim_start + trim_end
+	if spare <= 0.0 or trims <= 0.0:
+		return polyline
+	var k := minf(1.0, spare / trims)
+	return RoadGeometry.trim(polyline, trim_start * k, trim_end * k)
 
 
 static func _lane_width(edge: RoadGraph.RoadEdge) -> float:
