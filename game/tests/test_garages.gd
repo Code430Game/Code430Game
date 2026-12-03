@@ -5,7 +5,6 @@ extends GdUnitTestSuite
 const PACK_ID := "code430.ottawa-centretown"
 const GEORGE_ST_ENTRANCE := 6685882022
 const PORTAGE_NORTH_ENTRANCE := 14141384001
-const PACK_DIR := "res://../packs/ottawa-centretown"
 const NAC_DRIVEWAY := "w745799077.0"
 const NAC_ENTRANCE := 6980334527
 
@@ -15,8 +14,8 @@ var _streamer: ChunkStreamer
 
 
 func before() -> void:
-	_pack = MapPack.new()
-	assert_bool(_pack.load(PACK_DIR)).is_true()
+	_pack = SharedPacks.get_pack(PACK_ID)
+	assert_object(_pack).is_not_null()
 	_world = Node3D.new()
 	add_child(_world)
 	_streamer = ChunkStreamer.new()
@@ -184,7 +183,7 @@ func test_nac_service_driveway_is_reserved_for_garage_access() -> void:
 	assert_bool(ramp.buried).is_false()
 	var mouth := _mouth_strip(ramp, GarageBuilder.MOUTH_APPROACH_M)
 	var mouth_bounds := GarageBuilder._bounds(mouth)
-	for lot in ParkingLotBuilder.load_lots(PACK_DIR, graph):
+	for lot in ParkingLotBuilder.load_lots(_pack.pack_dir, graph):  # the folder the shared pack came from
 		if not lot.bounds.intersects(mouth_bounds):
 			continue
 		for s in lot.stalls:

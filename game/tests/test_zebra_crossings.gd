@@ -50,8 +50,8 @@ func test_a_signalised_junction_gets_a_stop_line_before_the_crossing() -> void:
 
 
 func test_the_ottawa_pack_stripes_its_crossings() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack("code430.ottawa-centretown"))).is_true()
+	var pack := SharedPacks.get_pack("code430.ottawa-centretown")
+	assert_object(pack).is_not_null()
 	var buckets := {}
 	var striped := MarkingBuilder.build_crossings(pack.graph, buckets, 0.02, Color.WHITE)
 	print("zebra: %d crossings striped" % striped)

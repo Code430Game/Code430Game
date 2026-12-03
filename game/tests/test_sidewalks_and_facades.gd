@@ -79,7 +79,7 @@ func test_wall_uvs_are_metres() -> void:
 
 
 func test_ottawa_pack_has_sidewalks() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack("code430.ottawa-centretown"))).is_true()
+	var pack := SharedPacks.get_pack("code430.ottawa-centretown")
+	assert_object(pack).is_not_null()
 	assert_int(pack.graph.pedestrian.size()).is_greater(5000)
 	assert_int(pack.sidewalk_chunks.size()).is_greater(100)

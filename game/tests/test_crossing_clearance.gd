@@ -149,8 +149,8 @@ func test_clipping_preserves_the_two_levels_and_the_kerb() -> void:
 
 
 func _load_pack(district: String) -> MapPack:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack("code430.ottawa-" + district))).is_true()
+	var pack := SharedPacks.get_pack("code430.ottawa-" + district)
+	assert_object(pack).is_not_null()
 	return pack
 
 

@@ -22,8 +22,8 @@ const MAX_POKE_M := 0.5
 
 
 func test_terrain_stays_under_junction_surfaces() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	var pack := SharedPacks.get_pack(PACK_ID)
+	assert_object(pack).is_not_null()
 	var report := JunctionReport.analyse(pack, true)
 	var counts: Dictionary = report["counts"]
 	var poking: Array[String] = []

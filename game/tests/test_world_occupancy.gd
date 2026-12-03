@@ -56,8 +56,8 @@ func test_tilted_vehicle_projects_height_onto_its_footprint() -> void:
 
 func test_binary_lane_lookup_matches_linear_sampling() -> void:
 	for id: String in ["code430.proving-ground", "code430.ottawa-centretown"]:
-		var pack := MapPack.new()
-		assert_bool(pack.load(PackLocator.find_pack(id))).is_true()
+		var pack := SharedPacks.get_pack(id)
+		assert_object(pack).is_not_null()
 		var graph := LaneGraph.build(pack.graph, pack.junctions)
 		var straight: LaneGraph.LanePath
 		var curved: LaneGraph.LanePath

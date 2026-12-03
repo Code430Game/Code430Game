@@ -44,8 +44,7 @@ func test_spawn_edge_is_the_loop_road() -> void:
 
 func test_ottawa_pack_keeps_its_highway_spawn() -> void:
 	# A pack without a fixed spawn still starts on its highway: the manifest rule is opt in.
-	var dir := PackLocator.find_pack("code430.ottawa-centretown")
-	var ottawa := MapPack.new()
-	assert_bool(ottawa.load(dir)).is_true()
+	var ottawa := SharedPacks.get_pack("code430.ottawa-centretown")
+	assert_object(ottawa).is_not_null()
 	assert_bool(ottawa.manifest_spawn().is_empty()).is_true()
 	assert_str(ottawa.spawn_edge().road_class).is_equal("motorway")

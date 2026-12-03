@@ -178,11 +178,8 @@ def test_invalid_json_reported(tmp_path: Path) -> None:
     assert any("invalid JSON" in e for e in errors_for(tmp_path))
 
 
-def test_first_party_packs_are_valid() -> None:
-    reports = validate_root(REPO_ROOT / "packs")
-    assert reports, "expected at least the example pack"
-    for report in reports:
-        assert report.ok, f"{report.path}: {report.errors}"
+# The repo's own packs are validated by the "Pack manifests" step of scripts/ci-local.sh
+# (python -m pack_tools ../packs), so pytest does not validate them a second time.
 
 
 def _ads(variants_by_item: dict) -> bytes:

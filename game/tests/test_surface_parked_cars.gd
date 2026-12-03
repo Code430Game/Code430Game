@@ -14,8 +14,8 @@ var _parked: ParkedCars
 
 ## Loads the same pack and initializes parked cars before any chunks have built.
 func before() -> void:
-	_pack = MapPack.new()
-	assert_bool(_pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	_pack = SharedPacks.get_pack(PACK_ID)
+	assert_object(_pack).is_not_null()
 	var lots: Array[ParkingLotBuilder.Lot] = []
 	for lot in _pack.parking_lots:
 		if ParkingLotBuilder.DRAWN_KINDS.has(lot.kind):
@@ -118,8 +118,8 @@ func test_ottawa_lot_triangles_clear_ramp_cuts_and_have_collision(timeout := 120
 	for id: String in OTTAWA_PACKS:
 		var pack := _pack
 		if id != PACK_ID:
-			pack = MapPack.new()
-			assert_bool(pack.load(PackLocator.find_pack(id))).override_failure_message(id).is_true()
+			pack = SharedPacks.get_pack(id)
+			assert_object(pack).override_failure_message(id).is_not_null()
 		var surfaces := 0
 		var cuts := 0
 		var roads := RoadMeshBuilder.Result.new()

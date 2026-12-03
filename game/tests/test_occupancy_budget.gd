@@ -22,8 +22,8 @@ func test_occupancy_budget_parked_across_two_lanes() -> void:
 
 @warning_ignore("unused_parameter")
 func test_occupancy_budget_ottawa_centretown(timeout := 30000) -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack(TESTBED.PACK_ID))).is_true()
+	var pack := SharedPacks.get_pack(TESTBED.PACK_ID)
+	assert_object(pack).is_not_null()
 	var spawn := pack.spawn_transform()
 	var world: Node3D = auto_free(Node3D.new())
 	add_child(world)
@@ -125,8 +125,8 @@ func _means(totals: PackedFloat64Array) -> PackedFloat64Array:
 
 
 func _measure(parked: bool) -> PackedFloat64Array:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack("code430.proving-ground"))).is_true()
+	var pack := SharedPacks.get_pack("code430.proving-ground")
+	assert_object(pack).is_not_null()
 	var traffic: TrafficManager = auto_free(TrafficManager.new())
 	add_child(traffic)
 	traffic.enabled = false

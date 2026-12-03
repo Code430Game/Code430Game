@@ -10,10 +10,8 @@ var _streamer: ChunkStreamer
 
 
 func before_test() -> void:
-	var dir := PackLocator.find_pack(PACK_ID)
-	assert_str(dir).is_not_empty()
-	_pack = MapPack.new()
-	assert_bool(_pack.load(dir)).is_true()
+	_pack = SharedPacks.get_pack(PACK_ID)
+	assert_object(_pack).is_not_null()
 	_world = auto_free(Node3D.new())
 	add_child(_world)
 	_streamer = auto_free(ChunkStreamer.new())

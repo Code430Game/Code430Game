@@ -127,8 +127,8 @@ func _ramp_side_edge_length(buckets: Dictionary) -> float:
 
 
 func test_ottawa_has_no_ramp_lines_on_through_roads() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	var pack := SharedPacks.get_pack(PACK_ID)
+	assert_object(pack).is_not_null()
 	var before := _ramp_marks_on_through_roads(pack.graph, pack.junctions, _builder(false).build(pack.graph, pack.junctions))
 	var after := _ramp_marks_on_through_roads(pack.graph, pack.junctions, _builder(true).build(pack.graph, pack.junctions))
 	print("ramp marking vertices on through roads: %d without clipping, %d with" % [before, after])

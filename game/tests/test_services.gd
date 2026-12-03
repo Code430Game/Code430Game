@@ -17,8 +17,8 @@ func test_the_pack_has_police_hospitals_and_a_helipad() -> void:
 
 
 func test_nearest_and_arrival_on_the_street() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	var pack := SharedPacks.get_pack(PACK_ID)
+	assert_object(pack).is_not_null()
 	var hq: Services.Place = pack.services.filter(func(p: Services.Place) -> bool: return p.name == "Ottawa Police Headquarters")[0]
 	var near := Services.nearest(pack.services, "police", hq.at + Vector3(20, 0, 0))
 	assert_str(near.name).is_equal("Ottawa Police Headquarters")

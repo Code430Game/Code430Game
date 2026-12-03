@@ -91,8 +91,8 @@ func test_ottawa_entrances() -> void:
 	var failed := {"a": 0, "b": 0, "c": 0, "d": 0}
 	var failures := PackedStringArray()
 	for id in PACKS:
-		var pack := MapPack.new()
-		assert_bool(pack.load(PackLocator.find_pack(id))).override_failure_message(id).is_true()
+		var pack := SharedPacks.get_pack(id)
+		assert_object(pack).override_failure_message(id).is_not_null()
 		assert_int(pack.garages.size()).override_failure_message(id).is_greater(0)
 		var survey := _survey(pack)
 		for g in pack.garages:
