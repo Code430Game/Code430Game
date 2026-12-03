@@ -50764,6 +50764,7 @@
    "covered": false,
    "id": "p1111",
    "kind": "footway",
+   "layer": 1,
    "name": "Cross Footbridge",
    "osm_way_id": 1111,
    "polyline": [
@@ -50843,6 +50844,7 @@
    "covered": true,
    "id": "p1114",
    "kind": "footway",
+   "layer": -1,
    "name": "Bank Underpass",
    "osm_way_id": 1114,
    "polyline": [

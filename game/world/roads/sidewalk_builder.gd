@@ -9,6 +9,18 @@ extends RefCounted
 const SURFACE_LIFT_M := 0.02
 const CROSSING_DROP_M := 0.0  # the import already places crossings 2 cm above the road, sidewalks on the curb
 const VISIBLE_TO_M := 500.0
+const MAX_WALK_GRADE := 0.25  # rise / run for ordinary walks; authored stairs and ramps may be steeper
+const CLIFF_MIN_M := 1.5
+const STREET_SEARCH_M := 16.0
+const STREET_LEVEL_TOLERANCE_M := 1.25
+const CURB_M := 0.12
+const ROAD_MATCH_TOLERANCE_M := 0.55
+const ROAD_CONTACT_MARGIN_M := 1.0  # includes a pavement edge and the walk immediately beside it
+# Bits index the three directed edges of each emitted sidewalk triangle.
+const FIRST_SIDE := 1
+const SECOND_SIDE := 4
+const START_CAP := 4
+const END_CAP := 2
 const COLORS := {
 	"sidewalk": Color(0.72, 0.71, 0.68),
 	"crossing": Color(0.4, 0.4, 0.41),  # road grey: the zebra stripes on top carry the crossing
@@ -23,12 +35,109 @@ const COLORS := {
 const SLAB_M := {"sidewalk": 1.5, "footway": 1.5, "pedestrian": 1.5, "path": 2.0}
 
 
-## chunk -> RoadMeshBuilder.ChunkTriangles for all pedestrian ways.
-static func build(ways: Array[RoadGraph.PedestrianWay]) -> Dictionary:
+## True for walks that can shape the ground around them.
+static func is_surface(w: RoadGraph.PedestrianWay) -> bool:
+	return not w.covered and w.layer == 0 and w.profile.is_empty()
+
+
+## Repair legacy level switches before the graph feeds either meshes or pedestrian routing.
+static func repair_heights(graph: RoadGraph) -> void:
+	for w in graph.pedestrian:
+		if w.covered or w.layer < 0 or not w.profile.is_empty() or w.kind == "steps":
+			continue
+		var pl := w.polyline
+		var steep := false
+		for i in range(pl.size() - 1):
+			if absf(pl[i].y - pl[i + 1].y) > _max_rise(pl[i], pl[i + 1]):
+				steep = true
+				break
+		if steep:
+			w.polyline = _repair_profile(graph, w)
+
+
+static func _repair_profile(graph: RoadGraph, w: RoadGraph.PedestrianWay) -> PackedVector3Array:
+	var pl := w.polyline.duplicate()
+	var anchors := PackedFloat32Array()
+	anchors.resize(pl.size())
+	anchors.fill(-INF)
+	var ceilings := PackedFloat32Array()
+	ceilings.resize(pl.size())
+	ceilings.fill(INF)
+	var accept := func(e: RoadGraph.RoadEdge) -> bool:
+		return e.layer == w.layer and not e.tunnel and (w.layer != 0 or not e.bridge) and e.road_class != "parking"
+	# Confirm the original height against the surface ribbon before replacing
+	# it. The grade passes can move stations beyond the steep segment itself.
+	for i in range(pl.size()):
+		var original := pl[i] - Vector3.UP * CURB_M
+		var contact := graph.nearest_edge(original, STREET_SEARCH_M, ROAD_MATCH_TOLERANCE_M, accept, ROAD_CONTACT_MARGIN_M)
+		if not contact.is_empty():
+			anchors[i] = pl[i].y
+			ceilings[i] = pl[i].y
+	for i in range(pl.size() - 1):
+		# Matching only at the low point can find a garage approach on the nominal
+		# surface layer. The other end of the discontinuity gives the street height.
+		var a := w.polyline[i]
+		var b := w.polyline[i + 1]
+		var drop := absf(a.y - b.y)
+		if drop < CLIFF_MIN_M or drop <= _max_rise(a, b):
+			continue
+		var low_idx := i if a.y < b.y else i + 1
+		if is_finite(ceilings[low_idx]):
+			continue
+		var low := w.polyline[low_idx]
+		var original := low - Vector3.UP * CURB_M
+		var high := b if a.y < b.y else a
+		var match_low := graph.nearest_edge(original, STREET_SEARCH_M, ROAD_MATCH_TOLERANCE_M)
+		if match_low.is_empty() or accept.call(match_low["edge"]):
+			continue
+		var street := graph.nearest_edge(Vector3(low.x, high.y - CURB_M, low.z), STREET_SEARCH_M, STREET_LEVEL_TOLERANCE_M, accept)
+		if not street.is_empty():
+			var p: Vector3 = street["point"]
+			pl[low_idx].y = p.y + CURB_M
+			anchors[low_idx] = pl[low_idx].y
+			var away := 1 if low_idx == i else -1
+			var station := low_idx + away
+			while station >= 0 and station < pl.size() and absf(w.polyline[station].y - high.y) <= STREET_LEVEL_TOLERANCE_M:
+				anchors[station] = maxf(anchors[station], w.polyline[station].y)
+				station += away
+
+	# The lower and upper envelopes give the smallest maximum correction to an
+	# unanchored profile. Both bounds propagate from confirmed road contacts.
+	# If contacts conflict, the lower contact's ceiling keeps the grade within the limit.
+	var below := PackedFloat32Array()
+	var above := PackedFloat32Array()
+	var runs := PackedFloat32Array()
+	for i in range(pl.size()):
+		below.append(pl[i].y)
+		above.append(pl[i].y)
+		runs.append(_max_rise(pl[i - 1], pl[i]) if i > 0 else 0.0)
+	for i in range(1, pl.size()):
+		_limit_station(i, i - 1, runs[i], below, above, anchors, ceilings)
+	for i in range(pl.size() - 2, -1, -1):
+		_limit_station(i, i + 1, runs[i + 1], below, above, anchors, ceilings)
+	for i in range(pl.size()):
+		pl[i].y = minf(maxf((below[i] + above[i]) * 0.5, anchors[i]), ceilings[i])
+	return pl
+
+
+static func _max_rise(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length() * MAX_WALK_GRADE
+
+
+static func _limit_station(i: int, from: int, rise: float, below: PackedFloat32Array, above: PackedFloat32Array, anchors: PackedFloat32Array, ceilings: PackedFloat32Array) -> void:
+	below[i] = minf(below[i], below[from] + rise)
+	above[i] = maxf(above[i], above[from] - rise)
+	anchors[i] = maxf(anchors[i], anchors[from] - rise)
+	ceilings[i] = minf(ceilings[i], ceilings[from] + rise)
+
+
+## Build sidewalk triangles and record exceptions to the usual side-edge bank masks.
+static func build(ways: Array[RoadGraph.PedestrianWay], bank_edges: Dictionary = {}) -> Dictionary:
 	var buckets := {}
 	for w in ways:
 		if w.polyline.size() < 2 or w.covered:
 			continue
+		var surface := is_surface(w)
 		var lift := SURFACE_LIFT_M - (CROSSING_DROP_M if w.kind == "crossing" else 0.0)
 		var color: Color = COLORS.get(w.kind, COLORS["footway"])
 		var slab := float(SLAB_M.get(w.kind, 0.0))
@@ -51,6 +160,17 @@ static func build(ways: Array[RoadGraph.PedestrianWay]) -> Dictionary:
 			if not buckets.has(chunk):
 				buckets[chunk] = RoadMeshBuilder.ChunkTriangles.new()
 			var tris: RoadMeshBuilder.ChunkTriangles = buckets[chunk]
+			var at_start := i == 0
+			var at_end := i == pl.size() - 2
+			if not surface or at_start or at_end:
+				if not bank_edges.has(chunk):
+					bank_edges[chunk] = {}
+				var edges: Dictionary = bank_edges[chunk]
+				var first := tris.vertices.size()
+				if not surface or at_start:
+					edges[first] = (FIRST_SIDE | START_CAP) if surface else 0
+				if not surface or at_end:
+					edges[first + 3] = (SECOND_SIDE | END_CAP) if surface else 0
 			# The same two triangles add_quad would make, with along/across UVs.
 			var ur0 := Vector2(along[i], -half)
 			var ul0 := Vector2(along[i], half)

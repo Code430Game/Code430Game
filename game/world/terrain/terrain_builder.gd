@@ -109,7 +109,8 @@ static func apply_aprons(ch: ChunkHeights, aprons: Array) -> void:
 ## (not beyond its ends: the approach cuttings keep their ground). A hole with `"clip": true`
 ## (garage ramps) is cut exactly instead: a quad it touches keeps the part outside the strip,
 ## so the cut stops at the strip's edge, under the ramp's coping, at every LOD.
-static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = []) -> ArrayMesh:
+## `slabs` lower ground under surface walks to their built height.
+static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = [], slabs: Array[SidewalkGround.Slab] = []) -> ArrayMesh:
 	var step: int = LOD_STEPS[lod]
 	var n := (ch.samples - 1) / step + 1
 	var x0 := ch.cx * (ch.samples - 1) * ch.resolution_m
@@ -118,6 +119,7 @@ static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = []) -> ArrayMe
 	var chunk_m := (ch.samples - 1) * ch.resolution_m
 	var plain := whole_cell_holes(holes)
 	var clips := terrain_cut_rects(holes)
+	var walk_cells := SidewalkGround.by_cell(ch, step, slabs)
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	verts.resize(n * n)
@@ -132,6 +134,7 @@ static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = []) -> ArrayMe
 	indices.resize((n - 1) * (n - 1) * 6)
 	var k := 0
 	var extra: Array = []
+	var bank := PackedVector3Array()
 	for r in range(n - 1):
 		for c in range(n - 1):
 			var i0 := r * n + c
@@ -140,9 +143,17 @@ static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = []) -> ArrayMe
 			var i3 := i2 + 1
 			if not plain.is_empty() and in_hole_strip((verts[i0] + verts[i3]) * 0.5, plain):
 				continue
-			if not clips.is_empty():
+			var walks: Array = walk_cells.get(Vector2i(c, r), [])
+			if not clips.is_empty() or not walks.is_empty():
 				var cell := Rect2(verts[i0].x, verts[i0].z, cell_m, cell_m)
 				var cutters := cell_cutters(cell, clips)
+				if not walks.is_empty():
+					var cut := _grade_cell(cell, cutters, walks, [verts[i0], verts[i1], verts[i2], verts[i3]], extra, n * n, bank)
+					indices.resize(indices.size() + cut.size())
+					for idx in cut:
+						indices[k] = idx
+						k += 1
+					continue
 				if not cutters.is_empty():
 					var cut := _cut_cell(cell, cutters, [verts[i0], verts[i1], verts[i2], verts[i3]], [i0, i1, i2, i3], extra, n * n)
 					indices.resize(indices.size() + cut.size())
@@ -162,6 +173,15 @@ static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = []) -> ArrayMe
 	for p: Vector3 in extra:  # vertices on the cut edges
 		verts.append(p)
 		uvs.append(Vector2(p.x - x0, p.z - z0) / chunk_m)
+	var colors := PackedColorArray()
+	if not bank.is_empty():
+		colors.resize(verts.size())
+		colors.fill(Color.WHITE)
+		for p in bank:
+			indices.append(verts.size())
+			verts.append(p)
+			uvs.append(Vector2(p.x - x0, p.z - z0) / chunk_m)
+			colors.append(Color.BLACK)
 	var normals := _normals(verts, indices)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -169,6 +189,8 @@ static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = []) -> ArrayMe
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = indices
+	if not colors.is_empty():
+		arrays[Mesh.ARRAY_COLOR] = colors
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
@@ -281,6 +303,41 @@ static func _cut_cell(cell: Rect2, cutters: Array[PackedVector2Array], corners: 
 				ids[q] = _vertex_for(q, cell, corners[0], corners[1], corners[2], corners[3], corner_idx, extra, base)
 			out.append(ids[q])
 	return out
+
+
+static func _grade_cell(cell: Rect2, cutters: Array[PackedVector2Array], slabs: Array, corners: Array, extra: Array, base: int, bank: PackedVector3Array) -> PackedInt32Array:
+	var faces: Array[PackedVector3Array] = []
+	for tri in cell_triangles(cell, cutters):
+		var face := PackedVector3Array()
+		for q in tri:
+			var local := q - cell.position
+			var y := _quad_surface_height(local / cell.size, corners[0].y, corners[1].y, corners[2].y, corners[3].y)
+			face.append(Vector3(local.x, y, local.y))
+		faces.append(face)
+	var graded := SidewalkGround.grade(faces, slabs, cell.position)
+	var out := PackedInt32Array()
+	var surface := PackedVector3Array()
+	var offset := Vector3(cell.position.x, 0.0, cell.position.y)
+	for face: PackedVector3Array in graded["ground"]:
+		_append_fan(surface, face, offset)
+	for face: PackedVector3Array in graded["walls"]:
+		_append_fan(bank, face, offset)
+	for p in surface:
+		out.append(base + extra.size())
+		extra.append(p)
+	return out
+
+
+static func _append_fan(out: PackedVector3Array, polygon: PackedVector3Array, offset: Vector3) -> void:
+	var a := polygon[0]
+	for i in range(1, polygon.size() - 1):
+		var b := polygon[i]
+		var c := polygon[i + 1]
+		if (b - a).cross(c - a).length_squared() <= SidewalkGround.MIN_FACE_CROSS_SQUARED:
+			continue
+		out.append(a + offset)
+		out.append(b + offset)
+		out.append(c + offset)
 
 
 static func _vertex_for(q: Vector2, cell: Rect2, c0: Vector3, c1: Vector3, c2: Vector3, c3: Vector3, corner_idx: Array, extra: Array, base: int) -> int:

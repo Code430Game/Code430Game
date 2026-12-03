@@ -1458,29 +1458,27 @@ def apply_pedestrian_elevation(graph: RoadGraph, source: ElevationSource, cfg: I
             pa, pb = poly[max(k - 1, 0)], poly[min(k + 1, len(poly) - 1)]
             wdx, wdz = pb[0] - pa[0], pb[2] - pa[2]
             wl = math.hypot(wdx, wdz)
-            # The nearest road on the way's own layer wins; only when none is in reach does any
-            # road count (issue #14: a bridge's sidewalk right above the street below took the
-            # street's height and lay across it).
+            # A geometric match cannot move the way to a different level. For
+            # sidewalks, prefer the street over a driveway descending to a garage.
             same = [math.inf, None, 0.0, None]
-            other = [math.inf, None, 0.0, None]
             across = [math.inf, None, 0.0, None]
-            for a, b, (eid, i) in (
-                () if w.covered else idx.near(x, z, follow + 20.0)
-            ):  # covered ways pass under roads: terrain only
+            driveway = [math.inf, None, 0.0, None]
+            for a, b, (eid, i) in () if w.covered else idx.near(x, z, follow + 20.0):
                 e = graph.edges[eid]
-                if e.bridge and w.kind not in ("sidewalk", "crossing"):
-                    continue  # paths do not ride on decks; they pass under them
+                if e.layer != w.layer or (e.bridge and w.kind not in ("sidewalk", "crossing")):
+                    continue
                 d = _seg_dist(x, z, a[0], a[1], b[0], b[1])
-                pick = same if e.layer == w.layer else other
-                if w.kind == "sidewalk" and wl > 0.0:
-                    # A sidewalk runs along its street. A road crossing it at a wide angle is
-                    # one it passes under or over (the 417 over Metcalfe is layer 0 too), so it
-                    # only counts when nothing running alongside is in reach.
-                    rl = math.hypot(b[0] - a[0], b[1] - a[1])
-                    if rl > 0.0:
-                        cos = abs(wdx * (b[0] - a[0]) + wdz * (b[1] - a[1])) / (wl * rl)
-                        if cos < along_cos:
-                            pick = across
+                pick = same
+                if w.kind == "sidewalk":
+                    if e.road_class == "parking":
+                        pick = driveway
+                    elif wl > 0.0:
+                        # Prefer a parallel street to an approach crossing overhead at a wide angle.
+                        rl = math.hypot(b[0] - a[0], b[1] - a[1])
+                        if rl > 0.0:
+                            cos = abs(wdx * (b[0] - a[0]) + wdz * (b[1] - a[1])) / (wl * rl)
+                            if cos < along_cos:
+                                pick = across
                 if d < pick[0] and d <= e.width_m / 2.0 + follow:
                     dx, dz = b[0] - a[0], b[1] - a[1]
                     l2 = dx * dx + dz * dz
@@ -1494,7 +1492,7 @@ def apply_pedestrian_elevation(graph: RoadGraph, source: ElevationSource, cfg: I
                     pick[2] = e.width_m / 2.0
                     pick[3] = e.road_class
             best_d, best_y, best_hw, cls = (
-                same if same[1] is not None else other if other[1] is not None else across
+                same if same[1] is not None else across if across[1] is not None else driveway
             )
             if cls is not None:
                 nearest_class = cls
@@ -1538,7 +1536,7 @@ def _split_at_ribbon_edges(
         cuts: list[float] = []
         for a, b, (eid, _k) in idx.near(mx, mz, seg_len / 2.0 + 40.0):
             e = graph.edges[eid]
-            if e.bridge and w.kind not in ("sidewalk", "crossing"):
+            if e.layer != w.layer or (e.bridge and w.kind not in ("sidewalk", "crossing")):
                 continue
             dx, dz = b[0] - a[0], b[1] - a[1]
             length = math.hypot(dx, dz)

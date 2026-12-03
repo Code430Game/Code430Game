@@ -56,6 +56,7 @@ class PedestrianWay:
 	var road_class: String
 	var kind: String  # sidewalk | crossing | footway | path | steps | cycleway | pedestrian | track
 	var covered: bool = false  # passes under a road or building: not drawn as a ribbon
+	var layer: int = 0
 	var profile: String = ""  # "tunnel": a dug passage (UnderpassBuilder); "trench": ramps down to one
 	var top: PackedFloat32Array = PackedFloat32Array()  # tunnel ceiling height per point
 	var width_m: float
@@ -143,6 +144,7 @@ static func from_dict(data: Dictionary) -> RoadGraph:
 		pw.kind = w.get("kind", "footway")
 		pw.width_m = float(w.get("width_m", 1.5))
 		pw.covered = bool(w.get("covered", false))
+		pw.layer = int(w.get("layer", 0))
 		pw.profile = str(w.get("profile", ""))
 		for t in w.get("top", []):
 			pw.top.append(float(t))
@@ -262,25 +264,28 @@ var _segment_index: Dictionary = {}  # Vector2i cell -> Array of [edge id, segme
 
 ## Nearest edge to a position in the xz plane. Returns {"edge": RoadEdge, "distance": float,
 ## "point": Vector3, "t": float along the polyline in metres}, or {} when nothing is within `radius`.
-## `max_dy` skips roads more than that far above or below `position` (other levels).
-func nearest_edge(position: Vector3, radius: float = 60.0, max_dy: float = INF) -> Dictionary:
+## Optional limits restrict elevation, eligible edges, and distance beyond the paved ribbon.
+func nearest_edge(position: Vector3, radius: float = 60.0, max_dy: float = INF, accept: Callable = Callable(), ribbon_margin: float = INF) -> Dictionary:
 	if _segment_index.is_empty():
 		_build_segment_index()
 	var p := Vector2(position.x, position.z)
 	var best := {}
 	var best_d := radius
+	var filtered := accept.is_valid()
 	var cells := int(ceil(radius / INDEX_CELL_M))
 	var centre := Vector2i(int(floor(p.x / INDEX_CELL_M)), int(floor(p.y / INDEX_CELL_M)))
 	for dx in range(-cells, cells + 1):
 		for dz in range(-cells, cells + 1):
 			for item in _segment_index.get(Vector2i(centre.x + dx, centre.y + dz), []):
 				var e: RoadEdge = edges[item[0]]
+				if filtered and not accept.call(e):
+					continue
 				var i: int = item[1]
 				var a := Vector2(e.polyline[i].x, e.polyline[i].z)
 				var b := Vector2(e.polyline[i + 1].x, e.polyline[i + 1].z)
 				var q := Geometry2D.get_closest_point_to_segment(p, a, b)
 				var d := q.distance_to(p)
-				if d < best_d:
+				if d < best_d and d <= e.width_m * 0.5 + ribbon_margin:
 					var t := a.distance_to(q)
 					var y := lerpf(e.polyline[i].y, e.polyline[i + 1].y, t / maxf(a.distance_to(b), 0.001))
 					if absf(y - position.y) > max_dy:
