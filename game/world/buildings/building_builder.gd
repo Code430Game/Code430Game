@@ -35,10 +35,12 @@ const PITCHED_MAX_HEIGHT_M := 12.0
 const PITCHED_MIN_FILL := 0.8  # footprint area over its oriented box: how rectangular it must be
 const PITCHED_MAX_AREA_M2 := 350.0  # bigger "residential" footprints are blocks, not houses
 const PITCHED_MAX_HALF_SHORT_M := 9.0
+const ROOF_RISE_MAX_M := 4.5
 const PARAPET_MIN_HEIGHT_M := 8.0
 const PARAPET_H_M := 0.5
 const PARAPET_T_M := 0.3
 const ROOF_BOX_MIN_HEIGHT_M := 30.0
+const ROOF_BOX_HEIGHT_M := 3.0
 const SHOPFRONT_MIN_WALL_M := 6.0
 const BALCONY_MIN_HEIGHT_M := 12.0
 const BALCONY_MIN_WALL_M := 10.0
@@ -299,22 +301,77 @@ static func roof_style_for(b: Building, box: Dictionary) -> String:
 
 
 ## Builds {"lod0": chunk -> ChunkTriangles, "lod1": chunk -> ChunkTriangles}.
-static func build(buildings: Array[Building], openings: Dictionary = {}) -> Dictionary:
+static func build(buildings: Array[Building], openings: Dictionary = {},
+		clearance: BuildingRoadClearance = null) -> Dictionary:
 	var lod0 := {}
 	var lod1 := {}
 	for b in buildings:
-		var chunk := RoadGeometry.chunk_of(Vector3(b.centroid().x, 0.0, b.centroid().y))
+		var centre := b.centroid()
+		var chunk := RoadGeometry.chunk_of(Vector3(centre.x, 0.0, centre.y))
+		var box := oriented_box(b.rings[0]) if not b.rings.is_empty() and b.kind not in CANOPY_KINDS else {}
+		var style := roof_style_for(b, box) if b.kind not in CANOPY_KINDS else "flat"
+		var cuts: Array[BuildingRoadClearance.Prism] = []
+		var bounds := AABB()
+		if clearance != null:
+			bounds = _extrusion_bounds(b, box, style)
+			cuts = clearance.nearby(bounds)
+		var portals: Array = openings.get(b.id, [])
+		var in_lod1 := b.height_m >= LOD1_MIN_HEIGHT_M or b.footprint_area() >= LOD1_MIN_AREA_M2
 		if not lod0.has(chunk):
 			lod0[chunk] = RoadMeshBuilder.ChunkTriangles.new()
-		_extrude(b, lod0[chunk], openings.get(b.id, []))
-		if b.height_m >= LOD1_MIN_HEIGHT_M or b.footprint_area() >= LOD1_MIN_AREA_M2:
+		if cuts.is_empty() and not in_lod1:
+			_extrude(b, lod0[chunk], portals, box, style)
+			continue
+		var mesh := RoadMeshBuilder.ChunkTriangles.new()
+		_extrude(b, mesh, portals, box, style)
+		if not cuts.is_empty():
+			mesh = clearance.clear_mesh(mesh, b, cuts, bounds.end.y, portals)
+		_append_mesh(lod0[chunk], mesh)
+		if in_lod1:
 			if not lod1.has(chunk):
 				lod1[chunk] = RoadMeshBuilder.ChunkTriangles.new()
-			_extrude(b, lod1[chunk], openings.get(b.id, []))
+			_append_mesh(lod1[chunk], mesh)
+	for lod: Dictionary in [lod0, lod1]:
+		for chunk: Vector2i in lod.keys():
+			if lod[chunk].is_empty():
+				lod.erase(chunk)
 	return {"lod0": lod0, "lod1": lod1}
 
 
-static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings: Array) -> void:
+static func _extrusion_bounds(b: Building, box: Dictionary, style: String) -> AABB:
+	var ring := b.rings[0]
+	var plan := Rect2(ring[0], Vector2.ZERO)
+	for point in ring:
+		plan = plan.expand(point)
+	var top := b.ground_y + b.height_m
+	if b.kind in CANOPY_KINDS:
+		top = b.ground_y + maxf(b.height_m, CANOPY_MIN_CLEARANCE_M + CANOPY_THICK_M)
+		plan = plan.grow(CANOPY_POST_M * 2.0)
+	elif style != "flat" and not box.is_empty():
+		var axis: Vector2 = box["axis"]
+		var side := Vector2(-axis.y, axis.x)
+		var centre: Vector2 = box["centre"]
+		var extent := axis.abs() * float(box["half_long"]) + side.abs() * float(box["half_short"])
+		plan = plan.expand(centre - extent).expand(centre + extent)
+		top += ROOF_RISE_MAX_M
+	elif b.height_m >= PARAPET_MIN_HEIGHT_M:
+		plan = plan.grow(PARAPET_T_M)
+		top += ROOF_BOX_HEIGHT_M if b.height_m >= ROOF_BOX_MIN_HEIGHT_M else PARAPET_H_M
+	if b.kind in APARTMENT_KINDS and b.height_m >= BALCONY_MIN_HEIGHT_M:
+		plan = plan.grow(BALCONY_DEPTH_M)
+	var base := b.ground_y - WALL_EMBED_M
+	return AABB(Vector3(plan.position.x, base, plan.position.y), Vector3(plan.size.x, top - base, plan.size.y))
+
+
+static func _append_mesh(out: RoadMeshBuilder.ChunkTriangles, source: RoadMeshBuilder.ChunkTriangles) -> void:
+	out.vertices.append_array(source.vertices)
+	out.colors.append_array(source.colors)
+	out.uvs.append_array(source.uvs)
+	out.uv2s.append_array(source.uv2s)
+
+
+static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings: Array,
+		box: Dictionary, style: String) -> void:
 	if b.kind in CANOPY_KINDS:
 		_canopy(b, out)
 		return
@@ -327,8 +384,6 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 	var base_uv2 := Vector2(float(treatment), seed)
 	var roof_uv2 := Vector2(-1.0, seed)
 	var trim_uv2 := Vector2(TRIM_UV2, seed)
-	var box := oriented_box(b.rings[0]) if not b.rings.is_empty() else {}
-	var style := roof_style_for(b, box)
 	for ring in b.rings:
 		var along := 0.0
 		for i in range(ring.size()):
@@ -356,7 +411,7 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 		_parapet(b.rings[0], y1, wall.darkened(0.1), trim_uv2, out)
 		if b.height_m >= ROOF_BOX_MIN_HEIGHT_M and not box.is_empty() and float(box["half_short"]) > 6.0:
 			var c2: Vector2 = box["centre"]
-			_box(Vector3(c2.x, y1 + 1.5, c2.y), Vector3(4.0, 3.0, 3.0), box["axis"], wall.darkened(0.3), trim_uv2, out)
+			_box(Vector3(c2.x, y1 + ROOF_BOX_HEIGHT_M * 0.5, c2.y), Vector3(4.0, ROOF_BOX_HEIGHT_M, 3.0), box["axis"], wall.darkened(0.3), trim_uv2, out)
 
 
 static func _wall(a: Vector2, b: Vector2, bottom: float, top: float, u0: float, ground: float, outward: Vector3, colour: Color, uv2: Vector2, openings: Array, out: RoadMeshBuilder.ChunkTriangles) -> void:
@@ -461,7 +516,7 @@ static func _pitched_roof(box: Dictionary, y_eave: float, style: String, color: 
 	var ay := Vector2(-ax.y, ax.x)
 	var hl: float = box["half_long"]
 	var hs: float = box["half_short"]
-	var rise := clampf(hs * 0.7, 1.2, 4.5)
+	var rise := clampf(hs * 0.7, 1.2, ROOF_RISE_MAX_M)
 	var ridge_y := y_eave + rise
 	var inset := hs * 0.9 if style == "hip" else 0.0
 	var corners: Array[Vector2] = [c + ax * hl + ay * hs, c + ax * hl - ay * hs, c - ax * hl - ay * hs, c - ax * hl + ay * hs]
