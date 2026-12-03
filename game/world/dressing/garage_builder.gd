@@ -1522,41 +1522,48 @@ static func _box(structure: Dictionary, lights: Dictionary, g: Garage) -> void:
 
 
 static func _box_walls(structure: Dictionary, g: Garage, half: float) -> void:
-	var inside_sign := 1.0 if _signed_area(g.outer) > 0.0 else -1.0
-	var up := Vector3.UP * (g.ceiling_y - g.floor_y)
+	var reverse_winding := _signed_area(g.outer) > 0.0
 	for ring: PackedVector2Array in [g.outer] + g.holes:
 		for i in range(ring.size()):
-			var a := ring[i]
-			var b := ring[(i + 1) % ring.size()]
-			var edge := (b - a).normalized()
-			var inward := Vector3(-edge.y, 0.0, edge.x) * inside_sign
-			var wall: Array[Vector2] = [Vector2(0, 1)]
-			for r in g.ramps:
-				if not r.dir.is_zero_approx():
-					wall = cut_span(wall, _ramp_edge_span(a, b, r, half))
-			for span in wall:
-				var p := a.lerp(b, span.x)
-				var q := a.lerp(b, span.y)
-				var out := _bucket(structure, Vector3((p.x + q.x) * 0.5, g.floor_y, (p.y + q.y) * 0.5))
-				var p0 := Vector3(p.x, g.floor_y, p.y)
-				var q0 := Vector3(q.x, g.floor_y, q.y)
-				_quad(out, p0, p0 + up, q0, q0 + up, inward, WALL_COLOR)
+			for panel in _box_wall_panels(ring[i], ring[(i + 1) % ring.size()], g, half):
+				var low := panel[0]
+				var high := panel[0]
+				for p in panel:
+					low = low.min(p)
+					high = high.max(p)
+				var out := _bucket(structure, (low + high) * 0.5)
+				var a := panel[0]
+				for j in range(1, panel.size() - 1):
+					var b := panel[j + 1] if reverse_winding else panel[j]
+					var c := panel[j] if reverse_winding else panel[j + 1]
+					if not (b - a).cross(c - a).is_zero_approx():
+						out.add_triangle(a, b, c, WALL_COLOR)
 
 
-## Subtract an opening from a list of intervals.
-static func cut_span(spans: Array[Vector2], cut: Vector2) -> Array[Vector2]:
-	if cut.x >= cut.y:
-		return spans
-	var kept: Array[Vector2] = []
-	for span in spans:
-		if cut.x >= span.y or cut.y <= span.x:
-			kept.append(span)
-		else:
-			if cut.x > span.x:
-				kept.append(Vector2(span.x, cut.x))
-			if cut.y < span.y:
-				kept.append(Vector2(cut.y, span.y))
-	return kept
+static func _box_wall_panels(a: Vector2, b: Vector2, g: Garage, half: float) -> Array[PackedVector3Array]:
+	var p := Vector3(a.x, g.floor_y, a.y)
+	var q := Vector3(b.x, g.floor_y, b.y)
+	var up := Vector3.UP * (g.ceiling_y - g.floor_y)
+	var panels: Array[PackedVector3Array] = [PackedVector3Array([p, q, q + up, p + up])]
+	var along_edge := (q - p).normalized()
+	for r in g.ramps:
+		if r.dir.is_zero_approx():
+			continue
+		var span := _ramp_edge_span(a, b, r, half)
+		if span.x >= span.y:
+			continue
+		# Cut only the part of the original opening above the driving surface.
+		var along_ramp := Vector3(r.dir.x, 0.0, r.dir.y)
+		var floor_normal := (Vector3.UP + along_ramp * ((r.start.y - r.end.y) / r.length())).normalized()
+		var opening: Array[Plane] = [
+			Plane(along_edge, p.lerp(q, span.x)), Plane(-along_edge, p.lerp(q, span.y)),
+			Plane(floor_normal, r.start),
+		]
+		var remaining: Array[PackedVector3Array] = []
+		for panel in panels:
+			remaining.append_array(_outside_cut(panel, opening))
+		panels = remaining
+	return panels
 
 
 ## One triangle wound to face up (Godot's front: (c - a) x (b - a) for (a, b, c)).

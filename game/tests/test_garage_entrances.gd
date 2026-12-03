@@ -85,6 +85,43 @@ class Survey:
 	var facade_walls := Faces.new()
 
 
+## An oblique wall crossing follows the sloping ramp floor across the opening.
+func test_perimeter_wall_closes_below_ramp() -> void:
+	var garage := GarageBuilder.Garage.new()
+	garage.tier = "garage"
+	garage.floor_y = 10.0
+	garage.ceiling_y = 12.9
+	garage.outer = PackedVector2Array([Vector2(14, -8), Vector2(28, -8), Vector2(28, 8), Vector2(6, 8)])
+	var ramp := GarageBuilder.Ramp.new()
+	ramp.start = Vector3(0, 14, 0)
+	ramp.end = Vector3(20, garage.floor_y, 0)
+	ramp.dir = Vector2.RIGHT
+	garage.ramps = [ramp]
+	var built := GarageBuilder.build([garage])
+	var walls := Faces.new()
+	for mesh: RoadMeshBuilder.ChunkTriangles in built["structure"].values():
+		walls.add(mesh.vertices, mesh.colors, GarageBuilder.WALL_COLOR)
+	for z: float in [-2.5, 0.0, 2.5]:
+		var crossing_x := 10.0 - z * 0.5
+		var ramp_y := ramp.start.lerp(ramp.end, crossing_x / ramp.length()).y
+		var crossing := Vector3(crossing_x, ramp_y, z)
+		var reach := Vector3.RIGHT * 0.5
+		var below := crossing - Vector3.UP * 0.2
+		var above := crossing + Vector3.UP * 0.2
+		assert_bool(walls.segment_hits(below + reach, below - reach)).is_true()
+		assert_bool(walls.segment_hits(above - reach, above + reach)).is_false()
+
+
+## The sightline in #203 ends at garage geometry before reaching the street.
+func test_glebe_garage_blocks_the_reported_sightline() -> void:
+	var pack := SharedPacks.get_pack("code430.ottawa-glebe")
+	assert_object(pack).is_not_null()
+	var walls := Faces.new()
+	for mesh: RoadMeshBuilder.ChunkTriangles in pack.garage_chunks.values():
+		walls.add(mesh.vertices, mesh.colors, GarageBuilder.WALL_COLOR)
+	assert_bool(walls.segment_hits(Vector3(764.4, 64.25, 2368.7), Vector3(747.64, 66.0, 2357.02))).is_true()
+
+
 ## Check every Ottawa ramp at 1 m intervals, including its portal and landing.
 func test_ottawa_entrances() -> void:
 	var checked := {"a": 0, "b": 0, "c": 0, "d": 0}
