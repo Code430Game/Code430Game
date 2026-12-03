@@ -838,14 +838,19 @@ def lift_buried_paths(graph: RoadGraph, sample) -> int:
 def cut_under_deep_paths(chunks: list[ChunkTerrain], graph: RoadGraph, sample) -> int:
     """Lowers the ground along path segments buried more than LIFT_MAX_M to the path, within
     its ribbon plus COVER_MARGIN_M, never under a road's ribbon or a junction. Only lowers.
-    Returns cells changed."""
+    A graded building passage clears its entire floor between the portals. Returns cells changed."""
     segs = []
     for w in graph.pedestrian:
-        if not _liftable(w):
+        passage = w.profile == "trench" and w.building_passage
+        if not (_liftable(w) or passage):
             continue
         hw = w.width_m / 2.0
+        if passage:
+            # The walk can be clear at the portals but buried by terrain interpolated
+            # from the surrounding grid cells between them.
+            hw += FLAT_MARGIN_M
         for a, b in zip(w.polyline, w.polyline[1:]):
-            if any(sample(p[0], p[2]) - p[1] > LIFT_MAX_M for p in (a, b)):
+            if passage or any(sample(p[0], p[2]) - p[1] > LIFT_MAX_M for p in (a, b)):
                 segs.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, COVER_MARGIN_M))
     if not segs:
         return 0

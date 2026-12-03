@@ -32,13 +32,14 @@ import json
 import logging
 import math
 from dataclasses import dataclass, field
+from itertools import pairwise
 from pathlib import Path
 from typing import Protocol
 
 import numpy as np
 
 from osm_import.config import ImportConfig
-from osm_import.graph import RoadGraph
+from osm_import.graph import PedestrianWay, RoadGraph
 from osm_import.osm_data import BBox
 from osm_import.projection import Projector
 
@@ -1430,7 +1431,9 @@ def apply_pedestrian_elevation(graph: RoadGraph, source: ElevationSource, cfg: I
     crossings and any vertex inside a road ribbon sit 2 cm above the road; any other way
     within `sidepath_beside_road_m` of a ribbon edge also follows the road (a sidepath in a
     cutting stays with the road, not the hillside); the rest take `source` (the carved
-    terrain at pack build, the DTM otherwise). Returns the vertex count set."""
+    terrain at pack build, the DTM otherwise). Repair abrupt climbs where a
+    terrain sample at a shared sidewalk node disagrees with the road contact.
+    Returns the vertex count set."""
     ped = cfg.pedestrian
     curb = float(ped.get("curb_height_m", 0.12))
     follow = float(ped.get("follow_road_within_m", 8.0))
@@ -1445,8 +1448,16 @@ def apply_pedestrian_elevation(graph: RoadGraph, source: ElevationSource, cfg: I
             idx.add((a[0], a[2]), (b[0], b[2]), (eid, i))
     ramp = float(ped.get("curb_ramp_m", 0.4))
     along_cos = math.cos(math.radians(float(ped.get("sidewalk_along_road_deg", 50.0))))
+    sidewalk_contacts: dict[tuple[float, float], float] = {}
+    terrain_heights: dict[tuple[float, float], float] = {}
+    paths: list[PedestrianWay] = []
     count = 0
     for w in graph.pedestrian:
+        surface = w.layer == 0 and not w.covered and not w.profile
+        path = surface and w.kind not in ("sidewalk", "crossing", "steps")
+        if path:
+            paths.append(w)
+        sidewalk_nodes = {p[::2] for p in w.polyline} if surface and w.kind == "sidewalk" else set()
         if not w.covered:
             w.polyline = _split_at_ribbon_edges(w, graph, idx, ramp)
         pts = []
@@ -1500,6 +1511,8 @@ def apply_pedestrian_elevation(graph: RoadGraph, source: ElevationSource, cfg: I
             beside_road = best_y is not None and best_d <= best_hw + beside
             if w.kind == "sidewalk" and best_y is not None:
                 y = best_y + curb
+                if (x, z) in sidewalk_nodes and cls != "parking":
+                    sidewalk_contacts[x, z] = min(y, sidewalk_contacts.get((x, z), math.inf))
             elif w.kind == "crossing" and best_y is not None:
                 y = best_y + 0.02
             elif inside_ribbon:
@@ -1508,12 +1521,98 @@ def apply_pedestrian_elevation(graph: RoadGraph, source: ElevationSource, cfg: I
                 y = best_y + curb  # a sidepath hugging a road follows it, not the hillside
             else:
                 y = source.sample(x, z)
+                if path:
+                    terrain_heights[x, z] = y
             pts.append((x, y, z))
             count += 1
         w.polyline = pts
         if w.kind == "sidewalk" and nearest_class is not None:
             w.width_m = max(w.width_m, float(min_widths.get(nearest_class, 0.0)))
+    _join_paths_to_sidewalks(
+        paths,
+        terrain_heights,
+        sidewalk_contacts,
+        float(ped.get("max_surface_grade", 0.25)),
+        float(ped.get("sidewalk_join_min_step_m", 1.5)),
+    )
+    _grade_building_passages(graph.pedestrian, sidewalk_contacts)
     return count
+
+
+def _grade_building_passages(
+    ways: list[PedestrianWay], sidewalk_contacts: dict[tuple[float, float], float]
+) -> None:
+    """Grade sunken passages between shared sidewalk portals on the street below the building."""
+    for w in ways:
+        if not w.building_passage or w.layer >= 0 or w.covered:
+            continue
+        points = w.polyline
+        start = sidewalk_contacts.get(points[0][::2])
+        end = sidewalk_contacts.get(points[-1][::2])
+        if start is None or end is None:
+            continue
+        distances = [0.0]
+        for a, b in pairwise(points):
+            distances.append(distances[-1] + math.dist(a[::2], b[::2]))
+        length = distances[-1]
+        if length <= 0.0:
+            continue
+        w.polyline = [
+            (x, start + (end - start) * (d / length), z)
+            for (x, _, z), d in zip(points, distances, strict=True)
+        ]
+        w.polyline[-1] = (points[-1][0], end, points[-1][2])
+        w.profile = "trench"
+
+
+def _join_paths_to_sidewalks(
+    paths: list[PedestrianWay],
+    terrain: dict[tuple[float, float], float],
+    sidewalks: dict[tuple[float, float], float],
+    max_grade: float,
+    min_step: float,
+) -> None:
+    """Anchor a steep road-to-terrain jump at the shared sidewalk height.
+
+    Limit the uphill transition through connected terrain-sampled points.
+    Road contacts keep their heights, including the curb ramps.
+    """
+    contacts = {
+        point: y for point, y in sidewalks.items() if terrain.get(point, -math.inf) - y >= min_step
+    }
+    if not contacts:
+        return
+    neighbours: dict[tuple[float, float], list[tuple[tuple[float, float], float]]] = {}
+    lowered: dict[tuple[float, float], float] = {}
+    for w in paths:
+        for a, b in zip(w.polyline, w.polyline[1:]):
+            run = math.dist(a[::2], b[::2])
+            rise = max_grade * run
+            for point, other in ((a, b), (b, a)):
+                key, next_key = point[::2], other[::2]
+                if next_key in terrain:
+                    neighbours.setdefault(key, []).append((next_key, rise))
+                elif (
+                    key in contacts
+                    and point[1] - other[1] > rise
+                    and abs(contacts[key] - other[1]) <= rise
+                ):
+                    lowered[key] = contacts[key]
+
+    queue = [(y, point) for point, y in lowered.items()]
+    heapq.heapify(queue)
+    while queue:
+        y, point = heapq.heappop(queue)
+        if y != lowered[point]:
+            continue
+        for other, rise in neighbours.get(point, ()):
+            limit = y + rise
+            if limit < lowered.get(other, terrain[other]):
+                lowered[other] = limit
+                heapq.heappush(queue, (limit, other))
+    if lowered:
+        for w in paths:
+            w.polyline = [(x, lowered.get((x, z), y), z) for x, y, z in w.polyline]
 
 
 def _split_at_ribbon_edges(
@@ -1568,8 +1667,6 @@ def split_pedestrian_under_bridges(graph: RoadGraph) -> int:
     """Removes the parts of paths, footways and cycleways that lie inside a bridge deck's
     footprint (they pass under it), splitting the way around the gap. Sidewalks and
     crossings are kept: they ride on the deck. Returns the number of ways cut."""
-    from osm_import.graph import PedestrianWay
-
     idx = _SegmentIndex()
     for eid, e in graph.edges.items():
         if not e.bridge:
@@ -1615,7 +1712,9 @@ def split_pedestrian_under_bridges(graph: RoadGraph) -> int:
                             w.kind,
                             w.width_m,
                             w.covered,
+                            profile=w.profile,
                             layer=w.layer,
+                            building_passage=w.building_passage,
                         )
                     )
                     n += 1
@@ -1631,7 +1730,9 @@ def split_pedestrian_under_bridges(graph: RoadGraph) -> int:
                     w.kind,
                     w.width_m,
                     w.covered,
+                    profile=w.profile,
                     layer=w.layer,
+                    building_passage=w.building_passage,
                 )
             )
     graph.pedestrian = out

@@ -4,6 +4,8 @@ const CENTRETOWN := "code430.ottawa-centretown"
 const HEIGHT_EPS_M := 0.001
 const TEST_TOP := 72.0
 const TRIANGLE_EPSILON := 0.00001
+const DALY_CYCLEWAY_ID := "p1262999613"
+const DALY_SIDEWALK_ID := "p1279520029"
 
 var _pack: MapPack
 
@@ -14,10 +16,12 @@ func before() -> void:
 
 
 func test_metcalfe_walks_clear_the_embankment() -> void:
+	# The east sidewalk is around 67.24 m at the curb above Metcalfe's 67.11 m
+	# street grade. The terrain checks below still cover every LOD.
 	for p: Vector2 in [Vector2(624.5918, 1022.288), Vector2(606.70, 1026.02)]:
 		var coord := RoadGeometry.chunk_of(Vector3(p.x, 0.0, p.y))
 		var chunk := auto_free(_build(coord)) as Node3D
-		_assert_clear(chunk, p, 67.3, 67.6)
+		_assert_clear(chunk, p, 67.2, 67.6)
 
 
 func test_world_exchange_walk_stays_at_street_height() -> void:
@@ -46,6 +50,36 @@ func test_world_exchange_walk_stays_at_street_height() -> void:
 				var run := Vector2(a.x - b.x, a.z - b.z).length()
 				assert_float(absf(a.y - b.y)).is_less_equal(run * SidewalkBuilder.MAX_WALK_GRADE + HEIGHT_EPS_M)
 	assert_bool(found).is_true()
+
+
+## Check the exported and loaded surfaces where the cycleway joins the Daly sidewalk.
+func test_daly_cycleway_meets_the_sidewalk() -> void:
+	var exported := RoadGraph.load_from_file(_pack.pack_dir.path_join("road_graph.v0.json"))
+	assert_object(exported).is_not_null()
+	var graphs: Array[RoadGraph] = [exported, _pack.graph]
+	for graph in graphs:
+		var cycleway: RoadGraph.PedestrianWay
+		var sidewalk: RoadGraph.PedestrianWay
+		for way in graph.pedestrian:
+			if way.id == DALY_CYCLEWAY_ID:
+				cycleway = way
+			elif way.id == DALY_SIDEWALK_ID:
+				sidewalk = way
+		assert_object(cycleway).is_not_null()
+		assert_object(sidewalk).is_not_null()
+		var bike_end := cycleway.polyline[-1]
+		var walk_end := sidewalk.polyline[0]
+		assert_float(Vector2(bike_end.x - walk_end.x, bike_end.z - walk_end.z).length()).is_less_equal(HEIGHT_EPS_M)
+
+		assert_float(absf(bike_end.y - walk_end.y)).is_less_equal(HEIGHT_EPS_M)
+		_assert_walk_grade(cycleway.polyline[-2], bike_end)
+		_assert_walk_grade(walk_end, sidewalk.polyline[1])
+
+
+func _assert_walk_grade(a: Vector3, b: Vector3) -> void:
+	var run := Vector2(a.x - b.x, a.z - b.z).length()
+	assert_float(run).is_greater(0.0)
+	assert_float(absf(a.y - b.y)).is_less_equal(run * SidewalkBuilder.MAX_WALK_GRADE + HEIGHT_EPS_M)
 
 
 ## Keep the bottom of a steep walk on the open road where it meets a tunnel mouth.

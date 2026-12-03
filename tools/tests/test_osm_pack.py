@@ -323,6 +323,33 @@ def test_the_ground_is_cut_along_a_path_buried_deep_but_never_under_a_road():
     assert chunk.heights[row + 3, 10] == pytest.approx(55.0)  # 12 m away: untouched
 
 
+def test_terrain_cut_clears_a_building_passage_between_already_clear_portals():
+    from osm_import.graph import PedestrianWay, RoadGraph
+    from osm_import.pack import ROAD_SURFACE_DROP_M, ChunkSampler, cut_under_deep_paths
+
+    chunk = sample_chunk(FlatSource(55.0), 0, 0)
+    chunk.heights[:, [2, 10]] = 50.0
+    passage = PedestrianWay(
+        "p1",
+        [(8.0, 50.0, 42.0), (40.0, 50.0, 42.0)],
+        "footway",
+        1,
+        None,
+        "sidewalk",
+        profile="trench",
+        layer=-1,
+        building_passage=True,
+    )
+    graph = RoadGraph(nodes={}, edges={}, pedestrian=[passage])
+    sampler = ChunkSampler([chunk])
+    assert sampler.sample(8.0, 42.0) == sampler.sample(40.0, 42.0) == 50.0
+    assert sampler.sample(24.0, 42.0) == 55.0
+
+    assert cut_under_deep_paths([chunk], graph, sampler.sample) > 0
+    assert sampler.sample(24.0, 42.0) == pytest.approx(50.0 - ROAD_SURFACE_DROP_M, abs=1e-3)
+    assert sampler.sample(24.0, 50.0) == 55.0
+
+
 def _bridge_graph():
     """A level street at 50 m running east along z = 100, and a 7 m deck at 58 m crossing it
     north to south at x = 100 (its approaches are ground roads at 58 m on either side)."""
