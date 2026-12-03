@@ -6,7 +6,6 @@ const TEST_TOP := 72.0
 const TRIANGLE_EPSILON := 0.00001
 const DALY_CYCLEWAY_ID := "p1262999613"
 const DALY_SIDEWALK_ID := "p1279520029"
-const CENTRETOWN_WITHOUT_DALY_FIX := "0.7.0"
 
 var _pack: MapPack
 
@@ -72,9 +71,6 @@ func test_daly_cycleway_meets_the_sidewalk() -> void:
 		var walk_end := sidewalk.polyline[0]
 		assert_float(Vector2(bike_end.x - walk_end.x, bike_end.z - walk_end.z).length()).is_less_equal(HEIGHT_EPS_M)
 
-		# The height and grade assertions require the re-exported Centretown pack.
-		if _pack.manifest["version"] == CENTRETOWN_WITHOUT_DALY_FIX:
-			continue
 		assert_float(absf(bike_end.y - walk_end.y)).is_less_equal(HEIGHT_EPS_M)
 		_assert_walk_grade(cycleway.polyline[-2], bike_end)
 		_assert_walk_grade(walk_end, sidewalk.polyline[1])
