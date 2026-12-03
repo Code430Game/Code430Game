@@ -31,6 +31,12 @@ class ChunkHeights:
 		var bottom := lerpf(height_at(r0 + 1, c0), height_at(r0 + 1, c0 + 1), tx)
 		return lerpf(top, bottom, tz)
 
+	## Height on the LOD0 collision plane in the given cell, including its edges.
+	func cell_surface_height(cell: Vector2i, offset: Vector2) -> float:
+		return TerrainBuilder._quad_surface_height(offset / resolution_m,
+			height_at(cell.y, cell.x), height_at(cell.y, cell.x + 1),
+			height_at(cell.y + 1, cell.x), height_at(cell.y + 1, cell.x + 1))
+
 
 ## Reads terrain.json from a pack folder. Returns {} on failure.
 static func load_index(pack_dir: String) -> Dictionary:
@@ -110,15 +116,8 @@ static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = []) -> ArrayMe
 	var z0 := ch.cz * (ch.samples - 1) * ch.resolution_m
 	var cell_m := step * ch.resolution_m
 	var chunk_m := (ch.samples - 1) * ch.resolution_m
-	var plain: Array = []
-	var clips: Array = []  # [{"rect": PackedVector2Array, "box": Rect2}]
-	for h: Dictionary in holes:
-		if h.get("clip", false):
-			var rect := strip_rect(h)
-			if rect.size() == 4:
-				clips.append({"rect": rect, "box": _bounds(rect)})
-		else:
-			plain.append(h)
+	var plain := whole_cell_holes(holes)
+	var clips := terrain_cut_rects(holes)
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	verts.resize(n * n)
@@ -139,14 +138,11 @@ static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = []) -> ArrayMe
 			var i1 := i0 + 1
 			var i2 := i0 + n
 			var i3 := i2 + 1
-			if not plain.is_empty() and _in_hole(plain, (verts[i0] + verts[i3]) * 0.5):
+			if not plain.is_empty() and in_hole_strip((verts[i0] + verts[i3]) * 0.5, plain):
 				continue
 			if not clips.is_empty():
 				var cell := Rect2(verts[i0].x, verts[i0].z, cell_m, cell_m)
-				var cutters: Array = []
-				for clip: Dictionary in clips:
-					if (clip["box"] as Rect2).intersects(cell):
-						cutters.append(clip["rect"])
+				var cutters := cell_cutters(cell, clips)
 				if not cutters.is_empty():
 					var cut := _cut_cell(cell, cutters, [verts[i0], verts[i1], verts[i2], verts[i3]], [i0, i1, i2, i3], extra, n * n)
 					indices.resize(indices.size() + cut.size())
@@ -218,32 +214,49 @@ static func _bounds(poly: PackedVector2Array) -> Rect2:
 	return r
 
 
-## Triangles (as indices, appending new vertices) for one grid quad less the cutting strips.
-## The quad is split on its i1-i2 diagonal like an uncut one, each half is planar, and the
-## pieces left over are convex, so each becomes a fan; corners reuse the grid's vertices.
-static func _cut_cell(cell: Rect2, cutters: Array, corners: Array, corner_idx: Array, extra: Array, base: int) -> PackedInt32Array:
-	var c0: Vector3 = corners[0]
-	var c1: Vector3 = corners[1]
-	var c2: Vector3 = corners[2]
-	var c3: Vector3 = corners[3]
+## The exact cut rectangles and their bounds, shared by terrain and terrain decals.
+static func terrain_cut_rects(holes: Array) -> Array[Dictionary]:
+	var clips: Array[Dictionary] = []
+	for hole: Dictionary in holes:
+		if hole.get("clip", false):
+			var rect := strip_rect(hole)
+			if not rect.is_empty():
+				clips.append({"rect": rect, "box": _bounds(rect)})
+	return clips
+
+
+## Terrain holes that omit whole cells based on their centres.
+static func whole_cell_holes(holes: Array) -> Array:
+	return holes.filter(func(hole: Dictionary) -> bool: return not hole.get("clip", false))
+
+
+## Restrict the cut rectangles to ones that touch the cell.
+static func cell_cutters(cell: Rect2, clips: Array[Dictionary]) -> Array[PackedVector2Array]:
+	var cutters: Array[PackedVector2Array] = []
+	for clip in clips:
+		if (clip["box"] as Rect2).intersects(cell):
+			cutters.append(clip["rect"])
+	return cutters
+
+
+## The triangles of a terrain cell in xz, split on the grid diagonal and cut into convex fans.
+static func cell_triangles(cell: Rect2, cutters: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
 	var p0 := cell.position
 	var p1 := p0 + Vector2(cell.size.x, 0.0)
 	var p2 := p0 + Vector2(0.0, cell.size.y)
 	var p3 := p0 + cell.size
-	var out := PackedInt32Array()
-	# Two halves: (i0, i1, i2) and (i1, i3, i2).
-	var halves := [PackedVector2Array([p0, p1, p2]), PackedVector2Array([p1, p3, p2])]
-	for hi in range(2):
-		var pieces: Array[PackedVector2Array] = [halves[hi]]
+	var halves: Array[PackedVector2Array] = [PackedVector2Array([p0, p1, p2]), PackedVector2Array([p1, p3, p2])]
+	if cutters.is_empty():
+		return halves
+	var out: Array[PackedVector2Array] = []
+	for half in halves:
+		var pieces: Array[PackedVector2Array] = [half]
 		for rect: PackedVector2Array in cutters:
 			var next: Array[PackedVector2Array] = []
 			for piece in pieces:
 				next.append_array(subtract_convex(piece, rect))
 			pieces = next
 		for piece in pieces:
-			var ids := PackedInt32Array()
-			for q in piece:
-				ids.append(_vertex_for(q, cell, c0, c1, c2, c3, corner_idx, extra, base))
 			for t in range(1, piece.size() - 1):
 				var a := piece[0]
 				var b := piece[t]
@@ -251,37 +264,45 @@ static func _cut_cell(cell: Rect2, cutters: Array, corners: Array, corner_idx: A
 				var cross := (b - a).cross(c - a)
 				if absf(cross) < 1e-6:
 					continue
-				# Same winding as the grid's quads: (b - a) x (c - a) > 0 in (x, z).
-				out.append(ids[0])
 				if cross > 0.0:
-					out.append(ids[t])
-					out.append(ids[t + 1])
+					out.append(PackedVector2Array([a, b, c]))
 				else:
-					out.append(ids[t + 1])
-					out.append(ids[t])
+					out.append(PackedVector2Array([a, c, b]))
+	return out
+
+
+static func _cut_cell(cell: Rect2, cutters: Array[PackedVector2Array], corners: Array, corner_idx: Array, extra: Array, base: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	# Share cut vertices within a cell for normals and to avoid duplicating their positions.
+	var ids: Dictionary[Vector2, int] = {}
+	for tri in cell_triangles(cell, cutters):
+		for q in tri:
+			if not ids.has(q):
+				ids[q] = _vertex_for(q, cell, corners[0], corners[1], corners[2], corners[3], corner_idx, extra, base)
+			out.append(ids[q])
 	return out
 
 
 static func _vertex_for(q: Vector2, cell: Rect2, c0: Vector3, c1: Vector3, c2: Vector3, c3: Vector3, corner_idx: Array, extra: Array, base: int) -> int:
 	var u := (q.x - cell.position.x) / cell.size.x
 	var v := (q.y - cell.position.y) / cell.size.y
-	const EPS := 1e-4
-	if absf(u) < EPS and absf(v) < EPS:
+	if u == 0.0 and v == 0.0:
 		return corner_idx[0]
-	if absf(u - 1.0) < EPS and absf(v) < EPS:
+	if u == 1.0 and v == 0.0:
 		return corner_idx[1]
-	if absf(u) < EPS and absf(v - 1.0) < EPS:
+	if u == 0.0 and v == 1.0:
 		return corner_idx[2]
-	if absf(u - 1.0) < EPS and absf(v - 1.0) < EPS:
+	if u == 1.0 and v == 1.0:
 		return corner_idx[3]
-	# Height on the plane of the half the point is in (the quad's i1-i2 diagonal is u + v = 1).
-	var y: float
-	if u + v <= 1.0:
-		y = c0.y + (c1.y - c0.y) * u + (c2.y - c0.y) * v
-	else:
-		y = c3.y + (c2.y - c3.y) * (1.0 - u) + (c1.y - c3.y) * (1.0 - v)
-	extra.append(Vector3(q.x, y, q.y))
+	extra.append(Vector3(q.x, _quad_surface_height(Vector2(u, v), c0.y, c1.y, c2.y, c3.y), q.y))
 	return base + extra.size() - 1
+
+
+static func _quad_surface_height(uv: Vector2, nw: float, ne: float, sw: float, se: float) -> float:
+	# The two terrain triangles meet at the NE-SW diagonal, u + v = 1.
+	if uv.x + uv.y <= 1.0:
+		return nw + (ne - nw) * uv.x + (sw - nw) * uv.y
+	return se + (sw - se) * (1.0 - uv.x) + (ne - se) * (1.0 - uv.y)
 
 
 ## Cut one convex polygon from another, keeping a convex piece past each edge of the cut.
@@ -324,13 +345,15 @@ static func _clip_half(poly: PackedVector2Array, a: Vector2, nrm: Vector2) -> Pa
 
 
 static func _area(poly: PackedVector2Array) -> float:
+	# Use local edges so the area of a small cut fragment survives large map coordinates.
 	var s := 0.0
-	for i in range(poly.size()):
-		s += poly[i].cross(poly[(i + 1) % poly.size()])
+	for i in range(1, poly.size() - 1):
+		s += (poly[i] - poly[0]).cross(poly[i + 1] - poly[0])
 	return s * 0.5
 
 
-static func _in_hole(holes: Array, p: Vector3) -> bool:
+## True when the point lies in any of the supplied hole strips.
+static func in_hole_strip(p: Vector3, holes: Array) -> bool:
 	var q := Vector2(p.x, p.z)
 	for h: Dictionary in holes:
 		var a: Vector2 = h["a"]

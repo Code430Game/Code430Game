@@ -702,22 +702,22 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 		water_mesh = mw
 	var labels: Array = []
 	if parking_chunks.has(coord):
-		var lots := ParkingLotBuilder.build_chunk(parking_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M, garage_entrances)
-		var surface := GarageBuilder.clear_pavement(lots["surface"], holes)
+		var lots := ParkingLotBuilder.build_chunk(parking_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M, garage_entrances, holes)
+		var surface: RoadMeshBuilder.ChunkTriangles = lots["surface"]
 		if not surface.is_empty():
 			var mp := surface.to_mesh()
 			var lot_mi := _mesh_instance("parking_lod0", mp, road_material, 0.0, TERRAIN_LOD1_END_M)
 			lot_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.add_child(lot_mi)
 		if near:
-			var markings := _pavement_mesh(lots["markings"], holes)
-			if markings != null:
-				var mk := _mesh_instance("parking_markings_lod0", markings, marking_material, 0.0, marking_visible_to_m)
+			var markings: RoadMeshBuilder.ChunkTriangles = lots["markings"]
+			if not markings.is_empty():
+				var mk := _mesh_instance("parking_markings_lod0", markings.to_mesh(), marking_material, 0.0, marking_visible_to_m)
 				mk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				chunk.add_child(mk)
-			var props := _pavement_mesh(lots["props"], holes)
-			if props != null:
-				chunk.add_child(_mesh_instance("parking_props_lod0", props, road_material, 0.0, ROAD_LOD0_END_M))
+			var props: RoadMeshBuilder.ChunkTriangles = lots["props"]
+			if not props.is_empty():
+				chunk.add_child(_mesh_instance("parking_props_lod0", props.to_mesh(), road_material, 0.0, ROAD_LOD0_END_M))
 			labels = lots["labels"]
 	# Yards in plain vertex colour (the barrier material): the asphalt grain streaked the hedges.
 	if near and yard_chunks.has(coord):

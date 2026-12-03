@@ -28,6 +28,7 @@ const MOUTH_CUT_STEP_M := 0.5
 const SIGN_FACE_CLEAR_M := 0.06  # the sign stands this far in front of a buried mouth's face wall
 const MOUTH_GROUND_CLEAR_M := 0.3  # a bank higher than a kerb above the road is cut away
 const HOLE_PAD_M := 0.8  # the cut's edge lies this far past the ramp's side: behind the wall, under the coping
+const CUT_EDGE_MARGIN_M := 0.002  # keep ground dressing on the supported side despite clip rounding
 const DOOR_W_M := 4.6
 const DOOR_H_M := 2.6
 const PORTAL_ABOVE_M := 0.9  # portal wall rises this far above the street
@@ -1023,6 +1024,29 @@ static func clear_pavement(mesh: RoadMeshBuilder.ChunkTriangles, holes: Array) -
 		var r: Ramp = hole.get("ramp")
 		if r != null and not r.dir.is_zero_approx():
 			cuts.append(_driving_space(r, RAMP_WIDTH_M * 0.5 + WALL_M))
+	return _cut_faces(mesh, cuts)
+
+
+## Remove ground dressing across the full terrain cut, including a buried ramp's open mouth.
+static func clear_terrain_cuts(mesh: RoadMeshBuilder.ChunkTriangles, holes: Array) -> RoadMeshBuilder.ChunkTriangles:
+	var cuts: Array[Array] = []
+	for hole: Dictionary in holes:
+		if not hole.get("clip", false):
+			continue
+		var a: Vector2 = hole["a"]
+		var b: Vector2 = hole["b"]
+		var dir := (b - a).normalized()
+		if dir.is_zero_approx():
+			continue
+		var along := Vector3(dir.x, 0.0, dir.y)
+		var side := Vector3(-dir.y, 0.0, dir.x)
+		var start := Vector3(a.x, 0.0, a.y) - along * CUT_EDGE_MARGIN_M
+		var end := Vector3(b.x, 0.0, b.y) + along * CUT_EDGE_MARGIN_M
+		var half := float(hole["half"]) + CUT_EDGE_MARGIN_M
+		cuts.append([
+			Plane(along, start), Plane(-along, end),
+			Plane(side, start - side * half), Plane(-side, start + side * half),
+		])
 	return _cut_faces(mesh, cuts)
 
 
