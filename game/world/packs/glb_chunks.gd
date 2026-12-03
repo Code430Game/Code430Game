@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 20  # terrain gives way to sidewalks; sidewalks keep their own level
+const GENERATOR_VERSION := 21  # buildings give way to bridge decks (20: terrain gives way to sidewalks)
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, importer
@@ -44,7 +44,7 @@ static func chunks_are_current(pack_dir: String) -> bool:
 static func export_all(pack: MapPack) -> int:
 	var out_dir := pack.pack_dir.path_join("chunks")
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	var road_result := RoadMeshBuilder.build(pack.graph, pack.junctions)
+	var road_result := pack.road_meshes
 	var count := 0
 	for entry in pack.terrain_index.get("chunks", []):
 		var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))

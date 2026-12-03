@@ -31,6 +31,7 @@ var ads: Array = []  # billboard ads from ads.v0.json, if the pack has any
 var graph: RoadGraph
 var terrain_index: Dictionary = {}
 var junctions: Dictionary = {}
+var road_meshes: RoadMeshBuilder.Result
 var road_material: Material
 var terrain_material: Material
 var water_material: Material
@@ -149,7 +150,7 @@ func load(dir: String) -> bool:
 	_step(0.55, "building meshes")
 	if not part:
 		GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
-		building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings))
+		_build_roads_and_buildings()
 	_sidewalk_bank_edges.clear()
 	_step(0.65, "sidewalks")
 	sidewalk_material = SidewalkBuilder.material()
@@ -385,7 +386,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	parking_chunks = ParkingLotBuilder.by_chunk(parking_lots, RoadGeometry.CHUNK_SIZE_M)
 	GarageBuilder.layout_garages(garages)
 	GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
-	building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings))
+	_build_roads_and_buildings()
 	_prepare_garage_terrain()
 	var built := GarageBuilder.build(garages, ground_height, graph)
 	garage_chunks = built["structure"]
@@ -417,6 +418,12 @@ func load_districts(dirs: PackedStringArray) -> bool:
 				turfs.append(t)
 	_step(1.0, "done")
 	return not chunks.is_empty()
+
+
+func _build_roads_and_buildings() -> void:
+	road_meshes = RoadMeshBuilder.build(graph, junctions)
+	var clearance := BuildingRoadClearance.new(road_meshes) if not buildings.is_empty() else null
+	building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings), clearance)
 
 
 static func _read_json(path: String) -> Dictionary:
@@ -537,7 +544,7 @@ func chunk_coords() -> Array[Vector2i]:
 
 ## Builds every chunk as children of `parent`. Returns build statistics.
 func build_all_chunks(parent: Node3D, with_collision: bool = true) -> Dictionary:
-	var road_result := RoadMeshBuilder.build(graph, junctions)
+	var road_result := road_meshes
 	var stats := {
 		"chunks": 0,
 		"edges_built": road_result.edges_built,

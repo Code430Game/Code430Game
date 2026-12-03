@@ -44,6 +44,18 @@ const GORE_LIFT_M := -0.005
 const GORE_COLOR := Color(0.25, 0.25, 0.27)
 
 
+## Source of a contiguous run of near pavement triangles.
+class SurfaceSource:
+	var id: String
+	var road_class: String
+	var elevated: bool
+
+	func _init(source_id: String, source_class: String, is_elevated: bool) -> void:
+		id = source_id
+		road_class = source_class
+		elevated = is_elevated
+
+
 ## Accumulates triangles for one chunk.
 class ChunkTriangles:
 	extends RefCounted
@@ -51,6 +63,15 @@ class ChunkTriangles:
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()  # optional, same length as vertices when used
 	var uv2s := PackedVector2Array()
+	# Vertex offset -> source, in emission order. Only near road meshes mark runs.
+	var road_surfaces: Dictionary[int, SurfaceSource] = {}
+	var _last_surface: SurfaceSource
+
+	## Marks the source of the following pavement faces before they are appended.
+	func mark_road_surface(source: SurfaceSource) -> void:
+		if source != null and source != _last_surface:
+			road_surfaces[vertices.size()] = source
+			_last_surface = source
 
 	func add_triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 		vertices.append(a)
@@ -178,16 +199,26 @@ static func build(graph: RoadGraph, junctions: Dictionary) -> Result:
 		if float(taper["start"]) >= 0.0 or float(taper["end"]) >= 0.0:
 			pl = RoadGeometry.densify_ends(pl, taper["length"], 5.0)
 			lod1 = RoadGeometry.densify_ends(lod1, taper["length"], INF)
-		_extrude(RoadGeometry.split_at_chunk_bounds(pl), edge.width_m * 0.5, dir_start, dir_end, color, lift, result.roads, result, taper)
+		var source := SurfaceSource.new(eid, edge.road_class, _is_elevated(edge))
+		_extrude(RoadGeometry.split_at_chunk_bounds(pl), edge.width_m * 0.5, dir_start, dir_end, color, lift, result.roads, result, taper, source)
 		_extrude(RoadGeometry.split_at_chunk_bounds(lod1), edge.width_m * 0.5, dir_start, dir_end, color, lift, result.roads_lod1, result, taper)
 		result.edges_built += 1
 	for nid in junctions.keys():
 		var j: JunctionBuilder.Junction = junctions[nid]
-		_add_junction(j, result)
+		var incident := graph.incident(nid)
+		var elevated := not incident.is_empty()
+		for eid: String in incident:
+			elevated = elevated and _is_elevated(graph.edges[eid])
+		_add_junction(j, result, SurfaceSource.new(nid, j.dominant_class, elevated))
 	for gore: Dictionary in graph.gores:
-		_add_gore(gore["points"], gore["half_m"], result.roads, result)
+		_add_gore(gore["points"], gore["half_m"], result.roads, result,
+			SurfaceSource.new(gore["id"], "gore", false))
 		_add_gore(gore["points"], gore["half_m"], result.roads_lod1, result)
 	return result
+
+
+static func _is_elevated(edge: RoadGraph.RoadEdge) -> bool:
+	return edge.bridge or edge.layer > 0
 
 
 ## True for ramps (`*_link` classes): their ribbons and markings give way to the road they meet.
@@ -201,7 +232,8 @@ static func surface_lift(edge: RoadGraph.RoadEdge) -> float:
 
 
 ## A paved gore: a strip with its own half-width at each point, split at chunk bounds like a ribbon.
-static func _add_gore(points: PackedVector3Array, half_m: PackedFloat32Array, buckets: Dictionary, result: Result) -> void:
+static func _add_gore(points: PackedVector3Array, half_m: PackedFloat32Array, buckets: Dictionary,
+		result: Result, source: SurfaceSource = null) -> void:
 	if points.size() < 2:
 		return
 	var normals := RoadGeometry.miter_normals(points)
@@ -211,6 +243,7 @@ static func _add_gore(points: PackedVector3Array, half_m: PackedFloat32Array, bu
 		var na := normals[i] * half_m[i]
 		var nb := normals[i + 1] * half_m[i + 1]
 		var bucket := result.get_bucket(buckets, RoadGeometry.chunk_of_segment(points[i], points[i + 1]))
+		bucket.mark_road_surface(source)
 		bucket.add_quad(a - Vector3(na.x, 0.0, na.y), a + Vector3(na.x, 0.0, na.y), b - Vector3(nb.x, 0.0, nb.y), b + Vector3(nb.x, 0.0, nb.y), GORE_COLOR)
 
 
@@ -275,7 +308,9 @@ static func continuation_dir(graph: RoadGraph, edge: RoadGraph.RoadEdge, node_id
 	return -into_this  # at our end, the continuation leaves in the direction we arrive
 
 
-static func _extrude(pl: PackedVector3Array, half_width: float, dir_start: Vector2, dir_end: Vector2, color: Color, lift: float, buckets: Dictionary, result: Result, taper: Dictionary = {}) -> void:
+static func _extrude(pl: PackedVector3Array, half_width: float, dir_start: Vector2, dir_end: Vector2,
+		color: Color, lift: float, buckets: Dictionary, result: Result, taper: Dictionary = {},
+		source: SurfaceSource = null) -> void:
 	if pl.size() < 2:
 		return
 	var normals := RoadGeometry.miter_normals(pl, dir_start, dir_end)
@@ -294,10 +329,11 @@ static func _extrude(pl: PackedVector3Array, half_width: float, dir_start: Vecto
 	for i in range(pl.size() - 1):
 		var chunk := RoadGeometry.chunk_of_segment(pl[i], pl[i + 1])
 		var bucket := result.get_bucket(buckets, chunk)
+		bucket.mark_road_surface(source)
 		bucket.add_quad(right[i], left[i], right[i + 1], left[i + 1], color)
 
 
-static func _add_junction(j: JunctionBuilder.Junction, result: Result) -> void:
+static func _add_junction(j: JunctionBuilder.Junction, result: Result, source: SurfaceSource) -> void:
 	var chunk := RoadGeometry.chunk_of(j.centre)
 	var bucket := result.get_bucket(result.junctions, chunk)
 	var color: Color = CLASS_COLORS.get(j.dominant_class, JUNCTION_COLOR)
@@ -307,12 +343,14 @@ static func _add_junction(j: JunctionBuilder.Junction, result: Result) -> void:
 		# flattened under the roads shows through the middle.
 		var centre := j.centre + Vector3(0.0, SURFACE_LIFT_M, 0.0)
 		var n := j.polygon_xz.size()
+		bucket.mark_road_surface(source)
 		for i in range(n):
 			bucket.add_triangle(centre, _lift(j, i), _lift(j, (i + 1) % n), color)
 	else:
 		var indices := Geometry2D.triangulate_polygon(j.polygon_xz)
 		if indices.size() == 0:
 			return
+		bucket.mark_road_surface(source)
 		_add_triangles(j, indices, bucket, color)
 	result.junctions_built += 1
 	if j.fallback_hull:

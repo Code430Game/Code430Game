@@ -53,7 +53,7 @@ var threaded: bool = DisplayServer.get_name() != "headless"
 func setup(p: MapPack, w: Node3D) -> void:
 	pack = p
 	world = w
-	road_result = RoadMeshBuilder.build(pack.graph, pack.junctions)
+	road_result = pack.road_meshes
 	_entries.clear()
 	for entry in pack.terrain_index.get("chunks", []):
 		_entries[Vector2i(int(entry["cx"]), int(entry["cz"]))] = entry
