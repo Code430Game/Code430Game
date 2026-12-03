@@ -276,3 +276,44 @@ def test_bridge_tag_puts_a_pedestrian_way_on_layer_one():
     )
     layers = {w.osm_way_id: w.layer for w in g.pedestrian}
     assert layers == {2: 1, 3: 0, 4: 2}
+
+
+def test_surface_sidewalk_without_a_same_layer_road_uses_ground():
+    from osm_import.elevation import apply_pedestrian_elevation
+    from osm_import.graph import PedestrianWay
+
+    g, _ = build(
+        [(1, [(-100, 0), (100, 0)], {"highway": "service", "layer": "-1", "width": "8"})],
+        FlatSource(10.0),
+    )
+    for e in g.edges.values():
+        e.polyline = [(x, 2.0, z) for x, _y, z in e.polyline]
+    # A fully transverse way used to hit the cross-direction fallback and be split at
+    # the underground road's edges as well as inherit its height.
+    walk = PedestrianWay("p1", [(0.0, 0.0, -8.0), (0.0, 0.0, 8.0)], "footway", 1, None, "sidewalk")
+    g.pedestrian = [walk]
+    apply_pedestrian_elevation(g, FlatSource(10.0), CFG)
+    assert walk.polyline == [(0.0, 10.0, -8.0), (0.0, 10.0, 8.0)]
+
+
+def test_sidewalk_prefers_street_to_lower_driveway_on_nominal_surface_layer():
+    from osm_import.elevation import apply_pedestrian_elevation
+    from osm_import.graph import PedestrianWay
+
+    g, _ = build(
+        [
+            (1, [(-100, 0), (100, 0)], {"highway": "residential", "width": "10"}),
+            (2, [(-100, 8), (100, 8)], {"highway": "service", "service": "driveway"}),
+        ],
+        FlatSource(10.0),
+    )
+    driveway = g.edges["w2.0"]
+    assert driveway.road_class == "parking"
+    driveway.polyline = [(x, 2.0, z) for x, _y, z in driveway.polyline]
+    walk = PedestrianWay(
+        "p1", [(-10.0, 0.0, 7.5), (10.0, 0.0, 7.5)], "footway", 1, None, "sidewalk"
+    )
+    g.pedestrian = [walk]
+    apply_pedestrian_elevation(g, FlatSource(10.0), CFG)
+    curb = float(CFG.pedestrian.get("curb_height_m", 0.12))
+    assert all(y == pytest.approx(10.0 + curb) for _, y, _ in walk.polyline)

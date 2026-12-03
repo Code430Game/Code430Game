@@ -46,6 +46,7 @@ var buildings: Array[BuildingBuilder.Building] = []
 var building_chunks: Dictionary = {"lod0": {}, "lod1": {}}
 var sidewalk_material: Material
 var sidewalk_chunks: Dictionary = {}
+var _sidewalk_bank_edges: Dictionary = {}
 var underpass_chunks: Dictionary = {}
 var _garage_aprons: Dictionary = {}
 var garage_entrances: Dictionary = {}  # Vector2i -> exposed ramp, mouth and apron footprints
@@ -137,6 +138,8 @@ func load(dir: String) -> bool:
 	water_polygons = WaterBuilder.load_polygons(dir)
 	water_chunks = WaterBuilder.build(water_polygons)
 	_step(0.35, "markings")
+	if not part:
+		SidewalkBuilder.repair_heights(graph)
 	_build_markings(part)
 	marking_material = MarkingBuilder.material()
 	_step(0.45, "buildings")
@@ -147,10 +150,11 @@ func load(dir: String) -> bool:
 	if not part:
 		GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
 		building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings))
+	_sidewalk_bank_edges.clear()
 	_step(0.65, "sidewalks")
 	sidewalk_material = SidewalkBuilder.material()
 	if not part:
-		sidewalk_chunks = SidewalkBuilder.build(graph.pedestrian)
+		sidewalk_chunks = SidewalkBuilder.build(graph.pedestrian, _sidewalk_bank_edges)
 		underpass_chunks = UnderpassBuilder.build(graph.pedestrian)
 		terrain_holes = UnderpassBuilder.holes_by_chunk(graph.pedestrian)
 	_step(0.75, "curbs, bridges and lots")
@@ -324,6 +328,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	water_chunks = _owned_chunks(parts, rects, func(p: MapPack) -> Dictionary: return p.water_chunks)
 	vegetation_chunks = _owned_chunks(parts, rects, func(p: MapPack) -> Dictionary: return p.vegetation_chunks)
 	yard_chunks = _owned_chunks(parts, rects, func(p: MapPack) -> Dictionary: return p.yard_chunks)
+	SidewalkBuilder.repair_heights(graph)
 	_build_markings()
 	# A building on the border is in both districts' files, and one copy may be cut at that
 	# district's import edge: keep one per id, the larger, from the district holding its centre.
@@ -340,8 +345,9 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	building_ids.sort()
 	for id: String in building_ids:
 		buildings.append(by_id[id][0])
+	_sidewalk_bank_edges.clear()
 	_step(0.85, "joined buildings and sidewalks")
-	sidewalk_chunks = SidewalkBuilder.build(graph.pedestrian)
+	sidewalk_chunks = SidewalkBuilder.build(graph.pedestrian, _sidewalk_bank_edges)
 	underpass_chunks = UnderpassBuilder.build(graph.pedestrian)
 	terrain_holes = UnderpassBuilder.holes_by_chunk(graph.pedestrian)
 	barriers = []
@@ -773,9 +779,10 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 		var mw: ArrayMesh = water_chunks[coord].to_mesh()
 		chunk.add_child(_mesh_instance("water", mw, water_material, 0.0, TERRAIN_LOD2_END_M))
 		water_mesh = mw
+	var slabs := SidewalkGround.collect(heights, sidewalk_chunks, _sidewalk_bank_edges)
 	var labels: Array = []
 	if parking_chunks.has(coord):
-		var lots := ParkingLotBuilder.build_chunk(parking_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M, garage_entrances, holes)
+		var lots := ParkingLotBuilder.build_chunk(parking_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M, garage_entrances, holes, slabs)
 		var surface: RoadMeshBuilder.ChunkTriangles = lots["surface"]
 		if not surface.is_empty():
 			var mp := surface.to_mesh()
@@ -804,10 +811,10 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 			var myp: ArrayMesh = (yards["props"] as RoadMeshBuilder.ChunkTriangles).to_mesh()
 			chunk.add_child(_mesh_instance("yards_props_lod0", myp, barrier_material, 0.0, YardBuilder.VISIBLE_TO_M))
 			collision_meshes.append(myp)
-	var t1 := TerrainBuilder.build_mesh(heights, 1, holes)
-	var t2 := TerrainBuilder.build_mesh(heights, 2, holes)
+	var t1 := TerrainBuilder.build_mesh(heights, 1, holes, slabs)
+	var t2 := TerrainBuilder.build_mesh(heights, 2, holes, slabs)
 	if near:
-		var t0 := TerrainBuilder.build_mesh(heights, 0, holes)
+		var t0 := TerrainBuilder.build_mesh(heights, 0, holes, slabs)
 		chunk.add_child(_mesh_instance("terrain_lod0", t0, terrain_material, 0.0, TERRAIN_LOD0_END_M))
 		# Collide with the terrain that is drawn up close. LOD1 skips every other sample, so it
 		# cannot follow the ground pressed down beside a road: under the 417 at Metcalfe it rose

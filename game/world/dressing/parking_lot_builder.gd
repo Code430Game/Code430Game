@@ -12,6 +12,7 @@ extends RefCounted
 ## (the first are buildings already). Parked cars (ParkedCars) fill the same stalls.
 
 const LIFT_M := 0.05  # asphalt above the terrain
+const MIN_SIDEWALK_FRAGMENT_M := 0.01  # the terrain shows through sub-centimetre asphalt slivers
 const MARK_LIFT_M := 0.07
 const STALL_W_M := 2.6
 const STALL_D_M := 5.5
@@ -457,7 +458,7 @@ static func seat_stalls(lots: Array, heights: TerrainBuilder.ChunkHeights, chunk
 
 ## Builds the lots overlapping `coord` on its terrain: {"surface", "markings", "props"}
 ## ChunkTriangles plus "labels" ([position, basis, text] for the main thread to add).
-static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float, entrances: Dictionary = {}, holes: Array = []) -> Dictionary:
+static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float, entrances: Dictionary = {}, holes: Array = [], slabs: Array[SidewalkGround.Slab] = []) -> Dictionary:
 	var surface := RoadMeshBuilder.ChunkTriangles.new()
 	var markings := RoadMeshBuilder.ChunkTriangles.new()
 	var props := RoadMeshBuilder.ChunkTriangles.new()
@@ -467,6 +468,7 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 	var res := heights.resolution_m
 	var clips := TerrainBuilder.terrain_cut_rects(holes)
 	var plain := TerrainBuilder.whole_cell_holes(holes)
+	var sidewalk_cells := SidewalkGround.by_cell(heights, 1, slabs, LIFT_M)
 	for lot: Lot in lots:
 		var area := lot.bounds.intersection(chunk_rect)
 		if area.size.x <= 0.0 or area.size.y <= 0.0:
@@ -477,7 +479,7 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 		for cz in range(c0.y, c1.y):
 			for cx in range(c0.x, c1.x):
 				var cell := Vector2i(cx, cz)
-				_add_surface_cell(surface, lot, heights, cell, origin + Vector2(cell) * res, plain, clips)
+				_add_surface_cell(surface, lot, heights, cell, origin + Vector2(cell) * res, plain, clips, sidewalk_cells.get(cell, []))
 		# Kerb round the edge, the parts in this chunk.
 		for ring: PackedVector2Array in [lot.outer] + lot.holes:
 			for i in range(ring.size()):
@@ -513,28 +515,56 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 				# A Label3D reads from its +Z side: point -Z into the lot so the text faces the street.
 				var basis := Basis.looking_at(Vector3(toward.x, 0.0, toward.y), Vector3.UP)
 				labels.append([Vector3(spot.x, y + 2.4, spot.y) - Vector3(toward.x, 0.0, toward.y) * 0.05, basis, text])
+	surface = GarageBuilder.clear_terrain_cuts(surface, holes)
+	if not slabs.is_empty():
+		surface = _without_slivers(surface)
 	return {
-		"surface": GarageBuilder.clear_terrain_cuts(surface, holes),
+		"surface": surface,
 		"markings": GarageBuilder.clear_terrain_cuts(markings, holes),
 		"props": GarageBuilder.clear_terrain_cuts(props, holes),
 		"labels": labels,
 	}
 
 
-static func _add_surface_cell(tris: RoadMeshBuilder.ChunkTriangles, lot: Lot, heights: TerrainBuilder.ChunkHeights, cell: Vector2i, origin: Vector2, plain: Array, clips: Array[Dictionary]) -> void:
+static func _add_surface_cell(tris: RoadMeshBuilder.ChunkTriangles, lot: Lot, heights: TerrainBuilder.ChunkHeights, cell: Vector2i, origin: Vector2, plain: Array, clips: Array[Dictionary], walks: Array = []) -> void:
 	var bounds := Rect2(origin, Vector2.ONE * heights.resolution_m)
 	var centre := bounds.get_center()
 	if TerrainBuilder.in_hole_strip(Vector3(centre.x, 0.0, centre.y), plain):
 		return
-	# Start with the actual terrain triangles so tiny fragments discarded at cut edges stay bare.
+	# The asphalt rests on terrain collision. Leave pavement under the sidewalk
+	# clear where the terrain cut lowers that support.
 	for ground in TerrainBuilder.cell_triangles(bounds, TerrainBuilder.cell_cutters(bounds, clips)):
-		for piece in clip_to_rings(ground, lot.outer, lot.holes):
-			var vertices := PackedVector3Array()
-			for p in piece:
-				vertices.append(Vector3(p.x, heights.cell_surface_height(cell, p - origin) + LIFT_M, p.y))
-			var indices := Geometry2D.triangulate_polygon(piece)
-			for i in range(0, indices.size(), 3):
-				_add_up(tris, vertices[indices[i]], vertices[indices[i + 1]], vertices[indices[i + 2]], ASPHALT)
+		var patches: Array[PackedVector2Array] = [ground]
+		if not walks.is_empty():
+			var face := PackedVector3Array()
+			for p in ground:
+				var local := p - origin
+				face.append(Vector3(local.x, heights.cell_surface_height(cell, local) + LIFT_M, local.y))
+			patches = SidewalkGround.trim_surface(face, walks, origin)
+		for patch in patches:
+			for piece in clip_to_rings(patch, lot.outer, lot.holes):
+				var vertices := PackedVector3Array()
+				for p in piece:
+					vertices.append(Vector3(p.x, heights.cell_surface_height(cell, p - origin) + LIFT_M, p.y))
+				var indices := Geometry2D.triangulate_polygon(piece)
+				for i in range(0, indices.size(), 3):
+					_add_up(tris, vertices[indices[i]], vertices[indices[i + 1]], vertices[indices[i + 2]], ASPHALT)
+
+
+static func _without_slivers(mesh: RoadMeshBuilder.ChunkTriangles) -> RoadMeshBuilder.ChunkTriangles:
+	var out := RoadMeshBuilder.ChunkTriangles.new()
+	for i in range(0, mesh.vertices.size(), 3):
+		var a := mesh.vertices[i]
+		var b := mesh.vertices[i + 1]
+		var c := mesh.vertices[i + 2]
+		var p := Vector2(a.x, a.z)
+		var q := Vector2(b.x, b.z)
+		var r := Vector2(c.x, c.z)
+		var area := (q - p).cross(r - p)
+		var edge_sq := maxf(p.distance_squared_to(q), maxf(q.distance_squared_to(r), r.distance_squared_to(p)))
+		if area * area >= edge_sq * MIN_SIDEWALK_FRAGMENT_M * MIN_SIDEWALK_FRAGMENT_M:
+			out.add_triangle(a, b, c, ASPHALT)
+	return out
 
 
 ## The parts of a convex cell inside the polygon `outer` minus `holes` (lots, yards).
