@@ -38,6 +38,8 @@ var water_polygons: Array[WaterBuilder.WaterPolygon] = []
 var water_chunks: Dictionary = {}  # Vector2i -> RoadMeshBuilder.ChunkTriangles
 var marking_material: Material
 var marking_chunks: Dictionary = {}  # Vector2i -> RoadMeshBuilder.ChunkTriangles
+var _crossing_chunks: Dictionary = {}
+var _crossing_paint_lift_m: float = 0.0
 var marking_visible_to_m: float = 350.0
 var building_material: Material
 var buildings: Array[BuildingBuilder.Building] = []
@@ -52,6 +54,7 @@ var underpass_material: Material = UnderpassBuilder.material()
 var barrier_material: Material
 var barriers: Array[BarrierBuilder.Barrier] = []
 var barrier_chunks: Dictionary = {}
+var curb_chunks: Dictionary = {}
 var bridges: Array[BridgeBuilder.Bridge] = []
 var bridge_chunks: Dictionary = {}
 var bridge_material: Material
@@ -134,10 +137,7 @@ func load(dir: String) -> bool:
 	water_polygons = WaterBuilder.load_polygons(dir)
 	water_chunks = WaterBuilder.build(water_polygons)
 	_step(0.35, "markings")
-	var markings := MarkingBuilder.new()
-	if markings.load_rules():
-		marking_chunks = markings.build(graph, junctions) if not part else {}
-		marking_visible_to_m = float(markings.rules["visible_to_m"])
+	_build_markings(part)
 	marking_material = MarkingBuilder.material()
 	_step(0.45, "buildings")
 	building_material = BuildingBuilder.material()
@@ -162,7 +162,7 @@ func load(dir: String) -> bool:
 	barriers = BarrierBuilder.clip_curbs(all_barriers, junctions)
 	_step(0.78, "curb meshes")
 	if not part:
-		barrier_chunks = BarrierBuilder.build(barriers)
+		_build_barriers()
 	_step(0.8, "bridges")
 	bridge_material = BridgeBuilder.material()
 	bridges = BridgeBuilder.load_bridges(dir)
@@ -324,8 +324,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	water_chunks = _owned_chunks(parts, rects, func(p: MapPack) -> Dictionary: return p.water_chunks)
 	vegetation_chunks = _owned_chunks(parts, rects, func(p: MapPack) -> Dictionary: return p.vegetation_chunks)
 	yard_chunks = _owned_chunks(parts, rects, func(p: MapPack) -> Dictionary: return p.yard_chunks)
-	var markings := MarkingBuilder.new()
-	marking_chunks = markings.build(graph, junctions) if markings.load_rules() else {}
+	_build_markings()
 	# A building on the border is in both districts' files, and one copy may be cut at that
 	# district's import edge: keep one per id, the larger, from the district holding its centre.
 	var by_id := {}
@@ -353,7 +352,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 			if bar.kind == "roadblock" and bar.border_side != "" and _at_joined(bar, merged["joined"]):
 				continue  # the road carries on into the next district here
 			barriers.append(bar)
-	barrier_chunks = BarrierBuilder.build(barriers)
+	_build_barriers()
 	bridges = []
 	for k in range(parts.size()):
 		for br in parts[k].bridges:
@@ -623,6 +622,77 @@ func ground_height(x: float, z: float) -> float:
 	return heights.sample(x, z) if heights != null else NAN
 
 
+func _build_markings(part: bool = false) -> void:
+	marking_chunks = {}
+	_crossing_chunks = {}
+	var markings := MarkingBuilder.new()
+	if not markings.load_rules():
+		return
+	marking_visible_to_m = float(markings.rules["visible_to_m"])
+	if part:
+		return
+	marking_chunks = markings.build(graph, junctions, false)
+	MarkingBuilder.build_crossings(graph, _crossing_chunks, markings.marking_lift(null), markings.color("white"), true)
+	_crossing_paint_lift_m = PavementSurface.CLIP_LIP_M + float(markings.rules["lift_above_road_m"])
+
+
+func _build_barriers() -> void:
+	var curbs: Array[BarrierBuilder.Barrier] = []
+	var other: Array[BarrierBuilder.Barrier] = []
+	for barrier: BarrierBuilder.Barrier in barriers:
+		if barrier.kind == "curb":
+			curbs.append(barrier)
+		else:
+			other.append(barrier)
+	curb_chunks = BarrierBuilder.build(curbs)
+	barrier_chunks = BarrierBuilder.build(other)
+
+
+class PedestrianDetail:
+	var sidewalks: RoadMeshBuilder.ChunkTriangles
+	var curbs: RoadMeshBuilder.ChunkTriangles
+	var paint: RoadMeshBuilder.ChunkTriangles
+
+
+## Builds a near chunk's pedestrian surfaces and paint from the pavement under that chunk.
+func build_pedestrian_detail(coord: Vector2i, roads: RoadMeshBuilder.Result) -> PedestrianDetail:
+	var detail := PedestrianDetail.new()
+	var walks: RoadMeshBuilder.ChunkTriangles = sidewalk_chunks.get(coord)
+	var curbs: RoadMeshBuilder.ChunkTriangles = curb_chunks.get(coord)
+	var paint: RoadMeshBuilder.ChunkTriangles = _crossing_chunks.get(coord)
+	var bounds := Rect2()
+	var has_source := false
+	for source: RoadMeshBuilder.ChunkTriangles in [walks, curbs, paint]:
+		if source == null or source.is_empty():
+			continue
+		var footprint := source.xz_bounds()
+		bounds = bounds.merge(footprint) if has_source else footprint
+		has_source = true
+	if not has_source:
+		return detail
+	var pavement := PavementSurface.new(roads, bounds)
+	if walks != null:
+		detail.sidewalks = pavement.clear_pedestrian_surface(walks)
+	if curbs != null:
+		detail.curbs = pavement.clear_pedestrian_surface(curbs)
+	if paint != null:
+		detail.paint = pavement.drape_markings(paint, _crossing_paint_lift_m)
+	return detail
+
+
+static func _combine_plain_chunks(base: RoadMeshBuilder.ChunkTriangles, extra: RoadMeshBuilder.ChunkTriangles) -> RoadMeshBuilder.ChunkTriangles:
+	if base == null or base.is_empty():
+		return extra
+	if extra == null or extra.is_empty():
+		return base
+	var combined := RoadMeshBuilder.ChunkTriangles.new()
+	combined.vertices = base.vertices.duplicate()
+	combined.vertices.append_array(extra.vertices)
+	combined.colors = base.colors.duplicate()
+	combined.colors.append_array(extra.colors)
+	return combined
+
+
 func build_chunk(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, road_result: RoadMeshBuilder.Result, with_collision: bool) -> Node3D:
 	var parts := build_chunk_meshes(coord, heights, road_result, Tier.NEAR)
 	if with_collision:
@@ -654,16 +724,19 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 		if mj != null:
 			chunk.add_child(_mesh_instance("junctions_lod0", mj, road_material, 0.0, ROAD_LOD1_END_M))
 			collision_meshes.append(mj)
-	if near and marking_chunks.has(coord):
-		var mm: ArrayMesh = _pavement_mesh(marking_chunks[coord], holes)
+	var detail: PedestrianDetail = build_pedestrian_detail(coord, road_result) if near else null
+	if near:
+		var paint := _combine_plain_chunks(marking_chunks.get(coord), detail.paint)
+		var mm := _pavement_mesh(paint, holes)
 		if mm != null:
 			var markings_mi := _mesh_instance("markings_lod0", mm, marking_material, 0.0, marking_visible_to_m)
 			markings_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.add_child(markings_mi)
-	if near and barrier_chunks.has(coord):
-		var mbar: ArrayMesh = barrier_chunks[coord].to_mesh()
-		chunk.add_child(_mesh_instance("barriers_lod0", mbar, barrier_material, 0.0, ROAD_LOD0_END_M))
-		collision_meshes.append(mbar)
+		var barrier_faces := _combine_plain_chunks(barrier_chunks.get(coord), detail.curbs)
+		if barrier_faces != null and not barrier_faces.is_empty():
+			var mbar := barrier_faces.to_mesh()
+			chunk.add_child(_mesh_instance("barriers_lod0", mbar, barrier_material, 0.0, ROAD_LOD0_END_M))
+			collision_meshes.append(mbar)
 	if vegetation_chunks.has(coord):
 		var trunks := VegetationBuilder.add_to_chunk(chunk, vegetation_chunks[coord], near)
 		if trunks != null:
@@ -680,8 +753,8 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 		var mbr: ArrayMesh = bridge_chunks[coord].to_mesh()
 		chunk.add_child(_mesh_instance("bridges_lod0", mbr, bridge_material, 0.0, ROAD_LOD1_END_M))
 		collision_meshes.append(mbr)
-	if near and sidewalk_chunks.has(coord):
-		var ms := _pavement_mesh(sidewalk_chunks[coord], holes)
+	if near and detail.sidewalks != null:
+		var ms := _pavement_mesh(detail.sidewalks, holes)
 		if ms != null:
 			chunk.add_child(_mesh_instance("sidewalks_lod0", ms, sidewalk_material, 0.0, SidewalkBuilder.VISIBLE_TO_M))
 			collision_meshes.append(ms)
@@ -747,6 +820,8 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 
 
 static func _pavement_mesh(source: RoadMeshBuilder.ChunkTriangles, holes: Array) -> ArrayMesh:
+	if source == null or source.is_empty():
+		return null
 	var triangles := GarageBuilder.clear_pavement(source, holes)
 	return null if triangles.is_empty() else triangles.to_mesh()
 

@@ -88,6 +88,16 @@ class ChunkTriangles:
 	func is_empty() -> bool:
 		return vertices.size() == 0
 
+	## Actual footprint in world coordinates, including faces that overhang a chunk boundary.
+	func xz_bounds() -> Rect2:
+		if vertices.is_empty():
+			return Rect2()
+		var box := Rect2(Vector2(vertices[0].x, vertices[0].z), Vector2.ZERO)
+		for p: Vector3 in vertices:
+			box = box.expand(Vector2(p.x, p.z))
+		return box
+
+
 	## Builds an ArrayMesh with generated normals.
 	func to_mesh() -> ArrayMesh:
 		var st := SurfaceTool.new()
@@ -113,6 +123,30 @@ class Result:
 	var edges_skipped_inside_junctions: int = 0
 	var junctions_built: int = 0
 	var junctions_fallback: int = 0
+
+	var _pavement_mutex := Mutex.new()
+	var _pavement_entries: Array[Array] = []
+	var _has_pavement_entries := false
+
+	## Returns completed LOD0 buckets meeting these world bounds, in build order.
+	func pavement_buckets_in(bounds: Rect2) -> Array[ChunkTriangles]:
+		# Multiple streaming workers can request the first generated chunk together.
+		_pavement_mutex.lock()
+		if not _has_pavement_entries:
+			for buckets: Dictionary in [roads, junctions]:
+				for bucket: ChunkTriangles in buckets.values():
+					if not bucket.is_empty():
+						_pavement_entries.append([bucket.xz_bounds(), bucket])
+			_has_pavement_entries = true
+		_pavement_mutex.unlock()
+
+		var candidates: Array[ChunkTriangles] = []
+		for entry: Array in _pavement_entries:
+			var footprint: Rect2 = entry[0]
+			if footprint.intersects(bounds):
+				candidates.append(entry[1])
+		return candidates
+
 
 	func get_bucket(dict: Dictionary, chunk: Vector2i) -> ChunkTriangles:
 		if not dict.has(chunk):
