@@ -126,11 +126,13 @@ func _accel_and_brake(ids: Array[String], at: Array[Vector3]) -> Array[Vector2]:
 	var starts: Array[Vector3] = []
 	var braking: Array[int] = []  # frames braked; -1 while still accelerating
 	var done: Array[bool] = []
+	var ends: Array[Vector3] = []  # where each car stopped: later frames would let it roll on
 	for car in cars:
 		times.append(0.0)
 		starts.append(Vector3.ZERO)
 		braking.append(-1)
 		done.append(false)
+		ends.append(Vector3.ZERO)
 	while done.has(false):
 		for i in range(cars.size()):
 			var car := cars[i]
@@ -147,6 +149,7 @@ func _accel_and_brake(ids: Array[String], at: Array[Vector3]) -> Array[Vector2]:
 				car.set("override_brake", 1.0)
 			else:
 				done[i] = true
+				ends[i] = car.global_position
 		await get_tree().physics_frame
 		for i in range(cars.size()):
 			if done[i]:
@@ -157,7 +160,7 @@ func _accel_and_brake(ids: Array[String], at: Array[Vector3]) -> Array[Vector2]:
 				braking[i] += 1
 	var out: Array[Vector2] = []
 	for i in range(cars.size()):
-		out.append(Vector2(times[i], cars[i].global_position.distance_to(starts[i])))
+		out.append(Vector2(times[i], ends[i].distance_to(starts[i])))
 	return out
 
 
