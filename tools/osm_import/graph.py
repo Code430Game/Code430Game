@@ -95,6 +95,7 @@ class PedestrianWay:
         None  # terrain follows the way within half width + this (None: road margin)
     )
     layer: int = 0  # OSM layer (bridge=yes without one is 1); sidewalks follow roads on it
+    building_passage: bool = False
 
 
 @dataclass
@@ -367,9 +368,11 @@ def build_graph(
         width = T.parse_width_m(way.tags.get("width"))
         if width is None:
             width = float(cfg.pedestrian.get("default_width_m", {}).get(kind, 1.5))
-        covered = (
-            T.is_truthy(way.tags.get("tunnel")) and way.tags.get("tunnel") != "building_passage"
-        ) or T.is_truthy(way.tags.get("covered"))
+        tunnel = way.tags.get("tunnel")
+        building_passage = tunnel == "building_passage"
+        covered = (T.is_truthy(tunnel) and not building_passage) or T.is_truthy(
+            way.tags.get("covered")
+        )
         layer = T.parse_layer(way.tags.get("layer"))
         if layer == 0 and T.is_truthy(way.tags.get("bridge")):
             layer = 1
@@ -384,6 +387,7 @@ def build_graph(
                 width,
                 covered,
                 layer=layer,
+                building_passage=building_passage,
             )
         )
 

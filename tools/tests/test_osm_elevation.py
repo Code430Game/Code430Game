@@ -194,6 +194,81 @@ def test_cycleway_across_a_street_is_flush_with_it_and_ramps_at_the_curb():
     assert pts[0][2] == -20.0 and pts[-1][2] == 20.0
 
 
+@pytest.fixture
+def sidewalk_at_a_bank():
+    ways = [
+        (1, [(-50, 0), (50, 0)], {"highway": "secondary", "width": "8"}),
+        (2, [(0, 9), (12, 6)], {"highway": "footway", "footway": "sidewalk"}),
+        (3, [(-12, 5), (-3, 5), (0, 9)], {"highway": "cycleway"}),
+        (4, [(0, 9), (0, 19), (0, 40)], {"highway": "path"}),
+        (5, [(0, 19), (0, 40)], {"highway": "footway"}),
+        (6, [(0, 9), (7, 14)], {"highway": "steps"}),
+        (7, [(0, 9), (-7, 14)], {"highway": "path", "layer": "1"}),
+        (8, [(0, 9), (7, 16)], {"highway": "path", "covered": "yes"}),
+    ]
+
+    class Bank:
+        def sample(self, x: float, z: float) -> float:
+            return 10.0 if z < 6 else 15.0
+
+    return ways, Bank()
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_cycleway_and_paths_meet_the_sidewalk_below_a_bank(sidewalk_at_a_bank, reverse):
+    from osm_import.elevation import apply_pedestrian_elevation
+
+    ways, terrain = sidewalk_at_a_bank
+    graph, _ = build(ways, FlatSource(10.0))
+    walks = {w.osm_way_id: w for w in graph.pedestrian}
+    if reverse:
+        graph.pedestrian.reverse()
+        for w in graph.pedestrian:
+            w.polyline.reverse()
+    apply_pedestrian_elevation(graph, terrain, CFG)
+    if reverse:
+        for w in graph.pedestrian:
+            w.polyline.reverse()
+
+    sidewalk, cycleway, path, branch = (walks[i] for i in (2, 3, 4, 5))
+    assert cycleway.polyline[-1] == path.polyline[0] == sidewalk.polyline[0]
+    assert sidewalk.polyline[0][1] == pytest.approx(10.12)
+    assert path.polyline[1] == branch.polyline[0]
+    assert path.polyline[1][1] < 15.0
+    assert path.polyline[-1][1] == 15.0
+    for walk in (cycleway, path, branch):
+        assert max(grades(walk)) <= 0.25 + 1e-6
+    for way_id in (6, 7, 8):
+        assert walks[way_id].polyline[0][1] == 15.0
+
+
+def test_lower_building_passage_follows_shared_sidewalk_portals():
+    from osm_import.elevation import apply_pedestrian_elevation
+
+    sidewalk = {"highway": "footway", "footway": "sidewalk"}
+    passage = {**sidewalk, "tunnel": "building_passage", "layer": "-1"}
+    graph, _ = build(
+        [
+            (1, [(-50, 0), (50, 0)], {"highway": "secondary", "width": "8"}),
+            (2, [(-20, 5), (-12, 5)], sidewalk),
+            (3, [(-12, 5), (-4, 6), (12, 5)], passage),
+            (4, [(12, 5), (20, 5)], sidewalk),
+            (5, [(12, 5), (12, 14)], passage),
+        ],
+        SyntheticSource(base=10.0, slope_x=0.05, hill_height=0.0),
+    )
+    apply_pedestrian_elevation(graph, FlatSource(16.0), CFG)
+
+    left, lower, right, unanchored = graph.pedestrian
+    start, mid, end = lower.polyline
+    assert start == left.polyline[-1]
+    assert end == right.polyline[0]
+    assert start[1] < mid[1] < end[1] < 16.0
+    assert max(grades(lower)) == pytest.approx(min(grades(lower)))
+    assert lower.profile == "trench"
+    assert unanchored.polyline[-1][1] == 16.0
+
+
 def test_sidewalks_follow_roads_on_their_own_layer():
     """Issue #14: a bridge's sidewalk crossing right above the street below took that street's
     height and lay across it; a street's sidewalk passing under a bridge must not ride the deck."""

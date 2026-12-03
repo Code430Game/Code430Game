@@ -23,12 +23,12 @@ class SurfaceSamples:
 	var cells: Dictionary = {}
 
 	## Index the upward faces of each bucket in world space.
-	func add(buckets: Dictionary) -> void:
+	func add(buckets: Dictionary, underside: bool = false) -> void:
 		for bucket: RoadMeshBuilder.ChunkTriangles in buckets.values():
-			add_bucket(bucket)
+			add_bucket(bucket, underside)
 
 	## Index a generated chunk bucket when it has a surface.
-	func add_bucket(bucket: RoadMeshBuilder.ChunkTriangles) -> void:
+	func add_bucket(bucket: RoadMeshBuilder.ChunkTriangles, underside: bool = false) -> void:
 		if bucket == null:
 			return
 		for i in range(0, bucket.vertices.size(), 3):
@@ -36,7 +36,7 @@ class SurfaceSamples:
 			var u := bucket.vertices[i + 1] - a
 			var v := bucket.vertices[i + 2] - a
 			var det := u.x * v.z - u.z * v.x
-			if det <= TRIANGLE_EPS:
+			if (det <= TRIANGLE_EPS and not underside) or (det >= -TRIANGLE_EPS and underside):
 				continue
 			var bounds := Rect2(Vector2(a.x, a.z), Vector2.ZERO)
 			bounds = bounds.expand(Vector2(a.x + u.x, a.z + u.z)).expand(Vector2(a.x + v.x, a.z + v.z)).grow(TRIANGLE_EPS)
@@ -65,6 +65,37 @@ class SurfaceSamples:
 			if minf(s, t) >= 0.0 and s + t <= 1.0:
 				hits.append(a.y + s * u.y + t * v.y)
 		return hits
+
+
+class BridgeDeckSamples:
+	var _tops := SurfaceSamples.new()
+	var _soffits := SurfaceSamples.new()
+
+	## Index the game's deck faces without piers or abutments.
+	func _init(bridges: Array[BridgeBuilder.Bridge]) -> void:
+		var spans: Array[BridgeBuilder.Bridge] = []
+		for bridge in bridges:
+			var span := BridgeBuilder.Bridge.new()
+			span.decks = bridge.decks
+			span.depth_m = bridge.depth_m
+			spans.append(span)
+		var buckets := BridgeBuilder.build(spans)
+		_tops.add(buckets)
+		_soffits.add(buckets, true)
+
+	## Confirm that the ribbon sits on a deck with full clearance below its soffit.
+	func supports_overhead(p: Vector3, road_y: float, walk_y: float) -> bool:
+		var expected_top := walk_y - SidewalkBuilder.SURFACE_LIFT_M - BridgeBuilder.TOP_BELOW_M
+		for top: float in _tops.heights(p):
+			if absf(top - expected_top) > MAX_LIP_M:
+				continue
+			var lowest := INF
+			for soffit: float in _soffits.heights(p):
+				if soffit > road_y and soffit < top:
+					lowest = minf(lowest, soffit)
+			if is_finite(lowest) and lowest - road_y >= MIN_OVERHEAD_M:
+				return true
+		return false
 
 
 ## Recheck all twelve connectors at the intersection from the player report.
@@ -148,6 +179,23 @@ func test_clipping_preserves_the_two_levels_and_the_kerb() -> void:
 		assert_float(centre.y - float(surface.heights(centre).max())).is_equal_approx(lift, TRIANGLE_EPS)
 
 
+## A high ribbon needs deck support and headroom to count as a separated level.
+func test_overhead_ribbon_requires_support_and_vehicle_clearance() -> void:
+	var deck := BridgeBuilder.Deck.new()
+	deck.points = PackedVector3Array([Vector3(-4.0, 7.0, 0.0), Vector3(4.0, 7.0, 0.0)])
+	deck.left_m = PackedFloat32Array([1.0, 1.0])
+	deck.right_m = PackedFloat32Array([1.0, 1.0])
+	var span := BridgeBuilder.Bridge.new()
+	span.depth_m = 1.0
+	span.decks.append(deck)
+	var spans: Array[BridgeBuilder.Bridge] = [span]
+	var bridges := BridgeDeckSamples.new(spans)
+	var walk_y := 7.0 + SidewalkBuilder.SURFACE_LIFT_M
+	assert_bool(bridges.supports_overhead(Vector3.ZERO, 0.0, walk_y)).is_true()
+	assert_bool(bridges.supports_overhead(Vector3.ZERO, 1.2, walk_y)).is_false()
+	assert_bool(bridges.supports_overhead(Vector3.ZERO, 0.0, walk_y + 0.5)).is_false()
+
+
 func _load_pack(district: String) -> MapPack:
 	var pack := SharedPacks.get_pack("code430.ottawa-" + district)
 	assert_object(pack).is_not_null()
@@ -169,6 +217,7 @@ func _sweep(pack: MapPack, only_node: String = "", points: Array[Vector3] = []) 
 		walks.add_bucket(detail.curbs)
 	var pack_id: String = pack.manifest["id"]
 	var exception_keys: Array = OVERHEAD.get(pack_id, [])
+	var bridges := BridgeDeckSamples.new(pack.bridges)
 	var counts := {"connectors": 0, "samples": 0, "holes": 0, "violations": 0, "over_10cm": 0}
 	var overhead := {}
 	var worst := ""
@@ -203,7 +252,7 @@ func _sweep(pack: MapPack, only_node: String = "", points: Array[Vector3] = []) 
 				high = high or lip > 0.10
 				if lip <= MAX_LIP_M:
 					continue
-				if lip >= MIN_OVERHEAD_M and key in exception_keys:
+				if lip >= MIN_OVERHEAD_M and (key in exception_keys or bridges.supports_overhead(p, surface, height)):
 					separated = true
 				else:
 					violation = true
