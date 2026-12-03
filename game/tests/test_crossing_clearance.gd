@@ -188,7 +188,11 @@ func _sweep(pack: MapPack, only_node: String = "", points: Array[Vector3] = []) 
 			if road_hits.is_empty():
 				counts["holes"] += 1
 				continue
-			var surface: float = road_hits.max()
+			# The pavement on this connector's own level: a deck above must not hide a lip below.
+			var surface: float = road_hits[0]
+			for h: float in road_hits:
+				if absf(h - p.y) < absf(surface - p.y):
+					surface = h
 			if not only_node.is_empty():
 				points.append(Vector3(p.x, surface, p.z))
 			var violation := false

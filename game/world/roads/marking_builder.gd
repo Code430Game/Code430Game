@@ -340,7 +340,8 @@ static func build_crossings(graph: RoadGraph, buckets: Dictionary, lift: float, 
 		var a := w.polyline[0]
 		var b := w.polyline[w.polyline.size() - 1]
 		var mid := (a + b) * 0.5
-		var hit := graph.nearest_edge(mid, CROSSING_REACH_M)
+		# When the paint is draped on the pavement, take the crossing's own road, not a deck above or a road below.
+		var hit := graph.nearest_edge(mid, CROSSING_REACH_M, PavementSurface.DRIVE_CLEARANCE_M if use_road_height else INF)
 		if hit.is_empty():
 			continue
 		var e: RoadGraph.RoadEdge = hit["edge"]
