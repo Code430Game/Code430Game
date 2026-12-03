@@ -11,6 +11,14 @@ const FORMAT_VERSION := 1
 const SESSION_ID_BYTES := 8
 const ID_PATTERN := "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}\\z"
 const FILE_PATTERN := "^[0-9]{8}T[0-9]{6}-[0-9]{3}-[a-f0-9]{16}\\.jsonl\\z"
+const REPORT_PLAY_LOG_MAX_BYTES := 16 * 1024
+## Only fixed game vocabulary can go in a report's string fields. Pack and other open-ended
+## identifiers stay in the local file. The relay validates the same vocabulary against its schema.
+const REPORT_IDS := {
+	"kind": ["auto", "clear", "overcast", "rain", "snow", "fog",
+		"map", "character", "story", "system", "helicopter"],
+	"tone": ["clean", "gritty", "dystopia"],
+}
 
 var directory: String = "user://playlog"
 var _definitions: Dictionary = {}
@@ -22,6 +30,8 @@ var _started_ms: int = 0
 var _session: String = ""
 var _records: Array[Dictionary] = []
 var _writer: Writer = Writer.new()
+var _report_lines: PackedStringArray = []
+var _report_bytes: int = 0
 
 
 func _ready() -> void:
@@ -55,6 +65,9 @@ func begin(map_id: String, packs: PackedStringArray, weather: String, hour: floa
 		"tone": _safe_id(ContentMode.current), "weather": _safe_id(weather), "hour": hour,
 		"coop_role": Session.role,
 	})
+	_report_lines.clear()
+	_report_bytes = 0
+	_append_report_event("session", 0, {"hour": hour, "kind": weather, "tone": ContentMode.current}, Vector3.INF)
 	flush()
 	_flush_timer.start()
 	_sample_timer.start()
@@ -66,6 +79,8 @@ func end() -> void:
 		return
 	flush()
 	_session = ""
+	_report_lines.clear()
+	_report_bytes = 0
 	_sample = Callable()
 	_flush_timer.stop()
 	_sample_timer.stop()
@@ -94,11 +109,13 @@ func event(kind: String, fields: Dictionary = {}, at: Vector3 = Vector3.INF) -> 
 		var body := Players.local_controlled_body()
 		if is_instance_valid(body) and body.is_inside_tree():
 			at = body.global_position
+	var time_ms := Time.get_ticks_msec() - _started_ms
 	_records.append({
-		"kind": kind, "time_ms": Time.get_ticks_msec() - _started_ms,
+		"kind": kind, "time_ms": time_ms,
 		"x": at.x if at.is_finite() else null, "z": at.z if at.is_finite() else null,
 		"fields": values,
 	})
+	_append_report_event(kind, time_ms, values, at)
 	return true
 
 
@@ -120,6 +137,35 @@ func flush() -> void:
 		return
 	_writer.enqueue(_session, _records)
 	_records = []
+
+
+## Returns the shareable tail of this session, including events still waiting for the disk writer.
+func report_tail() -> String:
+	return "".join(_report_lines)
+
+
+func _append_report_event(kind: String, time_ms: int, fields: Dictionary, at: Vector3) -> void:
+	var shared: Dictionary = {}
+	for key: String in fields:
+		var value: Variant = fields[key]
+		if (
+			value is bool or value is int or (value is float and is_finite(value))
+			or (value is String and value in REPORT_IDS.get(key, []))
+		):
+			shared[key] = value
+	var row := {"kind": kind, "time_ms": time_ms, "fields": shared}
+	if at.is_finite():
+		row["x"] = at.x
+		row["z"] = at.z
+	var line := JSON.stringify(row) + "\n"
+	var bytes := line.to_utf8_buffer().size()
+	if bytes > REPORT_PLAY_LOG_MAX_BYTES:
+		return
+	while _report_bytes + bytes > REPORT_PLAY_LOG_MAX_BYTES:
+		_report_bytes -= _report_lines[0].to_utf8_buffer().size()
+		_report_lines.remove_at(0)
+	_report_lines.append(line)
+	_report_bytes += bytes
 
 
 func _timer(seconds: float, callback: Callable) -> Timer:

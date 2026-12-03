@@ -15,5 +15,5 @@
 - [ ] 2.5 **Stop: the human plays a session on the Deck without notes, and the check reports what happened**
 
 ## 3. Testers (stage 2)
-- [ ] 3.1 Setting "Share play logs with bug reports" (off by default); the report form says when the log goes with it; the relay accepts and attaches it (size cap); reporter id rule unchanged; tests on the payload with the setting off and on
+- [x] 3.1 Setting "Share play logs with bug reports" (off by default); the report form says when the log goes with it; the relay accepts and attaches it (size cap); reporter id rule unchanged; tests on the payload with the setting off and on
 - [ ] 3.2 **Stop: the human sends a report with the log attached and reads it on the issue**

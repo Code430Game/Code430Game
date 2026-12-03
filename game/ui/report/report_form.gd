@@ -20,6 +20,7 @@ const ROWS := ["shot", "area", "severity", "tags", "description", "reporter", "n
 const THUMB_SIZE := Vector2(160, 100)  # small enough that the form, tags row included, fits 1280x800
 const DESCRIPTION_HEIGHT := 56.0
 const QUEUE_LIST_HEIGHT := 400.0
+const PLAY_LOG_NOTICE := "Your recent play log will be sent with this report."
 
 var store: ReportStore
 ## Sends saved reports: `send(id)` and `send_due()`, signal `report_state_changed(id, state)`. Optional.
@@ -34,6 +35,7 @@ var _selected: int = 0
 var _screenshot: Image
 var _diagnostics: Dictionary = {}
 var _log_tail: Array = []
+var _play_log: String = ""
 var _include_shot: bool = true
 var _area: int = 0
 var _severity: int = 1
@@ -77,6 +79,7 @@ func open(screenshot: Image, diagnostics: Dictionary, log_tail: Array) -> void:
 	_screenshot = screenshot
 	_diagnostics = diagnostics
 	_log_tail = log_tail
+	_play_log = PlayLog.report_tail() if Settings.share_play_logs else ""
 	_include_shot = screenshot != null
 	_area = 0
 	_severity = 1
@@ -132,7 +135,10 @@ func picked_tags() -> Array:
 ## The report as it would be sent now (for the review page and tests).
 func preview() -> Dictionary:
 	var include := _include_shot and _screenshot != null
-	return ReportStore.build(fields(), _diagnostics, _log_tail, include)
+	var report := ReportStore.build(fields(), _diagnostics, _log_tail, include)
+	if not _play_log.is_empty():
+		report["play_log"] = _play_log
+	return report
 
 
 ## Saves the report, then hands it to the sender. Returns the report id.
@@ -289,7 +295,11 @@ func _review_body() -> String:
 		"Reports are public and anonymous.",
 		"",
 	])
+	# Show complete lines in the review instead of an escaped JSON string.
+	report.erase("play_log")
 	lines.append(JSON.stringify(report, "  ", false))
+	if not _play_log.is_empty():
+		lines.append_array(["", PLAY_LOG_NOTICE, "", _play_log])
 	return "\n".join(lines)
 
 
@@ -306,7 +316,8 @@ func _refresh() -> void:
 		"shot": "Screenshot", "area": "Area", "severity": "Severity",
 		"tags": "Tags (Left / Right, A to pick)",
 		"description": "What happened (optional)", "reporter": "Include player id (random, for this device)", "new_id": "Generate new player id",
-		"review": "Review what will be sent", "send": "Send report (public and anonymous)", "queue": "Saved reports", "cancel": "Cancel",
+		"review": "Review what will be sent", "queue": "Saved reports", "cancel": "Cancel",
+		"send": "Send report (public and anonymous)" if _play_log.is_empty() else "Send report and recent play log (public and anonymous)",
 	}
 	for i in range(ROWS.size()):
 		var row: String = ROWS[i]

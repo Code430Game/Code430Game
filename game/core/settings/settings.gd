@@ -22,6 +22,8 @@ const KEY_PACK := "pack"
 ## Tester options (add-world-menu): the pause menu's Testing tab and the legend's "Go to".
 const SECTION_TESTING := "testing"
 const KEY_TESTER := "tester"
+const SECTION_REPORTING := "reporting"
+const KEY_SHARE_PLAY_LOGS := "share_play_logs"
 const PRESET_AUTO := "auto"
 const PRESET_DECK := "deck"
 const PRESET_HIGH := "high"
@@ -67,6 +69,8 @@ var map_pack: String = ""
 ## Tester options, saved; `--tester` on the command line turns them on for one run.
 var tester_options: bool = false
 var tester_for_run: bool = false
+## Whether newly opened bug reports include the current play log.
+var share_play_logs: bool = false
 
 
 func _ready() -> void:
@@ -102,7 +106,7 @@ func resolve_preset_name() -> String:
 	return PRESET_DECK if is_steam_deck else PRESET_HIGH
 
 
-## Reads the saved override from disk. Missing file means "auto".
+## Loads saved settings, using defaults for missing values.
 func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	preset_override = PRESET_AUTO
@@ -117,6 +121,8 @@ func load_settings() -> void:
 			if d is Dictionary:
 				binding_overrides[key] = d
 	tester_options = bool(cfg.get_value(SECTION_TESTING, KEY_TESTER, false))
+	var share: Variant = cfg.get_value(SECTION_REPORTING, KEY_SHARE_PLAY_LOGS, false)
+	share_play_logs = share is bool and share
 	map_pack = ""
 	var pack: Variant = cfg.get_value(SECTION_MAP, KEY_PACK, "")
 	if typeof(pack) == TYPE_STRING:
@@ -128,12 +134,13 @@ func tester() -> bool:
 	return tester_options or tester_for_run
 
 
-## Writes the current override to disk.
+## Writes the current settings to disk.
 func save_settings() -> Error:
 	var cfg := ConfigFile.new()
 	cfg.load(settings_path)
 	cfg.set_value(SECTION_GRAPHICS, KEY_PRESET, preset_override)
 	cfg.set_value(SECTION_TESTING, KEY_TESTER, tester_options)
+	cfg.set_value(SECTION_REPORTING, KEY_SHARE_PLAY_LOGS, share_play_logs)
 	if map_pack != "":
 		cfg.set_value(SECTION_MAP, KEY_PACK, map_pack)
 	elif cfg.has_section_key(SECTION_MAP, KEY_PACK):
