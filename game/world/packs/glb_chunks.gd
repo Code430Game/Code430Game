@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 21  # buildings give way to bridge decks (20: terrain gives way to sidewalks)
+const GENERATOR_VERSION := 22  # garage perimeter walls close below ramps
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, importer

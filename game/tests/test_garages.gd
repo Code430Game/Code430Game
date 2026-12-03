@@ -635,6 +635,30 @@ func _connect_alternative_landings(driver: RampDrive, g: GarageBuilder.Garage, r
 	return false
 
 
+## A sedan can still enter and exit the Glebe stadium garage (#204).
+func test_glebe_stadium_sedan_can_drive_the_ramp() -> void:
+	var pack := SharedPacks.get_pack("code430.ottawa-glebe")
+	assert_object(pack).is_not_null()
+	for g in pack.garages:
+		for r in g.ramps:
+			if r.osm_id != 6428409594:
+				continue
+			var world: Node3D = auto_free(Node3D.new())
+			add_child(world)
+			var streamer := ChunkStreamer.new()
+			streamer.set_process(false)
+			world.add_child(streamer)
+			streamer.setup(pack, world)
+			streamer.build_now(r.start, RoadGeometry.CHUNK_SIZE_M)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			var driver := RampDrive.new(world.get_world_3d().direct_space_state, VehicleCatalogue.entry("sedan"))
+			assert_str(driver.drive(g, r, false)[0].issue).is_empty()
+			assert_str(driver.drive(g, r, true)[0].issue).is_empty()
+			return
+	assert_bool(false).override_failure_message("Glebe stadium ramp missing from the pinned pack").is_true()
+
+
 ## Follow both outbound wheel lines over the Portage II junction, driveway and ramp seams.
 func test_portage_north_driveway_seam() -> void:
 	var ramp: GarageBuilder.Ramp
