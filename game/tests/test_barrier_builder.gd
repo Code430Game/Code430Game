@@ -62,8 +62,8 @@ func test_curb_is_low_and_split_across_chunks() -> void:
 
 
 func test_ottawa_pack_loads_barriers() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack("code430.ottawa-centretown"))).is_true()
+	var pack := SharedPacks.get_pack("code430.ottawa-centretown")
+	assert_object(pack).is_not_null()
 	assert_int(pack.barriers.size()).is_greater(1000)
 	var kinds := {}
 	for b in pack.barriers:
@@ -108,8 +108,8 @@ func test_a_curb_crossing_a_junction_is_cut_back_to_its_outline() -> void:
 
 
 func test_no_curb_stands_inside_a_junction_on_the_ottawa_pack() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack("code430.ottawa-centretown"))).is_true()
+	var pack := SharedPacks.get_pack("code430.ottawa-centretown")
+	assert_object(pack).is_not_null()
 	var cell := 40.0
 	var grid := {}  # Vector2i cell -> junctions whose outline touches it
 	for k in pack.junctions:

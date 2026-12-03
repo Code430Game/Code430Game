@@ -56,8 +56,8 @@ func test_lod1_only_for_tall_or_large() -> void:
 
 
 func test_ottawa_pack_loads_buildings() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	var pack := SharedPacks.get_pack(PACK_ID)
+	assert_object(pack).is_not_null()
 	var parsed: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(pack.pack_dir.path_join("buildings.v0.json")))
 	assert_int(pack.buildings.size()).is_equal(parsed["buildings"].size())
 	assert_int(pack.buildings.size()).is_greater(5000)

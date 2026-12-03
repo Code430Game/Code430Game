@@ -11,8 +11,8 @@ var _obstacles: Billboards.Obstacles
 
 
 func before() -> void:
-	_pack = MapPack.new()
-	assert_bool(_pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	_pack = SharedPacks.get_pack(PACK_ID)
+	assert_object(_pack).is_not_null()
 	_obstacles = Billboards.obstacles_from_pack(_pack)
 
 

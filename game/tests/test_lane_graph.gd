@@ -188,8 +188,8 @@ func test_in_ottawa_a_car_going_straight_on_joins_the_nearest_lane() -> void:
 	# Each straight-on connector leads into the lane of the next road that starts nearest where
 	# the car's lane ends, or feeds a lane that only starts there (nothing else reaches it).
 	# Before #93 / #107 a car could take any lane of the next road, hopping across.
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack("code430.ottawa-centretown"))).is_true()
+	var pack := SharedPacks.get_pack("code430.ottawa-centretown")
+	assert_object(pack).is_not_null()
 	var lg := LaneGraph.build(pack.graph, pack.junctions)
 	var lanes_of_road := {}
 	for p in lg.paths:
@@ -247,8 +247,8 @@ func test_ottawa_has_no_illegal_reversal_connectors() -> void:
 
 
 func _assert_no_illegal_reversals(pack_id: String) -> void:
-	var pack := MapPack.new()
-	if not pack.load(PackLocator.find_pack(pack_id)):
+	var pack := SharedPacks.get_pack(pack_id)
+	if pack == null:
 		assert_bool(false).override_failure_message("Could not load " + pack_id).is_true()
 		return
 	var lg := LaneGraph.build(pack.graph, pack.junctions)
@@ -272,8 +272,8 @@ func _assert_no_illegal_reversals(pack_id: String) -> void:
 
 
 func test_motorway_car_crosses_proving_ground_junction_without_reversing() -> void:
-	var pack := MapPack.new()
-	if not pack.load(PackLocator.find_pack("code430.proving-ground")):
+	var pack := SharedPacks.get_pack("code430.proving-ground")
+	if pack == null:
 		assert_bool(false).override_failure_message("Could not load proving ground").is_true()
 		return
 	var lg := LaneGraph.build(pack.graph, pack.junctions)
@@ -388,8 +388,8 @@ func test_proving_ground_through_handoffs_are_within_one_lane_and_five_degrees()
 
 
 func _assert_through_connector_geometry(pack_id: String) -> void:
-	var pack := MapPack.new()
-	if not pack.load(PackLocator.find_pack(pack_id)):
+	var pack := SharedPacks.get_pack(pack_id)
+	if pack == null:
 		assert_bool(false).override_failure_message("Could not load " + pack_id).is_true()
 		return
 	var lg := LaneGraph.build(pack.graph, pack.junctions)

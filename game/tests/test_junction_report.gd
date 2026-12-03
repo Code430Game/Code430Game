@@ -10,8 +10,8 @@ const REPORTED := ["n901218147", "n6020506072"]
 
 
 func test_the_reported_junctions_are_clean() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	var pack := SharedPacks.get_pack(PACK_ID)
+	assert_object(pack).is_not_null()
 	for nid: String in REPORTED:
 		var j: JunctionBuilder.Junction = pack.junctions.get(nid)
 		assert_object(j).override_failure_message("%s has no junction" % nid).is_not_null()
@@ -21,8 +21,8 @@ func test_the_reported_junctions_are_clean() -> void:
 
 
 func test_few_junctions_bulge_leave_gaps_or_fall_back_to_a_hull() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	var pack := SharedPacks.get_pack(PACK_ID)
+	assert_object(pack).is_not_null()
 	var report := JunctionReport.analyse(pack, false)
 	var c: Dictionary = report["counts"]
 	print(JunctionReport.format(report, 10))

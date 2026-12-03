@@ -171,8 +171,8 @@ func test_a_strip_lot_too_shallow_for_an_aisle_gets_one_row() -> void:
 ## point, which is on the street). Every sign now stands inside its lot, clear of every road and
 ## aisle and of the stalls; most lots with an entrance still get one.
 func test_in_ottawa_lot_signs_stand_inside_the_lot_and_off_the_roads() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack("code430.ottawa-centretown"))).is_true()
+	var pack := SharedPacks.get_pack("code430.ottawa-centretown")
+	assert_object(pack).is_not_null()
 	var with_entrance := 0
 	var signed := 0
 	for lot: ParkingLotBuilder.Lot in pack.parking_lots:

@@ -180,8 +180,8 @@ func test_a_click_on_a_row_opens_it() -> void:
 
 
 func test_the_ottawa_pack_lists_police_with_real_addresses() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	var pack := SharedPacks.get_pack(PACK_ID)
+	assert_object(pack).is_not_null()
 	var police := pack.services.filter(func(p: Services.Place) -> bool: return p.kind == "police")
 	assert_int(police.size()).is_greater(0)
 	var addresses: Array = police.map(func(p: Services.Place) -> String: return p.address)
@@ -265,8 +265,8 @@ func _texts(n: Node) -> PackedStringArray:
 
 
 func test_every_ottawa_garage_gets_its_own_street_parking_name() -> void:
-	var pack := MapPack.new()
-	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	var pack := SharedPacks.get_pack(PACK_ID)
+	assert_object(pack).is_not_null()
 	var garages := Services.garage_places(pack.parking_lots, pack.graph, PlaceIcons.num("garage_street_m", 120.0))
 	PlaceIcons.assign_titles(garages)
 	var titles: Array = garages.map(func(p: Services.Place) -> String: return p.title)

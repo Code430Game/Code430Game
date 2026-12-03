@@ -5,9 +5,8 @@ const PACK_ID := "code430.ottawa-centretown"
 
 
 func _pack() -> MapPack:
-	var dir := PackLocator.find_pack(PACK_ID)
-	var pack := MapPack.new()
-	assert_bool(pack.load(dir)).is_true()
+	var pack := SharedPacks.get_pack(PACK_ID)
+	assert_object(pack).is_not_null()
 	return pack
 
 

@@ -65,14 +65,15 @@ def releases(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_the_game_lock_file_is_valid_and_its_packs_are_fetched():
+def test_the_game_lock_file_lists_the_ottawa_districts():
+    # Whether the fetched packs match the lock is the "Locked packs" step of
+    # scripts/ci-local.sh (pack_tools lock check); checking it here again took 25 s.
     entries = lock.load_lock()
     assert [e["folder"] for e in entries] == [
         "ottawa-centretown",
         "ottawa-glebe",
         "ottawa-hintonburg",
     ]
-    assert lock.check(entries) == []
 
 
 def test_fetch_unpacks_checks_and_skips_when_current(releases):

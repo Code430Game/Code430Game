@@ -9,8 +9,8 @@ var _pack: MapPack
 
 
 func before() -> void:
-	_pack = MapPack.new()
-	assert_bool(_pack.load(PackLocator.find_pack(CENTRETOWN))).is_true()
+	_pack = SharedPacks.get_pack(CENTRETOWN)
+	assert_object(_pack).is_not_null()
 
 
 func test_metcalfe_walks_clear_the_embankment() -> void:

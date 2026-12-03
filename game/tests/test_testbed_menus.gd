@@ -3,7 +3,8 @@ extends GdUnitTestSuite
 ## (D-pad down cycles the camera, D-pad right the headlights), human report 2026-10-03. Also
 ## the review fixes that live in the testbed: the clock before the parked cars, and busted or
 ## wasted resetting the weapons with one banner timer. Starts at 10:00 (a parked-car hour block
-## other than the default noon's).
+## other than the default noon's). Also the engine sound and headlights following the car being
+## driven, after getting out and back in and in a taken car.
 
 const TESTBED := preload("res://scenes/play_testbed.tscn")
 
@@ -89,6 +90,85 @@ func _press(button: int) -> void:
 
 func test_player_is_driving() -> void:
 	assert_bool(_bed.get("_player").is_driving()).is_true()
+
+
+# Engine sound and headlights in the car being driven (was test_testbed_vehicle_audio.gd; one
+# testbed for both suites saves a 20 s Ottawa load). These run first, while the player is
+# still in the start car, and leave them driving a taken car, as the D-pad tests expect.
+# Human report 2026-10-03: the engine did not resume after getting back in.
+
+func _frames(n: int) -> void:
+	for i in range(n):
+		await get_tree().process_frame
+
+
+## The engine voice for whatever car the local player drives: running, and its player playing.
+func _engine_audible() -> bool:
+	var va: VehicleAudio = _bed.get("_vehicle_audio")
+	var player: Player = _bed.get("_player")
+	if va == null or player == null or not player.is_driving() or va.car != player.vehicle:
+		return false
+	return va.engine_running() and va.get("_engine").playing
+
+
+func _get_out() -> void:
+	var player: Player = _bed.get("_player")
+	var car: VehicleBody3D = player.vehicle
+	car.linear_velocity = Vector3.ZERO
+	assert_bool(player.try_exit_vehicle()).override_failure_message("could not get out").is_true()
+	await _frames(30)  # long enough for the engine generator to run dry
+
+
+func test_engine_is_audible_at_the_start() -> void:
+	await _frames(5)
+	assert_bool(_engine_audible()).is_true()
+
+
+func test_engine_resumes_after_getting_back_into_the_same_car() -> void:
+	var player: Player = _bed.get("_player")
+	var car: VehicleBody3D = player.vehicle
+	await _get_out()
+	player.enter_vehicle(car)
+	await _frames(5)
+	assert_bool(_engine_audible()).override_failure_message("silent after getting back in").is_true()
+
+
+func test_engine_sounds_in_another_car() -> void:
+	var player: Player = _bed.get("_player")
+	await _get_out()
+	var other: VehicleBody3D = TrafficManager.DRIVABLE_CAR_SCENE.instantiate()
+	_bed.add_child(other)
+	other.global_transform = player.global_transform.translated(Vector3(0.0, 0.5, 6.0))
+	player.enter_vehicle(other)
+	await _frames(5)
+	assert_bool(_engine_audible()).override_failure_message("silent in a different car").is_true()
+
+
+## Headlights, the HUD speed, the reset ring and the horn follow the car being driven. They used
+## to stay on the start car: in a taken car the lights glowed on the car left behind.
+func test_headlights_follow_the_car_being_driven() -> void:
+	var player: Player = _bed.get("_player")
+	var first: VehicleBody3D = player.vehicle
+	_bed.set("_headlights", 1)  # on
+	await _frames(3)
+	assert_bool(_lit(first)).is_true()
+	await _get_out()
+	var other: VehicleBody3D = TrafficManager.DRIVABLE_CAR_SCENE.instantiate()
+	_bed.add_child(other)
+	other.global_transform = player.global_transform.translated(Vector3(0.0, 0.5, 6.0))
+	player.enter_vehicle(other)
+	await _frames(3)
+	assert_bool(_lit(other)).override_failure_message("the taken car has no lights").is_true()
+	assert_bool(_lit(first)).override_failure_message("the car left behind is still lit").is_false()
+	assert_object(_bed.call("_driven_car")).is_same(other)
+	_bed.set("_headlights", 0)
+
+
+func _lit(car: VehicleBody3D) -> bool:
+	for l: SpotLight3D in car.get("_headlights"):
+		if l.visible and l.light_energy > 0.0:
+			return true
+	return false
 
 
 func test_dpad_down_in_play_cycles_the_camera() -> void:
