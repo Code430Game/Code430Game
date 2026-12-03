@@ -421,12 +421,13 @@ static func by_chunk(lots: Array[Lot], chunk_size: float) -> Dictionary:
 
 
 ## Resolves stall heights from the same asphalt cells used by the chunk mesh.
-static func seat_stalls(lots: Array, heights: TerrainBuilder.ChunkHeights, chunk_size: float, holes: Array) -> void:
+static func seat_stalls(lots: Array, heights: TerrainBuilder.ChunkHeights, chunk_size: float, holes: Array, slabs: Array[SidewalkGround.Slab] = []) -> void:
 	var origin := Vector2(heights.cx, heights.cz) * chunk_size
 	var chunk_rect := Rect2(origin, Vector2.ONE * chunk_size)
 	var res := heights.resolution_m
 	var clips := TerrainBuilder.terrain_cut_rects(holes)
 	var plain := TerrainBuilder.whole_cell_holes(holes)
+	var sidewalk_cells := SidewalkGround.by_cell(heights, 1, slabs, LIFT_M)
 	for lot: Lot in lots:
 		var cells := {}
 		for s in lot.stalls:
@@ -436,8 +437,11 @@ static func seat_stalls(lots: Array, heights: TerrainBuilder.ChunkHeights, chunk
 			var cell := Vector2i(((s.centre - origin) / res).floor())
 			if not cells.has(cell):
 				var tris := RoadMeshBuilder.ChunkTriangles.new()
-				_add_surface_cell(tris, lot, heights, cell, origin + Vector2(cell) * res, plain, clips)
-				cells[cell] = GarageBuilder.clear_terrain_cuts(tris, holes).vertices
+				_add_surface_cell(tris, lot, heights, cell, origin + Vector2(cell) * res, plain, clips, sidewalk_cells.get(cell, []))
+				tris = GarageBuilder.clear_terrain_cuts(tris, holes)
+				if not slabs.is_empty():
+					tris = _without_slivers(tris)
+				cells[cell] = tris.vertices
 			var vertices: PackedVector3Array = cells[cell]
 			for i in range(0, vertices.size(), 3):
 				var a := vertices[i]
@@ -526,7 +530,7 @@ static func build_chunk(lots: Array, coord: Vector2i, heights: TerrainBuilder.Ch
 	}
 
 
-static func _add_surface_cell(tris: RoadMeshBuilder.ChunkTriangles, lot: Lot, heights: TerrainBuilder.ChunkHeights, cell: Vector2i, origin: Vector2, plain: Array, clips: Array[Dictionary], walks: Array = []) -> void:
+static func _add_surface_cell(tris: RoadMeshBuilder.ChunkTriangles, lot: Lot, heights: TerrainBuilder.ChunkHeights, cell: Vector2i, origin: Vector2, plain: Array, clips: Array[Dictionary], walks: Array) -> void:
 	var bounds := Rect2(origin, Vector2.ONE * heights.resolution_m)
 	var centre := bounds.get_center()
 	if TerrainBuilder.in_hole_strip(Vector3(centre.x, 0.0, centre.y), plain):

@@ -117,6 +117,30 @@ func test_stall_seating_drops_asphalt_over_a_buried_mouth() -> void:
 	assert_bool(is_finite(lot.stalls[-1].y)).is_true()
 
 
+## A stall above a sidewalk cut has no asphalt, while the rest keep their heights.
+func test_stall_seating_uses_asphalt_trimmed_by_a_sidewalk() -> void:
+	var lot := ParkingLotBuilder.lot_from_dict(_lot(SQUARE), null)
+	var under_walk := lot.stalls[0]
+	var outside_walk := lot.stalls[-1]
+	var p := under_walk.centre
+	var heights := _sloped_heights()
+	var y := heights.sample(p.x, p.y) - 1.0
+	var walk := RoadGraph.PedestrianWay.new()
+	walk.kind = "sidewalk"
+	walk.width_m = 2.0
+	walk.polyline = PackedVector3Array([Vector3(p.x - 2.0, y, p.y), Vector3(p.x + 2.0, y, p.y)])
+	var ways: Array[RoadGraph.PedestrianWay] = [walk]
+	var slabs := SidewalkGround.collect(heights, SidewalkBuilder.build(ways), {})
+	ParkingLotBuilder.seat_stalls([lot], heights, RoadGeometry.CHUNK_SIZE_M, [])
+	assert_bool(is_finite(under_walk.y)).is_true()
+	var outside_y := outside_walk.y
+
+	ParkingLotBuilder.seat_stalls([lot], heights, RoadGeometry.CHUNK_SIZE_M, [], slabs)
+
+	assert_bool(is_nan(under_walk.y)).is_true()
+	assert_float(outside_walk.y).is_equal(outside_y)
+
+
 func test_stalls_keep_off_a_street_the_lot_outline_overlaps() -> void:
 	# The lot's south edge runs over the middle of a 7 m street along z = 6.
 	var nodes := [

@@ -593,7 +593,8 @@ func _seat_parking_stalls() -> void:
 		if heights == null:
 			heights = terrain_heights(entry)
 		if heights != null:
-			ParkingLotBuilder.seat_stalls(parking_chunks[coord], heights, RoadGeometry.CHUNK_SIZE_M, terrain_holes.get(coord, []))
+			var slabs := SidewalkGround.collect(heights, sidewalk_chunks, _sidewalk_bank_edges)
+			ParkingLotBuilder.seat_stalls(parking_chunks[coord], heights, RoadGeometry.CHUNK_SIZE_M, terrain_holes.get(coord, []), slabs)
 	for lot in parking_lots:
 		if ParkingLotBuilder.DRAWN_KINDS.has(lot.kind):
 			lot.stalls = lot.stalls.filter(func(stall: ParkingLotBuilder.Stall) -> bool: return is_finite(stall.y))

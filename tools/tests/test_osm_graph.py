@@ -1,6 +1,7 @@
 import pytest
 
 from osm_import.config import load_config
+from osm_import.export import pedestrian_to_list
 from osm_import.filter import filter_ways
 from osm_import.graph import build_graph
 from osm_import.projection import Projector
@@ -118,6 +119,16 @@ def test_bridge_layer_tunnel_and_access():
     )
     e = g.edges["w1.0"]
     assert e.bridge and not e.tunnel and e.layer == 1 and e.access == "destination"
+
+
+@pytest.mark.parametrize("layer", [-1, 2, 0])
+def test_pedestrian_export_only_writes_nonzero_layers(layer: int) -> None:
+    graph = build([(1, [(0, 0), (100, 0)], {"highway": "footway", "layer": str(layer)})])
+    (walk,) = pedestrian_to_list(graph)
+    if layer:
+        assert walk["layer"] == layer
+    else:
+        assert "layer" not in walk
 
 
 def test_pedestrian_ways_kept_separately():

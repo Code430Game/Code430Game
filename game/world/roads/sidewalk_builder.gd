@@ -63,15 +63,13 @@ static func _repair_profile(graph: RoadGraph, w: RoadGraph.PedestrianWay) -> Pac
 	var ceilings := PackedFloat32Array()
 	ceilings.resize(pl.size())
 	ceilings.fill(INF)
-	var at_way_level := func(e: RoadGraph.RoadEdge) -> bool:
-		return e.layer == w.layer and not e.tunnel and (w.layer != 0 or not e.bridge)
 	var accept := func(e: RoadGraph.RoadEdge) -> bool:
-		return at_way_level.call(e) and e.road_class != "parking"
+		return e.layer == w.layer and not e.tunnel and (w.layer != 0 or not e.bridge) and e.road_class != "parking"
 	# Confirm the original height against the surface ribbon before replacing
 	# it. The grade passes can move stations beyond the steep segment itself.
 	for i in range(pl.size()):
 		var original := pl[i] - Vector3.UP * CURB_M
-		var contact := graph.nearest_edge(original, STREET_SEARCH_M, ROAD_MATCH_TOLERANCE_M, at_way_level, ROAD_CONTACT_MARGIN_M)
+		var contact := graph.nearest_edge(original, STREET_SEARCH_M, ROAD_MATCH_TOLERANCE_M, accept, ROAD_CONTACT_MARGIN_M)
 		if not contact.is_empty():
 			anchors[i] = pl[i].y
 			ceilings[i] = pl[i].y
@@ -104,8 +102,8 @@ static func _repair_profile(graph: RoadGraph, w: RoadGraph.PedestrianWay) -> Pac
 				station += away
 
 	# The lower and upper envelopes give the smallest maximum correction to an
-	# unanchored profile. Both bounds propagate from a confirmed road contact, so
-	# the approach respects the grade limit while the join stays at pavement height.
+	# unanchored profile. Both bounds propagate from confirmed road contacts.
+	# If contacts conflict, the lower contact's ceiling keeps the grade within the limit.
 	var below := PackedFloat32Array()
 	var above := PackedFloat32Array()
 	var runs := PackedFloat32Array()

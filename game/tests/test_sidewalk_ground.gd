@@ -91,6 +91,48 @@ func test_height_repair_keeps_a_road_contact_at_its_level() -> void:
 	assert_float(approach.polyline[1].y).is_less_equal(contact.y + approach_rise + HEIGHT_EPS_M)
 
 
+## A same-layer parking approach can identify a bad drop but cannot pin the walk.
+func test_height_repair_raises_a_station_next_to_a_parking_approach() -> void:
+	var graph := RoadGraph.new()
+	_add_road(graph, "parking", 0.0, 10.0)
+	_add_road(graph, "residential", 4.0, 19.0)
+	var walk := _way(0, "")
+	walk.polyline = PackedVector3Array([Vector3(0.0, 10.12, 0.0), Vector3(4.0, 19.12, 0.0)])
+	graph.pedestrian.append(walk)
+
+	SidewalkBuilder.repair_heights(graph)
+
+	assert_float(walk.polyline[0].y).is_equal_approx(19.12, HEIGHT_EPS_M)
+	assert_float(walk.polyline[1].y).is_equal_approx(19.12, HEIGHT_EPS_M)
+
+
+## When contacts conflict, the lower one and the grade limit set the higher station.
+func test_height_repair_prefers_the_lower_of_two_conflicting_road_contacts() -> void:
+	var graph := RoadGraph.new()
+	_add_road(graph, "residential", 0.0, 10.0)
+	_add_road(graph, "secondary", 8.0, 15.0)
+	var walk := _way(0, "")
+	var low := Vector3(0.0, 10.12, 0.0)
+	var high := Vector3(8.0, 15.12, 0.0)
+	walk.polyline = PackedVector3Array([low, high])
+	graph.pedestrian.append(walk)
+
+	SidewalkBuilder.repair_heights(graph)
+
+	assert_vector(walk.polyline[0]).is_equal(low)
+	var max_rise := (high.x - low.x) * SidewalkBuilder.MAX_WALK_GRADE
+	assert_float(walk.polyline[1].y).is_equal_approx(low.y + max_rise, HEIGHT_EPS_M)
+
+
+## A serialized underground walk keeps its layer, while legacy walks default to zero.
+func test_road_graph_loads_pedestrian_layer() -> void:
+	var surface := {"id": "p1", "class": "footway", "polyline": [[1, 2, 4], [7, -2, 4]]}
+	var underground := surface.merged({"id": "p2", "layer": -1}, true)
+	var graph := RoadGraph.from_dict({"pedestrian_ways": [surface, underground]})
+	assert_int(graph.pedestrian[0].layer).is_equal(0)
+	assert_int(graph.pedestrian[1].layer).is_equal(-1)
+
+
 func test_cut_closes_bank_without_a_face_across_the_walk() -> void:
 	var ch := _flat_heights()
 	var w := _way(0, "")
@@ -154,6 +196,15 @@ func _flat_heights() -> TerrainBuilder.ChunkHeights:
 	h.heights.resize(h.samples * h.samples)
 	h.heights.fill(6.0)
 	return h
+
+
+func _add_road(graph: RoadGraph, road_class: String, x: float, y: float) -> void:
+	var edge := RoadGraph.RoadEdge.new()
+	edge.id = road_class
+	edge.road_class = road_class
+	edge.width_m = 5.5
+	edge.polyline = PackedVector3Array([Vector3(x, y, -10.0), Vector3(x, y, 10.0)])
+	graph.edges[edge.id] = edge
 
 
 func _way(layer: int, profile: String) -> RoadGraph.PedestrianWay:

@@ -17,7 +17,14 @@ The game SHALL keep terrain at or below ground-level pedestrian slabs and close 
 #### Scenario: Surface parking overlaps a sidewalk
 - **WHEN** terrain grading lowers the ground beneath asphalt drawn by an overlapping surface parking lot
 - **THEN** the visible asphalt SHALL clear the sidewalk and retain collision support
+- **AND** a parking stall SHALL be omitted if its centre has no asphalt support after trimming
 
 #### Scenario: A walk joins a lower roadway
-- **WHEN** a walk meets the pavement of a road on its own layer at the imported height
+- **WHEN** a walk meets the pavement of a non-parking road on its own layer at the imported height
+- **AND** preserving that contact is compatible with the grade limit and any lower contacts
 - **THEN** height repair SHALL keep the contact at that roadway's level and grade the approach from that contact
+
+#### Scenario: Two road contacts exceed the grade limit
+- **WHEN** two confirmed road contacts on an ordinary walk are too far apart in height for the 25% grade limit over the distance along the walk
+- **THEN** the lower contact and the grade limit SHALL take precedence
+- **AND** height repair SHALL lower the higher station to the height the grade limit allows from the lower contact, so the walk no longer meets the higher roadway at pavement height

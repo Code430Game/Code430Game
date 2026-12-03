@@ -116,6 +116,7 @@ def pedestrian_to_list(graph: RoadGraph) -> list[dict]:
             "covered": p.covered,
             "osm_way_id": p.osm_way_id,
             "name": p.name,
+            **({"layer": p.layer} if p.layer else {}),
             **({"profile": p.profile} if p.profile else {}),
             **({"top": [round(t, 2) for t in p.top]} if p.top else {}),
         }

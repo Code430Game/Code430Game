@@ -15968,6 +15968,7 @@
    "covered": false,
    "id": "p85093130",
    "kind": "sidewalk",
+   "layer": 1,
    "name": null,
    "osm_way_id": 85093130,
    "polyline": [
@@ -16157,6 +16158,7 @@
    "covered": false,
    "id": "p85103572",
    "kind": "sidewalk",
+   "layer": 1,
    "name": null,
    "osm_way_id": 85103572,
    "polyline": [
@@ -17251,6 +17253,7 @@
    "covered": false,
    "id": "p582909794",
    "kind": "sidewalk",
+   "layer": 1,
    "name": null,
    "osm_way_id": 582909794,
    "polyline": [
@@ -17272,6 +17275,7 @@
    "covered": false,
    "id": "p582909795",
    "kind": "sidewalk",
+   "layer": 1,
    "name": null,
    "osm_way_id": 582909795,
    "polyline": [
@@ -17293,6 +17297,7 @@
    "covered": false,
    "id": "p582909796",
    "kind": "sidewalk",
+   "layer": 1,
    "name": null,
    "osm_way_id": 582909796,
    "polyline": [
@@ -17314,6 +17319,7 @@
    "covered": false,
    "id": "p582909797",
    "kind": "sidewalk",
+   "layer": 1,
    "name": null,
    "osm_way_id": 582909797,
    "polyline": [
