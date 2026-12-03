@@ -311,9 +311,8 @@ static func build(buildings: Array[Building], openings: Dictionary = {},
 		var box := oriented_box(b.rings[0]) if not b.rings.is_empty() and b.kind not in CANOPY_KINDS else {}
 		var style := roof_style_for(b, box) if b.kind not in CANOPY_KINDS else "flat"
 		var cuts: Array[BuildingRoadClearance.Prism] = []
-		var bounds := AABB()
 		if clearance != null:
-			bounds = _extrusion_bounds(b, box, style)
+			var bounds := _extrusion_bounds(b, box, style)
 			cuts = clearance.nearby(bounds)
 		var portals: Array = openings.get(b.id, [])
 		var in_lod1 := b.height_m >= LOD1_MIN_HEIGHT_M or b.footprint_area() >= LOD1_MIN_AREA_M2
@@ -324,8 +323,11 @@ static func build(buildings: Array[Building], openings: Dictionary = {},
 			continue
 		var mesh := RoadMeshBuilder.ChunkTriangles.new()
 		_extrude(b, mesh, portals, box, style)
-		if not cuts.is_empty():
-			mesh = clearance.clear_mesh(mesh, b, cuts, bounds.end.y, portals)
+		if not cuts.is_empty() and not mesh.is_empty():
+			var top := -INF
+			for vertex: Vector3 in mesh.vertices:
+				top = maxf(top, vertex.y)
+			mesh = clearance.clear_mesh(mesh, b, cuts, top, portals)
 		_append_mesh(lod0[chunk], mesh)
 		if in_lod1:
 			if not lod1.has(chunk):

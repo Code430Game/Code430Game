@@ -2,12 +2,12 @@
 
 - [x] 1.1 Limit road clearance to mapped elevated surfaces in single and stitched districts.
 - [x] 1.2 Invalidate generated chunk geometry with version 21.
-- [x] 1.3 Verify the fixtures and Albert Street lanes. Record elevated and ground-level counts, changed buildings, and ground-level through-road obstructions.
+- [x] 1.3 Verify the fixtures, including the narrow gable, layer-only road in both LODs, elevated and mixed junctions, and audit edge band. Check the Albert Street lanes and record elevated and ground-level counts, changed buildings, and ground-level through-road obstructions.
 - [x] 1.4 Measure Hintonburg load time and pass local CI.
 
 ## Verification
 
-All four Albert Street lane probes cleared 20 m. Across 22,917 stitched Ottawa buildings, elevated obstructions fell from four buildings and 29 faces to zero. The ground category held at 922 buildings and 4,549 faces. A separate pass over lower-layer roads and tunnels found zero obstructions.
+All four Albert Street lane probes cleared 20 m. Across 22,917 stitched Ottawa buildings, elevated obstructions fell from four buildings and 29 faces to zero in the audited interior, which excludes the 25 mm band inside exposed road edges. The ground category held at 922 buildings and 4,549 faces. A separate pass over lower-layer roads and tunnels found zero obstructions.
 
 Four buildings had geometry cut. The list is ranked by the original faces in elevated envelopes, with each footprint centroid in local metres.
 

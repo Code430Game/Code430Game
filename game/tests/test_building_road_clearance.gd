@@ -10,6 +10,8 @@ const ALBERT_MARKER := Vector2(-2112.3, 1190.1)
 class Audit:
 	# Clip each collision triangle to the road cross-section in barycentric
 	# coordinates. This checks the whole face, including when every vertex is outside.
+	# Exclude a 25 mm band inside exposed edges (those without a reverse edge) to
+	# allow walls flush with the ribbon. The cutter pads the ribbon by up to 10 mm.
 	const CELL_M := 32.0
 	const EDGE_MARGIN_M := 0.025
 	const HEIGHT_EPSILON_M := 0.003
@@ -153,7 +155,8 @@ class Audit:
 		return hits
 
 
-func _rectangle(id: String, ground: float, height: float, along: float) -> BuildingBuilder.Building:
+func _rectangle(id: String, ground: float, height: float, along: float,
+		half_width: float = 10.0, half_depth: float = 12.0) -> BuildingBuilder.Building:
 	var b := BuildingBuilder.Building.new()
 	b.id = id
 	b.kind = "shed"
@@ -161,8 +164,8 @@ func _rectangle(id: String, ground: float, height: float, along: float) -> Build
 	b.height_m = height
 	b.roof_shape = "flat"
 	var ring := PackedVector2Array([
-		Vector2(along - 10, 8), Vector2(along + 10, 8),
-		Vector2(along + 10, 32), Vector2(along - 10, 32),
+		Vector2(along - half_width, 20.0 - half_depth), Vector2(along + half_width, 20.0 - half_depth),
+		Vector2(along + half_width, 20.0 + half_depth), Vector2(along - half_width, 20.0 + half_depth),
 	])
 	b.rings.append(ring)
 	b.roof_vertices = ring
@@ -170,7 +173,7 @@ func _rectangle(id: String, ground: float, height: float, along: float) -> Build
 	return b
 
 
-func _sloped_road(road_class: String, bridge: bool) -> RoadMeshBuilder.Result:
+func _sloped_road(road_class: String, bridge: bool, layer: int = 0) -> RoadMeshBuilder.Result:
 	var graph := RoadGraph.new()
 	var edge := RoadGraph.RoadEdge.new()
 	edge.id = "fixture"
@@ -178,12 +181,30 @@ func _sloped_road(road_class: String, bridge: bool) -> RoadMeshBuilder.Result:
 	edge.to_node = "east"
 	edge.road_class = road_class
 	edge.bridge = bridge
+	edge.layer = layer
 	edge.width_m = 8.0
 	edge.polyline = PackedVector3Array([Vector3(0, 10, 20), Vector3(120, 12, 20)])
 	graph.edges[edge.id] = edge
 	graph.nodes[edge.from_node] = RoadGraph.RoadNode.new()
 	graph.nodes[edge.to_node] = RoadGraph.RoadNode.new()
 	return RoadMeshBuilder.build(graph, {})
+
+
+func _junction_roads(south_layer: int) -> RoadMeshBuilder.Result:
+	var centre: Array[float] = [30.0, 10.0, 20.0]
+	var nodes: Array[Dictionary] = [{"id": "centre", "position": centre}]
+	var edges: Array[Dictionary] = []
+	for arm: Array in [["west", [0.0, 10.0, 20.0], 1], ["east", [60.0, 10.0, 20.0], 1],
+			["south", [30.0, 10.0, 50.0], south_layer]]:
+		nodes.append({"id": arm[0], "position": arm[1], "junction_type": "dead_end"})
+		edges.append({
+			"id": arm[0], "from": "centre", "to": arm[0], "polyline": [centre, arm[1]],
+			"class": "residential", "lanes_forward": 1, "lanes_backward": 1,
+			"oneway": false, "speed_kph": 40, "width_m": 8.0, "layer": arm[2],
+			"bridge": false, "tunnel": false, "name": "", "osm_way_id": 0, "length_m": 30.0,
+		})
+	var graph := RoadGraph.from_dict({"nodes": nodes, "edges": edges})
+	return RoadMeshBuilder.build(graph, JunctionBuilder.build_all(graph))
 
 
 func test_clearance_cuts_a_sloped_crossing_and_keeps_separated_buildings() -> void:
@@ -216,6 +237,71 @@ func test_clearance_cuts_a_sloped_crossing_and_keeps_separated_buildings() -> vo
 		assert_float(_roof_at(mesh.vertices, Vector2(50, 20))).is_equal_approx(10.84, 0.02)
 		assert_float(_roof_at(mesh.vertices, Vector2(80, 20))).is_equal_approx(17.0, 0.01)
 		assert_float(_roof_at(mesh.vertices, Vector2(105, 20))).is_equal_approx(8.0, 0.01)
+
+
+## Checks that the low-building rule removes the entire roof over the deck.
+func test_narrow_gabled_roof_opens_to_the_sky_over_the_deck() -> void:
+	var house := _rectangle("gable", 6.0, 6.0, 20.0, 2.0)
+	house.kind = "detached"
+	house.roof_shape = "gabled"
+	# The ridge at 13.4 m qualifies for the low-building cut, but the 16.5 m bounds do not.
+	assert_float(_roof_at(_faces_for(house, {}), Vector2(20, 20))).is_equal_approx(13.4, 0.001)
+	var clearance := BuildingRoadClearance.new(_sloped_road("residential", true))
+	var faces := _faces_for(house, {}, clearance)
+	assert_float(_roof_at(faces, Vector2(20, 10))).is_equal_approx(13.4, 0.001)
+	# The whole house is inside the road's x span. Clip each face to the ribbon's z span.
+	var highest_above_deck := -INF
+	for i in range(0, faces.size(), 3):
+		var overlap := Geometry3D.clip_polygon(faces.slice(i, i + 3), Plane(Vector3.FORWARD, -16.0))
+		if overlap.is_empty():
+			continue
+		overlap = Geometry3D.clip_polygon(overlap, Plane(Vector3.BACK, 24.0))
+		for vertex: Vector3 in overlap:
+			var deck_y := 10.0 + vertex.x / 60.0 + RoadMeshBuilder.SURFACE_LIFT_M
+			highest_above_deck = maxf(highest_above_deck, vertex.y - deck_y)
+	assert_float(highest_above_deck).is_less(0.0)
+
+
+## Checks that a positive layer alone cuts a crossing in both building LODs.
+func test_layer_only_road_cuts_both_lods() -> void:
+	var shed := _rectangle("layer_crossing", 9.0, 6.0, 20.0)
+	var clearance := BuildingRoadClearance.new(_sloped_road("residential", false, 1))
+	var original := BuildingBuilder.build([shed])
+	var cut := BuildingBuilder.build([shed], {}, clearance)
+	for lod: String in ["lod0", "lod1"]:
+		var uncut_mesh: RoadMeshBuilder.ChunkTriangles = original[lod][Vector2i.ZERO]
+		var cut_mesh: RoadMeshBuilder.ChunkTriangles = cut[lod][Vector2i.ZERO]
+		assert_float(_roof_at(uncut_mesh.vertices, Vector2(18, 20))).is_equal_approx(15.0, 0.001)
+		assert_float(_roof_at(cut_mesh.vertices, Vector2(18, 20))).is_equal_approx(10.31, 0.002)
+
+
+## Checks that a junction cuts buildings only when all approaches are elevated.
+func test_junction_clearance_requires_all_approaches_to_be_elevated() -> void:
+	# This footprint sits inside the junction, away from the trimmed approach ribbons.
+	var shed := _rectangle("junction_crossing", 8.0, 4.0, 30.0, 2.0, 2.0)
+	var probe := Vector2(30.5, 20.5)
+	var original := _faces_for(shed, {})
+	assert_float(_roof_at(original, probe)).is_equal_approx(12.0, 0.001)
+	var elevated := _junction_roads(1)
+	assert_int(elevated.junctions_built).is_equal(1)
+	var cut := _faces_for(shed, {}, BuildingRoadClearance.new(elevated))
+	assert_float(_roof_at(cut, probe)).is_equal_approx(10.01, 0.002)
+	var mixed := _junction_roads(0)
+	assert_int(mixed.junctions_built).is_equal(1)
+	assert_bool(_faces_for(shed, {}, BuildingRoadClearance.new(mixed)) == original).is_true()
+
+
+## Checks the audit's exclusion band with wall faces just inside an exposed road edge.
+func test_audit_excludes_the_exposed_edge_band() -> void:
+	var audit := Audit.new(_sloped_road("residential", true))
+	var deck_y := 10.5 + RoadMeshBuilder.SURFACE_LIFT_M
+	for sample: Array in [[0.015, 0], [0.030, 1]]:
+		var z := 16.0 + float(sample[0])
+		var face := PackedVector3Array([
+			Vector3(30, deck_y + 0.5, z), Vector3(30, deck_y + 1.0, z),
+			Vector3(33, deck_y + 0.55, z),
+		])
+		assert_int(audit.count(face).x).is_equal(int(sample[1]))
 
 
 func test_ground_level_driveway_and_parking_aisle_keep_the_house_intact() -> void:
@@ -289,6 +375,7 @@ func test_ottawa_road_clearance_and_albert_lane_probes(timeout := 60000) -> void
 	var chunk_hits := 0
 	for mesh: RoadMeshBuilder.ChunkTriangles in pack.building_chunks["lod0"].values():
 		chunk_hits += audit.count(mesh.vertices, {}, true).x
+	# Zero covers the audited interior, excluding the 25 mm band inside exposed edges.
 	assert_int(after_faces.x).is_equal(0)
 	assert_int(chunk_hits).is_equal(0)
 	assert_array(reported_overlaps).is_empty()
