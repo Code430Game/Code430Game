@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from jsonschema import Draft202012Validator
 from report_relay.github import GitHub
-from report_relay.handler import Config, Request, handle
+from report_relay.handler import MAX_PLAY_LOG_BYTES, Config, Request, handle
 from report_relay.ratelimit import Limits, MemoryStore, sender_key
 
 from report_relay import jpeg, keys, multipart, render, validate
@@ -82,6 +82,23 @@ def test_packaged_schema_is_the_documented_one():
     assert json.loads(docs) == validate.load_schema(), (
         "report_relay/schema_v1.py is out of date: paste docs/report-format/report.schema.v1.json into it"
     )
+
+
+def test_play_log_schema_covers_the_game_events():
+    definitions = json.loads(
+        (REPO_ROOT / "game/core/playlog/events.json").read_text(encoding="utf-8")
+    )
+    entry = validate.SCHEMA["$defs"]["playLogEntry"]["properties"]
+    assert set(entry["kind"]["enum"]) == {"session", *definitions}
+    shared_fields = entry["fields"]["properties"]
+    for definition in definitions.values():
+        for key, field_type in definition["fields"].items():
+            if field_type in ("number", "bool"):
+                assert (
+                    shared_fields[key]["type"]
+                    == {"number": "number", "bool": "boolean"}[field_type]
+                )
+    assert MAX_PLAY_LOG_BYTES == validate.SCHEMA["properties"]["play_log"]["maxLength"]
 
 
 MUTATIONS = [
@@ -425,7 +442,64 @@ def test_report_is_filed_with_screenshot_labels_and_marker():
     assert issue["labels"] == ["in-game-report", "needs-triage", "area:roads", "severity:annoying"]
     assert f"reports/{EXAMPLE['id']}.jpg?raw=true" in issue["body"]
     assert render.marker(EXAMPLE["id"]) in issue["body"]
+    assert "<summary>Play log</summary>" not in issue["body"]
     assert relay.gh_fake.files[f"{EXAMPLE['id']}.jpg"] == tiny_jpeg(1280, 800)
+
+
+def test_play_log_is_accepted_and_rendered_in_its_own_collapsed_block():
+    relay = Relay()
+    rows = [
+        {"kind": "session", "time_ms": 0, "fields": {"kind": "rain"}},
+        {"kind": "wanted_level", "time_ms": 840, "x": 237, "z": 18, "fields": {"stars": 2}},
+    ]
+    report = {**EXAMPLE, "play_log": "\n".join(map(json.dumps, rows)) + "\n"}
+    report["log_tail"] = ["x" * 500] * 200
+    resp = relay.post(report, tiny_jpeg(1280, 800))
+    assert resp.status == 201
+    body = relay.gh_fake.issues[0]["body"]
+    assert f"reports/{EXAMPLE['id']}.jpg?raw=true" in body
+    assert len(body) <= render.BODY_LIMIT
+    block = body.split("<details><summary>Play log</summary>\n\n~~~json\n", 1)[1]
+    lines, tail = block.split("\n~~~\n\n</details>", 1)
+    assert [json.loads(line) for line in lines.splitlines()] == rows
+    assert '"play_log"' not in tail
+    assert render.marker(report["id"]) in tail
+
+
+def test_play_log_at_the_byte_limit_is_accepted_and_one_byte_over_is_413():
+    line = json.dumps({"kind": "busted", "time_ms": 1, "fields": {}})
+    capped = line.ljust(MAX_PLAY_LOG_BYTES - 1) + "\n"
+    relay = Relay()
+    resp = relay.post({**EXAMPLE, "play_log": capped + " "})
+    assert resp.status == 413
+    assert resp.payload == {"error": "play log too large"}
+    assert not relay.gh_fake.issues
+    assert relay.post({**EXAMPLE, "play_log": capped}).status == 201
+
+
+def test_play_log_cap_counts_utf8_bytes():
+    relay = Relay()
+    resp = relay.post({**EXAMPLE, "play_log": "é" * (MAX_PLAY_LOG_BYTES // 2 + 1)})
+    assert resp.status == 413
+    assert not relay.gh_fake.issues
+
+
+@pytest.mark.parametrize(
+    "private_data",
+    [
+        {"fields": {"id": "private-account"}},
+        {"fields": {"kind": "/Users/private-account/packs"}},
+        {"session": "20261203T193742-123-0123456789abcdef"},
+        {"kind": "</details> @private-account"},
+    ],
+)
+def test_play_log_entries_with_private_strings_are_refused(private_data):
+    relay = Relay()
+    row = {"kind": "pack_toggled", "time_ms": 1, "fields": {}, **private_data}
+    resp = relay.post({**EXAMPLE, "play_log": json.dumps(row) + "\n"})
+    assert resp.status == 400
+    assert resp.payload == {"error": "invalid play log entry"}
+    assert not relay.gh_fake.issues
 
 
 def test_branch_and_token_are_set_up_once():

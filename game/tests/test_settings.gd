@@ -73,6 +73,22 @@ func test_override_persists_across_instances() -> void:
 	assert_str(second.resolve_preset_name()).is_equal("high")
 
 
+## An older settings file defaults to off. Both choices persist across fresh loads.
+func test_share_play_logs_defaults_to_off_and_persists() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("graphics", "preset", "auto")
+	assert_int(cfg.save(_tmp_path)).is_equal(OK)
+	var settings := _make(false)
+	assert_bool(settings.share_play_logs).is_false()
+	settings.share_play_logs = true
+	assert_int(settings.save_settings()).is_equal(OK)
+	settings = _make(false)
+	assert_bool(settings.share_play_logs).is_true()
+	settings.share_play_logs = false
+	assert_int(settings.save_settings()).is_equal(OK)
+	assert_bool(_make(false).share_play_logs).is_false()
+
+
 ## The saved map pack (add-proving-ground): empty by default, kept across instances, and
 ## cleared again when set back to empty.
 func test_map_pack_persists_and_clears() -> void:

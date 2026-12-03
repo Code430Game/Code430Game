@@ -139,13 +139,13 @@ def _table(report: dict) -> list[str]:
 
 
 def _comment_json(report: dict) -> str:
-    slim = {k: v for k, v in report.items() if k != "log_tail"}
+    slim = {k: v for k, v in report.items() if k not in {"log_tail", "play_log"}}
     # "--" may not appear inside an HTML comment; \u002d is the same character to a JSON reader.
     return json.dumps(slim, separators=(",", ":"), sort_keys=True).replace("--", "-\\u002d")
 
 
-def body(report: dict, screenshot_url: str | None) -> str:
-    """The issue body. Drops the oldest log lines until it fits GitHub's limit."""
+def body(report: dict, screenshot_url: str | None, play_log: list[dict] | None = None) -> str:
+    """The issue body. Trims the oldest diagnostic lines first to make room for the play log."""
     place = report["diagnostics"]["place"]
     where = f"x {place['x']}, z {place['z']}"
     ids = ", ".join(
@@ -178,18 +178,34 @@ def body(report: dict, screenshot_url: str | None) -> str:
         ]
     head += ["<details><summary>Diagnostics</summary>", ""] + _table(report) + [""]
     tail = [
-        "</details>",
-        "",
         marker(report["id"]),
         f"<!-- code430-report {_comment_json(report)} -->",
     ]
     log = [line.replace("~~~", "~ ~ ~") for line in report["log_tail"]]
+    play_lines = [json.dumps(row) for row in play_log] if play_log else []
     while True:
         log_block = ["~~~text", *log, "~~~", ""] if log else []
-        text = "\n".join(head + log_block + tail)
-        if len(text) <= BODY_LIMIT or not log:
+        play_block = (
+            [
+                "<details><summary>Play log</summary>",
+                "",
+                "~~~json",
+                *play_lines,
+                "~~~",
+                "",
+                "</details>",
+                "",
+            ]
+            if play_lines
+            else []
+        )
+        text = "\n".join(head + log_block + ["</details>", ""] + play_block + tail)
+        if len(text) <= BODY_LIMIT or not (log or play_lines):
             return text
-        log = log[max(1, len(log) // 10) :]
+        if log:
+            log = log[max(1, len(log) // 10) :]
+        else:
+            play_lines = play_lines[max(1, len(play_lines) // 10) :]
 
 
 def title(report: dict) -> str:

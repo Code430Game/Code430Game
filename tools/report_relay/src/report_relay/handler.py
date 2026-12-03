@@ -18,6 +18,7 @@ from report_relay.github import GitHub, GitHubError
 from report_relay.ratelimit import Limits, Store, check, count, sender_key
 
 MAX_BODY_BYTES = 2 * 1024 * 1024
+MAX_PLAY_LOG_BYTES = 16 * 1024
 MAX_SHOT = (1920, 1200)
 SWITCHED_OFF_RETRY_S = 600
 
@@ -77,9 +78,20 @@ async def handle(req: Request, cfg: Config, github: GitHub, store: Store, now: f
         report = json.loads(fields["report"].decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         return _refuse(400, "report is not JSON")
+    play_log = report.get("play_log") if isinstance(report, dict) else None
+    if isinstance(play_log, str):
+        try:
+            if len(play_log.encode("utf-8")) > MAX_PLAY_LOG_BYTES:
+                return _refuse(413, "play log too large")
+        except UnicodeEncodeError:
+            return _refuse(400, "play log is not UTF-8")
     problems = validate.errors(report)
     if problems:
         return _refuse(400, "report does not match the schema", details=problems[:5])
+    try:
+        entries = validate.play_log_entries(play_log) if play_log is not None else []
+    except (ValueError, RecursionError):
+        return _refuse(400, "invalid play log entry")
     shot = fields.get("screenshot")
     if shot is not None:
         dims = jpeg.size(shot)
@@ -101,7 +113,7 @@ async def handle(req: Request, cfg: Config, github: GitHub, store: Store, now: f
         shot_url = await github.put_screenshot(report["id"], shot, now) if shot else None
         posted = privacy.public(report, cfg.salt)
         url = await github.create_issue(
-            render.title(posted), render.body(posted, shot_url), render.labels(posted), now
+            render.title(posted), render.body(posted, shot_url, entries), render.labels(posted), now
         )
     except GitHubError as e:
         # The step and GitHub's status only; never the report's content.

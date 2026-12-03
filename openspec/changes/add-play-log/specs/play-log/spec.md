@@ -27,12 +27,20 @@ A tool SHALL copy the play logs from the Deck and check them against notes besid
 - **THEN** the check reports `add-hostile-gang` 4.2 as not seen
 
 ### Requirement: Play Logs With Reports
-The game SHALL attach the current session's play log to a bug report only when the player has turned on the setting to share play logs, which SHALL be off by default. The form SHALL say when the log goes with the report. The game SHALL NOT send play logs at any other time.
+The game SHALL save a “Share play logs with bug reports” setting, off by default, and attach a snapshot of the current session's play log only when the player has enabled it. The form SHALL say when a log goes with the report. The snapshot SHALL include recent gameplay events, with at most 16 KiB of UTF-8 JSON Lines. The game SHALL remove the oldest complete entries to meet the cap and exclude session identifiers, absolute timestamps, paths and open-ended text or identifiers. The relay SHALL reject attachments over 16 KiB and show accepted entries in a collapsed “Play log” section on the issue. The game SHALL NOT send play logs at any other time. Including a play log SHALL have no effect on the reporter id choice.
 
 #### Scenario: Setting off
 - **WHEN** a player with the setting off sends a report
-- **THEN** the report carries no play log
+- **THEN** the form and report omit the play log
 
 #### Scenario: Setting on
 - **WHEN** a player with the setting on sends a report
-- **THEN** the issue has the session's play log attached and the form said so before sending
+- **THEN** the form discloses the attachment before sending and the issue shows the current session's recent events, including events still pending a local file flush
+
+#### Scenario: A long session fills the attachment
+- **WHEN** the session's shareable entries exceed 16 KiB
+- **THEN** the attachment keeps the newest complete entries in order
+
+#### Scenario: The relay receives an oversized attachment
+- **WHEN** a submitted play log exceeds 16 KiB
+- **THEN** the relay refuses the report with HTTP 413 before filing an issue

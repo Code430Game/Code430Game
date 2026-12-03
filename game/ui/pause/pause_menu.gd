@@ -481,12 +481,16 @@ func _rebuild_settings() -> void:
 		tester.set_meta("step", func(_d: int) -> void: _toggle_tester())
 		tester.pressed.connect(_toggle_tester)
 		page.add_child(tester)
+		var share_play_logs := _row_button("")
+		share_play_logs.set_meta("step", func(_d: int) -> void: _toggle_share_play_logs())
+		share_play_logs.pressed.connect(_toggle_share_play_logs)
+		page.add_child(share_play_logs)
 		var note := Label.new()
 		note.name = "Note"
 		note.theme_type_variation = MenuTheme.NOTE
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		page.add_child(note)
-		_rows[SETTINGS_TAB] = [graphics, tester]
+		_rows[SETTINGS_TAB] = [graphics, tester, share_play_logs]
 	var current := Settings.preset_override
 	var shown := "Auto (%s)" % Settings.resolve_preset_name().capitalize() if current == Settings.PRESET_AUTO else current.capitalize()
 	_set_text(_rows[SETTINGS_TAB][0], "Graphics: <  %s  >" % shown)
@@ -494,6 +498,7 @@ func _rebuild_settings() -> void:
 	if Settings.tester_for_run and not Settings.tester_options:
 		tester_text = "On for this run (--tester)"
 	_set_text(_rows[SETTINGS_TAB][1], "Tester options: <  %s  >" % tester_text)
+	_set_text(_rows[SETTINGS_TAB][2], "Share play logs with bug reports: <  %s  >" % ("On" if Settings.share_play_logs else "Off"))
 	(page.get_node("Note") as Label).text = "Auto picks Deck on a Steam Deck (%s here) and High elsewhere. Tester options adds a Testing tab (weather, time) and Go to (Y) on the map's places. Saved for next time." % ("detected" if Settings.is_steam_deck else "not detected")
 
 
@@ -512,6 +517,13 @@ func _toggle_tester() -> void:
 		_release_testing()
 	_rebuild_settings()
 	show_tab(tab)
+
+
+func _toggle_share_play_logs() -> void:
+	Settings.share_play_logs = not Settings.share_play_logs
+	Settings.save_settings()
+	_rebuild_settings()
+	_highlight()
 
 
 # --- Testing tab (add-world-menu) ---

@@ -8,6 +8,7 @@ agrees with jsonschema on the example report and on broken variants.
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any
 
@@ -44,8 +45,12 @@ def errors(value: Any, node: dict = SCHEMA, at: str = "$") -> list[str]:
         ):
             return out + [f"{at}: must be an integer"]
     elif kind == "number":
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            return out + [f"{at}: must be a number"]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or (isinstance(value, float) and not math.isfinite(value))
+        ):
+            return out + [f"{at}: must be a finite number"]
     elif not isinstance(value, _TYPES[kind]) or (kind != "boolean" and isinstance(value, bool)):
         return out + [f"{at}: must be {kind}"]
     if kind in ("integer", "number"):
@@ -74,3 +79,15 @@ def errors(value: Any, node: dict = SCHEMA, at: str = "$") -> list[str]:
             elif node.get("additionalProperties", True) is False:
                 out.append(f"{at}: unknown key {key}")
     return out
+
+
+def play_log_entries(text: str) -> list[dict]:
+    """Parse shareable JSON Lines, refusing rows that could contain private strings."""
+    entry_schema = SCHEMA["$defs"]["playLogEntry"]
+    entries = []
+    for line in text.splitlines():
+        row = json.loads(line)
+        if errors(row, entry_schema):
+            raise ValueError("invalid play log entry")
+        entries.append(row)
+    return entries

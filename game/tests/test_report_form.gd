@@ -6,9 +6,14 @@ const PAUSE_SCENE := preload("res://ui/pause/pause_menu.tscn")
 
 var _base: String
 var _form: ReportForm
+var _share_play_logs_before: bool
+var _started_play_log: bool
 
 
 func before_test() -> void:
+	_share_play_logs_before = Settings.share_play_logs
+	Settings.share_play_logs = false
+	_started_play_log = false
 	_base = "user://tmp/form_reports_%d" % Time.get_ticks_usec()
 	_form = auto_free(FORM_SCENE.instantiate())
 	add_child(_form)
@@ -24,6 +29,9 @@ func before_test() -> void:
 
 func after_test() -> void:
 	get_tree().paused = false
+	Settings.share_play_logs = _share_play_logs_before
+	if _started_play_log:
+		PlayLog.end()
 	for row in ReportStore.new(_base).list():
 		ReportStore.new(_base).delete(row["id"])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_base))
@@ -150,6 +158,70 @@ func test_review_page_lists_what_will_be_sent() -> void:
 	await _press(JOY_BUTTON_B)
 	assert_int(_form._page).is_equal(ReportForm.Page.MAIN)
 	assert_bool(_form.visible).is_true()
+
+
+func _begin_report_session() -> void:
+	_started_play_log = true
+	PlayLog.begin("private-map", PackedStringArray(["private-account", "/Users/private-account"]), "rain", 21.5, Callable())
+
+
+## The form and queued payload omit the play log with sharing off, even during a session.
+func test_play_log_is_omitted_when_sharing_is_off() -> void:
+	_begin_report_session()
+	assert_bool(PlayLog.event("busted")).is_true()
+	_form.open(_form._screenshot, _form._diagnostics, _form._log_tail)
+	assert_str(_form._labels["send"].text).is_equal("Send report (public and anonymous)")
+	assert_bool(_form._review_body().contains(ReportForm.PLAY_LOG_NOTICE)).is_false()
+	var report := _form.store.load_report(_form.send())
+	assert_dict(report).not_contains_keys(["play_log"])
+
+
+## The report captures current events before disk flush and omits open-ended IDs and paths.
+func test_play_log_sharing_discloses_and_keeps_only_shareable_fields() -> void:
+	_begin_report_session()
+	assert_bool(PlayLog.event("busted")).is_true()
+	_begin_report_session()
+	assert_bool(PlayLog.event("pack_toggled", {"id": "private-account", "kind": "map", "enabled": true}, Vector3(12, 0, 34))).is_true()
+	Settings.share_play_logs = true
+	_form.open(_form._screenshot, _form._diagnostics, _form._log_tail)
+	assert_str(_form._labels["send"].text).contains("Send report and recent play log")
+	assert_str(_form._review_body()).contains(ReportForm.PLAY_LOG_NOTICE)
+	var report := _form.store.load_report(_form.send())
+	assert_str(report.get("reporter_id", "missing")).is_empty()
+	var log: String = report.get("play_log", "")
+	assert_str(log).contains('"kind":"session"').contains('"kind":"pack_toggled"')
+	for private_text: String in ["private-account", "private-map", "/Users/", "started_at", PlayLog._session, "busted"]:
+		assert_bool(log.contains(private_text)).is_false()
+	var rows := log.split("\n", false)
+	assert_int(rows.size()).is_equal(2)
+	if rows.size() == 2:
+		var event: Dictionary = JSON.parse_string(rows[1])
+		assert_dict(event["fields"]).is_equal({"kind": "map", "enabled": true})
+		assert_float(event["x"]).is_equal(12.0)
+		assert_float(event["z"]).is_equal(34.0)
+
+
+## A full report keeps a contiguous suffix of complete events and still fits the Deck form.
+func test_play_log_payload_keeps_the_newest_complete_entries_under_the_cap() -> void:
+	_begin_report_session()
+	const EVENT_COUNT := 400
+	for i in range(EVENT_COUNT):
+		PlayLog.event("wanted_level", {"stars": 3}, Vector3(i, 0, 50))
+	Settings.share_play_logs = true
+	_form.open(_form._screenshot, _form._diagnostics, _form._log_tail)
+	await get_tree().process_frame
+	assert_float(_form._panel.get_combined_minimum_size().y).is_less_equal(780.0)
+	var report := _form.store.load_report(_form.send())
+	var log: String = report.get("play_log", "")
+	assert_int(log.to_utf8_buffer().size()).is_less_equal(PlayLog.REPORT_PLAY_LOG_MAX_BYTES)
+	var rows := log.split("\n", false)
+	assert_int(rows.size()).is_between(1, EVENT_COUNT - 1)
+	for i in range(rows.size()):
+		var event: Variant = JSON.parse_string(rows[i])
+		assert_bool(event is Dictionary).is_true()
+		if event is Dictionary:
+			assert_str(event["kind"]).is_equal("wanted_level")
+			assert_int(int(event["x"])).is_equal(EVENT_COUNT - rows.size() + i)
 
 
 func test_saved_reports_page_deletes() -> void:

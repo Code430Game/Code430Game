@@ -56,6 +56,10 @@ Only the deploy job gets the token. Tests run in a job without it, so nothing fr
 request or another branch can read it.
 
 ## Updating it
+- **Play logs** add an optional `play_log` field to version 1 reports. Deploy the relay
+  before distributing builds that can include it. The deployed relay needs its existing
+  configuration. The worker rejects play logs over 16 KiB with HTTP 413 and shows accepted
+  entries in a collapsed section on the issue.
 - **Quick tags (2026-10-07)** added an optional `tags` field to the report (schema still version
   1; a report without tags is unchanged). A relay deployed before that refuses tagged reports
   as an unknown key, and the game then keeps them for the player to resend. So deploy the relay

@@ -18,6 +18,7 @@
     "reporter_id": {"type": "string", "pattern": "^([0-9a-f]{8})?$", "description": "This install's random reporter id when the player chose to include it; empty otherwise. Never derived from the hardware. The relay publishes it only as a keyed one-way hash (and a reporter:<hash> label)."},
     "has_screenshot": {"type": "boolean"},
     "log_tail": {"type": "array", "maxItems": 200, "items": {"type": "string", "maxLength": 500}},
+    "play_log": {"type": "string", "minLength": 1, "maxLength": 16384, "description": "Optional, with the player's opt-in. The recent shareable play events, one playLogEntry JSON object per line, in chronological order. The relay enforces a 16 KiB UTF-8 limit."},
     "diagnostics": {
       "type": "object",
       "additionalProperties": false,
@@ -114,6 +115,45 @@
             "avg_ms": {"type": "number", "minimum": 0},
             "p99_ms": {"type": "number", "minimum": 0},
             "seconds": {"type": "number", "minimum": 0}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "playLogEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "time_ms", "fields"],
+      "properties": {
+        "kind": {"enum": [
+          "session", "sample", "ambulance_dispatched", "ambulance_arrived", "busted", "wasted",
+          "police_officer_hit", "wanted_level", "police_helicopter_spawned", "police_helicopter_sight_lost",
+          "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "weather_changed",
+          "vehicle_entered", "garage_entered", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
+          "tester_weather_picked", "tester_hour_picked", "tester_day_length_picked", "traffic_night_headlights"
+        ]},
+        "time_ms": {"type": "integer", "minimum": 0},
+        "x": {"type": "number"},
+        "z": {"type": "number"},
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "frame_ms": {"type": "number"},
+            "physics_ms": {"type": "number"},
+            "fps": {"type": "number"},
+            "hour": {"type": "number"},
+            "speed_mps": {"type": "number"},
+            "stars": {"type": "number"},
+            "count": {"type": "number"},
+            "minutes": {"type": "number"},
+            "auto": {"type": "boolean"},
+            "driving": {"type": "boolean"},
+            "enabled": {"type": "boolean"},
+            "helicopter": {"type": "boolean"},
+            "kind": {"enum": ["auto", "clear", "overcast", "rain", "snow", "fog", "map", "character", "story", "system", "helicopter"]},
+            "tone": {"enum": ["clean", "gritty", "dystopia"]}
           }
         }
       }
