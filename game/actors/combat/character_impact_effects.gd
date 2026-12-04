@@ -66,8 +66,12 @@ func variant_for(impact: String) -> Dictionary:
 ## Samples the visible body before the gameplay handler moves it, tags it out or starts a fall.
 func sample_contact(hit: PersonHit, mesh: Mesh, profile: Dictionary, bones: Array[Transform3D]) -> void:
 	hit.surface = CharacterMark.find_surface(mesh, profile, bones, hit.contact, hit.toward)
-	if hit.surface == null:
+	if hit.surface == null and not hit.contact.is_equal_approx(hit.initial_center):
 		hit.surface = CharacterMark.find_surface(mesh, profile, bones, hit.initial_center, hit.toward)
+	if hit.surface == null and hit.variant.has("mark"):
+		hit.surface = CharacterMark.find_nearby_surface(mesh, profile, bones, hit.contact, hit.toward)
+		if hit.surface == null:
+			push_warning("Character impact mark has no usable body triangles.")
 
 
 ## Samples the rig that is visible at the moment of contact.
@@ -274,6 +278,7 @@ func _body_mark(hit: PersonHit, paint_color: Color, priority: int) -> void:
 		return
 	var mark: MeshInstance3D = chosen.node
 	if not hit.surface.patch(mark.mesh as ArrayMesh, profile, float(tuning["size_m"]), float(data["body_projection_depth_m"])):
+		push_warning("Character impact mark could not be clipped to its body triangle.")
 		_retire(chosen)
 		return
 	mark.set_meta(&"kind", kind)

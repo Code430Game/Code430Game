@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 const PLAYER_SCENE := preload("res://actors/player/player.tscn")
 const TORSO_Y := 1.23
 const FINISHING_HP := 1.0
+const FIXTURE_PROFILE := {"body": 0, "outfit": 0,
+	"height": CharacterProfile.HEIGHT_MIN, "build": CharacterProfile.BUILD_MIN}
 
 var _scene: Node3D
 var _player: Player
@@ -16,16 +18,20 @@ var _hud: PlayerHitHUD
 var _wanted: Wanted
 var _mode: String
 var _preset: String
+var _kit_enabled: bool
 
 
 func before_test() -> void:
 	_mode = ContentMode.current
 	_preset = Settings.current_preset_name
+	_kit_enabled = KitCharacter.enabled
+	KitCharacter.enabled = true
 	ContentMode.set_mode("gritty", false)
 	Settings.apply_preset("deck")
 	_scene = auto_free(Node3D.new())
 	add_child(_scene)
 	_player = PLAYER_SCENE.instantiate()
+	_player.profile = FIXTURE_PROFILE
 	_scene.add_child(_player)
 	_player.set_physics_process(false)
 	_player.activate_camera()
@@ -80,6 +86,7 @@ func after_test() -> void:
 	PlayLog.end()
 	ContentMode.set_mode(_mode, false)
 	Settings.apply_preset(_preset)
+	KitCharacter.enabled = _kit_enabled
 
 
 func _aim_from(point: Vector3) -> void:
@@ -262,6 +269,59 @@ func test_background_probe_stops_at_a_blocking_actor_and_retires_with_its_chunk(
 	target.queue_free()
 	_pool._process(0.0)
 	assert_int(_pool.active_effects("body_marks").size()).is_equal(0)
+
+
+func test_officer_paint_finds_a_surface_when_the_side_ray_misses() -> void:
+	ContentMode.set_mode("clean", false)
+	var officer: Node3D = _officer(Vector3.FORWARD * 3.0)
+	var rig: CharacterRig = officer.get_meta("rig")
+	rig.apply_profile({"body": 1, "outfit": 0,
+		"height": CharacterProfile.HEIGHT_MIN, "build": 1.0})
+	var contact: Vector3 = rig.global_position + Vector3.UP * TORSO_Y * CharacterProfile.HEIGHT_MIN
+	var poses: Array[Transform3D] = []
+	for index in range(rig.skeleton.get_bone_count()):
+		poses.append(rig.bone_world(index))
+	assert_object(CharacterMark.find_surface(rig.mesh_instance.mesh, rig.profile,
+		poses, contact, Vector3.LEFT)).is_null()
+	_shooter.hit(_weapon(1), officer.get_meta("body"), contact, Vector3.LEFT,
+		contact + Vector3.LEFT * 2.0)
+	var marks: Array[Node3D] = _pool.active_effects("body_marks")
+	assert_int(marks.size()).is_equal(1)
+	if not marks.is_empty():
+		assert_str(marks[0].get_meta(&"kind")).is_equal("splat")
+		assert_float(marks[0].global_basis.z.dot(Vector3.LEFT)).is_greater(0.15)
+
+
+func test_empty_patch_retries_at_the_sampled_triangle_center() -> void:
+	ContentMode.set_mode("dystopia", false)
+	var officer: Node3D = _officer(Vector3.FORWARD * 3.0)
+	var cue := PersonHit.new()
+	cue.actor = officer
+	cue.rig = officer.get_meta("rig")
+	cue.contact = cue.rig.global_position + Vector3.UP * TORSO_Y
+	cue.initial_center = cue.contact
+	cue.toward = Vector3.BACK
+	cue.variant = _pool.variant_for("energy")
+	_pool.sample_rig(cue)
+	assert_object(cue.surface).is_not_null()
+	if cue.surface == null:
+		return
+	var index: int = cue.surface.bone
+	# Force an empty projection while keeping the sampled triangle for the retry.
+	var bone_pose: Transform3D = cue.rig.bone_world(index)
+	cue.surface.frame.origin += Vector3.UP * 2.0
+	var displaced: Vector3 = cue.surface.frame.origin
+	cue.surface.world_frame = bone_pose * cue.surface.frame
+	_pool.play_person(cue, Color.WHITE, true)
+	var marks: Array[Node3D] = _pool.active_effects("body_marks")
+	assert_int(marks.size()).is_equal(1)
+	assert_int(cue.surface.bone).is_equal(index)
+	assert_float(cue.surface.frame.origin.distance_to(displaced)).is_greater(1.0)
+	if not marks.is_empty():
+		var patch: MeshInstance3D = marks[0]
+		assert_int(patch.mesh.get_surface_count()).is_equal(1)
+		var expected: Transform3D = cue.rig.bone_world(index) * cue.surface.frame
+		assert_vector(patch.global_position).is_equal_approx(expected.origin, Vector3.ONE * 0.001)
 
 
 func test_walker_stain_follows_the_submitted_crowd_pose() -> void:

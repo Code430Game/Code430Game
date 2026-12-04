@@ -13,6 +13,7 @@ var bone: int = -1
 var frame: Transform3D
 var world_frame: Transform3D
 var _part: PackedVector3Array
+var _triangle_center: Vector3
 
 
 ## Finds the nearest visible body triangle along the incoming ray, in its bone's frame.
@@ -45,15 +46,66 @@ static func find_surface(mesh: Mesh, profile: Dictionary, bones: Array[Transform
 			var distance: float = start.distance_squared_to(point)
 			if distance < closest:
 				closest = distance
-				hit.bone = i
-				hit.frame = Transform3D(surface_basis(normal), (point as Vector3) - pivot)
-				hit.world_frame = bones[i] * hit.frame
-				hit._part = part
+				var surface := Transform3D(surface_basis(normal), (point as Vector3) - pivot)
+				hit._attach(i, bones[i], surface, part, (a + b + c) / 3.0 - pivot)
 	return hit if hit.bone >= 0 else null
+
+
+## Finds a nearby triangle interior when the ray passes through a gap in the outfit or pose.
+static func find_nearby_surface(mesh: Mesh, profile: Dictionary, bones: Array[Transform3D],
+		contact: Vector3, toward: Vector3) -> CharacterMark:
+	var hit := CharacterMark.new()
+	var closest: float = INF
+	var found_facing: bool = false
+	var parts: Array = _triangles(mesh)
+	for i in range(bones.size()):
+		var part: PackedVector3Array = parts[i]
+		var pivot: Vector3 = CharacterMesh.bone_pivot(i, profile)
+		var inverse: Transform3D = bones[i].affine_inverse()
+		var local: Vector3 = inverse * contact + pivot
+		var direction: Vector3 = (inverse.basis * toward).normalized()
+		for j in range(0, part.size(), 3):
+			var a: Vector3 = part[j]
+			var b: Vector3 = part[j + 1]
+			var c: Vector3 = part[j + 2]
+			var normal: Vector3 = (c - a).cross(b - a).normalized()
+			if normal.is_zero_approx():
+				continue
+			# Prefer the side seen by the attacker. Take any real surface if none faces them.
+			var facing: bool = normal.dot(direction) >= MIN_FACING
+			if found_facing and not facing:
+				continue
+			var center: Vector3 = (a + b + c) / 3.0
+			var distance: float = local.distance_squared_to(center)
+			if distance < closest or (facing and not found_facing):
+				closest = distance
+				found_facing = facing
+				var surface := Transform3D(surface_basis(normal), center - pivot)
+				hit._attach(i, bones[i], surface, part, surface.origin)
+	return hit if hit.bone >= 0 else null
+
+
+func _attach(index: int, pose: Transform3D, surface: Transform3D,
+		triangles: PackedVector3Array, triangle_center: Vector3) -> void:
+	bone = index
+	frame = surface
+	world_frame = pose * surface
+	_part = triangles
+	_triangle_center = triangle_center
 
 
 ## Rebuilds the pooled patch from the projection volume and the struck bone's triangles.
 func patch(mesh: ArrayMesh, profile: Dictionary, size_m: float, depth_m: float) -> bool:
+	if _clip_patch(mesh, profile, size_m, depth_m):
+		return true
+	# An edge contact can clip away. Recenter on the same triangle's interior.
+	var bone_pose: Transform3D = world_frame * frame.affine_inverse()
+	frame.origin = _triangle_center
+	world_frame = bone_pose * frame
+	return _clip_patch(mesh, profile, size_m, depth_m)
+
+
+func _clip_patch(mesh: ArrayMesh, profile: Dictionary, size_m: float, depth_m: float) -> bool:
 	var pivot: Vector3 = CharacterMesh.bone_pivot(bone, profile)
 	var inverse: Transform3D = frame.affine_inverse()
 	var half_size: float = size_m * 0.6
@@ -79,6 +131,10 @@ func patch(mesh: ArrayMesh, profile: Dictionary, size_m: float, depth_m: float) 
 			if polygon.size() < 3:
 				break
 		for j in range(1, polygon.size() - 1):
+			var first_edge: Vector3 = polygon[j] - polygon[0]
+			var second_edge: Vector3 = polygon[j + 1] - polygon[0]
+			if first_edge.cross(second_edge).length_squared() == 0.0:
+				continue
 			for point: Vector3 in [polygon[0], polygon[j], polygon[j + 1]]:
 				vertices.append(point)
 				normals.append(normal)

@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 
 const TESTBED := preload("res://scenes/play_testbed.tscn")
 const CAR_SCENE := preload("res://actors/vehicles/placeholder_car.tscn")
+const FIXTURE_PROFILE := {"body": 0, "outfit": 0, "height": 1.0, "build": 1.0}
+const APPEARANCE_SEEDS := 16
 
 var _bed: Node
 var _player: Player
@@ -11,11 +13,17 @@ var _police: PoliceManager
 var _gang: FactionManager
 var _old_tone: String
 var _old_mute: bool
+var _old_preset: String
+var _old_kit_enabled: bool
 
 
 func before() -> void:
 	_old_tone = ContentMode.current
 	_old_mute = AudioServer.is_bus_mute(0)
+	_old_preset = Settings.current_preset_name
+	_old_kit_enabled = KitCharacter.enabled
+	KitCharacter.enabled = true
+	Settings.apply_preset("deck")
 	_bed = TESTBED.instantiate()
 	_bed.set("_pack_id", "code430.proving-ground")
 	_bed.set("_mute", true)
@@ -36,6 +44,8 @@ func before() -> void:
 func before_test() -> void:
 	ContentMode.set_mode("gritty", false)
 	_player.exit_vehicle()
+	_player.apply_profile(FIXTURE_PROFILE)
+	_player.rig().set_walk(0.0, 0.0)
 	_player.health = _player.max_health
 	_player.stuck_s = 0.0
 	_player.reset_facing(0.0)
@@ -45,6 +55,8 @@ func before_test() -> void:
 func after() -> void:
 	ContentMode.set_mode(_old_tone, false)
 	AudioServer.set_bus_mute(0, _old_mute)
+	Settings.apply_preset(_old_preset)
+	KitCharacter.enabled = _old_kit_enabled
 	if is_instance_valid(_bed):
 		var streamer: ChunkStreamer = _bed.get("_streamer")
 		if streamer != null:
@@ -106,7 +118,10 @@ func test_clean_police_net_and_gang_paint_keep_their_outcomes() -> void:
 	_gang._fire(member, _player, _gang.faction(_gang.turfs[index].faction), _gang.weapon("gun"))
 	assert_int(_gang.tags).is_equal(before_tags + 1)
 	assert_str(_feedback.hud.direction).is_equal("left")
-	assert_str(_feedback.effects.active_effects("body_marks")[0].get_meta(&"kind")).is_equal("splat")
+	var marks: Array[Node3D] = _feedback.effects.active_effects("body_marks")
+	assert_int(marks.size()).is_equal(1)
+	if not marks.is_empty():
+		assert_str(marks[0].get_meta(&"kind")).is_equal("splat")
 	assert_float(_player._hit_pose_duration).is_equal(0.12)
 	var officer: Node3D = _police.place_officer(_player.global_position + Vector3.BACK * 6.0)
 	_police._step_officer(officer, 0.0)
@@ -123,6 +138,35 @@ func test_clean_police_net_and_gang_paint_keep_their_outcomes() -> void:
 	for denied: String in ["bullet", "blade", "energy"]:
 		assert_bool(_feedback.variant_for(denied).has("mark")).is_false()
 	_police.reset()
+
+
+func test_paint_marks_all_seeded_bodies_from_each_direction() -> void:
+	ContentMode.set_mode("clean", false)
+	var rng := RandomNumberGenerator.new()
+	for kit_enabled: bool in [true, false]:
+		KitCharacter.enabled = kit_enabled
+		for body in range(CharacterProfile.BODY_COUNT):
+			var outfit_count: int = maxi(1, KitCharacter.choices(body, "outfit").size())
+			for height: float in [CharacterProfile.HEIGHT_MIN, CharacterProfile.HEIGHT_MAX]:
+				for appearance_seed in range(maxi(APPEARANCE_SEEDS, outfit_count)):
+					rng.seed = appearance_seed
+					var profile: Dictionary = CharacterProfile.random(rng)
+					profile["body"] = body
+					profile["height"] = height
+					profile["outfit"] = appearance_seed % outfit_count
+					_player.apply_profile(profile)
+					for bearing: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+						_player.reset_facing(0.0)
+						_player.rig().set_walk(appearance_seed * TAU / APPEARANCE_SEEDS, float(appearance_seed % 2))
+						_hit("paint", bearing, 0.0)
+						var marks: Array[Node3D] = _feedback.effects.active_effects("body_marks")
+						if marks.size() != 1:
+							var context: String = "kit=%s body=%d height=%.2f outfit=%d seed=%d bearing=%s" % [
+								kit_enabled, body, height, profile["outfit"], appearance_seed, bearing]
+							assert_int(marks.size()).override_failure_message("Missing paint mark for " + context).is_equal(1)
+							KitCharacter.enabled = true
+							return
+	KitCharacter.enabled = true
 
 
 func test_tone_changes_and_profile_rebuild_clear_transients() -> void:
