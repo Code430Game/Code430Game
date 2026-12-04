@@ -4,10 +4,13 @@ render_mode depth_draw_never, shadows_disabled;
 uniform sampler2D outline : source_color, filter_linear, repeat_disable;
 instance uniform vec4 mark_color : source_color = vec4(1.0);
 
+const float DEPTH_BIAS_M = 0.002;
+
 void vertex() {
-	// Keep the geometry on the clothing. A tiny reverse-Z bias resolves coplanar depth.
-	POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	POSITION.z += 0.000002 * POSITION.w;
+	// Bias coplanar clothing depth by the same small distance at any camera range.
+	vec4 view_position = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	view_position.z += DEPTH_BIAS_M;
+	POSITION = PROJECTION_MATRIX * view_position;
 }
 
 void fragment() {

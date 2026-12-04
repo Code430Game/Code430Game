@@ -177,7 +177,7 @@ func _process(delta: float) -> void:
 			if slot.owner_id == 0:
 				continue
 			if _elapsed_s >= slot.until_s or not _valid(slot.hit.actor) or (
-					slot.surface_id != 0 and not _valid(instance_from_id(slot.surface_id) as Node)):
+					slot.surface_id != 0 and not _valid(instance_from_id(slot.surface_id))):
 				_retire(slot)
 			elif slot.contact != null and not _place_body_mark(slot):
 				_retire(slot)
@@ -186,8 +186,8 @@ func _process(delta: float) -> void:
 	set_process(active)
 
 
-func _valid(node: Node) -> bool:
-	return is_instance_valid(node) and node.is_inside_tree() and not node.is_queued_for_deletion()
+func _valid(node: Variant) -> bool:
+	return is_instance_valid(node) and node is Node and node.is_inside_tree() and not node.is_queued_for_deletion()
 
 
 func _take(slots: Array[Slot], pool: String, hit: PersonHit, priority: int, duration: float) -> Slot:
@@ -347,7 +347,7 @@ func sample_background(hit: PersonHit, shooter: CollisionObject3D) -> void:
 
 func _world_mark(hit: PersonHit, paint_color: Color, priority: int) -> void:
 	var surface: Dictionary = hit.world_contact
-	if not _valid(instance_from_id(surface["collider_id"]) as Node):
+	if not _valid(instance_from_id(surface["collider_id"])):
 		return
 	var normal: Vector3 = surface["normal"]
 	var kind: String = hit.variant["world_mark"]

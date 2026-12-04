@@ -597,7 +597,8 @@ func _finish_person(cue: PersonHit, w: Dictionary, outcome: String, fall: Charac
 	if outcome.is_empty() or outcome == "sent":
 		return
 	var impact: String = str(w.get("impact", ""))
-	if impact == "paint" and (cue == null or cue.walker == null):
+	# The walker paint path advances the palette before applying paint.
+	if impact == "paint" and outcome != "painted":
 		_next_paint()
 	if impact == "fist" and effects != null:
 		effects.sound(str(weapons.impact("fist").get("sound", "")))

@@ -271,6 +271,50 @@ func test_background_probe_stops_at_a_blocking_actor_and_retires_with_its_chunk(
 	assert_int(_pool.active_effects("body_marks").size()).is_equal(0)
 
 
+func test_freeing_an_officer_retires_effects_and_keeps_updating_other_slots() -> void:
+	var removed: Node3D = _officer(Vector3.FORWARD * 3.0)
+	var survivor: Node3D = _officer(Vector3(2.0, 0.0, -3.0))
+	var gun: Dictionary = _weapon(2)
+	_contact(removed.get_meta("body"), gun, removed.global_position + Vector3.UP * TORSO_Y)
+	_contact(survivor.get_meta("body"), gun, survivor.global_position + Vector3.UP * TORSO_Y)
+	var rig: CharacterRig = survivor.get_meta("rig")
+	assert_int(_pool.active_effects("body_marks").size()).is_equal(2)
+	assert_int(_pool.active_effects("emitters").size()).is_equal(2)
+
+	_police.officers.erase(removed)
+	removed.free()
+	_pool._process(0.05)
+	assert_int(_pool.active_effects("body_marks").size()).is_equal(1)
+	assert_int(_pool.active_effects("emitters").size()).is_equal(1)
+	assert_float(rig.hit_weight).is_less(1.0)
+	assert_float(rig.hit_weight).is_greater(0.0)
+
+	_pool._process(0.5)
+	assert_int(_pool.active_effects("emitters").size()).is_equal(0)
+	assert_float(rig.hit_weight).is_equal(0.0)
+
+
+func test_person_paint_advances_palette_once_per_hit_without_the_effects_pool() -> void:
+	ContentMode.set_mode("clean", false)
+	_shooter.impacts = null
+	var brush: Dictionary = _weapon(1)
+	var walker: Pedestrian = _walker(Vector3(2.0, 0.0, -3.0))
+	var officer: Node3D = _officer(Vector3.FORWARD * 3.0)
+	var member: GangMember = _member(Vector3(-2.0, 0.0, -3.0))
+
+	_contact(walker.body, brush, walker.position() + Vector3.UP * TORSO_Y)
+	assert_int(_shooter._paint_index).is_equal(1)
+	assert_int(walker.paint_index).is_equal(2)
+	_contact(officer.get_meta("body"), brush, officer.global_position + Vector3.UP * TORSO_Y)
+	assert_int(_shooter._paint_index).is_equal(2)
+	_contact(member.body, brush, member.global_position + Vector3.UP * TORSO_Y)
+	assert_int(_shooter._paint_index).is_equal(3)
+	_contact(walker.body, brush, walker.position() + Vector3.UP * TORSO_Y)
+	assert_int(_shooter._paint_index).is_equal(0)
+	assert_int(walker.paint_index).is_equal(1)
+	_shooter.impacts = _pool
+
+
 func test_officer_paint_finds_a_surface_when_the_side_ray_misses() -> void:
 	ContentMode.set_mode("clean", false)
 	var officer: Node3D = _officer(Vector3.FORWARD * 3.0)
