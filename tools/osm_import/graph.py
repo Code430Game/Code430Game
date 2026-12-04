@@ -106,6 +106,7 @@ class RoadGraph:
     notes: dict = field(default_factory=dict)
     bus_stops: list[dict] = field(default_factory=list)  # {"id", "position", "edge"}
     gores: list = field(default_factory=list)  # bridges.DeckStrip, set by gores.build_gores
+    approach_walk_contacts: set[Point] = field(default_factory=set)  # shared walk/ramp heights
 
     def incident(self) -> dict[str, list[str]]:
         """Node id -> ids of edges touching it."""

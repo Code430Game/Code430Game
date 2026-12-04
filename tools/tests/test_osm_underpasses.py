@@ -1,9 +1,12 @@
-from osm_import.graph import PedestrianWay, RoadEdge, RoadGraph, RoadNode
-from osm_import.pack import FLAT_MARGIN_M, _road_footprints
+import pytest
+
+from osm_import.graph import PedestrianWay, Point, RoadEdge, RoadGraph, RoadNode
+from osm_import.pack import FLAT_MARGIN_M, _road_footprints, lift_buried_paths
 from osm_import.underpasses import (
     CEILING_SLAB_M,
     CLEARANCE_M,
     RAMP_GRADE,
+    ROOF_GAP_M,
     TERRAIN_MARGIN_M,
     TUNNEL_MARGIN_M,
     dig_underpasses,
@@ -98,3 +101,132 @@ def test_terrain_margin_is_narrow_for_dug_ways_and_default_elsewhere():
     assert margins[0] == TUNNEL_MARGIN_M  # the tunnel
     assert margins[-60] == TERRAIN_MARGIN_M  # its ramp
     assert margins[100] == FLAT_MARGIN_M
+
+
+def _road(points: list[Point], layer: int = 0) -> RoadGraph:
+    edge = RoadEdge(
+        "road",
+        "a",
+        "b",
+        points,
+        "residential",
+        1,
+        1,
+        False,
+        40,
+        2.0,
+        layer,
+        False,
+        layer < 0,
+        None,
+        1,
+        [],
+    )
+    return RoadGraph(
+        {node: RoadNode(node, point, []) for node, point in zip(("a", "b"), points, strict=True)},
+        {edge.id: edge},
+        [],
+    )
+
+
+@pytest.mark.parametrize("walk_cover", [False, True], ids=["road", "walk"])
+def test_lowest_cover_at_roof_edge_preserves_headroom_and_ramp(walk_cover):
+    # The surface misses the centreline and reaches its lowest height well outside the roof.
+    cover = [(-10.0, 63.0, 9.25), (30.0, 67.0, 9.25)]
+    graph = _road(cover) if not walk_cover else RoadGraph({}, {}, [])
+    tunnel = PedestrianWay(
+        "passage",
+        [(0.0, 65.0, 0.0), (20.0, 65.0, 0.0)],
+        "footway",
+        2,
+        None,
+        covered=True,
+        layer=-1,
+        width_m=2.0,
+    )
+    approach = PedestrianWay(
+        "approach",
+        [(-40.0, 65.0, 0.0), (0.0, 65.0, 0.0)],
+        "footway",
+        3,
+        None,
+    )
+    graph.pedestrian = [tunnel, approach]
+    if walk_cover:
+        graph.pedestrian.append(PedestrianWay("walk", cover, "footway", 4, None, width_m=2.0))
+
+    assert dig_underpasses(graph, lambda x, z: 66.6)["tunnels"] == 1
+    top = tunnel.top[0]
+    floor = tunnel.polyline[0][1]
+    # The slope reaches 64 m at the start of the roof. The low end 10 m away is irrelevant.
+    assert top == pytest.approx(64.0 - ROOF_GAP_M, abs=0.01)
+    assert tunnel.top[-1] == top
+    assert tunnel.polyline[-1][1] == floor
+    assert top - floor == pytest.approx(CLEARANCE_M - CEILING_SLAB_M)
+    assert approach.polyline[-1][1] == pytest.approx(floor)
+    assert approach.polyline[0][1] == 65.0
+    for a, b in zip(approach.polyline, approach.polyline[1:], strict=False):
+        assert abs(a[1] - b[1]) <= RAMP_GRADE * abs(a[0] - b[0]) + 1e-9
+
+
+def test_mitred_corner_is_covered_with_a_lower_road_beneath_it():
+    graph = _road([(26.0, 65.0, -7.0), (30.0, 65.0, -7.0)])
+    below = _road([(23.0, 57.0, -5.0), (30.0, 57.0, -5.0)], layer=-2).edges["road"]
+    below.id = "below"
+    graph.edges[below.id] = below
+    tunnel = PedestrianWay(
+        "passage",
+        [(0.0, 65.0, 0.0), (20.0, 65.0, 0.0), (20.0, 65.0, 20.0)],
+        "footway",
+        2,
+        None,
+        covered=True,
+        layer=-1,
+        width_m=2.0,
+    )
+    approach = PedestrianWay(
+        "approach",
+        [(-40.0, 65.0, 0.0), (0.0, 65.0, 0.0)],
+        "footway",
+        3,
+        None,
+    )
+    graph.pedestrian = [tunnel, approach]
+
+    dig_underpasses(graph, lambda x, z: 67.0)
+    assert tunnel.top == pytest.approx([65.0 - ROOF_GAP_M] * 3)
+
+
+def test_road_crossing_the_original_floor_caps_the_entire_overlap():
+    road = _road([(-10.0, 60.0, 9.25), (30.0, 68.0, 9.25)], layer=-2)
+    tunnel = _way("passage", [(0.0, 65.0, 0.0), (20.0, 65.0, 0.0)], covered=True)
+    tunnel.layer = -1
+    approach = _way("approach", [(-40.0, 65.0, 0.0), (0.0, 65.0, 0.0)])
+    road.pedestrian = [tunnel, approach]
+
+    dig_underpasses(road, lambda x, z: 67.0)
+    # The road straddles the old floor at 63.6 m. Its low end within the roof still wins.
+    assert tunnel.top[0] == pytest.approx(62.0 - ROOF_GAP_M, abs=0.011)
+    assert tunnel.top[0] - tunnel.polyline[0][1] == pytest.approx(CLEARANCE_M - CEILING_SLAB_M)
+
+
+@pytest.mark.parametrize(("run", "kind"), [(20.0, "footway"), (13.0, "steps")])
+def test_lowered_approach_meets_its_walk_at_both_grades(run, kind):
+    graph = _road([(0.0, 64.0, 9.25), (20.0, 64.0, 9.25)])
+    tunnel = _way("passage", [(0.0, 65.0, 0.0), (20.0, 65.0, 0.0)], covered=True)
+    approach = _way("approach", [(-run, 65.0, 0.0), (0.0, 65.0, 0.0)])
+    walk = _way("walk", [(-40.0, 65.0, 0.0), (-run, 65.0, 0.0)])
+    graph.pedestrian = [tunnel, approach, walk]
+
+    dig_underpasses(graph, lambda x, z: 66.6)
+
+    assert approach.polyline[0] == walk.polyline[-1]
+    assert approach.polyline[-1] == tunnel.polyline[0]
+    assert approach.kind == kind
+    grade = (walk.polyline[-1][1] - tunnel.polyline[0][1]) / run
+    assert (grade > 0.25) == (kind == "steps")
+    assert tunnel.top[0] == pytest.approx(64.0 - ROOF_GAP_M)
+    # Terrain may lift the adjoining walk away from the portal, but not at the shared point.
+    assert lift_buried_paths(graph, lambda x, z: 65.2) == 1
+    assert walk.polyline[0][1] > 65.0
+    assert approach.polyline[0] == walk.polyline[-1]
