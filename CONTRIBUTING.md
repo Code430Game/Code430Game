@@ -128,6 +128,12 @@ covers names, layout, versions and releases.
 - The maintainer reviews, plays it on the Deck when it needs that, and merges. Once a change
   is fully done and tried, it's archived with `openspec archive <id>`.
 
+## Releases
+
+The game is released in small steps: when 10 game changes have merged since the last tag, or
+after 2 weeks with any. `scripts/release-due.sh` says whether one is due, and
+[docs/releasing.md](docs/releasing.md) has the version rules and the steps.
+
 ## Reporting bugs
 
 Use the in-game reporter (it files a GitHub issue with a screenshot, the place and
