@@ -679,7 +679,7 @@ func in_fight(m: GangMember) -> bool:
 
 ## A weapon `w` hit member `m` at `pos`, fired from `from`: "stagger", "down", "tagged" or ""
 ## (not in the fight). A guest forwards the hit to the host. The crew goes to attack at once.
-func hit_member(m: GangMember, w: Dictionary, pos: Vector3, from: Vector3) -> String:
+func hit_member(m: GangMember, w: Dictionary, pos: Vector3, from: Vector3, cue: PersonHit = null) -> String:
 	if mirror:
 		if on_guest_hit.is_valid():
 			on_guest_hit.call(m.turf_index, m.seed, str(w.get("id", "")), pos, from)
@@ -696,7 +696,10 @@ func hit_member(m: GangMember, w: Dictionary, pos: Vector3, from: Vector3) -> St
 		return "stagger"
 	if _clock - m.last_hit > float(config.get("recover_s", 3.0)):
 		m.hp = m.toughness
-	m.hp -= float((config.get("damage", {}) as Dictionary).get(key, config.get("default_damage", 34.0)))
+	var damage: float = float((config.get("damage", {}) as Dictionary).get(key, config.get("default_damage", 34.0)))
+	m.hp -= damage
+	if cue != null and kind != "paint" and m.toughness > 0.0:
+		cue.damage_fraction = damage / m.toughness
 	m.last_hit = _clock
 	if m.hp > 0.0:
 		_stagger(m, from)

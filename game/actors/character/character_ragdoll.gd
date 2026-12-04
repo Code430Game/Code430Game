@@ -51,6 +51,7 @@ var rig: CharacterRig
 var simulator: PhysicalBoneSimulator3D
 var bones: Array[PhysicalBone3D] = []
 var active: bool = false
+var generation: int = 0
 var _settled: bool = false
 var _profile: Dictionary = {}
 
@@ -135,6 +136,8 @@ func begin(profile: Dictionary, xform: Transform3D, phase: float = 0.0, amount: 
 	var p := CharacterProfile.normalise(profile)
 	if p != _profile:
 		build(p)
+	generation += 1
+	rig.show()
 	process_mode = Node.PROCESS_MODE_INHERIT
 	visible = true
 	global_transform = xform
@@ -214,6 +217,13 @@ func settle() -> void:
 		skeleton.set_bone_pose(i, local)
 	_settled = true
 	settled.emit()
+
+
+## World pose of the animated or physical bone carrying a mark.
+func bone_world(index: int) -> Transform3D:
+	if active and not _settled:
+		return bones[index].global_transform * bones[index].body_offset.affine_inverse()
+	return rig.bone_world(index)
 
 
 func is_settled() -> bool:

@@ -3,7 +3,6 @@ extends Node
 ## Presents accepted hits for the local victim. CharacterImpactEffects owns the contact
 ## rendering. The kick, HUD and two SFX voices are independent of the contact draw budget.
 
-const DATA_PATH := "res://actors/combat/player_hit_feedback.json"
 const IMPACT_DB := -10.0
 const BREATH_DB := -24.0
 const AUDIO_RATE := 16000
@@ -22,12 +21,10 @@ var _streams: Dictionary = {}
 
 
 func _ready() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	data = effects.data
 	hud.duration_s = float(data["indicator_s"])
 	hud.fade_s = float(data["indicator_fade_s"])
 	hud.injury_blend_s = float(data["injury_blend_s"])
-	effects = CharacterImpactEffects.new()
-	add_child(effects)
 	_impact = AudioStreamPlayer.new()
 	_impact.bus = &"SFX"
 	_impact.volume_db = IMPACT_DB
@@ -44,13 +41,7 @@ func _ready() -> void:
 
 ## Uses the tagged impact family, falling back to dry feedback if no entry is allowed.
 func variant_for(impact: String) -> Dictionary:
-	var item: Dictionary = data["impacts"].get(impact, {})
-	var variants: Dictionary = item.get("variants", {}).duplicate()
-	variants["fallback"] = data["fallback"]
-	var selected: Dictionary = ContentMode.pick_variant({"id": "player_" + impact, "variants": variants})
-	if bool(selected.get("lethal", false)) and not ContentMode.flag("lethal_weapons"):
-		return data["fallback"]
-	return selected
+	return effects.variant_for(impact)
 
 
 ## Restraint and larger hits use the heavy pose. A paint tag uses the light pose.
@@ -69,20 +60,22 @@ func present(hit: PlayerHit, sector: String, contact: Vector3, toward: Vector3,
 	_play_impact(str(variant["sound"]))
 	if terminal:
 		return
-	var pose: Dictionary = data["poses"][variant["pose"]][strength]
-	player.react_to_hit(toward, pose, float(data[strength + "_pose_s"]), strength == "heavy")
 	var paint_color := Color.WHITE
 	if not paint_palette.is_empty():
 		var paint: Array = paint_palette[posmod(hit.tag_count - 1, paint_palette.size())]
 		paint_color = Color(float(paint[0]), float(paint[1]), float(paint[2]))
-	effects.play(player.rig(), contact, toward, variant, data, paint_color)
+	effects.play_victim(player, contact, toward, hit.impact, paint_color)
+	var poses: Dictionary = data["poses"][variant["pose"]]
+	var pose: Dictionary = poses.get(strength, poses.get("heavy", {}))
+	player.react_to_hit(toward, pose, float(data[strength + "_pose_s"]), strength == "heavy")
 
 
 ## Clears the active direction cue, impact audio and body effects.
 func clear() -> void:
 	hud.clear_hit()
+	hud.clear_confirm()
 	_impact.stop()
-	effects.clear()
+	effects.clear_target(player.get_instance_id())
 
 
 func _on_low_health_changed(active: bool, _fraction: float) -> void:

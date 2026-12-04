@@ -33,6 +33,31 @@ var walk_amount: float = 0.0  # 0 standing .. 1 full stride
 var body: PedestrianBody = null
 var ragdoll: CharacterRagdoll = null  # while knocked down, when the pool has one
 
+# Presentation only. The physics transform and fall timer continue under the preview.
+var impact_before_fall: bool = false
+var impact_standing: Transform3D
+var impact_lean: Vector3
+# Marks follow the pose actually submitted to the MultiMesh, including between physics ticks.
+var has_drawn_pose: bool = false
+var drawn_transform: Transform3D
+var drawn_walk: Vector2
+
+
+## Draw pose shared by the MultiMesh instance and any attached mark.
+func impact_transform() -> Transform3D:
+	var pose: Transform3D = impact_standing if impact_before_fall else transform
+	pose.basis *= Basis.from_euler(impact_lean)
+	return pose
+
+
+## World-space bone pose equivalent to the crowd shader's vertex transform.
+func impact_bone_world(index: int, profile: Dictionary) -> Transform3D:
+	var amount: float = walk_amount if impact_before_fall or state == State.WALKING else 0.0
+	var walk: Vector2 = drawn_walk if has_drawn_pose else Vector2(walk_phase, amount)
+	var body: Transform3D = drawn_transform if has_drawn_pose else impact_transform()
+	var pose: Dictionary = CharacterMesh.walk_pose(walk.x, walk.y)
+	return body * CharacterMesh.bone_global(index, profile, pose)
+
 
 func position() -> Vector3:
 	return transform.origin

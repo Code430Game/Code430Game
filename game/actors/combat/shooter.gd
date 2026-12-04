@@ -27,6 +27,7 @@ const RETICLE_PROJECT_M := 10.0
 const BALL_POOL := 12
 const BALL_LIFE_S := 2.0
 const MUZZLE_UP_M := 1.35
+const PERSON_CONTACT_HEIGHT_M := 1.23
 
 var player: Player
 var peds: PedestrianManager
@@ -35,6 +36,8 @@ var police: PoliceManager
 ## The factions, whose members the weapons reach (add-hostile-gang); null: none.
 var factions: FactionManager
 var effects: CombatEffects
+var impacts: CharacterImpactEffects
+var hit_hud: PlayerHitHUD
 var weapons: WeaponSet
 var hud: Label
 var reticle: Control
@@ -66,6 +69,8 @@ func _ready() -> void:
 		effects.palette = weapons.config.get("paint_colors", [])
 		var caps: Dictionary = weapons.config.get("decal_cap", {})
 		effects.cap = int(caps.get(Settings.current_preset_name, caps.get("deck", 48)))
+	if peds != null and impacts != null:
+		peds.impact_target_removed.connect(_on_walker_removed)
 	ContentMode.mode_changed.connect(_on_mode_changed)
 	page = WeaponPage.new(weapons)
 	if wheel != null and wheel.pages.is_empty():
@@ -77,6 +82,8 @@ func _on_mode_changed(_id: String) -> void:
 	weapons.refill()
 	if weapons.slot > 0 and weapons.current().is_empty():
 		weapons.slot = 0
+	if hit_hud != null:
+		hit_hud.clear_confirm()
 	if effects != null:
 		effects.clear_marks()
 	_show_slot(false)
@@ -255,6 +262,8 @@ func reset() -> void:
 	_cooldown = 0.0
 	_streaks.clear()
 	_drop_fists()
+	if hit_hud != null:
+		hit_hud.clear_confirm()
 	if player != null:
 		player.aiming = false
 		player.look_locked = false
@@ -362,7 +371,7 @@ func _shoot(w: Dictionary) -> void:
 		if bool(w.get("tracer", false)):
 			effects.tracer(muzzle, end)
 	if not res.is_empty():
-		hit(w, res["collider"], res["position"], res["normal"], muzzle)
+		hit(w, res["collider"], res["position"], res["normal"], muzzle, (ray[0] - ray[1]).normalized())
 	if peds != null and str(w.get("impact", "")) in ["bullet", "energy"]:
 		peds.flee(player.global_position, float(weapons.config.get("earshot_m", 30.0)), float(weapons.config.get("flee_s", 6.0)))
 
@@ -381,14 +390,14 @@ func _swing(w: Dictionary) -> void:
 	for r in player.get_world_3d().direct_space_state.intersect_shape(q, 8):
 		var body: Object = r["collider"]
 		if body is OfficerBody and police != null and police.in_fight((body as OfficerBody).officer):
-			hit(w, body, centre, -fwd, player.global_position)
+			hit(w, body, centre, -fwd, player.global_position, -fwd)
 			return
 		if body is FactionBody and factions != null and (factions.mirror or factions.in_fight((body as FactionBody).member)):
-			hit(w, body, centre, -fwd, player.global_position)
+			hit(w, body, centre, -fwd, player.global_position, -fwd)
 			return
 		var who: Pedestrian = peds.agent_of(body as Node) if peds != null and body is Node else null
 		if who != null and who.state == Pedestrian.State.WALKING:
-			hit(w, body, centre, -fwd, player.global_position)
+			hit(w, body, centre, -fwd, player.global_position, -fwd)
 			return
 	# Nobody there: a paint brush still daubs the wall it touches.
 	var wall := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP, centre + fwd * 0.6)
@@ -416,6 +425,7 @@ func _launch(w: Dictionary) -> void:
 	ball.visible = true
 	ball.global_position = muzzle
 	ball.linear_velocity = (ray[1] - muzzle).normalized() * float(w.get("speed_mps", 40.0))
+	ball.set_meta(&"incoming_velocity", ball.linear_velocity)
 	_ball_age[ball] = 0.0
 	if effects != null:
 		effects.flash(muzzle, Color(0.9, 0.95, 1.0))
@@ -453,13 +463,16 @@ func _on_ball_hit(body: Node, ball: RigidBody3D) -> void:
 	if not _ball_age.has(ball):
 		return
 	var w: Dictionary = ball.get_meta("weapon", {})
-	var v := ball.linear_velocity
-	hit(w, body, ball.global_position, -v.normalized() if v.length() > 0.1 else Vector3.UP, player.global_position)
+	var v: Vector3 = ball.get_meta(&"incoming_velocity", ball.linear_velocity)
+	var toward: Vector3 = -v.normalized()
+	var normal: Vector3 = -ball.linear_velocity.normalized() if ball.linear_velocity.length() > 0.1 else Vector3.UP
+	hit(w, body, ball.global_position, normal, player.global_position, toward)
 	_retire(ball)
 
 
 func _step_balls(delta: float) -> void:
 	for b: RigidBody3D in _ball_age.keys():
+		b.set_meta(&"incoming_velocity", b.linear_velocity)
 		_ball_age[b] = float(_ball_age[b]) + delta
 		if float(_ball_age[b]) > BALL_LIFE_S:
 			_retire(b)
@@ -472,36 +485,26 @@ func _retire(ball: RigidBody3D) -> void:
 	ball.set_deferred("global_position", Vector3(0, -1000, 0))
 
 
-## One hit, whatever made it: a mark on world surfaces; on a walker, a knock-down for a
-## lethal variant (blood only where gore is allowed) or paint and a run for a non-lethal one.
-func hit(w: Dictionary, collider: Object, pos: Vector3, normal: Vector3, from: Vector3) -> void:
-	var kind := str(w.get("impact", ""))
-	var imp := weapons.impact(kind)
+## Routes any weapon contact through its existing gameplay handler, then presents accepted person hits.
+func hit(w: Dictionary, collider: Object, pos: Vector3, normal: Vector3, from: Vector3,
+		toward: Vector3 = Vector3.ZERO) -> void:
+	var kind: String = str(w.get("impact", ""))
+	var imp: Dictionary = weapons.impact(kind)
+	var direction: Vector3 = (from - pos).normalized() if toward.is_zero_approx() else toward.normalized()
+	if direction.is_zero_approx():
+		direction = normal.normalized()
 	if collider is OfficerBody:
-		_hit_officer((collider as OfficerBody).officer, w, pos, from)
+		var body: OfficerBody = collider
+		_hit_officer(body, w, pos, from, direction)
 		return
 	if collider is FactionBody:
-		_hit_member((collider as FactionBody).member, w, pos, from)
+		var body: FactionBody = collider
+		_hit_member(body, w, pos, from, direction)
 		return
 	var a: Pedestrian = peds.agent_of(collider as Node) if peds != null and collider is Node else null
-	if a != null and a.state != Pedestrian.State.WALKING:
-		return  # already down or falling: nothing more happens, and no new crime is reported
-	if a != null and kind == "fist":
-		_fist_hit(a, w, pos, from)
-		return
 	if a != null:
-		if bool(w.get("lethal", false)) and ContentMode.flag("lethal_weapons"):
-			var push := (pos - from)
-			push.y = 0.0
-			push = push.normalized() * float(imp.get("lethal_push", 400.0)) + Vector3.UP * 60.0
-			peds.knock_down(a, push, pos)
-			hit_person.emit(a, w, true)
-			if effects != null and ContentMode.allows("gore"):
-				effects.mark("blood", a.position() + Vector3.UP * 0.02, Vector3.UP)
-		else:
-			_paint_index = (_paint_index + 1) % 4
-			peds.paint(a, _paint_index, from, float(weapons.config.get("flee_s", 6.0)))
-			hit_person.emit(a, w, false)
+		if a.state == Pedestrian.State.WALKING:
+			_hit_walker(a, collider as CollisionObject3D, w, imp, pos, from, direction)
 		return
 	var dmg: VehicleDamage = collider.get("damage") if collider is VehicleBody3D and "damage" in collider else null
 	if dmg != null:
@@ -509,51 +512,135 @@ func hit(w: Dictionary, collider: Object, pos: Vector3, normal: Vector3, from: V
 		dmg.take(float(imp.get("vehicle_damage", 0.0)), (collider as Node3D).to_local(pos))
 		return
 	if effects != null and collider is StaticBody3D:
-		_paint_index = (_paint_index + 1) % 4
+		_next_paint()
 		effects.mark(str(imp.get("decal", "")), pos, normal, _paint_index)
 
 
-## A hit on a police officer (add-police-combat): the PoliceManager decides what it does; a
-## knock-down by a lethal weapon leaves blood where gore is allowed, and paint marks the ground
-## by a tagged-out officer.
-func _hit_officer(o: Node3D, w: Dictionary, pos: Vector3, from: Vector3) -> void:
-	if police == null or o == null:
+func _hit_officer(body: OfficerBody, w: Dictionary, pos: Vector3, from: Vector3, toward: Vector3) -> void:
+	var officer: Node3D = body.officer
+	if police == null or officer == null or not police.in_fight(officer):
 		return
-	var kind := str(w.get("impact", ""))
-	var result := police.hit_officer(o, w, pos, from)
-	if result == "" or effects == null:
-		return
-	if kind == "fist":
-		effects.sound(str(weapons.impact("fist").get("sound", "")))
-	if result == "down" and bool(w.get("lethal", false)) and ContentMode.allows("gore"):
-		effects.mark("blood", o.global_position + Vector3.UP * 0.02, Vector3.UP)
-	elif kind == "paint":
-		_paint_index = (_paint_index + 1) % 4
-		effects.mark(str(weapons.impact(kind).get("decal", "")), o.global_position + Vector3.UP * 0.02, Vector3.UP, _paint_index)
+	var cue: PersonHit = _rig_contact("officer", officer, body, officer.get_meta("rig"), pos, toward, w)
+	var result: String = police.hit_officer(officer, w, pos, from, cue)
+	var fall: CharacterRagdoll = officer.get_meta("ragdoll") if result == "down" else null
+	_finish_person(cue, w, result, fall, true)
 
 
-## A hit on a gang member (add-hostile-gang): the FactionManager decides what it does (and a
-## guest's hit goes to the host); blood where a lethal weapon downs them and gore is allowed,
-## paint by a tagged-out member.
-func _hit_member(m: GangMember, w: Dictionary, pos: Vector3, from: Vector3) -> void:
-	if factions == null or m == null:
+func _hit_member(body: FactionBody, w: Dictionary, pos: Vector3, from: Vector3, toward: Vector3) -> void:
+	var member: GangMember = body.member
+	if factions == null or member == null:
 		return
-	var kind := str(w.get("impact", ""))
-	var result := factions.hit_member(m, w, pos, from)
-	if result == "" or result == "sent" or effects == null:
+	if factions.mirror:
+		factions.hit_member(member, w, pos, from)
 		return
+	if not factions.in_fight(member):
+		return
+	var cue: PersonHit = _rig_contact("gang", member, body, member.rig, pos, toward, w)
+	var result: String = factions.hit_member(member, w, pos, from, cue)
+	_finish_person(cue, w, result, member.ragdoll, true)
+
+
+func _hit_walker(a: Pedestrian, body: CollisionObject3D, w: Dictionary, imp: Dictionary,
+		pos: Vector3, from: Vector3, toward: Vector3) -> void:
+	var kind: String = str(w.get("impact", ""))
+	var cue: PersonHit
+	if impacts != null:
+		cue = _contact("pedestrian", peds, body, pos, toward, w)
+		cue.walker = a
+		cue.standing_transform = a.transform
+		cue.initial_center = a.position() + Vector3.UP * PERSON_CONTACT_HEIGHT_M
+		peds.sample_impact(a, cue, impacts)
+		impacts.sample_background(cue, player)
+	var result: String
 	if kind == "fist":
+		result = "down" if _fist_hit(a, w, pos, from) else "shove"
+	elif bool(w.get("lethal", false)) and ContentMode.flag("lethal_weapons"):
+		var push: Vector3 = pos - from
+		push.y = 0.0
+		push = push.normalized() * float(imp.get("lethal_push", 400.0)) + Vector3.UP * 60.0
+		peds.knock_down(a, push, pos)
+		hit_person.emit(a, w, true)
+		result = "down"
+	else:
+		_next_paint()
+		peds.paint(a, _paint_index, from, float(weapons.config.get("flee_s", 6.0)), cue == null)
+		hit_person.emit(a, w, false)
+		result = "painted"
+	_finish_person(cue, w, result, a.ragdoll, not peds.mirror)
+
+
+func _contact(kind: String, actor: Node3D, body: CollisionObject3D, pos: Vector3,
+		toward: Vector3, w: Dictionary) -> PersonHit:
+	var cue := PersonHit.new()
+	cue.target_kind = kind
+	cue.actor = actor
+	cue.collider = body
+	cue.contact = pos
+	cue.toward = toward
+	cue.variant = impacts.variant_for(str(w.get("impact", "")))
+	return cue
+
+
+func _rig_contact(kind: String, actor: Node3D, body: CollisionObject3D, rig: CharacterRig,
+		pos: Vector3, toward: Vector3, w: Dictionary) -> PersonHit:
+	if impacts == null:
+		return null
+	var cue: PersonHit = _contact(kind, actor, body, pos, toward, w)
+	cue.rig = rig
+	cue.initial_center = rig.global_position + Vector3.UP * PERSON_CONTACT_HEIGHT_M * float(rig.profile["height"])
+	impacts.sample_rig(cue)
+	impacts.sample_background(cue, player)
+	return cue
+
+
+func _finish_person(cue: PersonHit, w: Dictionary, outcome: String, fall: CharacterRagdoll, accepted: bool) -> void:
+	if outcome.is_empty() or outcome == "sent":
+		return
+	var impact: String = str(w.get("impact", ""))
+	# The walker paint path advances the palette before applying paint.
+	if impact == "paint" and outcome != "painted":
+		_next_paint()
+	if impact == "fist" and effects != null:
 		effects.sound(str(weapons.impact("fist").get("sound", "")))
-	if result == "down" and bool(w.get("lethal", false)) and ContentMode.allows("gore"):
-		effects.mark("blood", m.global_position + Vector3.UP * 0.02, Vector3.UP)
-	elif kind == "paint":
-		_paint_index = (_paint_index + 1) % 4
-		effects.mark(str(weapons.impact(kind).get("decal", "")), m.global_position + Vector3.UP * 0.02, Vector3.UP, _paint_index)
+	if cue == null:
+		return
+	cue.outcome = "shove" if outcome == "stagger" and impact == "fist" and not ContentMode.flag("violence") else outcome
+	cue.fall = fall
+	if fall != null:
+		cue.fall_generation = fall.generation
+	var confirmed: bool = accepted and player != null
+	impacts.play_person(cue, _paint_color(), confirmed)
+	if accepted:
+		PlayLog.event("person_hit", {"tone": cue.tone, "target_kind": cue.target_kind,
+			"impact": impact, "outcome": cue.outcome, "confirmed": confirmed}, cue.contact)
+	if confirmed:
+		if hit_hud != null:
+			hit_hud.show_confirm(float(impacts.data["confirm_s"]))
+			_update_confirmation()
+		if effects != null:
+			effects.sound("confirm")
+
+
+func _next_paint() -> void:
+	var palette: Array = weapons.config.get("paint_colors", [])
+	_paint_index = (_paint_index + 1) % maxi(palette.size(), 1)
+
+
+func _paint_color() -> Color:
+	var palette: Array = weapons.config.get("paint_colors", [])
+	if palette.is_empty():
+		return Color.WHITE
+	var color: Array = palette[_paint_index]
+	return Color(float(color[0]), float(color[1]), float(color[2]))
+
+
+func _on_walker_removed(a: Pedestrian) -> void:
+	impacts.clear_target(a.get_instance_id())
 
 
 ## A punch or kick landing on a walker: a knock-down for a kick or the punch that completes a
 ## streak where the tone allows violence, otherwise a shove (stumble, then run off).
-func _fist_hit(a: Pedestrian, w: Dictionary, pos: Vector3, from: Vector3) -> void:
+func _fist_hit(a: Pedestrian, w: Dictionary, pos: Vector3, from: Vector3) -> bool:
 	var f := fists()
 	var kicked := str(w.get("move", "")) == "kick"
 	var downed := false
@@ -574,9 +661,8 @@ func _fist_hit(a: Pedestrian, w: Dictionary, pos: Vector3, from: Vector3) -> voi
 		peds.knock_down(a, push.normalized() * strength + Vector3.UP * 40.0, pos)
 	else:
 		peds.shove(a, from, float(f.get("stumble_s", 0.6)), float(weapons.config.get("flee_s", 6.0)))
-	if effects != null:
-		effects.sound(str(weapons.impact("fist").get("sound", "")))
 	hit_person.emit(a, w, downed)
+	return downed
 
 
 func _forget_old_streaks(window: float) -> void:
@@ -605,6 +691,13 @@ func _show_reticle(on: bool) -> void:
 func _process(_delta: float) -> void:
 	if reticle != null and reticle.visible:
 		_update_reticle()
+	if hit_hud != null and hit_hud.confirm_remaining_s > 0.0:
+		_update_confirmation()
+
+
+func _update_confirmation() -> void:
+	var ray: Array = _aim_ray(RETICLE_PROJECT_M, 0.0)
+	hit_hud.confirm_center = player.camera().unproject_position(ray[1])
 
 
 func _update_reticle() -> void:

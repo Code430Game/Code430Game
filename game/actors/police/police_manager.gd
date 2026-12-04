@@ -955,7 +955,7 @@ func in_fight(o: Node3D) -> bool:
 
 ## The player's weapon `w` hit officer `o` at `pos`, fired from `from`. Always counts as
 ## `assault_officer`; returns what happened: "stagger", "down", "tagged" or "" (not in the fight).
-func hit_officer(o: Node3D, w: Dictionary, pos: Vector3, from: Vector3) -> String:
+func hit_officer(o: Node3D, w: Dictionary, pos: Vector3, from: Vector3, cue: PersonHit = null) -> String:
 	if not in_fight(o):
 		return ""
 	PlayLog.event("police_officer_hit", {"tone": ContentMode.current}, pos)
@@ -970,7 +970,10 @@ func hit_officer(o: Node3D, w: Dictionary, pos: Vector3, from: Vector3) -> Strin
 	var hp := float(o.get_meta("hp", toughness))
 	if _clock - float(o.get_meta("last_hit", -INF)) > float(combat("recover_s", 3.0)):
 		hp = toughness
-	hp -= float((combat("damage", {}) as Dictionary).get(key, combat("default_damage", 34.0)))
+	var damage: float = float((combat("damage", {}) as Dictionary).get(key, combat("default_damage", 34.0)))
+	hp -= damage
+	if cue != null and kind != "paint" and toughness > 0.0:
+		cue.damage_fraction = damage / toughness
 	o.set_meta("hp", hp)
 	o.set_meta("last_hit", _clock)
 	if hp > 0.0:

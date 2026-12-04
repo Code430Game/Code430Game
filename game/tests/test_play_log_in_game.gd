@@ -103,6 +103,8 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	_assert_fields(rows, "weather_changed", {"kind": "rain"})
 	_assert_fields(rows, "gang_fight_started", {"turf": "here", "tone": "gritty"})
 	_assert_fields(rows, "police_officer_hit", {"tone": "gritty"})
+	_assert_fields(rows, "person_hit", {"tone": "gritty", "target_kind": "officer",
+		"impact": "fist", "outcome": "stagger", "confirmed": true})
 	_assert_fields(rows, "player_hit", {"tone": "gritty", "source_kind": "police", "impact": "bullet",
 		"direction": "front", "severity": "light", "damage": 1.0})
 	_assert_fields(rows, "player_low_health", {"tone": "gritty", "entered": true, "health_fraction": 0.29})
@@ -168,7 +170,9 @@ func _exercise_responders(at: Vector3) -> void:
 	var player: Player = _bed.get("_player")
 	var police: PoliceManager = _bed.get("_police")
 	var officer := police.place_officer(at + Vector3.RIGHT * 3.0)
-	police.hit_officer(officer, {"impact": "fist"}, officer.global_position, at)
+	var shooter: Shooter = _bed.get("_shooter")
+	var contact: Vector3 = officer.global_position + Vector3.UP * PlayerHit.CONTACT_HEIGHT_M
+	shooter.hit(shooter.fist_weapon("punch"), officer.get_meta("body"), contact, Vector3.LEFT, at)
 	police.park_helicopter()
 	police.wanted.set_stars(3)
 	police._step_helicopter(player.vehicle)
