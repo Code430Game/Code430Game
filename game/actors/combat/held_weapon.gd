@@ -64,6 +64,8 @@ var _punch_t: float = -1.0
 var _punch_side: int = 0  # 0 the weapon arm (body's right), 1 the other
 var _kick_t: float = -1.0
 var _chamber_w: float = 0.0
+var _reach_pose: Dictionary = {}
+var _reach_weight: float = 0.0
 
 
 func _ready() -> void:
@@ -108,6 +110,7 @@ func set_weapon(w: Dictionary) -> void:
 	var height := float(CharacterProfile.normalise(rig.profile)["height"])
 	_model.position = Vector3(0.0, -HAND_M * height, 0.0)
 	_attach.add_child(_model)
+	_model.visible = id != "net_gun" or _reach_weight <= 0.0
 
 
 func has_weapon() -> bool:
@@ -147,6 +150,19 @@ func punching() -> bool:
 
 func kicking() -> bool:
 	return _kick_t >= 0.0
+
+
+## Blends the officer's reach in over the held or unarmed pose, keeping the weapon model ready.
+func set_arrest_reach(pose: Dictionary, blend_step: float) -> void:
+	if not pose.is_empty():
+		_reach_pose = pose
+	elif _reach_weight <= 0.0:
+		return
+	_reach_weight = move_toward(_reach_weight, 0.0 if pose.is_empty() else 1.0, blend_step)
+	if _reach_weight <= 0.0:
+		_reach_pose = {}
+	if _model != null and model_id == "net_gun":
+		_model.visible = _reach_weight <= 0.0
 
 
 ## The visible barrel's end in world space, or INF without a gun.
@@ -213,6 +229,11 @@ func _process(delta: float) -> void:
 		rig.leg_weight = 0.0
 	rig.bone_override = pose
 	rig.override_weight = weight
+	if _reach_weight > 0.0:
+		# The secondary channel blends over the weapon or jab channel. Officers stand or
+		# walk while reaching and do not use the player kick in this pose.
+		rig.leg_override = _reach_pose
+		rig.leg_weight = _reach_weight
 	rig.repose()
 	_step_trail(delta)
 
@@ -263,6 +284,19 @@ static func arm_pose(aim: bool, swing: float, kick: float) -> Dictionary:
 		var k := (1.0 - clampf(kick, 0.0, 1.0)) * RECOIL_RAD
 		fore = fore * Quaternion(Vector3.RIGHT, -k)  # legacy recoil pose
 	return {UPPER: upper, FORE: fore}
+
+
+## Both arms reach toward a target below the shoulders as the spine tips forward.
+static func arrest_pose(pitch: float, lean: float, inward: float, elbow: float) -> Dictionary:
+	var pose := arm_pose(true, -1.0, -1.0)
+	var raised: Quaternion = pose[UPPER]
+	var upper := raised * Quaternion(Vector3.RIGHT, pitch + lean - elbow * 0.5)
+	pose[UPPER] = Quaternion(Vector3.UP, inward) * upper
+	pose[UPPER_R] = Quaternion(Vector3.UP, -inward) * upper
+	pose[FORE] = Quaternion(Vector3.RIGHT, elbow)
+	pose[FORE_R] = pose[FORE]
+	pose["spine"] = Quaternion(Vector3.RIGHT, -lean)
+	return pose
 
 
 ## Both arms with empty hands: arm `side` jabs (`t` 0..1 out and back) while the other stays

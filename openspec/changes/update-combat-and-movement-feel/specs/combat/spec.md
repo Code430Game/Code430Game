@@ -32,7 +32,7 @@ An accepted hit on the on-foot player SHALL produce a reaction pose scaled by se
 - **THEN** the player shows a stylized snag with temporary restraint and receives no lethal damage or blood effect
 
 ### Requirement: Readable and Escapable Police Net
-A clean-mode officer's net SHALL open visibly in flight from the held weapon muzzle. On arrival it SHALL hold the local on-foot player in a visible wrap and show the remaining time and the Jump binding in the HUD. The base hold SHALL be shorter than the arrest timer. Each Jump press SHALL subtract configured time, and movement SHALL resume on the tick the net ends. The game SHALL reject duplicate nets during the hold and configured immunity period. Police proximity SHALL still be able to complete an arrest during restraint.
+A clean-mode officer's net SHALL open visibly in flight from the held weapon muzzle. On arrival it SHALL hold the local on-foot player in a visible wrap and show the remaining time and the Jump binding in the HUD. The base hold SHALL outlast the netted arrest threshold. Each Jump press SHALL subtract configured time, so the player can break the net before that threshold, and movement SHALL resume on the tick the net ends. The game SHALL reject duplicate nets during the hold and configured immunity period. Police proximity SHALL still be able to complete an arrest during restraint.
 
 #### Scenario: Taking a net on the Deck
 - **WHEN** an eligible on-foot player is targeted by a police net

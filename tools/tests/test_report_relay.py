@@ -484,6 +484,8 @@ def test_play_log_accepts_police_net_events():
         {"kind": "net_expired", "time_ms": 6000, "fields": {"held_s": 0.9, "taps": 2}},
         {"kind": "net_expired", "time_ms": 8000, "fields": {"held_s": 1.6}},  # older play log
         {"kind": "busted", "time_ms": 9300, "fields": {"netted": True}},
+        {"kind": "arrest_escaped", "time_ms": 10100, "fields": {"reach_s": 0.6, "netted": True}},
+        {"kind": "busted", "time_ms": 15300, "fields": {"netted": False, "reach_s": 2.0}},
     ]
     assert validate.play_log_entries("\n".join(map(json.dumps, rows))) == rows
 

@@ -510,18 +510,26 @@ func test_active_net_and_immunity_reject_another_net_without_logging_it() -> voi
 	_police.reset()
 
 
-func test_officer_finishing_an_arrest_while_netted_logs_it_and_clears_the_net() -> void:
+func test_an_untapped_net_busts_a_player_with_an_officer_1_8_m_away_at_one_second() -> void:
 	ContentMode.set_mode("clean", false)
 	PlayLog.flush()
-	_police.place_officer(_player.global_position + Vector3.RIGHT)
-	_player.velocity = Vector3.ZERO
-	var arrest := float(_police.cfg("busted_s", 0.0))
-	_police._check_busted(arrest - 0.1)
+	_police.place_officer(_player.global_position + Vector3.RIGHT * 1.8)
 	_deliver_net()
 	_bed.call("_update_action_prompt")
-	_police._check_busted(0.2)
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	var arrest := float(_police.cfg("busted_netted_s", 0.0))
+	assert_float(arrest).is_equal(1.0)
+	for i in range(roundi(arrest / tick) - 1):
+		_player._step_police_net(tick, false)
+		_police._check_busted(tick)
+	assert_dict(_net_log_fields("busted")).is_empty()
+	_player._step_police_net(tick, false)
+	_police._check_busted(tick)
 	_assert_net_cleared()
-	assert_dict(_net_log_fields("busted")).is_equal({"netted": true})
+	var fields := _net_log_fields("busted")
+	assert_bool(bool(fields.get("netted", false))).is_true()
+	assert_float(float(fields.get("reach_s", -1.0))).is_equal_approx(arrest, 0.001)
+	assert_dict(_net_log_fields("arrest_escaped")).is_empty()
 	assert_dict(_net_log_fields("net_expired")).is_empty()
 	assert_dict(_net_log_fields("net_escaped")).is_empty()
 
@@ -539,7 +547,24 @@ func test_arrest_on_the_tick_a_net_expires_still_logs_netted() -> void:
 	assert_float(_player.stuck_s).is_zero()
 	assert_dict(_net_log_fields("net_expired")).is_not_empty()
 	_police._check_busted(tick)
-	assert_dict(_net_log_fields("busted")).is_equal({"netted": true})
+	var fields := _net_log_fields("busted")
+	assert_bool(bool(fields.get("netted", false))).is_true()
+	assert_float(float(fields.get("reach_s", -1.0))).is_equal_approx(arrest + tick * 0.5, 0.001)
+
+
+func test_a_broken_net_switches_to_the_standard_threshold_and_keeps_elapsed_time() -> void:
+	ContentMode.set_mode("clean", false)
+	PlayLog.flush()
+	_police.place_officer(_player.global_position + Vector3.RIGHT * 1.8)
+	_deliver_net()
+	_player._step_police_net(0.5, true)
+	_police._check_busted(0.5)
+	_player._step_police_net(0.45, true)
+	assert_float(_player.stuck_s).is_zero()
+	_police._check_busted(0.75)
+	assert_dict(_net_log_fields("busted")).is_empty()
+	_police._check_busted(0.25)
+	assert_dict(_net_log_fields("busted")).is_equal({"netted": true, "reach_s": 1.5})
 
 
 func test_an_interrupted_arrest_does_not_carry_net_history_into_the_next_one() -> void:
@@ -552,9 +577,72 @@ func test_an_interrupted_arrest_does_not_carry_net_history_into_the_next_one() -
 	var near := officer.global_position
 	officer.global_position += Vector3.RIGHT * 10.0
 	_police._check_busted(0.1)
+	assert_dict(_net_log_fields("arrest_escaped")).is_empty()
 	officer.global_position = near
-	_police._check_busted(float(_police.cfg("busted_s", 0.0)))
-	assert_dict(_net_log_fields("busted")).is_equal({"netted": false})
+	var arrest := float(_police.cfg("busted_s", 0.0))
+	assert_float(arrest).is_equal(1.5)
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	for i in range(roundi(arrest / tick) - 1):
+		_police._check_busted(tick)
+	assert_dict(_net_log_fields("busted")).is_empty()
+	_police._check_busted(tick)
+	var fields := _net_log_fields("busted")
+	assert_float(float(fields.get("reach_s", -1.0))).is_equal_approx(arrest, 0.001)
+	assert_bool(bool(fields.get("netted", true))).is_false()
+
+
+func test_officers_reach_for_a_netted_player_and_release_when_the_player_walks_away() -> void:
+	ContentMode.set_mode("clean", false)
+	PlayLog.flush()
+	_deliver_net()
+	var radius := float(_police.cfg("busted_m", 3.0))
+	var officer := _police.place_officer(_player.global_position + Vector3.RIGHT * radius * 0.6)
+	var second := _police.place_officer(_player.global_position + Vector3.BACK * radius)
+	var held: HeldWeapon = officer.get_meta("held")
+	var second_held: HeldWeapon = second.get_meta("held")
+	var rig: CharacterRig = officer.get_meta("rig")
+	var reach: Dictionary = _police.cfg("arrest_reach", {})
+	var half_blend := float(reach["blend_s"]) * 0.5
+	_police._check_busted(half_blend)
+	held._process(0.0)
+	assert_float(rig.leg_weight).is_equal_approx(0.5, 0.001)
+	var active_s := float(reach["escape_min_s"])
+	_player._step_police_net(active_s, false)
+	_police._check_busted(active_s - half_blend)
+	held._process(0.0)
+	assert_float(rig.leg_weight).is_equal(1.0)
+	assert_float(second_held._reach_weight).is_equal(1.0)
+	assert_bool(held._model.visible).is_false()
+	for bone: String in [HeldWeapon.FORE, HeldWeapon.FORE_R]:
+		var arm := -rig.bone_world(CharacterMesh.bone_index(bone)).basis.y
+		assert_float(arm.dot(-officer.global_basis.z)).is_greater(0.7)
+		assert_float(arm.y).is_less(0.0)
+	var spine := rig.bone_world(CharacterMesh.bone_index("spine")).basis.y
+	assert_float(spine.dot(-officer.global_basis.z)).is_greater(0.0)
+
+	_player._step_police_net(half_blend, true)
+	_police._check_busted(half_blend)
+	active_s += half_blend
+	var escape_s := 0.95
+	assert_float(escape_s).is_less(float(_police.cfg("busted_netted_s", 0.0)))
+	_player._step_police_net(escape_s - active_s, true)
+	assert_float(_player.stuck_s).is_zero()
+	assert_int(int(_net_log_fields("net_escaped").get("taps", 0))).is_equal(2)
+	_player.velocity = Vector3.LEFT
+	_police._check_busted(half_blend)
+	held._process(0.0)
+	assert_float(rig.leg_weight).is_equal_approx(0.5, 0.001)
+	assert_float(_police._busted_s).is_zero()
+	var escaped := _net_log_fields("arrest_escaped")
+	assert_bool(bool(escaped.get("netted", false))).is_true()
+	assert_float(float(escaped.get("reach_s", -1.0))).is_equal_approx(active_s, 0.001)
+	assert_dict(_net_log_fields("busted")).is_empty()
+	_police._check_busted(half_blend)
+	held._process(0.0)
+	assert_float(rig.leg_weight).is_zero()
+	assert_bool(held._model.visible).is_true()
+	assert_int(PlayLog._records.filter(func(row: Dictionary) -> bool: return row["kind"] == "arrest_escaped").size()).is_equal(1)
+	_police.reset()
 
 
 func test_wasted_clears_the_net_and_prompt() -> void:

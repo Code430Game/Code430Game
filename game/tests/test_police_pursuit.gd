@@ -201,7 +201,7 @@ func test_an_unhurt_officer_closes_in_each_tick_and_busts_a_netted_player() -> v
 	var officer := pm.place_officer(Vector3.RIGHT * (radius * 2.0))
 	var caught_while_netted: Array[bool] = []
 	pm.busted.connect(func() -> void: caught_while_netted.append(pm.player.stuck_s > 0.0))
-	var arrest := float(pm.cfg("busted_s", 2.0))
+	var arrest := float(pm.cfg("busted_netted_s", 1.0))
 	assert_bool(pm.player.apply_police_net(arrest * 2.0, 0.35, 2.5)).is_true()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -250,6 +250,39 @@ func test_a_hit_officer_staggers_and_holds_cover_while_the_player_is_netted() ->
 	assert_vector(officer.global_position).is_equal(in_cover)
 	assert_float(pm.player.stuck_s).is_greater(0.0)
 	assert_float(pm._busted_s).is_zero()
+
+
+func test_stagger_and_cover_block_the_reach_inside_the_arrest_radius() -> void:
+	var pm := _foot_chase(Vector3.ZERO)
+	var officer := pm.place_officer(Vector3.RIGHT)
+	var held: HeldWeapon = officer.get_meta("held")
+	assert_bool(pm.player.apply_police_net(1.6, 0.35, 2.5)).is_true()
+	pm.hit_officer(officer, {"impact": "bullet"}, officer.global_position, Vector3.ZERO)
+	pm._check_busted(DT)
+	assert_float(held._reach_weight).is_zero()
+	pm._step_stagger(officer, float(pm.combat("stagger_s", 0.5)))
+	pm._check_busted(DT)
+	assert_float(held._reach_weight).is_zero()
+	assert_float(pm.arrest_reach_seconds()).is_zero()
+	assert_float(pm._busted_s).is_equal(2.0 * DT)
+
+
+func test_the_arrest_reach_faces_the_stopped_cars_drivers_door() -> void:
+	var pm := _foot_chase(Vector3.ZERO)
+	var car: VehicleBody3D = PoliceManager.CAR_SCENE.instantiate()
+	car.freeze = true
+	pm.holder.add_child(car)
+	car.position.y = 0.6
+	pm.player.enter_vehicle(car)
+	var officer := pm.place_officer(Vector3(-2.0, 0.0, 1.5))
+	var held: HeldWeapon = officer.get_meta("held")
+	pm._check_busted(DT)
+	var to_door := pm._patrol_door(car, -1.0) - officer.global_position
+	to_door.y = 0.0
+	assert_vector(-officer.global_basis.z).is_equal_approx(to_door.normalized(), Vector3.ONE * 0.001)
+	assert_float(held._reach_weight).is_greater(0.0)
+	assert_float(pm.arrest_reach_seconds()).is_equal(DT)
+	pm.player.exit_vehicle()
 
 
 ## A wanted level with a target far from any police, in the tree so it ticks.

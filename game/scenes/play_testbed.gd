@@ -651,7 +651,9 @@ func _log_net_release(held_s: float, taps: int, escaped: bool) -> void:
 ## Busted or wasted: a banner, the wanted level and the police cleared, health and weapons
 ## refilled, and the player respawned on foot.
 func _caught(how: String) -> void:
-	var fields: Dictionary = {"netted": _police.arrest_was_netted()} if how == "busted" else {}
+	var fields: Dictionary = {}
+	if how == "busted":
+		fields = {"netted": _police.arrest_was_netted(), "reach_s": _police.arrest_reach_seconds()}
 	PlayLog.event(how, fields)
 	# Taken to the nearest police station when busted, the nearest hospital when wasted
 	# (add-emergency-services); the start when the pack has none.

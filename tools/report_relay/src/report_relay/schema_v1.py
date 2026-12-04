@@ -134,7 +134,7 @@ SCHEMA_JSON = r"""
       "required": ["kind", "time_ms", "fields"],
       "properties": {
         "kind": {"enum": [
-          "session", "sample", "ambulance_dispatched", "ambulance_arrived", "busted", "wasted",
+          "session", "sample", "ambulance_dispatched", "ambulance_arrived", "busted", "arrest_escaped", "wasted",
           "player_hit", "player_netted", "net_escaped", "net_expired", "player_low_health",
           "person_hit", "police_officer_hit", "wanted_level",
           "police_helicopter_spawned", "police_helicopter_sight_lost",
@@ -166,7 +166,8 @@ SCHEMA_JSON = r"""
             "held_s": {"type": "number"},
             "taps": {"type": "number", "description": "Jump presses counted during the hold for net_escaped and net_expired."},
             "refreshed": {"type": "boolean"},
-            "netted": {"type": "boolean", "description": "For busted, true if a police net held the player during the uninterrupted arrest countdown."},
+            "netted": {"type": "boolean", "description": "For busted and arrest_escaped, true if a police net held the player during the countdown."},
+            "reach_s": {"type": "number", "minimum": 0, "description": "Seconds with at least one officer reaching during the arrest countdown."},
             "entered": {"type": "boolean"},
             "confirmed": {"type": "boolean"},
             "target_kind": {"enum": ["officer", "gang", "pedestrian"]},

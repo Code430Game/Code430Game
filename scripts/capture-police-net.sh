@@ -13,7 +13,8 @@ capture=()
 for arg in "$@"; do
   case "$arg" in
     --mute) ;;
-    --dry-run) display=(--headless); capture=(--dry-run) ;;
+    --dry-run) display=(--headless); capture+=(--dry-run) ;;
+    --officer-reach) OUT="$ROOT/build/officer-reach"; capture+=(--officer-reach) ;;
     *) echo "usage: $0 [--mute] [--dry-run]" >&2; exit 2 ;;
   esac
 done
