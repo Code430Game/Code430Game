@@ -1,5 +1,18 @@
 ## ADDED Requirements
 
+### Requirement: Readable Held-Gun Aim
+While aiming, the local player's visible gun SHALL converge on the unspread aim ray's contact or its far endpoint. The arm SHALL cover the camera pitch range and the body's transient yaw lag within configured pose limits. The body SHALL follow the camera while aiming, including when moving, and the head SHALL follow with a modest turn. The lowered pose, swing, recoil, unarmed moves and existing shot and reticle calculations SHALL remain available. The pose SHALL work in both graphics presets.
+
+#### Scenario: Track the reticle with a held gun
+
+- **WHEN** the local player aims up, down or across the body's facing with a gun equipped
+- **THEN** the arm and visible barrel track the reticle target within the pose limits as the body turns, with shot recoil layered over that pose
+
+#### Scenario: Fire during a pose change
+
+- **WHEN** the local player fires during directional aim or recoil
+- **THEN** the shot ray, projectile launch and reticle retain their existing gameplay calculations
+
 ### Requirement: Readable Incoming Hits
 An accepted hit on the on-foot player SHALL produce a reaction pose scaled by severity and incoming direction, a bounded camera kick, a directional HUD cue, a victim impact sound, and a body mark when the impact variant defines one. The HUD cue SHALL be readable on a 7-inch display at 1280×800 by placement and outline alone. Camera feedback SHALL preserve the logical aim direction and movement input. Hits SHALL retain their existing damage, non-lethal restraint and respawn outcomes.
 

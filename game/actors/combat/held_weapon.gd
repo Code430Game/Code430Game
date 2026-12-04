@@ -8,6 +8,8 @@ extends Node3D
 ## Bone space: a bone's -Y runs down the arm, and a rotation about +X swings its lower end
 ## toward -Z, the way the body faces, so +PI/2 on the upper arm raises it straight ahead. The
 ## weapon arm is the one on the body's right (+X while facing -Z); its bones are named "_l".
+## Directional aim solves yaw and pitch from the shoulder while accounting for the barrel's
+## offset in the posed arm. The original pose still supplies the gameplay muzzle.
 ##
 ## Empty hands (add-unarmed-combat): a jab on either arm with the other up in guard, and a
 ## front kick on the body's left leg ("_r" bones) through the rig's leg override, drawn up
@@ -40,6 +42,9 @@ const CHAMBER_SHIN := -1.7  # knee bent, foot drawn under
 var rig: CharacterRig
 var model_id: String = ""
 var aiming: bool = false
+var aim_target: Vector3 = Vector3.INF
+var aim_config: PlayerConfig
+var _base_aim_pose: Dictionary = {}
 var _attach: BoneAttachment3D
 var _model: Node3D
 var _muzzle: Marker3D
@@ -144,9 +149,22 @@ func kicking() -> bool:
 	return _kick_t >= 0.0
 
 
-## The barrel's end in world space (shots and flashes start there), or INF without a gun.
+## The visible barrel's end in world space, or INF without a gun.
 func muzzle() -> Vector3:
 	return _muzzle.global_position if _muzzle != null and _model != null else Vector3.INF
+
+
+## The visible barrel's forward direction, or zero without a gun.
+func muzzle_direction() -> Vector3:
+	return -_muzzle.global_basis.y.normalized() if _muzzle != null else Vector3.ZERO
+
+
+## The original gameplay muzzle, independent of the directional arm and head pose.
+func shot_origin() -> Vector3:
+	if _muzzle == null or _base_aim_pose.is_empty():
+		return muzzle()
+	var fore := CharacterMesh.bone_index(FORE)
+	return rig.bone_world(fore, _base_aim_pose) * (_model.transform * _muzzle.position)
 
 
 func _process(delta: float) -> void:
@@ -163,6 +181,12 @@ func _process(delta: float) -> void:
 		if _recoil_t > RECOIL_S:
 			_recoil_t = -1.0
 	var pose := arm_pose(aiming, _swing_t / SWING_S if _swing_t >= 0.0 else -1.0, _recoil_t / RECOIL_S if _recoil_t >= 0.0 else -1.0)
+	_base_aim_pose.clear()
+	if aiming and _muzzle != null and _swing_t < 0.0 and aim_config != null and aim_target.is_finite():
+		_base_aim_pose = pose
+		var recoil_pose: Quaternion = pose[FORE]
+		# Positive X raises the visible barrel. Keep the legacy kick in the gameplay pose.
+		pose = _directional_aim(recoil_pose.inverse())
 	var weight := _weight
 	if hold_move == "punch":
 		_punch_t = hold_t * PUNCH_S
@@ -193,7 +217,33 @@ func _process(delta: float) -> void:
 	_step_trail(delta)
 
 
-## The weapon arm's pose: {UPPER: Quaternion, FORE: Quaternion}. `swing` and `kick` run 0..1
+func _directional_aim(recoil_pose: Quaternion) -> Dictionary:
+	var to_target := rig.skeleton.global_basis.inverse() * (aim_target - rig.bone_world(CharacterMesh.bone_index(UPPER)).origin)
+	var elbow := rig.skeleton.get_bone_pose_position(CharacterMesh.bone_index(FORE))
+	var barrel := elbow + _model.position + _muzzle.position
+	# Gun models point along -Y. Match the target to the barrel line's X and Z offsets
+	# in arm space, first in the horizontal plane and then in the plane of the pitch.
+	var horizontal := Vector2(to_target.x, to_target.z).length()
+	var yaw := wrapf(atan2(-to_target.x, -to_target.z) + _barrel_offset_angle(barrel.x, horizontal), -PI, PI)
+	var yaw_space := to_target.rotated(Vector3.UP, -yaw)
+	var arc := Vector2(yaw_space.y, yaw_space.z)
+	var pitch := atan2(arc.x, -arc.y) + _barrel_offset_angle(barrel.z, arc.length())
+	var yaw_limit := deg_to_rad(aim_config.aim_pose_yaw_deg)
+	yaw = clampf(yaw, -yaw_limit, yaw_limit)
+	pitch = clampf(pitch, deg_to_rad(aim_config.aim_pose_pitch_min_deg), deg_to_rad(aim_config.aim_pose_pitch_max_deg))
+	var head_share := aim_config.aim_head_turn_share
+	return {
+		UPPER: Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, PI * 0.5 + pitch),
+		FORE: recoil_pose,
+		"head": Quaternion(Vector3.UP, yaw * head_share) * Quaternion(Vector3.RIGHT, pitch * head_share),
+	}
+
+
+static func _barrel_offset_angle(offset: float, distance: float) -> float:
+	return 0.0 if is_zero_approx(distance) else asin(clampf(offset / distance, -1.0, 1.0))
+
+
+## The base weapon arm pose: {UPPER: Quaternion, FORE: Quaternion}. `swing` and `kick` run 0..1
 ## through a slash or a shot (negative when not happening).
 static func arm_pose(aim: bool, swing: float, kick: float) -> Dictionary:
 	var upper := Quaternion(Vector3.RIGHT, 0.15)  # held: upper arm nearly at the side ...
@@ -211,7 +261,7 @@ static func arm_pose(aim: bool, swing: float, kick: float) -> Dictionary:
 		fore = Quaternion(Vector3.RIGHT, lerpf(0.9, 0.2, cut))
 	if kick >= 0.0:
 		var k := (1.0 - clampf(kick, 0.0, 1.0)) * RECOIL_RAD
-		fore = fore * Quaternion(Vector3.RIGHT, -k)  # muzzle up
+		fore = fore * Quaternion(Vector3.RIGHT, -k)  # legacy recoil pose
 	return {UPPER: upper, FORE: fore}
 
 
