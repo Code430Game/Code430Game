@@ -14,6 +14,8 @@ extends Node3D
 signal struck_by_vehicle(agent: Pedestrian, vehicle: Node3D)
 ## Someone was knocked down, by anything (ambulances answer it).
 signal downed(agent: Pedestrian)
+## A walker was removed or released from its presentation body.
+signal impact_target_removed(agent: Pedestrian)
 
 const BODY_SCENE := preload("res://world/pedestrians/pedestrian_body.tscn")
 const WALK_SHADER := preload("res://world/pedestrians/pedestrian_walk.gdshader")
@@ -163,6 +165,7 @@ func _setup_rendering() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7919 * (i + 1)
 		var mmi := MultiMeshInstance3D.new()
+		mmi.layers = CharacterRig.BODY_RENDER_LAYER
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true  # x = walk phase, y = walk amount (pedestrian_walk.gdshader)
@@ -622,6 +625,18 @@ func knock_down(a: Pedestrian, impulse: Vector3, point: Vector3, spread: float =
 	downed.emit(a)
 
 
+## Samples a walker with the same bone poses and mesh as its MultiMesh instance.
+func sample_impact(a: Pedestrian, hit: PersonHit, effects: CharacterImpactEffects) -> void:
+	if _pools.is_empty():
+		return
+	var pool: int = _pool_of(a)
+	hit.profile = pool_profiles[pool]
+	var poses: Array[Transform3D] = []
+	for index in range(CharacterMesh.BONES.size()):
+		poses.append(a.impact_bone_world(index, hit.profile))
+	effects.sample_contact(hit, _pools[pool].multimesh.mesh, hit.profile, poses)
+
+
 ## Stands a downed person back up where they lie and sends them on their way along their
 ## path (an ambulance in the clean tone).
 func revive(a: Pedestrian) -> void:
@@ -679,11 +694,12 @@ func startle(point: Vector3, radius: float, seconds: float = STARTLE_S) -> int:
 
 ## A non-lethal hit (paint): the walker gets splotches of palette colour `palette_index` and
 ## runs off from `from`.
-func paint(a: Pedestrian, palette_index: int, from: Vector3, seconds: float = FLEE_S) -> void:
+func paint(a: Pedestrian, palette_index: int, from: Vector3, seconds: float = FLEE_S, tint_crowd: bool = true) -> void:
 	if a.state != Pedestrian.State.WALKING:
 		return
-	a.paint_index = palette_index + 1
-	a.paint_amount = minf(a.paint_amount + 0.45, 0.95)
+	if tint_crowd:
+		a.paint_index = palette_index + 1
+		a.paint_amount = minf(a.paint_amount + 0.45, 0.95)
 	a.fleeing = seconds
 	a.flee_from = from
 
@@ -768,6 +784,8 @@ func _pool_of(a: Pedestrian) -> int:
 
 ## Lets go of everything an agent holds (body, ragdoll) before it is removed.
 func _drop(a: Pedestrian) -> void:
+	a.has_drawn_pose = false
+	impact_target_removed.emit(a)
 	_release_body(a)
 	if a.ragdoll != null:
 		a.ragdoll.release()
@@ -783,7 +801,7 @@ func clear_agents() -> void:
 
 ## The walk shader's per-instance data for an agent: phase, amount (zero unless walking).
 static func walk_custom(a: Pedestrian) -> Color:
-	var walking := a.state == Pedestrian.State.WALKING
+	var walking := a.state == Pedestrian.State.WALKING or a.impact_before_fall
 	return Color(a.walk_phase, a.walk_amount if walking else 0.0, float(a.paint_index), a.paint_amount)
 
 
@@ -793,14 +811,18 @@ func _render() -> void:
 	var counts := PackedInt32Array()
 	counts.resize(POOLS)
 	for a in agents:
-		if a.ragdoll != null:
+		if a.ragdoll != null and not a.impact_before_fall:
 			continue  # drawn by its ragdoll
 		var mm := _pools[_pool_of(a)].multimesh
 		var k := counts[a.pool]
 		if k >= mm.instance_count:
 			continue
-		mm.set_instance_transform(k, a.transform)
-		mm.set_instance_custom_data(k, walk_custom(a))
+		var custom: Color = walk_custom(a)
+		a.drawn_transform = a.impact_transform() if a.impact_before_fall or not a.impact_lean.is_zero_approx() else a.transform
+		a.drawn_walk = Vector2(custom.r, custom.g)
+		a.has_drawn_pose = true
+		mm.set_instance_transform(k, a.drawn_transform)
+		mm.set_instance_custom_data(k, custom)
 		counts[a.pool] = k + 1
 	for i in range(POOLS):
 		_pools[i].multimesh.visible_instance_count = counts[i]

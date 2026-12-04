@@ -51,8 +51,6 @@ var _kick_time_left: float = 0.0
 var _hit_pose: Dictionary = {}
 var _hit_pose_duration: float = 0.0
 var _hit_pose_left: float = 0.0
-const HEAVY_HIP_BEND_SHARE := 0.4
-const HIT_ARM_SPREAD_SHARE := 0.6
 const AIM_DISTANCE_SHARE := 0.45
 const AIM_SHOULDER_M := 0.6
 var _pitch: float = 0.0
@@ -127,15 +125,7 @@ func react_to_hit(toward: Vector3, pose: Dictionary, duration: float, heavy: boo
 	var local: Vector3 = _body_mesh.global_basis.transposed() * toward
 	if toward.is_zero_approx():
 		local = Vector3.FORWARD
-	var bend: float = deg_to_rad(float(pose.get("bend_deg", 0.0)))
-	var brace: float = deg_to_rad(float(pose.get("brace_deg", 0.0)))
-	var hip_bend: float = bend * HEAVY_HIP_BEND_SHARE if heavy else 0.0
-	_hit_pose = {
-		"spine": Vector3(-bend * local.z, -bend * local.x, bend * local.x),
-		"hips": Vector3(-hip_bend * local.z, 0.0, hip_bend * local.x),
-		"upper_arm_l": Vector3(-brace, 0.0, -brace * HIT_ARM_SPREAD_SHARE),
-		"upper_arm_r": Vector3(-brace, 0.0, brace * HIT_ARM_SPREAD_SHARE),
-	}
+	_hit_pose = CharacterRig.impact_pose(local, pose, heavy)
 	_hit_pose_duration = duration
 	_hit_pose_left = duration
 	_update_hit_pose()

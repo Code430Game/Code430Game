@@ -135,7 +135,7 @@ SCHEMA_JSON = r"""
       "properties": {
         "kind": {"enum": [
           "session", "sample", "ambulance_dispatched", "ambulance_arrived", "busted", "wasted",
-          "player_hit", "player_low_health", "police_officer_hit", "wanted_level",
+          "player_hit", "player_low_health", "person_hit", "police_officer_hit", "wanted_level",
           "police_helicopter_spawned", "police_helicopter_sight_lost",
           "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "weather_changed",
           "vehicle_entered", "garage_entered", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
@@ -159,6 +159,10 @@ SCHEMA_JSON = r"""
             "damage": {"type": "number"},
             "health_fraction": {"type": "number"},
             "entered": {"type": "boolean"},
+            "confirmed": {"type": "boolean"},
+            "target_kind": {"enum": ["officer", "gang", "pedestrian"]},
+            "impact": {"enum": ["paint", "bullet", "energy", "blade", "fist"]},
+            "outcome": {"enum": ["stagger", "down", "tagged", "shove", "painted"]},
             "auto": {"type": "boolean"},
             "driving": {"type": "boolean"},
             "enabled": {"type": "boolean"},

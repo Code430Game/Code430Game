@@ -826,6 +826,10 @@ func _setup_combat() -> void:
 	_combat_effects = CombatEffects.new()
 	_combat_effects.name = "CombatEffects"
 	_world.add_child(_combat_effects)
+	var impacts := CharacterImpactEffects.new()
+	impacts.name = "CharacterImpactEffects"
+	impacts.combat = _combat_effects
+	_combat_effects.add_child(impacts)
 	var label := Label.new()
 	label.name = "Weapon"
 	label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -849,6 +853,7 @@ func _setup_combat() -> void:
 	_shooter.player = _player
 	_shooter.peds = _peds
 	_shooter.effects = _combat_effects
+	_shooter.impacts = impacts
 	_shooter.hud = label
 	_shooter.reticle = reticle
 	# The weapon wheel on its own layer after the pause menu, so B / Esc close it first; the
@@ -877,6 +882,8 @@ func _setup_combat() -> void:
 	_hit_feedback.player = _player
 	_hit_feedback.hud = hit_hud
 	_hit_feedback.paint_palette = _combat_effects.palette
+	_hit_feedback.effects = impacts
+	_shooter.hit_hud = hit_hud
 	_player.low_health_changed.connect(_log_player_low_health)
 	add_child(_hit_feedback)
 	add_to_group(VehicleDamage.BLAST_GROUP)

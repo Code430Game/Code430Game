@@ -5,6 +5,18 @@
   "indicator_s": 0.65,
   "indicator_fade_s": 0.25,
   "injury_blend_s": 0.22,
+  "pre_fall_s": 0.10,
+  "confirm_s": 0.22,
+  "surface_probe_m": 1.5,
+  "surface_probe_start_m": 0.02,
+  "surface_decal_depth_m": 0.055,
+  "body_projection_depth_m": 0.06,
+  "body_marks_per_actor": 2,
+  "particles_per_emitter": 16,
+  "presets": {
+    "deck": {"emitters": 6, "body_marks": 6, "world_marks": 6, "mark_seconds": 6.0},
+    "high": {"emitters": 12, "body_marks": 12, "world_marks": 12, "mark_seconds": 10.0}
+  },
   "fallback": {"pose": "plain", "bursts": ["dust"], "sound": "thud"},
   "poses": {
     "plain": {"light": {"bend_deg": 10, "brace_deg": 8}, "heavy": {"bend_deg": 24, "brace_deg": 23}},
@@ -21,13 +33,13 @@
     "smoke": {"shape": "puff", "direction": "up", "color": "#a3a5a632", "count": 2, "seconds": 0.35, "speed_mps": 0.18, "size_m": 0.15, "lift_mps2": 0.85, "spread_deg": 42}
   },
   "marks": {
-    "splat": {"color": "#f2408c", "size_m": 0.25, "seconds": 6.0},
-    "blood": {"color": "#73101a", "size_m": 0.22, "seconds": 6.0},
-    "scorch": {"color": "#302523", "size_m": 0.22, "seconds": 6.0}
+    "splat": {"color": "#f2408c", "size_m": 0.25, "seconds": 6.0, "high_seconds": 10.0},
+    "blood": {"color": "#73101a", "size_m": 0.22, "seconds": 6.0, "high_seconds": 10.0},
+    "scorch": {"color": "#302523", "size_m": 0.22, "seconds": 6.0, "high_seconds": 10.0}
   },
   "impacts": {
     "paint": {"variants": {
-      "clean": {"pose": "comic", "bursts": ["paint"], "mark": "splat", "sound": "pop", "descriptors": {"violence": "mild"}}
+      "clean": {"pose": "comic", "bursts": ["paint"], "mark": "splat", "world_mark": "splat", "sound": "pop", "descriptors": {"violence": "mild"}}
     }},
     "fist": {"variants": {
       "clean": {"pose": "comic", "bursts": ["dust"], "sound": "pop", "descriptors": {"violence": "mild"}}
@@ -36,13 +48,13 @@
       "clean": {"pose": "snag", "bursts": ["dust"], "sound": "snap", "descriptors": {"violence": "mild"}}
     }},
     "bullet": {"variants": {
-      "gritty": {"pose": "sharp", "bursts": ["blood"], "mark": "blood", "sound": "thud", "lethal": true, "descriptors": {"violence": "strong", "gore": "strong"}}
+      "gritty": {"pose": "sharp", "bursts": ["blood"], "mark": "blood", "world_mark": "blood", "sound": "thud", "lethal": true, "descriptors": {"violence": "strong", "gore": "strong"}}
     }},
     "blade": {"variants": {
-      "gritty": {"pose": "sharp", "bursts": ["blood"], "mark": "blood", "sound": "thud", "lethal": true, "descriptors": {"violence": "strong", "gore": "strong"}}
+      "gritty": {"pose": "sharp", "bursts": ["blood"], "mark": "blood", "world_mark": "blood", "sound": "thud", "lethal": true, "descriptors": {"violence": "strong", "gore": "strong"}}
     }},
     "energy": {"variants": {
-      "dystopia": {"pose": "jolt", "bursts": ["sparks", "smoke"], "mark": "scorch", "sound": "crackle", "lethal": true, "descriptors": {"violence": "strong", "dystopia_tech": "mild"}}
+      "dystopia": {"pose": "jolt", "bursts": ["sparks", "smoke"], "mark": "scorch", "world_mark": "scorch", "sound": "crackle", "lethal": true, "descriptors": {"violence": "strong", "dystopia_tech": "mild"}}
     }}
   },
   "injury": {"id": "player_injury", "variants": {

@@ -18,6 +18,9 @@ const REPORT_IDS := {
 	"kind": ["auto", "clear", "overcast", "rain", "snow", "fog",
 		"map", "character", "story", "system", "helicopter"],
 	"tone": ["clean", "gritty", "dystopia"],
+	"target_kind": ["officer", "gang", "pedestrian"],
+	"impact": ["paint", "bullet", "energy", "blade", "fist"],
+	"outcome": ["stagger", "down", "tagged", "shove", "painted"],
 }
 
 var directory: String = "user://playlog"

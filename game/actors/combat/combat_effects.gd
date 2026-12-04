@@ -7,7 +7,7 @@ extends Node3D
 
 const MARK_SIZE := {"splat": 0.55, "hole": 0.12, "scorch": 0.4, "blood": 0.9, "blast": 5.0}
 const MARK_COLOR := {"hole": Color(0.08, 0.08, 0.08), "scorch": Color(0.1, 0.07, 0.05), "blood": Color(0.32, 0.02, 0.02), "blast": Color(0.06, 0.05, 0.04)}
-const VOICE_S := {"boom": 1.6}  # how long a voice lasts; the rest are short (0.3 s)
+const VOICE_S := {"boom": 1.6, "confirm": 0.12}  # how long a voice lasts; the rest are short (0.3 s)
 const TRACER_COLOR := Color(0.4, 0.9, 1.0)
 
 var cap: int = 48
@@ -66,21 +66,36 @@ func _shape(kind: String) -> ArrayMesh:
 static func make_mark_mesh(kind: String) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var sides := 14
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(kind)
-	var lumpy := kind == "splat" or kind == "blood"
-	var rim: Array[Vector3] = []
-	for k in range(sides):
-		var a := TAU * k / sides
-		var r := 0.5 * (rng.randf_range(0.6, 1.15) if lumpy else 1.0)
-		rim.append(Vector3(cos(a) * r, sin(a) * r, 0.0))
-	for k in range(sides):
+	var rim: PackedVector2Array = mark_outline(kind)
+	for k in range(rim.size()):
+		var next: Vector2 = rim[(k + 1) % rim.size()]
 		st.set_normal(Vector3.BACK)
 		st.add_vertex(Vector3.ZERO)
-		st.add_vertex(rim[(k + 1) % sides])
-		st.add_vertex(rim[k])
+		st.add_vertex(Vector3(next.x, next.y, 0.0))
+		st.add_vertex(Vector3(rim[k].x, rim[k].y, 0.0))
 	return st.commit()
+
+
+## The normalized outline shared by mesh marks and projected stains.
+static func mark_outline(kind: String) -> PackedVector2Array:
+	const SIDES := 14
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(kind)
+	var lumpy: bool = kind == "splat" or kind == "blood"
+	var rim := PackedVector2Array()
+	for k in range(SIDES):
+		var angle: float = TAU * k / SIDES
+		var radius: float = 0.5 * (rng.randf_range(0.6, 1.15) if lumpy else 1.0)
+		rim.append(Vector2(cos(angle), sin(angle)) * radius)
+	return rim
+
+
+## Adds a pooled world decal slot reserved for character impacts.
+func add_character_decal() -> Decal:
+	var decal := Decal.new()
+	decal.cull_mask = 1
+	add_child(decal)
+	return decal
 
 
 func clear_marks() -> void:
@@ -219,6 +234,9 @@ func _sample(kind: String, t: float) -> float:
 			return sin(t * TAU * 140.0) * exp(-t * 40.0) * 0.6 + Synth.noise(_noise) * exp(-t * 90.0) * 0.4
 		"boom":
 			return clampf((Synth.noise(_noise) * exp(-t * 3.0) + sin(t * TAU * 42.0) * exp(-t * 4.0)) * 0.9, -1.0, 1.0)
+		"confirm":
+			var chime: float = sin(t * TAU * 880.0) * 0.55 + sin(t * TAU * 1320.0) * 0.45
+			return chime * minf(t * 480.0, 1.0) * exp(-t * 42.0) * 0.36
 		"thud":
 			return sin(t * TAU * 70.0) * exp(-t * 28.0) * 0.7 + Synth.noise(_noise) * exp(-t * 60.0) * 0.25
 	return 0.0

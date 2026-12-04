@@ -84,7 +84,7 @@ func test_rapid_hits_cap_kick_and_reticle_stays_on_the_logical_shot_ray() -> voi
 		var angle: float = rad_to_deg(_player.camera().global_basis.z.angle_to(_player.aim_transform().basis.z))
 		assert_float(angle).is_equal_approx(_player.config.hit_kick_deg, 0.001)
 	assert_float(_player.health).is_equal(_player.max_health - 6.0)
-	assert_int(_feedback.effects._marks.size()).is_equal(2)
+	assert_int(_feedback.effects.active_effects("body_marks").size()).is_equal(2)
 	shooter._show_reticle(true)
 	var expected: Vector2 = _player.camera().unproject_position(before[1])
 	assert_float((shooter.reticle.get_global_rect().get_center() - expected).length()).is_less(0.01)
@@ -106,7 +106,7 @@ func test_clean_police_net_and_gang_paint_keep_their_outcomes() -> void:
 	_gang._fire(member, _player, _gang.faction(_gang.turfs[index].faction), _gang.weapon("gun"))
 	assert_int(_gang.tags).is_equal(before_tags + 1)
 	assert_str(_feedback.hud.direction).is_equal("left")
-	assert_str(_feedback.effects._marks[0].name).is_equal("splat")
+	assert_str(_feedback.effects.active_effects("body_marks")[0].get_meta(&"kind")).is_equal("splat")
 	assert_float(_player._hit_pose_duration).is_equal(0.12)
 	var officer: Node3D = _police.place_officer(_player.global_position + Vector3.BACK * 6.0)
 	_police._step_officer(officer, 0.0)
@@ -127,82 +127,82 @@ func test_clean_police_net_and_gang_paint_keep_their_outcomes() -> void:
 
 func test_tone_changes_and_profile_rebuild_clear_transients() -> void:
 	_hit("bullet", Vector3.BACK, 14.0)
-	assert_str(_feedback.effects._marks[0].name).is_equal("blood")
+	assert_str(_feedback.effects.active_effects("body_marks")[0].get_meta(&"kind")).is_equal("blood")
 	assert_float(_player._hit_pose_duration).is_equal(0.28)
 	assert_float(_feedback.hud.remaining_s).is_greater(0.0)
 	ContentMode.set_mode("dystopia", false)
-	assert_int(_feedback.effects._marks.size()).is_equal(0)
+	assert_int(_feedback.effects.active_effects("body_marks").size()).is_equal(0)
 	assert_float(_feedback.hud.remaining_s).is_equal(0.0)
 	_hit("energy", Vector3.FORWARD, 2.0)
-	assert_str(_feedback.effects._marks[0].name).is_equal("scorch")
-	assert_int(_feedback.effects._bursts.size()).is_equal(2)
+	assert_str(_feedback.effects.active_effects("body_marks")[0].get_meta(&"kind")).is_equal("scorch")
+	assert_int(_feedback.effects.active_effects("emitters").size()).is_equal(2)
 	_player.apply_profile(_player.profile)
-	assert_int(_feedback.effects._bursts.size()).is_equal(0)
+	assert_int(_feedback.effects.active_effects("emitters").size()).is_equal(0)
 	_hit("energy", Vector3.BACK, 3.0)
-	var mark: MeshInstance3D = _feedback.effects._marks[0]
+	var mark: MeshInstance3D = _feedback.effects.active_effects("body_marks")[0]
 	ContentMode.set_mode("clean", false)
 	assert_bool(mark.visible).is_false()
-	assert_int(_feedback.effects._marks.size()).is_equal(0)
-	assert_int(_feedback.effects._bursts.size()).is_equal(0)
+	assert_int(_feedback.effects.active_effects("body_marks").size()).is_equal(0)
+	assert_int(_feedback.effects.active_effects("emitters").size()).is_equal(0)
 	assert_float(_player.rig().hit_weight).is_equal(0.0)
 	assert_float(_player._kick_time_left).is_equal(0.0)
 
 
 func test_bursts_have_small_meshes_and_only_puffs_use_particle_billboards() -> void:
 	_hit("bullet", Vector3.FORWARD, 2.0)
-	var blood: CPUParticles3D = _feedback.effects._bursts[0]
+	var blood: GPUParticles3D = _feedback.effects.active_effects("emitters")[0]
 	_assert_droplets(blood)
-	assert_float(blood.color.r).is_less(0.4)
+	assert_float((blood.process_material as ParticleProcessMaterial).color.r).is_less(0.4)
 
 	ContentMode.set_mode("clean", false)
 	_hit("paint", Vector3.FORWARD, 0.0)
-	var paint: CPUParticles3D = _feedback.effects._bursts[0]
+	var paint: GPUParticles3D = _feedback.effects.active_effects("emitters")[0]
 	_assert_droplets(paint)
 	var contact_y: float = paint.global_position.y
 	var net_origin: Vector3 = _player.global_position - _player.aim_transform().basis.z * 6.0
 	_police.player_hit.emit(PlayerHit.new("police", "net", net_origin, 0.0, float(_police.cfg("net_s", 3.0))))
-	var dust: CPUParticles3D = _feedback.effects._bursts[0]
+	var dust: GPUParticles3D = _feedback.effects.active_effects("emitters")[0]
 	_assert_puff(dust)
 	assert_float(dust.global_position.y).is_less(contact_y - 0.4)
 
 	ContentMode.set_mode("dystopia", false)
 	_hit("energy", Vector3.FORWARD, 2.0)
-	var sparks: CPUParticles3D = _feedback.effects._bursts[0]
-	var spark_size: Vector3 = sparks.mesh.get_aabb().size
-	var material: StandardMaterial3D = (sparks.mesh as PrimitiveMesh).material
+	var sparks: GPUParticles3D = _feedback.effects.active_effects("emitters")[0]
+	var spark_size: Vector3 = sparks.draw_pass_1.get_aabb().size
+	var material: StandardMaterial3D = (sparks.draw_pass_1 as PrimitiveMesh).material
 	assert_float(spark_size.x).is_less(0.02)
 	assert_float(spark_size.y).is_greater(spark_size.x * 4.0)
 	assert_int(material.billboard_mode).is_equal(BaseMaterial3D.BILLBOARD_DISABLED)
 	assert_int(material.shading_mode).is_equal(BaseMaterial3D.SHADING_MODE_UNSHADED)
-	assert_bool(sparks.get_particle_flag(CPUParticles3D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY)).is_true()
-	assert_float(sparks.gravity.y).is_less(0.0)
+	assert_bool((sparks.process_material as ParticleProcessMaterial).get_particle_flag(ParticleProcessMaterial.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY)).is_true()
+	assert_float((sparks.process_material as ParticleProcessMaterial).gravity.y).is_less(0.0)
 	assert_float(sparks.lifetime).is_less(0.23)
-	var smoke: CPUParticles3D = _feedback.effects._bursts[1]
+	var smoke: GPUParticles3D = _feedback.effects.active_effects("emitters")[1]
 	_assert_puff(smoke)
-	assert_vector(smoke.direction).is_equal(Vector3.UP)
-	assert_float(smoke.gravity.y).is_greater(0.0)
-	assert_float(smoke.color.a).is_less(0.23)
+	assert_vector((smoke.process_material as ParticleProcessMaterial).direction).is_equal(Vector3.UP)
+	assert_float((smoke.process_material as ParticleProcessMaterial).gravity.y).is_greater(0.0)
+	assert_float((smoke.process_material as ParticleProcessMaterial).color.a).is_less(0.23)
 
 
-func _assert_droplets(burst: CPUParticles3D) -> void:
-	var material: StandardMaterial3D = (burst.mesh as PrimitiveMesh).material
-	assert_bool(burst.mesh is SphereMesh).is_true()
-	assert_float(burst.mesh.get_aabb().size.y).is_less(0.04)
+func _assert_droplets(burst: GPUParticles3D) -> void:
+	var material: StandardMaterial3D = (burst.draw_pass_1 as PrimitiveMesh).material
+	assert_bool(burst.draw_pass_1 is SphereMesh).is_true()
+	assert_float(burst.draw_pass_1.get_aabb().size.y).is_less(0.04)
 	assert_int(material.billboard_mode).is_equal(BaseMaterial3D.BILLBOARD_DISABLED)
-	assert_int(material.transparency).is_equal(BaseMaterial3D.TRANSPARENCY_DISABLED)
+	assert_float((burst.process_material as ParticleProcessMaterial).color.a).is_equal(1.0)
 	# The attacker is in front of the camera. The spray travels back along the shot.
-	assert_float(burst.direction.dot(_player.aim_transform().basis.z)).is_greater(0.9)
-	assert_float(burst.gravity.y).is_less(0.0)
+	assert_float((burst.process_material as ParticleProcessMaterial).direction.dot(_player.aim_transform().basis.z)).is_greater(0.9)
+	assert_float((burst.process_material as ParticleProcessMaterial).gravity.y).is_less(0.0)
 
 
-func _assert_puff(burst: CPUParticles3D) -> void:
-	var material: StandardMaterial3D = (burst.mesh as PrimitiveMesh).material
-	assert_float(burst.mesh.get_aabb().size.x).is_less(0.2)
+func _assert_puff(burst: GPUParticles3D) -> void:
+	var material: StandardMaterial3D = (burst.draw_pass_1 as PrimitiveMesh).material
+	assert_float(burst.draw_pass_1.get_aabb().size.x).is_less(0.2)
 	assert_int(burst.amount).is_less_equal(2)
 	assert_int(material.billboard_mode).is_equal(BaseMaterial3D.BILLBOARD_PARTICLES)
 	assert_bool(material.billboard_keep_scale).is_true()
 	assert_int(material.blend_mode).is_equal(BaseMaterial3D.BLEND_MODE_MIX)
-	assert_float(burst.color_ramp.sample(1.0).a).is_equal(0.0)
+	assert_float((burst.process_material as ParticleProcessMaterial).color_ramp.gradient.sample(1.0).a).is_equal(0.0)
 
 
 func test_contact_expiry_survives_an_early_clear_and_a_new_hit() -> void:
@@ -214,10 +214,10 @@ func test_contact_expiry_survives_an_early_clear_and_a_new_hit() -> void:
 	spec["seconds"] = 0.35
 	_hit("bullet", Vector3.FORWARD, 2.0)
 	_feedback.effects._process(0.12)
-	assert_int(_feedback.effects._marks.size()).is_equal(1)
+	assert_int(_feedback.effects.active_effects("body_marks").size()).is_equal(1)
 	_feedback.effects._process(0.3)
-	assert_int(_feedback.effects._marks.size()).is_equal(0)
-	assert_int(_feedback.effects._bursts.size()).is_equal(0)
+	assert_int(_feedback.effects.active_effects("body_marks").size()).is_equal(0)
+	assert_int(_feedback.effects.active_effects("emitters").size()).is_equal(0)
 	spec["seconds"] = original
 
 
@@ -233,7 +233,7 @@ func test_lethal_hit_uses_normal_respawn_and_keeps_only_final_cue() -> void:
 	assert_str(banner.text).starts_with("WASTED")
 	assert_str(_feedback.hud.direction).is_equal("rear")
 	assert_float(_feedback.hud.remaining_s).is_equal(0.65)
-	assert_int(_feedback.effects._marks.size()).is_equal(0)
+	assert_int(_feedback.effects.active_effects("body_marks").size()).is_equal(0)
 	assert_bool(_feedback.hud._injury_edge.visible).is_false()
 	assert_bool(_feedback._breath.playing).is_false()
 	assert_float(_player._kick_time_left).is_equal(0.0)

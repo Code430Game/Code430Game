@@ -5,6 +5,9 @@ extends Node3D
 ## follows distance so feet do not slide.
 
 const STRIDE_M := 1.3  # metres per full cycle
+const BODY_RENDER_LAYER := 2  # body meshes are excluded from the world stain projectors
+const HIT_ARM_SPREAD_SHARE := 0.6
+const HEAVY_HIP_BEND_SHARE := 0.4
 const BLEND_RATE := 6.0  # how fast the walk amount follows the speed
 
 var profile: Dictionary = {}
@@ -44,6 +47,7 @@ func apply_profile(p: Dictionary) -> void:
 		skeleton.set_bone_rest(i, Transform3D(Basis(), CharacterMesh.bone_pivot(i, profile) - parent_pivot))
 	skeleton.reset_bone_poses()
 	mesh_instance = MeshInstance3D.new()
+	mesh_instance.layers = BODY_RENDER_LAYER
 	mesh_instance.mesh = CharacterMesh.build(profile, {}, true)
 	mesh_instance.skin = CharacterMesh.skin_for(profile)
 	skeleton.add_child(mesh_instance)
@@ -102,3 +106,21 @@ func _pose() -> void:
 		skeleton.set_bone_pose_rotation(i, q)
 	var hips := CharacterMesh.bone_index("hips")
 	skeleton.set_bone_pose_position(hips, skeleton.get_bone_rest(hips).origin + Vector3(0.0, float(pose.get("hips_bob", 0.0)), 0.0))
+
+
+## Uses the same directional body pose for victim and outgoing hit feedback.
+static func impact_pose(local: Vector3, pose: Dictionary, heavy: bool) -> Dictionary:
+	var bend: float = deg_to_rad(float(pose.get("bend_deg", 0.0)))
+	var brace: float = deg_to_rad(float(pose.get("brace_deg", 0.0)))
+	var hip_bend: float = bend * HEAVY_HIP_BEND_SHARE if heavy else 0.0
+	return {
+		"spine": Vector3(-bend * local.z, -bend * local.x, bend * local.x),
+		"hips": Vector3(-hip_bend * local.z, 0.0, hip_bend * local.x),
+		"upper_arm_l": Vector3(-brace, 0.0, -brace * HIT_ARM_SPREAD_SHARE),
+		"upper_arm_r": Vector3(-brace, 0.0, brace * HIT_ARM_SPREAD_SHARE),
+	}
+
+
+## World transform of a bone, with any active procedural pose applied.
+func bone_world(index: int) -> Transform3D:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(index)
