@@ -120,6 +120,9 @@ func _capture(shot: Dictionary) -> bool:
 		_police._officer_cooldown[_officer] = 0.0
 		_police._step_officer(_officer, 0.0)
 		if shot["impact"] == "net":
+			# Police physics is off here, so land the in-flight net by hand; the baseline has no flight.
+			if _police.has_method("_step_net_flight"):
+				_police._step_net_flight(float(_police.cfg("net_flight_s", 0.28)))
 			restraint = float(_police.cfg("net_s", 3.0))
 	var damage: float = float(_police.cfg("officer_damage", 9.0)) if _tone != "clean" else 0.0
 	var tags: int = 1 if shot["impact"] == "paint" else 0
