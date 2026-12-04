@@ -25,6 +25,7 @@
   "officer_jump_step_min_m": 0.30,
   "officer_jump_step_max_m": 1.0,
   "officer_jump_look_ahead_m": 1.0,
+  "officer_jump_clearance_m": 0.03,
   "officer_jump_cooldown_s": 1.25,
   "busted_m": 3.0,
   "busted_s": 2.0,

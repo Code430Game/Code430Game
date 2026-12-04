@@ -112,6 +112,62 @@ func test_an_officer_jumps_and_lands_on_a_low_step_in_the_chase_path() -> void:
 	assert_float(officer.global_position.y).is_equal_approx(0.6, 0.001)
 
 
+func test_a_step_under_a_low_ceiling_is_walked_without_jumping() -> void:
+	await _check_step_headroom(2.4, false)
+
+
+func test_the_same_step_with_clear_headroom_is_jumped() -> void:
+	await _check_step_headroom(3.5, true)
+
+
+func test_the_minimum_riser_is_jumpable() -> void:
+	await _check_step_headroom(3.5, true, 0.3)
+
+
+func test_the_maximum_riser_is_jumpable() -> void:
+	await _check_step_headroom(3.5, true, 1.0)
+
+
+func _check_step_headroom(ceiling_y: float, should_jump: bool, rise: float = 0.5) -> void:
+	var pm := _foot_chase(Vector3(5.0, rise, 0.0))
+	_surface(StaticBody3D.new(), pm.holder, Vector3(3.5, rise * 0.5, 0.0), Vector3(5.0, rise, 2.0))
+	_surface(StaticBody3D.new(), pm.holder, Vector3(0.5, ceiling_y + 0.1, 0.0), Vector3(3.0, 0.2, 2.0))
+	var officer := pm.place_officer(Vector3.ZERO)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var peak := 0.0
+	for i in range(120):
+		pm._step_officer(officer, DT)
+		peak = maxf(peak, officer.global_position.y)
+	var expected_peak := float(pm.cfg("officer_jump_height_m", 1.25)) if should_jump else rise
+	assert_float(peak).is_equal_approx(expected_peak, 0.02)
+	assert_float(officer.global_position.x).is_greater(1.0)
+	assert_float(officer.global_position.y).is_equal_approx(rise, 0.001)
+
+
+func test_an_officer_walks_a_short_ramp_that_levels_out() -> void:
+	var pm := _foot_chase(Vector3(5.0, 0.4, 0.0))
+	var rise := 0.4
+	var run := 0.8
+	var tilt := atan2(rise, run)
+	var normal := Vector3.UP.rotated(Vector3.BACK, tilt)
+	var top := Vector3(0.05 + run * 0.5, rise * 0.5, 0.0)
+	_surface(StaticBody3D.new(), pm.holder, top - normal * 0.25,
+		Vector3(Vector2(run, rise).length(), 0.5, 2.0), tilt)
+	_surface(StaticBody3D.new(), pm.holder, Vector3(0.05 + run + 2.0, rise * 0.5, 0.0),
+		Vector3(4.0, rise, 2.0))
+	var officer := pm.place_officer(Vector3.ZERO)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var peak := 0.0
+	for i in range(120):
+		pm._step_officer(officer, DT)
+		peak = maxf(peak, officer.global_position.y)
+	assert_float(peak).is_equal_approx(rise, 0.001)
+	assert_float(officer.global_position.x).is_greater(0.05 + run)
+	assert_float(officer.global_position.y).is_equal_approx(rise, 0.001)
+
+
 func test_a_vehicle_body_cannot_supply_a_jump_or_ground_height() -> void:
 	var pm := _foot_chase(Vector3(6.0, 0.0, 0.0))
 	var car := VehicleBody3D.new()

@@ -42,6 +42,8 @@ The target peer owns the hold and counts Jump presses before applying movement. 
 
 ## Pursuit on foot
 
+For a jump candidate, sample the approach between the feet and the look-ahead point. Use the walkable surface grades to distinguish a continuous climb from a riser. Check a conservative volume over the horizontal jump path up through the highest point the officer's head can reach. Both checks run only on the staggered pursuit probe cadence.
+
 At net landing, count active on-foot officers within twice the arrest radius and count all active on-foot officers with a running cover timer, including those still staggering. Record the nearest active on-foot officer's 3D distance even outside the arrest radius. The 1.6 s default hold is shorter than the 2 s arrest countdown, so an arrest during a default hold requires an already-running countdown.
 
 Officers and gang members smooth their feet toward the cached height of the static surface below them. They hold their current height when the probe misses. Use a short downward world ray and skip vehicle and character bodies. The probes are staggered across physics ticks in both presets. A pursuing officer also samples ahead for a reachable step and uses a gravity arc with a cooldown. The officer clears the riser before moving onto the landing and checks the landing surface on the same probe cadence. Police motion stays on the peer running the pursuit. The host samples ground for gang members and guests receive their positions through the existing snapshots.

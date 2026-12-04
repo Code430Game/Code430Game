@@ -46,6 +46,7 @@ const HELI_FAR_PAD_M := 700.0
 const HELI_ARRIVE_M := 400.0
 const NET_PACKED_SCALE := 0.12
 const NET_SPIN_RAD := PI / 4.0
+const JUMP_APPROACH_SECTIONS := 3
 
 class OfficerMotion:
 	var ground: FootGround
@@ -669,11 +670,12 @@ func _move_officer(o: Node3D, path: Vector3, can_jump: bool, delta: float) -> fl
 		o.global_position = next
 		return 0.0
 	if sample:
-		motion.ground.height = FootGround.hit_height(_probe_ground(o, at))
+		var below := _probe_ground(o, at)
+		motion.ground.height = FootGround.hit_height(below)
 		if can_jump and motion.cooldown_s <= 0.0 and not path.is_zero_approx() and not is_nan(motion.ground.height):
 			var offset := path.limit_length(float(cfg("officer_jump_look_ahead_m", 1.0)))
 			var ahead := _probe_ground(o, at + offset)
-			if not ahead.is_empty() and _start_jump(motion, at, ahead, offset):
+			if not ahead.is_empty() and _start_jump(o, motion, below, ahead, offset):
 				return 0.0
 	var speed := float(cfg("officer_speed_mps", 4.2))
 	at += path.limit_length(speed * delta)
@@ -682,16 +684,21 @@ func _move_officer(o: Node3D, path: Vector3, can_jump: bool, delta: float) -> fl
 	return 0.0 if path.is_zero_approx() else speed
 
 
-func _start_jump(motion: OfficerMotion, at: Vector3, ahead: Dictionary, offset: Vector3) -> bool:
+func _start_jump(o: Node3D, motion: OfficerMotion, below: Dictionary, ahead: Dictionary, offset: Vector3) -> bool:
+	var at := o.global_position
 	var landing: Vector3 = ahead["position"]
-	var normal: Vector3 = ahead["normal"]
 	var rise := landing.y - motion.ground.height
 	var min_step := float(cfg("officer_jump_step_min_m", 0.30))
 	var max_step := float(cfg("officer_jump_step_max_m", 1.0))
-	var slope_rise := -normal.dot(offset) / normal.y
 	var jump_height := float(cfg("officer_jump_height_m", 1.25))
 	var lift := landing.y - at.y
-	if rise < min_step or rise > max_step or rise - slope_rise < min_step or lift <= 0.0 or lift >= jump_height:
+	if (rise < min_step and not is_equal_approx(rise, min_step)) or (rise > max_step and not is_equal_approx(rise, max_step)):
+		return false
+	if lift <= 0.0 or lift >= jump_height:
+		return false
+	if not _has_riser(o, at, below, ahead, offset, min_step):
+		return false
+	if not _jump_has_clearance(o, at, landing, offset, jump_height):
 		return false
 	motion.takeoff = at
 	motion.landing = landing
@@ -702,6 +709,46 @@ func _start_jump(motion: OfficerMotion, at: Vector3, ahead: Dictionary, offset: 
 	motion.flight_s = (motion.launch_speed + landing_speed) / _gravity
 	motion.elapsed_s = 0.0
 	return true
+
+
+func _has_riser(o: Node3D, at: Vector3, below: Dictionary, ahead: Dictionary, offset: Vector3, min_step: float) -> bool:
+	var segment := offset / float(JUMP_APPROACH_SECTIONS)
+	var walkable_y := cos(player.floor_max_angle)
+	var previous := below
+	var found := false
+	for i in range(1, JUMP_APPROACH_SECTIONS + 1):
+		var next := ahead if i == JUMP_APPROACH_SECTIONS else _probe_ground(o, at + segment * i)
+		if next.is_empty():
+			return false
+		# At a transition to flat ground, either endpoint can explain the rise underfoot.
+		var grade := maxf(_walkable_rise(previous["normal"], segment, walkable_y),
+			_walkable_rise(next["normal"], segment, walkable_y))
+		var abrupt := FootGround.hit_height(next) - FootGround.hit_height(previous) - grade
+		found = found or abrupt >= min_step or is_equal_approx(abrupt, min_step)
+		previous = next
+	return found
+
+
+static func _walkable_rise(normal: Vector3, segment: Vector3, walkable_y: float) -> float:
+	return maxf(0.0, -normal.dot(segment) / normal.y) if normal.y >= walkable_y and normal.y > 0.0 else 0.0
+
+
+func _jump_has_clearance(o: Node3D, at: Vector3, landing: Vector3, offset: Vector3, jump_height: float) -> bool:
+	# The officer moves forward only once their feet reach landing height. Enclose their
+	# body over that entire crossing, including the apex, with one conservative overlap.
+	var radius := float(combat("body_radius_m", 0.32))
+	var clearance := float(cfg("officer_jump_clearance_m", 0.03))
+	var bottom := landing.y + clearance
+	var top := at.y + jump_height + float(combat("body_height_m", 1.8)) + clearance
+	var volume := BoxShape3D.new()
+	volume.size = Vector3(2.0 * radius, top - bottom, offset.length() + 2.0 * radius)
+	var midpoint := at + offset * 0.5
+	midpoint.y = (bottom + top) * 0.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = volume
+	query.transform = Transform3D(Basis.looking_at(offset), midpoint)
+	query.collision_mask = FootGround.WORLD_MASK
+	return o.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _launch_net(origin: Vector3, officer: Node3D) -> void:
