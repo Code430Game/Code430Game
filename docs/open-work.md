@@ -26,6 +26,7 @@ Large:
 | Change | What | Depends on | Touches |
 |---|---|---|---|
 | `adopt-art-kit` | Quaternius CC0 kit for vehicles, people, trees and props, and building facades, in four stages | nothing (licence receipts first) | third-party assets, vehicle catalogue, character pipeline and walk shader, vegetation, building builder |
+| `update-combat-and-movement-feel` | readable incoming hits, tone-specific impacts and shooter confirmation, pooled effects, more responsive on-foot movement and co-op cues | maintainer review, existing play log and co-op paths | player, rig, combat effects, police, factions, pedestrians, testbed, HUD, co-op sync |
 | `update-houses-and-yards` | house types with doors and porches, front lawns, fenced backyards | nothing | importer buildings and a new yards stage, building builder, dressing |
 | `update-commercial-buildings` | office facades with a base and a top, business signs (generic names), posters by tone | nothing | importer businesses, building builder and shader, dressing, content modes |
 | `add-landmarks` | custom landmark models replacing generated buildings; Parliament first | nothing | pack format, a landmark builder, building builder, vegetation |
@@ -43,7 +44,12 @@ Large:
 
 Coordinate (or land one before the other) when two changes share these:
 
-- `game/actors/character/character_rig.gd`: `add-two-wheelers`, `add-character-features`.
+- `game/actors/character/character_rig.gd`: `add-two-wheelers`, `add-character-features`,
+  `adopt-art-kit`, `update-combat-and-movement-feel`.
+- `game/actors/combat/shooter.gd` and `combat_effects.gd`: `add-vehicle-and-building-damage`,
+  `update-combat-and-movement-feel`. Coordinate `shooter.gd` with `add-police-combat`.
+- `game/core/net/world_sync.gd` and `player_sync.gd`: `add-coop-multiplayer`,
+  `add-vehicle-and-building-damage`, `update-combat-and-movement-feel`.
 - `tools/osm_import/elevation.py`, `barriers.py`, `bridges.py`, `pack.py` and the golden
   fixture: `update-junction-surfaces`, `add-district-edge`, `add-skywalks-and-building-parts`,
   `update-parking`, `add-bus-routes`, `add-rail`. Any of these re-exports the pack, so build
