@@ -4,6 +4,8 @@
   "ambulance_arrived": {"world": true, "fields": {}},
   "busted": {"fields": {}},
   "wasted": {"fields": {}},
+  "player_hit": {"fields": {"tone": "id", "source_kind": "id", "impact": "id", "direction": "id", "severity": "id", "damage": "number"}},
+  "player_low_health": {"fields": {"tone": "id", "entered": "bool", "health_fraction": "number"}},
   "police_officer_hit": {"fields": {"tone": "id"}},
   "wanted_level": {"fields": {"stars": "number"}},
   "police_helicopter_spawned": {"world": true, "fields": {}},

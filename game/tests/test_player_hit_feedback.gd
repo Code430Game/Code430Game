@@ -1,0 +1,313 @@
+extends GdUnitTestSuite
+## Incoming hits through the testbed, including production police, gang and wreck paths.
+
+const TESTBED := preload("res://scenes/play_testbed.tscn")
+const CAR_SCENE := preload("res://actors/vehicles/placeholder_car.tscn")
+
+var _bed: Node
+var _player: Player
+var _feedback: PlayerHitFeedback
+var _police: PoliceManager
+var _gang: FactionManager
+var _old_tone: String
+var _old_mute: bool
+
+
+func before() -> void:
+	_old_tone = ContentMode.current
+	_old_mute = AudioServer.is_bus_mute(0)
+	_bed = TESTBED.instantiate()
+	_bed.set("_pack_id", "code430.proving-ground")
+	_bed.set("_mute", true)
+	_bed.set("_traffic_cap", 0)
+	_bed.set("_peds_cap", 0)
+	add_child(_bed)
+	await _bed.map_ready
+	_player = _bed.get("_player")
+	_player.config = _player.config.duplicate()
+	_feedback = _bed.get("_hit_feedback")
+	_police = _bed.get("_police")
+	_gang = _bed.get("_factions")
+	_police.set_physics_process(false)
+	_gang.set_physics_process(false)
+	_player.set_physics_process(false)
+
+
+func before_test() -> void:
+	ContentMode.set_mode("gritty", false)
+	_player.exit_vehicle()
+	_player.health = _player.max_health
+	_player.stuck_s = 0.0
+	_player.reset_facing(0.0)
+	_player.refresh_low_health()
+
+
+func after() -> void:
+	ContentMode.set_mode(_old_tone, false)
+	AudioServer.set_bus_mute(0, _old_mute)
+	if is_instance_valid(_bed):
+		var streamer: ChunkStreamer = _bed.get("_streamer")
+		if streamer != null:
+			streamer.flush()
+		_bed.queue_free()
+		await get_tree().process_frame
+
+
+func _hit(kind: String, bearing: Vector3, damage: float) -> void:
+	var at: Vector3 = _player.global_position + _player.aim_transform().basis * bearing * 6.0
+	_bed.call("_receive_player_hit", PlayerHit.new("police", kind, at, damage))
+
+
+func test_four_directions_and_unknown_with_camera_off_and_audio_muted() -> void:
+	_player.config.hit_kick_deg = 0.0
+	var cases := {
+		"front": Vector3.FORWARD, "rear": Vector3.BACK, "right": Vector3.RIGHT, "left": Vector3.LEFT,
+	}
+	for sector: String in cases:
+		_hit("bullet", cases[sector], 1.0)
+		assert_str(_feedback.hud.direction).is_equal(sector)
+		assert_float(_feedback.hud.remaining_s).is_equal(0.65)
+		assert_vector(_player.camera().global_basis.z).is_equal_approx(_player.aim_transform().basis.z, Vector3.ONE * 0.0001)
+	_bed.call("_receive_player_hit", PlayerHit.new("police", "bullet", Vector3.INF, 1.0))
+	assert_str(_feedback.hud.direction).is_equal("unknown")
+	assert_bool(AudioServer.is_bus_mute(0)).is_true()
+	_player.config.hit_kick_deg = 2.0
+
+
+func test_rapid_hits_cap_kick_and_reticle_stays_on_the_logical_shot_ray() -> void:
+	var shooter: Shooter = _bed.get("_shooter")
+	_player.activate_camera()
+	var before: Array = shooter._aim_ray(60.0, 0.0)
+	for i in range(3):
+		_hit("bullet", Vector3.RIGHT, 2.0)
+		assert_array(shooter._aim_ray(60.0, 0.0)).is_equal(before)
+		var angle: float = rad_to_deg(_player.camera().global_basis.z.angle_to(_player.aim_transform().basis.z))
+		assert_float(angle).is_equal_approx(_player.config.hit_kick_deg, 0.001)
+	assert_float(_player.health).is_equal(_player.max_health - 6.0)
+	assert_int(_feedback.effects._marks.size()).is_equal(2)
+	shooter._show_reticle(true)
+	var expected: Vector2 = _player.camera().unproject_position(before[1])
+	assert_float((shooter.reticle.get_global_rect().get_center() - expected).length()).is_less(0.01)
+	assert_float((expected - _player.get_viewport().get_visible_rect().get_center()).length()).is_greater(1.0)
+	_player._physics_process(_player.config.hit_kick_recover_s)
+	assert_vector(_player.camera().global_basis.z).is_equal_approx(_player.aim_transform().basis.z, Vector3.ONE * 0.0001)
+	assert_float(_player.rig().hit_weight).is_equal(0.0)
+	shooter._show_reticle(false)
+
+
+func test_clean_police_net_and_gang_paint_keep_their_outcomes() -> void:
+	ContentMode.set_mode("clean", false)
+	var raw_health: float = _player.health
+	var before_tags: int = _gang.tags
+	var index: int = _gang.add_turf_around(_player.global_position, 12.0, 0)
+	var crew: Array[GangMember] = _gang._crew_members(index)
+	var member: GangMember = crew[0]
+	member.global_position = _player.global_position - _player.aim_transform().basis.x * 6.0
+	_gang._fire(member, _player, _gang.faction(_gang.turfs[index].faction), _gang.weapon("gun"))
+	assert_int(_gang.tags).is_equal(before_tags + 1)
+	assert_str(_feedback.hud.direction).is_equal("left")
+	assert_str(_feedback.effects._marks[0].name).is_equal("splat")
+	assert_float(_player._hit_pose_duration).is_equal(0.12)
+	var officer: Node3D = _police.place_officer(_player.global_position + Vector3.BACK * 6.0)
+	_police._step_officer(officer, 0.0)
+	var duration: float = float(_police.cfg("net_s", 3.0))
+	assert_float(_player.stuck_s).is_equal(duration)
+	_player.stuck_s = duration + 1.0
+	_police._officer_cooldown[officer] = 0.0
+	_police._step_officer(officer, 0.0)
+	assert_float(_player.stuck_s).is_equal(duration + 1.0)
+	assert_float(_player._hit_pose_duration).is_equal(0.28)
+	assert_float(_player.health).is_equal(raw_health)
+	assert_bool(_feedback.hud._injury_edge.visible).is_false()
+	assert_bool(_feedback._breath.playing).is_false()
+	for denied: String in ["bullet", "blade", "energy"]:
+		assert_bool(_feedback.variant_for(denied).has("mark")).is_false()
+	_police.reset()
+
+
+func test_tone_changes_and_profile_rebuild_clear_transients() -> void:
+	_hit("bullet", Vector3.BACK, 14.0)
+	assert_str(_feedback.effects._marks[0].name).is_equal("blood")
+	assert_float(_player._hit_pose_duration).is_equal(0.28)
+	assert_float(_feedback.hud.remaining_s).is_greater(0.0)
+	ContentMode.set_mode("dystopia", false)
+	assert_int(_feedback.effects._marks.size()).is_equal(0)
+	assert_float(_feedback.hud.remaining_s).is_equal(0.0)
+	_hit("energy", Vector3.FORWARD, 2.0)
+	assert_str(_feedback.effects._marks[0].name).is_equal("scorch")
+	assert_int(_feedback.effects._bursts.size()).is_equal(2)
+	_player.apply_profile(_player.profile)
+	assert_int(_feedback.effects._bursts.size()).is_equal(0)
+	_hit("energy", Vector3.BACK, 3.0)
+	var mark: MeshInstance3D = _feedback.effects._marks[0]
+	ContentMode.set_mode("clean", false)
+	assert_bool(mark.visible).is_false()
+	assert_int(_feedback.effects._marks.size()).is_equal(0)
+	assert_int(_feedback.effects._bursts.size()).is_equal(0)
+	assert_float(_player.rig().hit_weight).is_equal(0.0)
+	assert_float(_player._kick_time_left).is_equal(0.0)
+
+
+func test_bursts_have_small_meshes_and_only_puffs_use_particle_billboards() -> void:
+	_hit("bullet", Vector3.FORWARD, 2.0)
+	var blood: CPUParticles3D = _feedback.effects._bursts[0]
+	_assert_droplets(blood)
+	assert_float(blood.color.r).is_less(0.4)
+
+	ContentMode.set_mode("clean", false)
+	_hit("paint", Vector3.FORWARD, 0.0)
+	var paint: CPUParticles3D = _feedback.effects._bursts[0]
+	_assert_droplets(paint)
+	var contact_y: float = paint.global_position.y
+	var net_origin: Vector3 = _player.global_position - _player.aim_transform().basis.z * 6.0
+	_police.player_hit.emit(PlayerHit.new("police", "net", net_origin, 0.0, float(_police.cfg("net_s", 3.0))))
+	var dust: CPUParticles3D = _feedback.effects._bursts[0]
+	_assert_puff(dust)
+	assert_float(dust.global_position.y).is_less(contact_y - 0.4)
+
+	ContentMode.set_mode("dystopia", false)
+	_hit("energy", Vector3.FORWARD, 2.0)
+	var sparks: CPUParticles3D = _feedback.effects._bursts[0]
+	var spark_size: Vector3 = sparks.mesh.get_aabb().size
+	var material: StandardMaterial3D = (sparks.mesh as PrimitiveMesh).material
+	assert_float(spark_size.x).is_less(0.02)
+	assert_float(spark_size.y).is_greater(spark_size.x * 4.0)
+	assert_int(material.billboard_mode).is_equal(BaseMaterial3D.BILLBOARD_DISABLED)
+	assert_int(material.shading_mode).is_equal(BaseMaterial3D.SHADING_MODE_UNSHADED)
+	assert_bool(sparks.get_particle_flag(CPUParticles3D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY)).is_true()
+	assert_float(sparks.gravity.y).is_less(0.0)
+	assert_float(sparks.lifetime).is_less(0.23)
+	var smoke: CPUParticles3D = _feedback.effects._bursts[1]
+	_assert_puff(smoke)
+	assert_vector(smoke.direction).is_equal(Vector3.UP)
+	assert_float(smoke.gravity.y).is_greater(0.0)
+	assert_float(smoke.color.a).is_less(0.23)
+
+
+func _assert_droplets(burst: CPUParticles3D) -> void:
+	var material: StandardMaterial3D = (burst.mesh as PrimitiveMesh).material
+	assert_bool(burst.mesh is SphereMesh).is_true()
+	assert_float(burst.mesh.get_aabb().size.y).is_less(0.04)
+	assert_int(material.billboard_mode).is_equal(BaseMaterial3D.BILLBOARD_DISABLED)
+	assert_int(material.transparency).is_equal(BaseMaterial3D.TRANSPARENCY_DISABLED)
+	# The attacker is in front of the camera. The spray travels back along the shot.
+	assert_float(burst.direction.dot(_player.aim_transform().basis.z)).is_greater(0.9)
+	assert_float(burst.gravity.y).is_less(0.0)
+
+
+func _assert_puff(burst: CPUParticles3D) -> void:
+	var material: StandardMaterial3D = (burst.mesh as PrimitiveMesh).material
+	assert_float(burst.mesh.get_aabb().size.x).is_less(0.2)
+	assert_int(burst.amount).is_less_equal(2)
+	assert_int(material.billboard_mode).is_equal(BaseMaterial3D.BILLBOARD_PARTICLES)
+	assert_bool(material.billboard_keep_scale).is_true()
+	assert_int(material.blend_mode).is_equal(BaseMaterial3D.BLEND_MODE_MIX)
+	assert_float(burst.color_ramp.sample(1.0).a).is_equal(0.0)
+
+
+func test_contact_expiry_survives_an_early_clear_and_a_new_hit() -> void:
+	var spec: Dictionary = _feedback.data["marks"]["blood"]
+	var original: float = float(spec["seconds"])
+	spec["seconds"] = 0.04
+	_hit("bullet", Vector3.BACK, 2.0)
+	_player.reset_facing(0.0)
+	spec["seconds"] = 0.35
+	_hit("bullet", Vector3.FORWARD, 2.0)
+	_feedback.effects._process(0.12)
+	assert_int(_feedback.effects._marks.size()).is_equal(1)
+	_feedback.effects._process(0.3)
+	assert_int(_feedback.effects._marks.size()).is_equal(0)
+	assert_int(_feedback.effects._bursts.size()).is_equal(0)
+	spec["seconds"] = original
+
+
+func test_lethal_hit_uses_normal_respawn_and_keeps_only_final_cue() -> void:
+	_hit("bullet", Vector3.FORWARD, 80.0)
+	assert_bool(_player.is_low_health()).is_true()
+	_hit("bullet", Vector3.BACK, 20.0)
+	var wanted: Wanted = _bed.get("_wanted")
+	var banner: Label = _bed.get("_banner")
+	assert_float(_player.health).is_equal(_player.max_health)
+	assert_int(wanted.stars).is_equal(0)
+	assert_bool(banner.visible).is_true()
+	assert_str(banner.text).starts_with("WASTED")
+	assert_str(_feedback.hud.direction).is_equal("rear")
+	assert_float(_feedback.hud.remaining_s).is_equal(0.65)
+	assert_int(_feedback.effects._marks.size()).is_equal(0)
+	assert_bool(_feedback.hud._injury_edge.visible).is_false()
+	assert_bool(_feedback._breath.playing).is_false()
+	assert_float(_player._kick_time_left).is_equal(0.0)
+
+
+func test_low_health_scales_walk_and_sprint_only_while_on_foot_and_lethal() -> void:
+	var threshold: float = _player.config.low_health_fraction * _player.max_health
+	_player.health = threshold
+	_player.refresh_low_health()
+	assert_bool(_player.is_low_health()).is_false()
+	_player.health -= 1.0
+	_player.refresh_low_health()
+	assert_bool(_player.is_low_health()).is_true()
+	assert_bool(_feedback.hud._injury_edge.visible).is_true()
+	assert_bool(_feedback._breath.playing).is_true()
+	_assert_speed(false, _player.config.walk_speed_mps * 0.85)
+	_assert_speed(true, _player.config.run_speed_mps * 0.85)
+	var car: VehicleBody3D = auto_free(CAR_SCENE.instantiate())
+	add_child(car)
+	_player.enter_vehicle(car)
+	assert_bool(_player.is_low_health()).is_false()
+	assert_bool(_feedback._breath.playing).is_false()
+	_player.exit_vehicle()
+	assert_bool(_player.is_low_health()).is_true()
+	_player.health = threshold
+	_player.refresh_low_health()
+	assert_bool(_player.is_low_health()).is_false()
+	_assert_speed(true, _player.config.run_speed_mps)
+	_player.health = 1.0
+	_player.refresh_low_health()
+	ContentMode.set_mode("clean", false)
+	assert_bool(_player.is_low_health()).is_false()
+	assert_bool(_feedback.hud._injury_edge.visible).is_false()
+	assert_bool(_feedback._breath.playing).is_false()
+	_assert_speed(false, _player.config.walk_speed_mps)
+
+
+func _assert_speed(sprint: bool, expected: float) -> void:
+	_player.velocity = Vector3.ZERO
+	Input.action_press("move_forward")
+	if sprint:
+		Input.action_press("sprint")
+	_player._move(0.3)
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	assert_float(Vector2(_player.velocity.x, _player.velocity.z).length()).is_equal_approx(expected, 0.01)
+
+
+func test_wreck_applies_one_hit_and_retains_its_impulse() -> void:
+	var before: float = _player.health
+	var at: Vector3 = _player.global_position + Vector3.RIGHT * 4.0
+	_player.velocity = Vector3.ZERO
+	_bed.call("on_blast", at, 8.0, null)
+	assert_float(_player.health).is_equal_approx(before - VehicleDamage.tun("blast_player_damage") * 0.5, 0.001)
+	assert_vector(_player.velocity).is_equal_approx(Vector3(-4.5, 2.5, 0.0), Vector3.ONE * 0.001)
+
+
+func test_play_log_records_hit_and_low_health_transitions_once() -> void:
+	ContentMode.set_mode("dystopia", false)
+	PlayLog.flush()
+	_player.health = 31.0
+	_hit("energy", Vector3.FORWARD, 2.0)
+	_hit("energy", Vector3.BACK, 1.0)
+	_player.health = _player.max_health
+	_player.refresh_low_health()
+	var rows: Array = PlayLog._records.filter(func(row: Dictionary) -> bool:
+		return row["kind"] in ["player_hit", "player_low_health"])
+	assert_int(rows.size()).is_equal(4)
+	if rows.size() != 4:
+		return
+	assert_dict(rows[0]["fields"]).is_equal({
+		"tone": "dystopia", "source_kind": "police", "impact": "energy",
+		"direction": "front", "severity": "light", "damage": 2.0,
+	})
+	assert_dict(rows[1]["fields"]).is_equal({"tone": "dystopia", "entered": true, "health_fraction": 0.29})
+	assert_str(rows[2]["fields"]["direction"]).is_equal("rear")
+	assert_dict(rows[3]["fields"]).is_equal({"tone": "dystopia", "entered": false, "health_fraction": 1.0})

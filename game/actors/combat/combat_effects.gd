@@ -55,12 +55,15 @@ func mark(kind: String, pos: Vector3, normal: Vector3, tint: int = 0) -> void:
 	m.visible = true
 
 
-## A flat fan in the XY plane facing +Z, unit size: a lumpy blob for paint and blood, a disc
-## for holes and scorches. Built once per kind.
 func _shape(kind: String) -> ArrayMesh:
 	var key := "shape:" + kind
-	if _materials.has(key):
-		return _materials[key]
+	if not _materials.has(key):
+		_materials[key] = make_mark_mesh(kind)
+	return _materials[key]
+
+
+## A unit-sized fan facing +Z with an irregular edge for paint and blood.
+static func make_mark_mesh(kind: String) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sides := 14
@@ -77,9 +80,7 @@ func _shape(kind: String) -> ArrayMesh:
 		st.add_vertex(Vector3.ZERO)
 		st.add_vertex(rim[(k + 1) % sides])
 		st.add_vertex(rim[k])
-	var mesh := st.commit()
-	_materials[key] = mesh
-	return mesh
+	return st.commit()
 
 
 func clear_marks() -> void:

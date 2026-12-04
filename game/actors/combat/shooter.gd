@@ -23,6 +23,7 @@ signal fired(weapon: Dictionary)
 ## A weapon hit a person; `downed` when it knocked them down (the police hear about it).
 signal hit_person(agent: Pedestrian, weapon: Dictionary, downed: bool)
 
+const RETICLE_PROJECT_M := 10.0
 const BALL_POOL := 12
 const BALL_LIFE_S := 2.0
 const MUZZLE_UP_M := 1.35
@@ -332,20 +333,20 @@ func _drop_fists() -> void:
 
 
 func _aim_ray(range_m: float, spread_deg: float) -> Array:
-	var cam := player.camera()
-	var from := cam.global_position
-	var dir := -cam.global_basis.z
+	var aim: Transform3D = player.aim_transform()
+	var from: Vector3 = aim.origin
+	var dir: Vector3 = -aim.basis.z
 	if spread_deg > 0.0:
 		var s := deg_to_rad(spread_deg)
-		dir = dir.rotated(cam.global_basis.x, randf_range(-s, s)).rotated(cam.global_basis.y, randf_range(-s, s))
+		dir = dir.rotated(aim.basis.x, randf_range(-s, s)).rotated(aim.basis.y, randf_range(-s, s))
 	return [from, from + dir.normalized() * range_m]
 
 
 func _muzzle() -> Vector3:
 	if held != null and held.muzzle() != Vector3.INF:
 		return held.muzzle()  # the barrel's end in the hand
-	var cam := player.camera()
-	return player.global_position + Vector3.UP * MUZZLE_UP_M + cam.global_basis.x * 0.35 - cam.global_basis.z * 0.5
+	var aim: Basis = player.aim_transform().basis
+	return player.global_position + Vector3.UP * MUZZLE_UP_M + aim.x * 0.35 - aim.z * 0.5
 
 
 func _shoot(w: Dictionary) -> void:
@@ -367,7 +368,7 @@ func _shoot(w: Dictionary) -> void:
 
 
 func _swing(w: Dictionary) -> void:
-	var fwd := -player.camera().global_basis.z
+	var fwd := -player.aim_transform().basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
 	var centre := player.global_position + Vector3.UP * 1.0 + fwd * (float(w.get("range_m", 1.8)) * 0.6)
@@ -594,8 +595,21 @@ func _ensure_held() -> void:
 
 
 func _show_reticle(on: bool) -> void:
-	if reticle != null:
-		reticle.visible = on
+	if reticle == null:
+		return
+	reticle.visible = on
+	if on:
+		_update_reticle()
+
+
+func _process(_delta: float) -> void:
+	if reticle != null and reticle.visible:
+		_update_reticle()
+
+
+func _update_reticle() -> void:
+	var ray: Array = _aim_ray(RETICLE_PROJECT_M, 0.0)
+	reticle.global_position = player.camera().unproject_position(ray[1]) - reticle.size * 0.5
 
 
 func _update_hud() -> void:

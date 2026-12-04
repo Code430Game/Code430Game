@@ -16,6 +16,7 @@ extends Node
 ## sends the faction car at the player once. Member crimes an officer can see are reported as
 ## the member's, so the police come for the gang, never raising the player's stars.
 
+signal player_hit(hit: PlayerHit)  ## accepted hit on the locally owned target
 signal hurt(damage: float)  ## a member landed a lethal hit on the local player
 signal tagged(count: int)  ## a non-lethal hit (paint, water) marked the local player; the running count
 signal warned(text: String, at: Vector3)  ## the crew's shout at the start of a warning
@@ -627,7 +628,7 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 		var muzzle := m.held.muzzle() if m.held.muzzle() != Vector3.INF else m.global_position + Vector3.UP * 1.4
 		effects.flash(muzzle, Color(0.4, 0.9, 1.0) if str(w.get("impact", "")) == "energy" else Color(1.0, 0.85, 0.5))
 		effects.sound(str(_weapon_set.impact(str(w.get("impact", ""))).get("sound", "")))
-	_land_hit(m, target, lethal, float(config.get("fire_damage", 7.0)), "gunfire" if lethal else "assault")
+	_land_hit(m, target, w, lethal, float(config.get("fire_damage", 7.0)), "gunfire" if lethal else "assault")
 	if peds != null and lethal:
 		peds.flee(m.global_position, 30.0, 6.0)
 
@@ -640,18 +641,23 @@ func _swing(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void
 		else:
 			m.held.swing()
 	var lethal := bool(w.get("lethal", false)) and ContentMode.flag("lethal_weapons")
-	_land_hit(m, target, lethal, float(config.get("melee_damage", 8.0)), "assault")
+	_land_hit(m, target, w, lethal, float(config.get("melee_damage", 8.0)), "assault")
 
 
 ## A hit on the target: damage to the local player where the weapon is lethal, a tag
 ## otherwise; and the crime reported as the member's where an officer can see it.
-func _land_hit(m: GangMember, target: Node3D, lethal: bool, damage: float, crime: String) -> void:
+func _land_hit(m: GangMember, target: Node3D, weapon: Dictionary, lethal: bool, damage: float, crime: String) -> void:
 	if targets.size() > 0 and target == targets[0]:
+		var kind: String = str(weapon.get("impact", "fist"))
+		var origin: Vector3 = m.held.muzzle() if m.held != null and weapon.get("mechanic") != "melee" else Vector3.INF
+		if not origin.is_finite():
+			origin = m.global_position
 		if lethal:
 			hurt.emit(damage)
 		else:
 			tags += 1
 			tagged.emit(tags)
+		player_hit.emit(PlayerHit.new("gang", kind, origin, damage if lethal else 0.0, 0.0, 0 if lethal else tags, m))
 	_report_crime(m, crime)
 
 

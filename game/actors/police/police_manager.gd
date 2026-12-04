@@ -25,6 +25,8 @@ extends Node3D
 ## seen; one out of the fight is `officer_down`, and backup drives to where it happened.
 
 signal busted
+## An officer accepted a shot, net or jab on their local target.
+signal player_hit(hit: PlayerHit)
 signal net_hit(seconds: float)
 ## The player on foot was shot or punched by an officer.
 signal shot_at(damage: float)
@@ -596,10 +598,17 @@ func _step_officer(o: Node3D, delta: float) -> void:
 		if held != null:
 			held.recoil()
 		_officer_cooldown[o] = float(cfg("officer_rate_s", 1.1)) * (3.0 if not lethal else 1.0)
+		var origin: Vector3 = held.muzzle() if held != null else Vector3.INF
+		if not origin.is_finite():
+			origin = o.global_position
 		if lethal:
-			shot_at.emit(float(cfg("officer_damage", 9.0)))
+			var hit := PlayerHit.new("police", str(w.get("impact", "bullet")), origin, float(cfg("officer_damage", 9.0)), 0.0, 0, o)
+			shot_at.emit(hit.damage)
+			player_hit.emit(hit)
 		else:
-			net_hit.emit(float(cfg("net_s", 3.0)))
+			var hit := PlayerHit.new("police", "net", origin, 0.0, float(cfg("net_s", 3.0)), 0, o)
+			net_hit.emit(hit.restraint_s)
+			player_hit.emit(hit)
 
 
 ## An officer who saw a gang crime goes for the crew instead of the player (add-hostile-gang
@@ -689,7 +698,9 @@ func _officer_fists(o: Node3D, d: float, cool: float) -> void:
 		held.punch(side)
 		o.set_meta("jab", 1 - side)
 	_officer_cooldown[o] = float(cfg("officer_punch_rate_s", 0.8))
-	shot_at.emit(float(cfg("officer_punch_damage", 5.0)))
+	var hit := PlayerHit.new("police", "fist", o.global_position, float(cfg("officer_punch_damage", 5.0)), 0.0, 0, o)
+	shot_at.emit(hit.damage)
+	player_hit.emit(hit)
 
 
 func _check_busted(delta: float) -> void:

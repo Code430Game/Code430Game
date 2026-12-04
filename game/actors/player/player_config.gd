@@ -23,6 +23,13 @@ extends Resource
 @export var camera_default_pitch_deg: float = 12.0
 @export var mouse_look_rad_per_px: float = 0.0025
 
+@export_group("Hit Feedback")
+## Maximum rendered camera deflection. Zero disables the kick.
+@export_range(0.0, 15.0, 0.1) var hit_kick_deg: float = 2.0
+@export_range(0.0, 1.0, 0.01) var hit_kick_recover_s: float = 0.18
+@export_range(0.0, 1.0, 0.01) var low_health_fraction: float = 0.3
+@export_range(0.0, 1.0, 0.01) var low_health_speed_factor: float = 0.85
+
 @export_group("Vehicles")
 @export var enter_range_m: float = 2.5
 @export var exit_max_speed_mps: float = 5.0
