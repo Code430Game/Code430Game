@@ -1,0 +1,41 @@
+## ADDED Requirements
+
+### Requirement: Storefronts From The Map
+The importer SHALL place each mapped shop, food place and service business in a store-width bay of its building's street face, recording its category, its chain's Wikidata id if it has one, and a seed, and SHALL NOT write real business names to the pack.
+
+#### Scenario: A café mapped as a point
+- **WHEN** a café is mapped as a point inside a building on Bank Street
+- **THEN** the pack has a café bay on that building's Bank Street face, and the café's name appears nowhere in the pack
+
+#### Scenario: A long block
+- **WHEN** a building's street face is 40 m long
+- **THEN** it is split into bays between 6 and 10 m wide, each of which can hold its own store
+
+### Requirement: Storefront Clusters
+Bays with no mapped shop SHALL become stores only between mapped shops less than 60 m apart on the same side of the same street, or inside a mapped retail area. Other bays SHALL keep the building's own ground floor, and vacant shops SHALL show a "For Lease" sign.
+
+#### Scenario: A gap in a shopping strip
+- **WHEN** two mapped shops on the same side of Bank Street are 40 m apart
+- **THEN** the bays between them get filler stores in the category of a nearby mapped shop
+
+#### Scenario: Between neighbourhoods
+- **WHEN** a building stands on a main street with no mapped shop within 60 m on that side and outside any retail area
+- **THEN** it gets no storefront
+
+### Requirement: Shop Signs
+Each store SHALL show a sign with a brand chosen from its category: the chain's parody brand for a store of a matched chain; otherwise a chain parody, a set brand or a mad-lib name, picked by the bay's seed. The same map SHALL always show the same brand in the same bay.
+
+#### Scenario: A chain's stores
+- **WHEN** the map has several stores of a chain with a parody brand
+- **THEN** every one of them shows that parody brand with the same sign style
+
+#### Scenario: Loading the map twice
+- **WHEN** the same pack is loaded twice, or re-exported from the same map data
+- **THEN** every bay shows the same brand and sign both times
+
+### Requirement: Sign Variety
+Signs that are not in a brand's own style SHALL use a colour scheme from a palette in which every background and text pair has at least 4.5:1 contrast, and bays next to each other SHALL NOT share a scheme. Signs SHALL be lit at night.
+
+#### Scenario: A row of independent shops
+- **WHEN** the player looks along a row of stores with no chain
+- **THEN** the signs differ in colour and form, the text reads against its background, and no two neighbouring signs share a colour scheme

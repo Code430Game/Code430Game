@@ -17,12 +17,7 @@ weapons but not the city's walls.
   - setbacks for tall towers (a podium of 3–5 storeys under the tower where the footprint
     allows);
   - a roof with mechanical penthouses, parapets and, on the tallest, a crown or lit top.
-- **Business signs.** The importer reads shop and amenity points (`shop=*`, `amenity=cafe`,
-  `restaurant`, `pharmacy`, `bank`, …) and ties each to the building and facade it sits in.
-  The game draws a sign over its shopfront: a fascia band with the business type, a projecting
-  sign on some, lit at night. **Signs show generic names by category** ("Café", "Pharmacy",
-  "Hardware", a generated name like "Elm Street Books"), never the real business names from
-  OpenStreetMap, which are often trademarks (`AGENTS.md`, content policy).
+- **Business signs** moved to `add-shop-signs` (2026-12-04).
 - **Posters by tone.** A `building_posters` dressing places poster panels on blank wall
   stretches at street level, from a tone-tagged set (content modes):
   - dystopia: propaganda and corporate posters (original artwork; slogans like "COMPLIANCE IS
@@ -35,12 +30,9 @@ weapons but not the city's walls.
 
 ## Impact
 - Affected specs: `map-buildings` (ADDED: Office Facades With A Base And A Top),
-  `street-dressing` (ADDED: Business Signs; ADDED: Posters By Tone).
-- Affected code: `tools/osm_import/buildings.py` (entrance side), a new
-  `tools/osm_import/businesses.py` (shop and amenity points tied to buildings) with
-  `businesses.v0.json` and a schema; `building_builder.gd` and the building shader (facade
-  types, base and top); a new `game/world/dressing/business_signs.gd` and
-  `building_posters.gd`; the poster and sign art; content mode files (poster sets per tone);
+  `street-dressing` (ADDED: Posters By Tone).
+- Affected code: `tools/osm_import/buildings.py` (entrance side), `building_builder.gd` and the building shader (facade
+  types, base and top); a new `game/world/dressing/building_posters.gd`; the poster art; content mode files (poster sets per tone);
   tests; Ottawa pack re-exported.
 - Performance: signs and posters are a few MultiMeshes per chunk plus `Label3D`s within a short
   range; benchmark downtown against main.
