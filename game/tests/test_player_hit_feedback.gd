@@ -390,8 +390,61 @@ func test_net_holds_for_the_configured_time_and_wraps_the_player_until_expiry() 
 	assert_float(timer.value).is_equal_approx(0.5, 0.001)
 	_player._step_police_net(seconds / 2.0, false)
 	_assert_net_cleared()
-	assert_dict(_net_log_fields("player_netted")).is_equal({"net_s": seconds, "refreshed": false})
-	assert_dict(_net_log_fields("net_expired")).is_equal({"held_s": seconds})
+	assert_dict(_net_log_fields("player_netted")).is_equal({
+		"net_s": seconds, "refreshed": false,
+		"officers_near": 0, "officers_in_cover": 0, "nearest_officer_m": -1.0,
+	})
+	assert_dict(_net_log_fields("net_expired")).is_equal({"held_s": seconds, "taps": 0})
+
+
+func test_net_landing_logs_nearby_officers_cover_and_rounded_distance() -> void:
+	ContentMode.set_mode("clean", false)
+	_police.reset()
+	PlayLog.flush()
+	_police._launch_net(_player.global_position + Vector3.BACK * 10.0, null)
+	assert_dict(_net_log_fields("player_netted")).is_empty()
+	var at := _player.global_position
+	var radius := 2.0 * float(_police.cfg("busted_m", 3.0))
+	_police.place_officer(at + Vector3.RIGHT * 2.36)
+	var near := _police.place_officer(at + Vector3.FORWARD * radius)
+	near.set_meta("cover_until", _police._clock)
+	var far := _police.place_officer(at + Vector3.LEFT * (radius + 0.1))
+	far.set_meta("cover_until", _police._clock + 1.0)
+	var down := _police.place_officer(at + Vector3.RIGHT)
+	_police._leave_fight(down, "down")
+	_police._step_net_flight(float(_police.cfg("net_flight_s", 0.28)))
+	var fields := _net_log_fields("player_netted")
+	assert_int(int(fields.get("officers_near", -1))).is_equal(2)
+	assert_int(int(fields.get("officers_in_cover", -1))).is_equal(1)
+	assert_float(float(fields.get("nearest_officer_m", -1))).is_equal_approx(2.4, 0.0001)
+	_police.reset()
+
+
+func test_net_expiry_records_the_taps_that_shortened_the_hold() -> void:
+	ContentMode.set_mode("clean", false)
+	PlayLog.flush()
+	_deliver_net()
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	for i in range(2):
+		_player._step_police_net(tick, true)
+	_player._step_police_net(_player.stuck_s, false)
+	var fields := _net_log_fields("net_expired")
+	assert_int(int(fields.get("taps", -1))).is_equal(2)
+	assert_float(float(fields.get("held_s", -1.0))).is_equal_approx(0.9, 0.001)
+	assert_dict(_net_log_fields("net_escaped")).is_empty()
+
+
+func test_a_tap_leaving_less_than_one_tick_escapes_on_the_same_tick() -> void:
+	ContentMode.set_mode("clean", false)
+	PlayLog.flush()
+	_deliver_net()
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	var cut := float(_police.cfg("net_tap_cut_s", 0.0))
+	_player._step_police_net(_player.stuck_s - cut - 1.5 * tick, false)
+	_player._step_police_net(tick, true)
+	_assert_net_cleared()
+	assert_int(int(_net_log_fields("net_escaped").get("taps", -1))).is_equal(1)
+	assert_dict(_net_log_fields("net_expired")).is_empty()
 
 
 func test_jump_taps_shorten_the_net_and_movement_resumes_on_the_break_tick() -> void:
@@ -471,6 +524,37 @@ func test_officer_finishing_an_arrest_while_netted_logs_it_and_clears_the_net() 
 	assert_dict(_net_log_fields("busted")).is_equal({"netted": true})
 	assert_dict(_net_log_fields("net_expired")).is_empty()
 	assert_dict(_net_log_fields("net_escaped")).is_empty()
+
+
+func test_arrest_on_the_tick_a_net_expires_still_logs_netted() -> void:
+	ContentMode.set_mode("clean", false)
+	PlayLog.flush()
+	_police.place_officer(_player.global_position + Vector3.RIGHT)
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	var arrest := float(_police.cfg("busted_s", 0.0))
+	_police._check_busted(arrest - tick * 0.5)
+	_deliver_net()
+	_player._step_police_net(_player.stuck_s - tick * 0.5, false)
+	_player._step_police_net(tick, false)  # player steps before the police
+	assert_float(_player.stuck_s).is_zero()
+	assert_dict(_net_log_fields("net_expired")).is_not_empty()
+	_police._check_busted(tick)
+	assert_dict(_net_log_fields("busted")).is_equal({"netted": true})
+
+
+func test_an_interrupted_arrest_does_not_carry_net_history_into_the_next_one() -> void:
+	ContentMode.set_mode("clean", false)
+	PlayLog.flush()
+	var officer := _police.place_officer(_player.global_position + Vector3.RIGHT)
+	_deliver_net()
+	_police._check_busted(0.1)
+	_player._step_police_net(_player.stuck_s, false)
+	var near := officer.global_position
+	officer.global_position += Vector3.RIGHT * 10.0
+	_police._check_busted(0.1)
+	officer.global_position = near
+	_police._check_busted(float(_police.cfg("busted_s", 0.0)))
+	assert_dict(_net_log_fields("busted")).is_equal({"netted": false})
 
 
 func test_wasted_clears_the_net_and_prompt() -> void:

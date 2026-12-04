@@ -81,6 +81,24 @@ func _tune(r: Rig, key: String, value: Variant) -> void:
 		f[key] = value
 
 
+func test_gang_pursuers_follow_their_floor_when_the_player_jumps() -> void:
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	r.player.set_physics_process(false)
+	r.player.global_position = Vector3(8.0, 1.5, 0.0)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 10.0)
+	var member := r.factions._crew_members(index)[0]
+	member.global_position = Vector3.ZERO
+	member.role_ranged = false
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var faction := r.factions.faction(member.faction_id)
+	for i in range(30):
+		r.factions._attack(member, r.player, faction, 1.0 / 60.0)
+	assert_float(member.global_position.y).is_zero()
+	assert_float(member.global_position.x).is_greater(1.0)
+
+
 func test_factions_load_with_a_variant_per_tone_and_five_plus_a_leader() -> void:
 	var r := _setup(false)
 	var f := r.factions.faction("double-cross")

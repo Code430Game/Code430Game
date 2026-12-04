@@ -238,6 +238,7 @@ func _make_member(f: Dictionary, turf_i: int, leader: bool, at: Vector3, seed: i
 		m.body.disable()  # a guest's replica: the host adjudicates hits
 	holder.add_child(m)
 	m.global_position = at
+	m.foot_ground = FootGround.new(posmod(seed, maxi(1, int(config.get("ground_ticks", 4)))))
 	m.goal = Vector3.INF
 	members.append(m)
 	return m
@@ -543,17 +544,22 @@ func _waypoint(t: Turf) -> Vector3:
 
 
 func _go_to(m: GangMember, goal: Vector3, speed: float, delta: float) -> void:
-	var step := goal - m.global_position
+	var at := m.global_position
+	var step := goal - at
 	step.y = 0.0
 	var d := step.length()
-	if d < 0.05:
-		m.rig.advance(delta, 0.0)
-		return
-	var move := step.normalized() * minf(speed * delta, d)
-	m.global_position += move
-	m.global_position.y = lerpf(m.global_position.y, goal.y, clampf(delta * 6.0, 0.0, 1.0))
-	_face(m, goal)
-	m.rig.advance(delta, speed)
+	var moving := d >= 0.05
+	if moving:
+		at += step.normalized() * minf(speed * delta, d)
+	if m.foot_ground.sample_due(maxi(1, int(config.get("ground_ticks", 4)))):
+		var hit := FootGround.probe(m.get_world_3d().direct_space_state, at,
+			float(config.get("ground_ray_up_m", 1.5)), float(config.get("ground_ray_down_m", 4.0)))
+		m.foot_ground.height = FootGround.hit_height(hit)
+	at.y = m.foot_ground.follow(at.y, delta, float(config.get("ground_blend_per_s", 6.0)))
+	m.global_position = at
+	if moving:
+		_face(m, goal)
+	m.rig.advance(delta, speed if moving else 0.0)
 
 
 func _face(m: GangMember, at: Vector3) -> void:

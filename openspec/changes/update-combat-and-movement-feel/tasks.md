@@ -29,6 +29,9 @@ The maintainer waived the 0.3 Deck baseline and limited stage 1's baseline to Ma
   - Maintainer, 2026-12-04: paint balls and splatters read well on people; aim arms/gun did not follow the aim (fixed in this change).
 - [x] 2.8 Aim the local player's weapon arm and head at the reticle target within data-driven limits. Preserve shot and projectile calculations and layer the existing combat poses. Test pitch, yaw, clamping, lowering and firing, and provide a muted capture replay for each tone.
 - [x] 2.9 Make the clean police net visible and escapable. Add configured tap and immunity timing, restraint and arrest events, focused tests, and a muted clean capture replay.
+  - Maintainer, 2026-12-04: the net works and is fun; 20 nets in ~2 min, 11 escaped in 1–3 taps; officers jumped with the player (#247, fixed in this change).
+  - [x] Ground officer and gang pursuits, test an officer jumping a step, and cover the net expiry tap count, final-tick escape and netted arrest at expiry.
+  - [x] Verify pursuit and cover during restraint and log officer proximity and cover state at net landing.
 - [ ] 2.10 **Deck check.** In clean, check the flight and wrap at 1280×800 with the sound muted. Tap A to break free, let a second net expire, and verify the matching play log and a netted arrest. <!-- playlog: player_netted refreshed=false, net_escaped, net_expired, busted netted=true -->
   - Maintainer, 2026-12-04: aim pose reads well on the Deck. Police net read as being hit by a car: invisible, inescapable, certain arrest (fixed in this change).
 

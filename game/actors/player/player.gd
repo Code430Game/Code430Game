@@ -229,8 +229,8 @@ func _step_police_net(delta: float, struggle: bool) -> void:
 	if struggle and not is_zero_approx(stuck_s):
 		_net_taps += 1
 		stuck_s = maxf(0.0, stuck_s - _net_tap_cut_s)
-		escaped = is_zero_approx(stuck_s)
-	if is_zero_approx(stuck_s):
+		escaped = stuck_s < delta or is_zero_approx(stuck_s)
+	if escaped or is_zero_approx(stuck_s):
 		var was_netted := _net_duration_s > 0.0
 		clear_police_net()
 		if was_netted:

@@ -38,7 +38,13 @@ Pool emitters and marks, share one mesh/material per effect draw where possible,
 
 The officer commits one visual flight per local player and the hit lands at arrival, following the on-foot target without a collision roll. A vehicle entry or respawn cancels that flight. Both presets use the same low-poly, shadowless flight and wrap meshes. The flight node exists only while airborne, and the player reuses one wrap. Geometry is built once and playback updates transforms only.
 
-The target peer owns the hold and counts Jump presses before applying movement. The player configuration for this encounter comes from `police_config.json` (1.6 s hold, 0.35 s removed per tap, 2.5 s immunity). The arrest timer keeps its accumulated time, so an officer already beside the player can still finish the arrest while the net is on. The owner logs elapsed hold time and tap count. Existing player sync carries no restraint state. Public net cues for other peers are stage 4 work.
+The target peer owns the hold and counts Jump presses before applying movement. The player configuration for this encounter comes from `police_config.json` (1.6 s hold, 0.35 s removed per tap, 2.5 s immunity). A tap that leaves less than one physics tick of hold breaks the net immediately. The owner logs elapsed hold time and tap count for either release outcome. Arrests record whether the player was held at any point in the continuous arrest countdown, including a release on the tick of arrest. Existing player sync carries no restraint state. Public net cues for other peers are stage 4 work.
+
+## Pursuit on foot
+
+At net landing, count active on-foot officers within twice the arrest radius and count all active on-foot officers with a running cover timer, including those still staggering. Record the nearest active on-foot officer's 3D distance even outside the arrest radius. The 1.6 s default hold is shorter than the 2 s arrest countdown, so an arrest during a default hold requires an already-running countdown.
+
+Officers and gang members smooth their feet toward the cached height of the static surface below them. They hold their current height when the probe misses. Use a short downward world ray and skip vehicle and character bodies. The probes are staggered across physics ticks in both presets. A pursuing officer also samples ahead for a reachable step and uses a gravity arc with a cooldown. The officer clears the riser before moving onto the landing and checks the landing surface on the same probe cadence. Police motion stays on the peer running the pursuit. The host samples ground for gang members and guests receive their positions through the existing snapshots.
 
 ## Movement and camera tuning
 

@@ -108,8 +108,11 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	var police: PoliceManager = _bed.get("_police")
 	var net_s := float(police.cfg("net_s", 0.0))
 	_assert_fields(rows, "busted", {"netted": false})
-	_assert_fields(rows, "player_netted", {"net_s": net_s, "refreshed": false})
-	_assert_fields(rows, "net_expired", {"held_s": net_s})
+	_assert_fields(rows, "player_netted", {
+		"net_s": net_s, "refreshed": false,
+		"officers_near": 0, "officers_in_cover": 0, "nearest_officer_m": -1.0,
+	})
+	_assert_fields(rows, "net_expired", {"held_s": net_s, "taps": 0})
 	_assert_fields(rows, "net_escaped", {"taps": 1})
 	_assert_fields(rows, "player_hit", {"tone": "gritty", "source_kind": "police", "impact": "bullet",
 		"direction": "front", "severity": "light", "damage": 1.0})
