@@ -1,10 +1,12 @@
 import pytest
 
 from osm_import.graph import PedestrianWay, Point, RoadEdge, RoadGraph, RoadNode
+from osm_import.junctions import JunctionSurface
 from osm_import.pack import FLAT_MARGIN_M, _road_footprints, lift_buried_paths
 from osm_import.underpasses import (
     CEILING_SLAB_M,
     CLEARANCE_M,
+    FOOTPRINT_PAD_M,
     RAMP_GRADE,
     ROOF_GAP_M,
     TERRAIN_MARGIN_M,
@@ -208,6 +210,66 @@ def test_road_crossing_the_original_floor_caps_the_entire_overlap():
     # The road straddles the old floor at 63.6 m. Its low end within the roof still wins.
     assert tunnel.top[0] == pytest.approx(62.0 - ROOF_GAP_M, abs=0.011)
     assert tunnel.top[0] - tunnel.polyline[0][1] == pytest.approx(CLEARANCE_M - CEILING_SLAB_M)
+
+
+@pytest.mark.parametrize(
+    ("centre", "lowest_cover"),
+    [
+        ((10.0, 68.0, 8.75), 63.99),
+        ((10.0, 63.5, 8.75), 62.0 + 1.5 * (10.0 - FOOTPRINT_PAD_M) / 20.0),
+        ((10.0, 60.0, 7.0), 63.99),
+    ],
+    ids=["polygon-limits-roof", "fan-limits-roof", "centre-outside-outline"],
+)
+def test_junction_cover_uses_pavement_inside_roof(monkeypatch, centre, lowest_cover):
+    junction = JunctionSurface(
+        "junction",
+        centre,
+        [(-10.0, 8.25), (30.0, 8.25), (30.0, 12.25), (-10.0, 12.25)],
+        [62.0, 70.0, 70.0, 62.0],
+    )
+    monkeypatch.setattr("osm_import.underpasses.build_junctions", lambda graph: {"j": junction})
+    tunnel = _way("passage", [(0.0, 65.0, 0.0), (20.0, 65.0, 0.0)], covered=True)
+    approach = _way("approach", [(-40.0, 65.0, 0.0), (0.0, 65.0, 0.0)])
+    graph = _graph([tunnel, approach])
+
+    assert dig_underpasses(graph, lambda x, z: 66.6)["tunnels"] == 1
+
+    # The corners at 62 m are below the initial floor and outside the roof footprint.
+    # A low centre puts the minimum where a fan spoke enters the west roof edge.
+    assert tunnel.top == pytest.approx([lowest_cover - ROOF_GAP_M] * 2)
+    assert tunnel.top[0] - tunnel.polyline[0][1] == pytest.approx(CLEARANCE_M - CEILING_SLAB_M)
+
+
+@pytest.mark.parametrize(
+    ("road_y", "run", "kind", "floor", "reverse"),
+    [(None, 10.0, "footway", 63.2, False), (65.5, 10.0, "steps", 62.3, True)],
+    ids=["first-pass-ramp", "lowered-roof-steps"],
+)
+def test_short_approach_keeps_walk_contact_after_first_ramp(road_y, run, kind, floor, reverse):
+    # The first ramp drops the far end to 64.7 m, outside the tolerance of the 65 m walk.
+    tunnel = _way("passage", [(0.0, 65.0, 0.0), (20.0, 65.0, 0.0)], covered=True)
+    approach = _way("approach", [(-run, 65.0, 0.0), (0.0, 65.0, 0.0)])
+    walk = _way("walk", [(-40.0, 65.0, 0.0), (-run, 65.0, 0.0)])
+    if reverse:
+        approach.polyline.reverse()
+    graph = _road([(0.0, road_y, 9.25), (20.0, road_y, 9.25)]) if road_y else _graph([])
+    graph.pedestrian = [tunnel, approach, walk]
+
+    dig_underpasses(graph, lambda x, z: 66.6)
+
+    if reverse:
+        approach.polyline.reverse()
+    assert approach.kind == kind
+    assert approach.polyline[0] == walk.polyline[-1]
+    assert approach.polyline[-1] == tunnel.polyline[0]
+    assert tunnel.polyline[0][1] == pytest.approx(floor)
+    assert tunnel.top[0] == pytest.approx(floor + CLEARANCE_M - CEILING_SLAB_M)
+    assert (approach.polyline[0][1] - approach.polyline[-1][1]) / run == pytest.approx(
+        (65.0 - floor) / run
+    )
+    lift_buried_paths(graph, lambda x, z: 65.2)
+    assert approach.polyline[0] == walk.polyline[-1]
 
 
 @pytest.mark.parametrize(("run", "kind"), [(20.0, "footway"), (13.0, "steps")])

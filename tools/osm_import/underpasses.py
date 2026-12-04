@@ -42,7 +42,8 @@ MITER_LIMIT = 2.0  # RoadGeometry.miter_normals
 KINDS = ("footway", "path", "cycleway", "pedestrian")
 
 Sampler = Callable[[float, float], float]
-Approaches = list[tuple[int, list[tuple[PedestrianWay, int]]]]
+Approach = tuple[PedestrianWay, int, Point]
+Approaches = list[tuple[int, list[Approach]]]
 
 
 @dataclass
@@ -64,15 +65,14 @@ class _Surface:
 
 def dig_underpasses(
     graph: RoadGraph, sample: Sampler, max_walk_grade: float = MAX_WALK_GRADE
-) -> dict:
-    """Shapes every qualifying covered way and its approaches in place.
-    Returns {"tunnels": n, "uncovered": n}."""
+) -> dict[str, int]:
+    """Shape qualifying covered ways and their approaches in place and return counts."""
     roads = _ground_road_segments(graph)
-    open_ends: list[tuple[PedestrianWay, int]] = []
+    open_ends: list[Approach] = []
     for w in graph.pedestrian:
         if not w.covered and len(w.polyline) >= 2:
-            open_ends.append((w, 0))
-            open_ends.append((w, -1))
+            open_ends.append((w, 0, w.polyline[-1]))
+            open_ends.append((w, -1, w.polyline[0]))
     stats = {"tunnels": 0, "uncovered": 0}
     tunnels: list[tuple[PedestrianWay, Approaches]] = []
     for w in graph.pedestrian:
@@ -89,7 +89,7 @@ def dig_underpasses(
         ]
         if not any(js for _idx, js in joins):
             continue
-        end_y = min(j[0].polyline[j[1]][1] for _idx, js in joins for j in js)
+        end_y = min(jw.polyline[jidx][1] for _, ends in joins for jw, jidx, _far in ends)
         samples = _samples(w.polyline)
         road_cover = [_road_cover(p, roads) for p in samples]
         terrain_cover = [sample(p[0], p[2]) for p in samples]
@@ -100,7 +100,7 @@ def dig_underpasses(
             w.profile = ""
             w.margin_m = TERRAIN_MARGIN_M
             for idx, js in joins:
-                for jw, jidx in js:
+                for jw, jidx, _far in js:
                     _ramp(jw, jidx, w.polyline[idx][1])
             stats["uncovered"] += 1
             continue
@@ -111,7 +111,7 @@ def dig_underpasses(
         w.margin_m = TUNNEL_MARGIN_M
         w.shoulder_m = 0.0
         for _idx, js in joins:
-            for jw, jidx in js:
+            for jw, jidx, _far in js:
                 _ramp(jw, jidx, floor)
         stats["tunnels"] += 1
         tunnels.append((w, joins))
@@ -153,23 +153,30 @@ def _limit_roofs(
             ((low - ROOF_GAP_M, source) for source, (low, high) in cover.items() if high > floor),
             default=(math.inf, ""),
         )
-        if top >= way.top[0]:
-            continue
-        floor = top - (CLEARANCE_M - CEILING_SLAB_M)
-        log.info("underpass %s: roof lowered %.2f m under %s", way.id, way.top[0] - top, cover_id)
-        way.top = [top] * len(way.polyline)
-        way.polyline = [(x, floor, z) for x, _, z in way.polyline]
+        roof_lowered = top < way.top[0]
+        if roof_lowered:
+            floor = top - (CLEARANCE_M - CEILING_SLAB_M)
+            log.info(
+                "underpass %s: roof lowered %.2f m under %s", way.id, way.top[0] - top, cover_id
+            )
+            way.top = [top] * len(way.polyline)
+            way.polyline = [(x, floor, z) for x, _, z in way.polyline]
         for _, ends in joins:
-            for approach, index in ends:
-                far = approach.polyline[0 if index == -1 else -1]
-                _ramp(approach, index, floor)
+            for approach, index, far in ends:
+                if roof_lowered:
+                    _ramp(approach, index, floor)
                 heights = walks.get(far[::2], [])
-                if heights:
-                    shared_y = min(heights, key=lambda y: (abs(y - far[1]), y))
-                    revised_y = approach.polyline[0 if index == -1 else -1][1]
-                    if abs(shared_y - far[1]) <= JOIN_HEIGHT_TOL_M and revised_y < shared_y:
-                        _meet_walk(approach, index, shared_y, max_walk_grade)
-                        graph.approach_walk_contacts.add((far[0], shared_y, far[2]))
+                if not heights:
+                    continue
+                shared_y = min(heights, key=lambda y: (abs(y - far[1]), y))
+                revised_y = approach.polyline[0 if index == -1 else -1][1]
+                if (
+                    abs(shared_y - far[1]) <= JOIN_HEIGHT_TOL_M
+                    and revised_y < shared_y
+                    and (roof_lowered or revised_y < far[1])
+                ):
+                    _meet_walk(approach, index, shared_y, max_walk_grade)
+                    graph.approach_walk_contacts.add((far[0], shared_y, far[2]))
 
 
 def _meet_walk(way: PedestrianWay, portal: int, walk_y: float, max_grade: float) -> None:
@@ -234,14 +241,12 @@ def _surfaces(graph: RoadGraph) -> list[_Surface]:
         for triangle in _ribbon(walk.polyline, [walk.width_m / 2.0] * len(walk.polyline)):
             add(triangle, walk.id)
     for junction in build_junctions(graph).values():
-        triangles = junction.triangles()
-        if not triangles:
-            continue
-        # Bound both of the game's triangulations, including the fan through the node.
-        low = min(junction.centre[1], *junction.heights)
-        points = [(x, low, z) for x, z in junction.polygon]
-        for a, b, c in triangles:
+        points = [(x, y, z) for (x, z), y in zip(junction.polygon, junction.heights, strict=True)]
+        # Cover classification and the roof limit use the overlap with both meshes.
+        for a, b, c in junction.triangles():
             add((points[a], points[b], points[c]), junction.node_id)
+        for a, b in junction.fan_edges():
+            add((junction.centre, points[a], points[b]), junction.node_id)
     return surfaces
 
 
