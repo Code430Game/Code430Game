@@ -1,5 +1,5 @@
 extends SceneTree
-## Replays one officer shot, one hold and the first free tick using the production effects and HUD.
+## Replays a clean police net through the production effects, HUD and arrest pose.
 
 const LOAD_TIMEOUT_MS := 120000
 const FRAME_SIZE := Vector2i(1280, 800)
@@ -13,6 +13,7 @@ var _player: Node3D
 var _police: Node3D
 var _output: String
 var _dry_run: bool
+var _officer_reach: bool
 
 
 func _initialize() -> void:
@@ -25,6 +26,8 @@ func _run() -> void:
 			_output = arg.trim_prefix("--capture-out=")
 		elif arg == "--dry-run":
 			_dry_run = true
+		elif arg == "--officer-reach":
+			_officer_reach = true
 	var scene: PackedScene = load("res://scenes/play_testbed.tscn")
 	_bed = scene.instantiate()
 	root.add_child(_bed)
@@ -78,7 +81,7 @@ func _capture_sequence(officer: Node3D) -> bool:
 	if _police._net_projectile == null or _player.stuck_s > 0.0:
 		push_error("The net did not open in flight.")
 		return false
-	if not await _capture("in-flight"):
+	if not _officer_reach and not await _capture("in-flight"):
 		return false
 
 	_police._step_net_flight(flight_s * 0.5)
@@ -87,6 +90,8 @@ func _capture_sequence(officer: Node3D) -> bool:
 	if _player._net_wrap == null or not _player._net_wrap.visible or not bar.visible:
 		push_error("The wrap and time bar did not appear.")
 		return false
+	if _officer_reach:
+		return await _capture_reach(officer)
 	if not await _capture("wrapped"):
 		return false
 
@@ -103,6 +108,31 @@ func _capture_sequence(officer: Node3D) -> bool:
 		push_error("The wrap and time bar did not clear after escape.")
 		return false
 	return await _capture("after-escape")
+
+
+func _capture_reach(officer: Node3D) -> bool:
+	var origin := _player.global_position
+	var facing := (origin - officer.global_position).normalized()
+	var stop := float(_police.cfg("busted_m", 3.0)) * 0.6
+	officer.global_position = origin - facing * stop
+	var reach: Dictionary = _police.cfg("arrest_reach", {})
+	_police._check_busted(float(reach["blend_s"]))
+	var held: Node = officer.get_meta("held")
+	held._process(0.0)
+	if _player.stuck_s <= 0.0 or held.rig.leg_weight < 1.0 or not held.rig.leg_override.has("spine"):
+		push_error("The officer did not reach for the netted player.")
+		return false
+
+	var camera: Camera3D = _bed.get("_fixed_cam")
+	var center := (origin + officer.global_position) * 0.5 + Vector3.UP * 0.95
+	var views := {"front-three-quarter": 55.0, "side": 90.0}
+	for label: String in views:
+		var direction := facing.rotated(Vector3.UP, deg_to_rad(float(views[label])))
+		camera.global_position = center + direction * 3.9 + Vector3.UP * 0.55
+		camera.look_at(center)
+		if not await _capture(label):
+			return false
+	return true
 
 
 func _capture(label: String) -> bool:

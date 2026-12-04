@@ -81,7 +81,7 @@ func test_standing_still_beside_an_officer_is_busted() -> void:
 	var caught := [0]
 	pm.busted.connect(func() -> void: caught[0] += 1)
 	pm.officers.append(pm._make_officer(pm.player.global_position + Vector3(1.5, 0, 0)))
-	await get_tree().create_timer(3.0).timeout  # landing first, then the 2 s hold
+	await get_tree().create_timer(float(pm.cfg("busted_s", 1.5)) + 1.0).timeout  # allow time to land first
 	assert_int(caught[0]).is_greater_equal(1)
 
 
@@ -160,12 +160,15 @@ func test_entering_a_vehicle_during_flight_cancels_the_hit() -> void:
 	assert_object(pm._net_projectile).is_null()
 
 
-func test_base_net_is_shorter_than_the_arrest_timer() -> void:
+func test_base_net_outlasts_the_netted_arrest_unless_the_player_taps() -> void:
 	var config := Wanted.new()
 	auto_free(config)
 	var seconds := float(config.config["net_s"])
-	assert_float(seconds).is_greater(0.0)
-	assert_float(seconds).is_less(float(config.config["busted_s"]))
+	var arrest := float(config.config["busted_netted_s"])
+	var tap_cut := float(config.config["net_tap_cut_s"])
+	assert_float(arrest).is_greater(0.0)
+	assert_float(seconds).is_greater(arrest)
+	assert_float(seconds - 2.0 * tap_cut).is_less(arrest)
 
 
 func test_the_helicopter_comes_at_three_stars_and_heads_home_below() -> void:
@@ -230,7 +233,7 @@ func test_an_officer_gets_out_at_the_players_stopped_car_and_busts_them() -> voi
 			break
 		await get_tree().physics_frame
 	assert_int(pm.officers.size()).is_equal(1)
-	for i in range(600):  # walks up to the door, then the 2 s hold (up to 10 s of frames)
+	for i in range(600):  # walks up to the door, then the arrest countdown (up to 10 s of frames)
 		if caught[0] > 0:
 			break
 		await get_tree().physics_frame

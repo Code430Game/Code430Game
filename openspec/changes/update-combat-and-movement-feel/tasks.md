@@ -33,8 +33,12 @@ The maintainer waived the 0.3 Deck baseline and limited stage 1's baseline to Ma
   - [x] Ground officer and gang pursuits, test an officer jumping a step, and cover the net expiry tap count, final-tick escape and netted arrest at expiry.
   - [x] Verify pursuit and cover during restraint and log officer proximity and cover state at net landing.
   - [x] Reject officer jumps with insufficient headroom or a walkable ramp beneath the approach.
-- [ ] 2.10 **Deck check.** In clean, check the flight and wrap at 1280×800 with the sound muted. Tap A to break free, let a second net expire, and verify the matching play log and a netted arrest. <!-- playlog: player_netted refreshed=false, net_escaped, net_expired, busted netted=true -->
+- [ ] 2.10 **Deck check.** In clean, check the flight and wrap at 1280×800 with the sound muted. Tap A to break free, let a net expire with officers out of range, then let a nearby officer complete an untapped netted arrest. Verify the matching play log. <!-- playlog: player_netted refreshed=false, net_escaped, net_expired, busted netted=true -->
   - Maintainer, 2026-12-04: aim pose reads well on the Deck. Police net read as being hit by a car: invisible, inescapable, certain arrest (fixed in this change).
+- [x] 2.11 Add the arrest reach, play-log coverage of completed and escaped arrests, and a muted clean capture replay with front-three-quarter and side views.
+  - Maintainer, 2026-12-04: officers looked frozen while netted; the arrest had no visible action. Reach pose added; no arrest bar wanted.
+- [x] 2.12 Shorten the standard and netted arrest thresholds and test completion, escape, and the transition when restraint ends.
+  - Maintainer, 2026-12-04 (Deck, e048646): officers stood beside a netted player and the net ran out before the 2 s arrest; arrest 1.5 s, 1.0 s while netted.
 
 ## 3. Improve on-foot movement and camera
 
@@ -52,4 +56,5 @@ The maintainer waived the 0.3 Deck baseline and limited stage 1's baseline to Ma
   - `PlayerSync` carries no aim pitch. Add replicated held-gun aim when the remote pose and aim state are available.
   - `PlayerSync` carries no net restraint. Replicate the public net flight and wrap through the stage 4 presentation path. The target peer owns the timer, taps and HUD.
 - [ ] 4.2 Extend the existing world snapshot and gang report paths for nearby accepted NPC reactions, expiring marks, and guest gang-hit confirmation. Test stable identity when relevance changes, authoritative confirmation, duplicate suppression, late join, tone change, and host departure. Capture host and guest Mac screenshots with `--mute`; compare the shared world cues and owner-only HUD in all three tones.
+  - Police pursuits and officer poses currently run on the target peer. Include the arrest reach in stage 4 presentation when an officer replica can carry the pose. The target peer owns the countdown and play log.
 - [ ] 4.3 **Deck stop.** Use a Deck and a second peer, swap host and guest roles, and repeat in each tone. Each peer judges the readability of their own hits and the guest's walking and reactions at a distance. Check that a guest sees a host-accepted gang or pedestrian impact and gets confirmation on an accepted gang hit. Record the result with the matching log events and final benchmark evidence.

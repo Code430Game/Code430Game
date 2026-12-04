@@ -50,6 +50,16 @@ def test_unknown_fields_are_rejected():
     assert list(validator().iter_errors(report))
 
 
+@pytest.mark.parametrize("kind", ["busted", "arrest_escaped"])
+def test_arrest_play_log_fields(kind):
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))["$defs"]["playLogEntry"]
+    entry = Draft202012Validator(schema)
+    row = {"kind": kind, "time_ms": 500, "fields": {"netted": True, "reach_s": 0.5}}
+    assert entry.is_valid(row)
+    row["fields"]["reach_s"] = -0.5
+    assert not entry.is_valid(row)
+
+
 def test_build_stamp_matches_the_schema(tmp_path: Path):
     out = tmp_path / "build_info.json"
     subprocess.run(

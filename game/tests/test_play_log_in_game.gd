@@ -107,7 +107,8 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 		"impact": "fist", "outcome": "stagger", "confirmed": true})
 	var police: PoliceManager = _bed.get("_police")
 	var net_s := float(police.cfg("net_s", 0.0))
-	_assert_fields(rows, "busted", {"netted": false})
+	_assert_fields(rows, "busted", {"netted": false, "reach_s": 0.0})
+	_assert_fields(rows, "arrest_escaped", {"netted": true, "reach_s": 0.5})
 	_assert_fields(rows, "player_netted", {
 		"net_s": net_s, "refreshed": false,
 		"officers_near": 0, "officers_in_cover": 0, "nearest_officer_m": -1.0,
@@ -234,8 +235,13 @@ func _exercise_net_events(player: Player, police: PoliceManager) -> void:
 	player._step_police_net(seconds, false)
 	player._step_police_net(float(police.cfg("net_immunity_s", 0.0)), false)
 	police.player_hit.emit(PlayerHit.new("police", "net", attacker, 0.0, seconds))
+	var officer := police.place_officer(player.global_position + Vector3.RIGHT)
+	police._check_busted(0.5)
 	var tap_cut := float(police.cfg("net_tap_cut_s", 0.0))
 	player._step_police_net(seconds - tap_cut * 0.5, true)
+	officer.global_position = attacker
+	police._check_busted(0.1)
+	police.reset()
 	ContentMode.set_mode("gritty", false)
 
 

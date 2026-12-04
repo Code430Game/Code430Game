@@ -8,8 +8,9 @@ extends Node3D
 ## out who runs at them (or to the driver's door) and, at a player on foot, uses the officer
 ## weapon the tone gives (a net that holds the player in `clean`, a pistol or blaster at the
 ## top level elsewhere), or fists at arm's length when the tone allows no officer weapon
-## (add-unarmed-combat). Held still with an officer beside them for `busted_s`, the player is
-## busted. Officers left far behind are dropped; cars and officers leave when the level clears.
+## (add-unarmed-combat). With an officer beside them, a still player is busted at `busted_s`
+## or `busted_netted_s` while restrained. Officers left far behind are dropped; cars and
+## officers leave when the level clears.
 ## A patrol car whose officer is out stays parked; when the player drives off, the officer
 ## runs back and gets in, and an officer left far behind takes the empty car with them
 ## (update-police-pursuit). Each unit sees the player within `police_sight_m`, which the
@@ -96,6 +97,7 @@ var _plans: Dictionary = {}  # car -> {"points": PackedVector3Array, "i": int, "
 var _flash: float = 0.0
 var _busted_s: float = 0.0
 var _arrest_netted: bool = false
+var _arrest_reach_s: float = 0.0
 var _next_officer_phase: int = 0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _net_projectile: PoliceNetVisual
@@ -912,6 +914,11 @@ func arrest_was_netted() -> bool:
 	return _arrest_netted
 
 
+## Seconds with at least one officer reaching during the current arrest countdown.
+func arrest_reach_seconds() -> float:
+	return _arrest_reach_s
+
+
 func _note_net_release(_held_s: float, _taps: int, _escaped: bool) -> void:
 	# The player can clear the net before the arrest update on this tick.
 	if _busted_s > 0.0:
@@ -919,31 +926,78 @@ func _note_net_release(_held_s: float, _taps: int, _escaped: bool) -> void:
 
 
 func _check_busted(delta: float) -> void:
-	var near := false
 	var target := _target()
-	var at_car_m := float(cfg("officer_at_car_m", 2.4)) + 1.0
+	var driving := player.is_driving()
+	var netted := not driving and player.stuck_s > 0.0
+	var stopped := driving and absf(float(target.call("speed_kph"))) < float(cfg("busted_speed_kph", 2.0))
+	var still := not driving and (player.velocity.length() < 0.5 or netted)
+	var radius := float(cfg("officer_at_car_m", 2.4)) + 1.0 if driving else float(cfg("busted_m", 3.0))
+	var reach: Dictionary = cfg("arrest_reach", {})
+	var blend_s := float(reach.get("blend_s", 0.15))
+	var blend_step := delta / blend_s if blend_s > 0.0 else 1.0
+	var reach_at := Vector3.INF
+	if still:
+		reach_at = player.global_position + Vector3.UP * float(reach.get("chest_m", 1.15))
+	elif stopped and not target is FlyableHelicopter:
+		reach_at = _patrol_door(target as VehicleBody3D, -1.0)  # driver's side
+	var near := false
+	var reaching := false
 	for o in officers:
 		if not is_instance_valid(o):
 			continue
-		if not player.is_driving() and o.global_position.distance_to(player.global_position) <= float(cfg("busted_m", 3.0)):
-			near = true
-		if player.is_driving() and o.global_position.distance_to(target.global_position) <= at_car_m:
-			near = near or absf(float(target.call("speed_kph"))) < float(cfg("busted_speed_kph", 2.0))  # at the door
-	if player.is_driving():
+		var counts := (still or stopped) and o.global_position.distance_to(target.global_position) <= radius
+		near = near or counts
+		var motion: OfficerMotion = o.get_meta("motion")
+		var eligible := counts and reach_at.is_finite() and motion.flight_s <= 0.0 \
+			and float(o.get_meta("stagger_t", 0.0)) <= 0.0 and _clock >= float(o.get_meta("cover_until", -INF))
+		var held: HeldWeapon = o.get_meta("held")
+		held.set_arrest_reach(_arrest_pose(o, reach_at, reach) if eligible else {}, blend_step)
+		reaching = reaching or eligible
+	if stopped:
 		for car in cars:
 			if is_instance_valid(car) and car.global_position.distance_to(target.global_position) < 6.0:
-				near = near or absf(float(target.call("speed_kph"))) < float(cfg("busted_speed_kph", 2.0))
-	var still: bool = player.is_driving() or player.velocity.length() < 0.5 or player.stuck_s > 0.0
-	if near and still:
-		_arrest_netted = _arrest_netted or player.stuck_s > 0.0
+				near = true
+				break
+	if near:
+		_arrest_netted = _arrest_netted or netted
 		_busted_s += delta
-		if _busted_s >= float(cfg("busted_s", 2.0)):
+		if reaching:
+			_arrest_reach_s += delta
+		# Net release changes the threshold without discarding the elapsed countdown.
+		var duration := float(cfg("busted_netted_s", 1.0)) if netted else float(cfg("busted_s", 1.5))
+		if _busted_s >= duration or is_equal_approx(_busted_s, duration):
 			_busted_s = 0.0
 			busted.emit()
-			_arrest_netted = false
+			for o in officers:
+				if is_instance_valid(o):
+					(o.get_meta("held") as HeldWeapon).set_arrest_reach({}, blend_step)
+			_clear_arrest()
 	else:
-		_busted_s = 0.0
-		_arrest_netted = false
+		_clear_arrest()
+
+
+func _arrest_pose(officer: Node3D, target: Vector3, reach: Dictionary) -> Dictionary:
+	var offset := target - officer.global_position
+	var flat := Vector3(offset.x, 0.0, offset.z)
+	if not flat.is_zero_approx():
+		officer.look_at(officer.global_position + flat)
+	var rig: CharacterRig = officer.get_meta("rig")
+	var shoulder := rig.skeleton.get_bone_global_rest(CharacterMesh.bone_index(HeldWeapon.UPPER)).origin.y
+	var pitch := atan2(offset.y - shoulder, flat.length())
+	pitch = clampf(pitch, -deg_to_rad(float(reach.get("down_max_deg", 45.0))), -deg_to_rad(float(reach.get("down_min_deg", 8.0))))
+	return HeldWeapon.arrest_pose(pitch, deg_to_rad(float(reach.get("lean_deg", 11.0))),
+		deg_to_rad(float(reach.get("inward_deg", 13.0))), deg_to_rad(float(reach.get("elbow_deg", 8.0))))
+
+
+func _clear_arrest() -> void:
+	if _busted_s > 0.0:
+		var reach: Dictionary = cfg("arrest_reach", {})
+		var minimum := float(reach.get("escape_min_s", 0.5))
+		if _busted_s >= minimum or is_equal_approx(_busted_s, minimum):
+			PlayLog.event("arrest_escaped", {"reach_s": _arrest_reach_s, "netted": _arrest_netted})
+	_busted_s = 0.0
+	_arrest_netted = false
+	_arrest_reach_s = 0.0
 
 
 ## The helicopter on its pad (add-flyable-helicopter): parked at the first helipad. A guest's
@@ -1290,6 +1344,7 @@ func _leave_fight(o: Node3D, state: String) -> void:
 		body.disable()
 	var held: HeldWeapon = o.get_meta("held") if o.has_meta("held") else null
 	if held != null:
+		held.set_arrest_reach({}, 1.0)
 		held.set_weapon({})
 		held.aiming = false
 
@@ -1347,6 +1402,7 @@ func _call_backup(at: Vector3) -> void:
 func _hold_pose(o: Node3D, arms: Dictionary, legs: Dictionary) -> void:
 	var held: HeldWeapon = o.get_meta("held") if o.has_meta("held") else null
 	if held != null:
+		held.set_arrest_reach({}, 1.0)
 		held.process_mode = Node.PROCESS_MODE_DISABLED
 	var rig: CharacterRig = o.get_meta("rig")
 	rig.bone_override = arms
@@ -1455,8 +1511,7 @@ func _clear_all() -> void:
 func reset() -> void:
 	_clear_all()
 	cancel_net_flight()
-	_busted_s = 0.0
-	_arrest_netted = false
+	_clear_arrest()
 	if helicopter != null:
 		helicopter.queue_free()
 		helicopter = null
