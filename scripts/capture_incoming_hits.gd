@@ -30,7 +30,7 @@ func _initialize() -> void:
 func _run() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture-out="):
-			_output = arg.get_slice("=", 1)
+			_output = arg.trim_prefix("--capture-out=")
 		elif arg.begins_with("--tone="):
 			_tone = arg.get_slice("=", 1)
 		elif arg == "--dry-run":

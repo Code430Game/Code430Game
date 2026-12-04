@@ -223,9 +223,9 @@ func _orbit(delta: float) -> void:
 	var k := clampf(10.0 * delta, 0.0, 1.0)
 	_arm.spring_length = lerpf(_arm.spring_length, config.camera_distance_m * (AIM_DISTANCE_SHARE if aiming else 1.0), k)
 	_arm.position.x = lerpf(_arm.position.x, AIM_SHOULDER_M if aiming else 0.0, k)
-	if aiming:
-		_body_mesh.rotation.y = lerp_angle(_body_mesh.rotation.y, _yaw, k)
 	_apply_camera_angles()
+	if aiming:
+		_body_mesh.rotation.y = lerp_angle(_body_mesh.rotation.y, _pivot.rotation.y, k)
 
 
 ## Mouse look while the mouse is captured (the scene captures it on the desktop when on foot).
@@ -273,9 +273,10 @@ func _move(delta: float) -> void:
 	if wish.length_squared() > 0.0:
 		wish = wish.normalized()
 		horizontal = horizontal.move_toward(wish * speed, config.acceleration_mps2 * delta)
-		var local_wish: Vector3 = global_basis.inverse() * wish
-		var target_yaw: float = atan2(-local_wish.x, -local_wish.z)
-		_body_mesh.rotation.y = lerp_angle(_body_mesh.rotation.y, target_yaw, clampf(config.turn_speed_rad_s * delta, 0.0, 1.0))
+		if not aiming:
+			var local_wish: Vector3 = global_basis.inverse() * wish
+			var target_yaw: float = atan2(-local_wish.x, -local_wish.z)
+			_body_mesh.rotation.y = lerp_angle(_body_mesh.rotation.y, target_yaw, clampf(config.turn_speed_rad_s * delta, 0.0, 1.0))
 	else:
 		horizontal = horizontal.move_toward(Vector3.ZERO, config.deceleration_mps2 * delta)
 	velocity.x = horizontal.x

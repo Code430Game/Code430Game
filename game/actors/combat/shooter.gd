@@ -24,6 +24,7 @@ signal fired(weapon: Dictionary)
 signal hit_person(agent: Pedestrian, weapon: Dictionary, downed: bool)
 
 const RETICLE_PROJECT_M := 10.0
+const DEFAULT_GUN_RANGE_M := 60.0
 const BALL_POOL := 12
 const BALL_LIFE_S := 2.0
 const MUZZLE_UP_M := 1.35
@@ -138,6 +139,9 @@ func _physics_process(delta: float) -> void:
 	_show_reticle(player.aiming and w.get("mechanic", "") != "melee")
 	if held != null:
 		held.aiming = player.aiming and w.get("mechanic", "") != "melee"
+		if held.aiming and held.has_weapon():
+			var ray := _aim_ray(float(w.get("range_m", DEFAULT_GUN_RANGE_M)), 0.0)
+			held.aim_target = _aim_contact(ray).get("position", ray[1])
 	if w.is_empty():
 		step_fists(delta, Input.is_action_pressed("fire"))
 	else:
@@ -352,24 +356,36 @@ func _aim_ray(range_m: float, spread_deg: float) -> Array:
 
 
 func _muzzle() -> Vector3:
-	if held != null and held.muzzle() != Vector3.INF:
-		return held.muzzle()  # the barrel's end in the hand
+	if held != null:
+		var origin := held.shot_origin()
+		if origin != Vector3.INF:
+			return origin
 	var aim: Basis = player.aim_transform().basis
 	return player.global_position + Vector3.UP * MUZZLE_UP_M + aim.x * 0.35 - aim.z * 0.5
 
 
-func _shoot(w: Dictionary) -> void:
-	var ray := _aim_ray(float(w.get("range_m", 60.0)), float(w.get("spread_deg", 0.0)))
+func _aim_contact(ray: Array) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(ray[0], ray[1])
 	q.exclude = [player.get_rid()]
-	var res := player.get_world_3d().direct_space_state.intersect_ray(q)
+	return player.get_world_3d().direct_space_state.intersect_ray(q)
+
+
+func _effect_muzzle(fallback: Vector3) -> Vector3:
+	var visual := held.muzzle() if held != null else Vector3.INF
+	return visual if visual != Vector3.INF else fallback
+
+
+func _shoot(w: Dictionary) -> void:
+	var ray := _aim_ray(float(w.get("range_m", DEFAULT_GUN_RANGE_M)), float(w.get("spread_deg", 0.0)))
+	var res := _aim_contact(ray)
 	var end: Vector3 = res["position"] if not res.is_empty() else ray[1]
 	var muzzle := _muzzle()
 	if effects != null:
+		var visual := _effect_muzzle(muzzle)
 		var energy := str(w.get("impact", "")) == "energy"
-		effects.flash(muzzle, Color(0.4, 0.9, 1.0) if energy else Color(1.0, 0.85, 0.5))
+		effects.flash(visual, Color(0.4, 0.9, 1.0) if energy else Color(1.0, 0.85, 0.5))
 		if bool(w.get("tracer", false)):
-			effects.tracer(muzzle, end)
+			effects.tracer(visual, end)
 	if not res.is_empty():
 		hit(w, res["collider"], res["position"], res["normal"], muzzle, (ray[0] - ray[1]).normalized())
 	if peds != null and str(w.get("impact", "")) in ["bullet", "energy"]:
@@ -428,7 +444,7 @@ func _launch(w: Dictionary) -> void:
 	ball.set_meta(&"incoming_velocity", ball.linear_velocity)
 	_ball_age[ball] = 0.0
 	if effects != null:
-		effects.flash(muzzle, Color(0.9, 0.95, 1.0))
+		effects.flash(_effect_muzzle(muzzle), Color(0.9, 0.95, 1.0))
 
 
 func _make_ball() -> RigidBody3D:
@@ -677,6 +693,7 @@ func _ensure_held() -> void:
 	held = HeldWeapon.new()
 	held.name = "HeldWeapon"
 	held.rig = player.rig()
+	held.aim_config = player.config
 	player.add_child(held)
 
 

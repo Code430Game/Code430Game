@@ -23,6 +23,13 @@ extends Resource
 @export var camera_default_pitch_deg: float = 12.0
 @export var mouse_look_rad_per_px: float = 0.0025
 
+@export_group("Aim Pose")
+## Pitch limits leave room for convergence between the shoulder and the camera ray.
+@export var aim_pose_pitch_min_deg: float = -70.0
+@export var aim_pose_pitch_max_deg: float = 70.0
+@export_range(0.0, 90.0, 1.0) var aim_pose_yaw_deg: float = 55.0
+@export_range(0.0, 1.0, 0.01) var aim_head_turn_share: float = 0.25
+
 @export_group("Hit Feedback")
 ## Maximum rendered camera deflection. Zero disables the kick.
 @export_range(0.0, 15.0, 0.1) var hit_kick_deg: float = 2.0
