@@ -39,7 +39,7 @@ from osm_import.parking import ParkingResult
 from osm_import.png import encode_heights, write_rgb8
 from osm_import.projection import LocalFrame
 from osm_import.services import ServicesResult
-from osm_import.underpasses import dig_underpasses
+from osm_import.underpasses import MAX_WALK_GRADE, dig_underpasses
 from osm_import.vegetation import VegetationResult
 from osm_import.water import WaterResult
 from osm_import.yards import YardsResult
@@ -703,7 +703,9 @@ def build_terrain(
         sampler = ChunkSampler(chunks)
         apply_pedestrian_elevation(graph, sampler, cfg)
         split_pedestrian_under_bridges(graph)
-        stats["underpasses"] = dig_underpasses(graph, sampler.sample)
+        stats["underpasses"] = dig_underpasses(
+            graph, sampler.sample, float(cfg.pedestrian.get("max_surface_grade", MAX_WALK_GRADE))
+        )
     ground, _bridges = _road_footprints(graph)
     junctions = ground_junctions(graph)
     stats["junctions_flattened"] = len(junctions)
@@ -711,7 +713,7 @@ def build_terrain(
         stats["cells_flattened"] += flatten_roads(chunk, ground, junctions)
     stats["path_points_lifted"] = lift_buried_paths(graph, ChunkSampler(chunks).sample)
     stats["cells_cut_under_paths"] = cut_under_deep_paths(
-        chunks, graph, ChunkSampler(chunks).sample
+        chunks, graph, ChunkSampler(chunks).sample, reconnected_approaches=False
     )
     return chunks, stats
 
@@ -826,6 +828,9 @@ def lift_buried_paths(graph: RoadGraph, sample) -> int:
             continue
         pts = []
         for x, y, z in w.polyline:
+            if (x, y, z) in graph.approach_walk_contacts:
+                pts.append((x, y, z))
+                continue
             g = sample(x, z)
             if not math.isnan(g) and BURIED_M < g - y <= LIFT_MAX_M:
                 y = g + LIFT_ABOVE_M
@@ -835,22 +840,34 @@ def lift_buried_paths(graph: RoadGraph, sample) -> int:
     return lifted
 
 
-def cut_under_deep_paths(chunks: list[ChunkTerrain], graph: RoadGraph, sample) -> int:
+def cut_under_deep_paths(
+    chunks: list[ChunkTerrain], graph: RoadGraph, sample, *, reconnected_approaches: bool = True
+) -> int:
     """Lowers the ground along path segments buried more than LIFT_MAX_M to the path, within
     its ribbon plus COVER_MARGIN_M, never under a road's ribbon or a junction. Only lowers.
-    A graded building passage clears its entire floor between the portals. Returns cells changed."""
+    Graded building passages and reconnected ramps clear their entire floors. Returns cells changed."""
     segs = []
     for w in graph.pedestrian:
-        passage = w.profile == "trench" and w.building_passage
-        if not (_liftable(w) or passage):
+        excavated = w.profile == "trench" and (
+            w.building_passage
+            # The widened cuts are made after classifying bridges against the terrain.
+            or (
+                reconnected_approaches
+                and (
+                    w.polyline[0] in graph.approach_walk_contacts
+                    or w.polyline[-1] in graph.approach_walk_contacts
+                )
+            )
+        )
+        if not (_liftable(w) or excavated):
             continue
         hw = w.width_m / 2.0
-        if passage:
+        if excavated:
             # The walk can be clear at the portals but buried by terrain interpolated
             # from the surrounding grid cells between them.
             hw += FLAT_MARGIN_M
         for a, b in zip(w.polyline, w.polyline[1:]):
-            if passage or any(sample(p[0], p[2]) - p[1] > LIFT_MAX_M for p in (a, b)):
+            if excavated or any(sample(p[0], p[2]) - p[1] > LIFT_MAX_M for p in (a, b)):
                 segs.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, COVER_MARGIN_M))
     if not segs:
         return 0

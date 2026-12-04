@@ -34,7 +34,7 @@ import math
 from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 import numpy as np
 
@@ -44,6 +44,8 @@ from osm_import.osm_data import BBox
 from osm_import.projection import Projector
 
 log = logging.getLogger(__name__)
+Vertex = TypeVar("Vertex", str, tuple[float, float])
+PACK_MM_PER_M = 1000  # export._pt writes coordinates to millimetres
 
 HRDEM_DTM_2M_URL = (
     "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-mosaic-2m/9_2-mosaic-2m-dtm.tif"
@@ -1369,10 +1371,10 @@ def _regrade(
 
 
 def _propagate(
-    fixed: dict[str, float], adj: dict[str, list[tuple[str, float, float]]], sign: int
-) -> dict[str, float]:
+    fixed: dict[Vertex, float], adj: dict[Vertex, list[tuple[Vertex, float, float]]], sign: int
+) -> dict[Vertex, float]:
     """Bounds implied by fixed vertices. sign=-1: lower bound (max of y_f - g*d); +1: upper bound (min of y_f + g*d)."""
-    best: dict[str, float] = dict(fixed)
+    best = dict(fixed)
     heap = [(sign * v, k) for k, v in fixed.items()]
     heapq.heapify(heap)
     while heap:
@@ -1572,32 +1574,31 @@ def _join_paths_to_sidewalks(
     max_grade: float,
     min_step: float,
 ) -> None:
-    """Anchor a steep road-to-terrain jump at the shared sidewalk height.
-
-    Limit the uphill transition through connected terrain-sampled points.
-    Road contacts keep their heights, including the curb ramps.
-    """
-    contacts = {
+    """Lower from shared sidewalk contacts, bounded by the unchanged neighbours on either side."""
+    lowered = {
         point: y for point, y in sidewalks.items() if terrain.get(point, -math.inf) - y >= min_step
     }
-    if not contacts:
+    if not lowered:
         return
     neighbours: dict[tuple[float, float], list[tuple[tuple[float, float], float]]] = {}
-    lowered: dict[tuple[float, float], float] = {}
+    fixed: dict[tuple[float, float], float] = {}
     for w in paths:
-        for a, b in zip(w.polyline, w.polyline[1:]):
-            run = math.dist(a[::2], b[::2])
-            rise = max_grade * run
+        for a, b in pairwise(w.polyline):
+            az, bz = a[::2], b[::2]
+            rounded_run = math.hypot(
+                round(a[0], 3) - round(b[0], 3), round(a[2], 3) - round(b[2], 3)
+            )
+            # Leave a whole number of millimetres of rise so export rounding stays within grade.
+            rise = math.floor(
+                max_grade * min(math.dist(az, bz), rounded_run) * PACK_MM_PER_M + 1e-9
+            )
+            rise /= PACK_MM_PER_M
             for point, other in ((a, b), (b, a)):
                 key, next_key = point[::2], other[::2]
-                if next_key in terrain:
+                if key in terrain:
                     neighbours.setdefault(key, []).append((next_key, rise))
-                elif (
-                    key in contacts
-                    and point[1] - other[1] > rise
-                    and abs(contacts[key] - other[1]) <= rise
-                ):
-                    lowered[key] = contacts[key]
+                else:
+                    fixed[key] = point[1]
 
     queue = [(y, point) for point, y in lowered.items()]
     heapq.heapify(queue)
@@ -1605,14 +1606,51 @@ def _join_paths_to_sidewalks(
         y, point = heapq.heappop(queue)
         if y != lowered[point]:
             continue
+        # A low neighbour can require more lowering than the sidewalk alone. Apply
+        # that upper bound before spreading the grade to the next terrain point.
+        for other, rise in neighbours.get(point, ()):
+            height = lowered.get(other, terrain[other]) if other in terrain else fixed[other]
+            y = min(y, height + rise)
+        lowered[point] = y
         for other, rise in neighbours.get(point, ()):
             limit = y + rise
-            if limit < lowered.get(other, terrain[other]):
+            if other in terrain and limit < lowered.get(other, terrain[other]):
                 lowered[other] = limit
                 heapq.heappush(queue, (limit, other))
-    if lowered:
-        for w in paths:
-            w.polyline = [(x, lowered.get((x, z), y), z) for x, y, z in w.polyline]
+
+    # The first pass comes from the sidewalk. Now pin the boundary on both sides of the
+    # affected strip, including roads. If a vertex cannot meet all bounds by going down,
+    # it keeps its original height and becomes part of the boundary for the next pass.
+    while lowered:
+        lower, upper, adj = {}, {}, {}
+        for point in lowered:
+            adj[point] = []
+            for other, rise in neighbours.get(point, ()):
+                if other in lowered:
+                    adj[point].append((other, rise, 1.0))
+                else:
+                    height = fixed[other] if other in fixed else terrain[other]
+                    lower[point] = max(lower.get(point, -math.inf), height - rise)
+                    upper[point] = min(upper.get(point, math.inf), height + rise)
+        lower = _propagate(lower, adj, sign=-1)
+        upper = _propagate(upper, adj, sign=+1)
+        conflicts = [
+            point
+            for point in lowered
+            if lower.get(point, -math.inf) > min(terrain[point], upper.get(point, math.inf)) + 1e-9
+        ]
+        if conflicts:
+            for point in conflicts:
+                del lowered[point]
+            continue
+        for point, target in lowered.items():
+            lowered[point] = min(
+                max(target, lower.get(point, -math.inf)), upper.get(point, math.inf)
+            )
+        break
+
+    for w in paths:
+        w.polyline = [(x, lowered.get((x, z), y), z) for x, y, z in w.polyline]
 
 
 def _split_at_ribbon_edges(

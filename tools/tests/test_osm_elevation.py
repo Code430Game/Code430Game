@@ -242,6 +242,39 @@ def test_cycleway_and_paths_meet_the_sidewalk_below_a_bank(sidewalk_at_a_bank, r
         assert walks[way_id].polyline[0][1] == 15.0
 
 
+def test_terrain_only_path_seeds_the_join_at_the_sidewalk(sidewalk_at_a_bank):
+    from osm_import.elevation import apply_pedestrian_elevation
+
+    ways, terrain = sidewalk_at_a_bank
+    graph, _ = build([way for way in ways if way[0] != 3], FlatSource(10.0))
+    apply_pedestrian_elevation(graph, terrain, CFG)
+    walks = {way.osm_way_id: way for way in graph.pedestrian}
+    sidewalk, path, branch = (walks[i] for i in (2, 4, 5))
+    assert path.polyline[0] == sidewalk.polyline[0]
+    assert path.polyline[0][1] == pytest.approx(10.12)
+    assert path.polyline[1] == branch.polyline[0]
+    assert path.polyline[1][1] < 15.0
+    assert path.polyline[-1][1] == 15.0
+    for walk in (path, branch):
+        assert max(grades(walk)) <= 0.25 + 1e-6
+    for way_id in (6, 7, 8):
+        assert walks[way_id].polyline[0][1] == 15.0
+
+
+def test_join_lowering_respects_a_road_following_vertex():
+    from osm_import.elevation import _join_paths_to_sidewalks
+    from osm_import.graph import PedestrianWay
+
+    path = PedestrianWay(
+        "p1", [(0.0, 15.0, 9.0), (0.0, 15.0, 19.0), (0.0, 15.12, 22.0)], "path", 1, None
+    )
+    terrain = {(0.0, 9.0): 15.0, (0.0, 19.0): 15.0}
+    # The contact alone would put z=19 at 12.62 m, leaving 2.50 m over the final 3 m.
+    _join_paths_to_sidewalks([path], terrain, {(0.0, 9.0): 10.12}, 0.25, 1.5)
+    assert [point[1] for point in path.polyline] == pytest.approx([11.87, 14.37, 15.12])
+    assert max(grades(path)) <= 0.25 + 1e-6
+
+
 def test_lower_building_passage_follows_shared_sidewalk_portals():
     from osm_import.elevation import apply_pedestrian_elevation
 

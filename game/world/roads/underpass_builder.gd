@@ -4,14 +4,15 @@ extends RefCounted
 ## stage). The terrain is cut away in a strip HOLE_HALF_M wider than the path on each side
 ## (holes_by_chunk); the passage hides that cut: a floor across the strip, thick side walls
 ## filling the strip from the path edge out to the cut edge, a roof slab wider than the cut,
-## and a headwall band plus wall ends at each portal. Faces are emitted with both windings
+## and wall ends at each portal. Faces are emitted with both windings
 ## so they read from inside and out, and everything carries collision.
 
 const SURFACE_LIFT_M := 0.02
 const WALL_IN_M := 0.3  # inner wall face stands this far outside the path edge
 const HOLE_HALF_M := 4.0  # terrain cut and outer wall face: this far beyond the path edge
-const ROOF_HALF_M := 8.0  # roof slab: this far beyond the path edge (covers the cut's ragged edge)
-const HEADWALL_ABOVE_M := 0.6  # portal band from the roof up to here above it
+const ROOF_OVERLAP_M := 4.0  # cover the terrain cells cut past the wall (osm_import.underpasses)
+const ROOF_HALF_M := HOLE_HALF_M + ROOF_OVERLAP_M
+const LEGACY_HEADROOM_M := 3.1
 # Linear colours (the material does not treat vertex colours as sRGB); the roof top matches the terrain.
 const FLOOR_COLOR := Color(0.30, 0.29, 0.28)
 const WALL_COLOR := Color(0.36, 0.35, 0.33)
@@ -57,7 +58,9 @@ static func build(ways: Array[RoadGraph.PedestrianWay]) -> Dictionary:
 			var c0r := Vector3(p0.x - n0.x * roof, top0, p0.z - n0.z * roof)
 			var c1l := Vector3(p1.x + n1.x * roof, top1, p1.z + n1.z * roof)
 			var c1r := Vector3(p1.x - n1.x * roof, top1, p1.z - n1.z * roof)
-			out.add_quad(c0l, c0r, c1l, c1r, CEILING_COLOR)
+			# Both windings use the same diagonal and fit inside the importer's cover footprint.
+			out.add_triangle(c0r, c0l, c1r, CEILING_COLOR)
+			out.add_triangle(c0l, c1l, c1r, CEILING_COLOR)
 			out.add_quad(c0r, c0l, c1r, c1l, ROOF_TOP_COLOR)
 			if i == 0:
 				_portal(out, p0, n0, hw, top0)
@@ -102,15 +105,11 @@ static func holes_by_chunk(ways: Array[RoadGraph.PedestrianWay]) -> Dictionary:
 static func _top(w: RoadGraph.PedestrianWay, i: int) -> float:
 	if i < w.top.size():
 		return w.top[i]
-	return w.polyline[i].y + 3.1
+	return w.polyline[i].y + LEGACY_HEADROOM_M
 
 
-## Portal: the headwall band above the roof line and the wall ends between inner and outer faces.
+## Close the portal wall ends at the roof line to keep the entire passage below its cover.
 static func _portal(out: RoadMeshBuilder.ChunkTriangles, p: Vector3, n: Vector3, hw: float, top: float) -> void:
-	var roof := hw + ROOF_HALF_M
-	var a := Vector3(p.x + n.x * roof, top - 0.05, p.z + n.z * roof)
-	var b := Vector3(p.x - n.x * roof, top - 0.05, p.z - n.z * roof)
-	_both(out, a, b, Vector3(a.x, top + HEADWALL_ABOVE_M, a.z), Vector3(b.x, top + HEADWALL_ABOVE_M, b.z), WALL_COLOR)
 	for side: float in [-1.0, 1.0]:
 		var e0 := p + n * (hw + WALL_IN_M) * side
 		var e1 := p + n * (hw + HOLE_HALF_M) * side

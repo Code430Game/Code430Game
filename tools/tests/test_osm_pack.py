@@ -291,7 +291,7 @@ def test_paths_the_finished_terrain_buries_a_little_are_lifted_onto_it():
     tunnel = SimpleNamespace(
         covered=False, profile="tunnel", kind="footway", polyline=[(0.0, 51.8, 0.0)]
     )
-    graph = SimpleNamespace(pedestrian=[buried, deep, tunnel])
+    graph = SimpleNamespace(pedestrian=[buried, deep, tunnel], approach_walk_contacts=set())
     assert lift_buried_paths(graph, lambda x, z: 52.0) == 1
     assert buried.polyline[0][1] == pytest.approx(52.0 + LIFT_ABOVE_M)
     assert buried.polyline[1][1] == pytest.approx(52.0)  # level with the ground already
@@ -323,7 +323,8 @@ def test_the_ground_is_cut_along_a_path_buried_deep_but_never_under_a_road():
     assert chunk.heights[row + 3, 10] == pytest.approx(55.0)  # 12 m away: untouched
 
 
-def test_terrain_cut_clears_a_building_passage_between_already_clear_portals():
+@pytest.mark.parametrize("building_passage", [True, False], ids=["building", "approach"])
+def test_terrain_cut_clears_a_trench_between_already_clear_portals(building_passage):
     from osm_import.graph import PedestrianWay, RoadGraph
     from osm_import.pack import ROAD_SURFACE_DROP_M, ChunkSampler, cut_under_deep_paths
 
@@ -337,10 +338,12 @@ def test_terrain_cut_clears_a_building_passage_between_already_clear_portals():
         None,
         "sidewalk",
         profile="trench",
-        layer=-1,
-        building_passage=True,
+        layer=-1 if building_passage else 0,
+        building_passage=building_passage,
     )
     graph = RoadGraph(nodes={}, edges={}, pedestrian=[passage])
+    if not building_passage:
+        graph.approach_walk_contacts.add(passage.polyline[-1])
     sampler = ChunkSampler([chunk])
     assert sampler.sample(8.0, 42.0) == sampler.sample(40.0, 42.0) == 50.0
     assert sampler.sample(24.0, 42.0) == 55.0
