@@ -2,7 +2,7 @@ Work one stage at a time. Each implementation stage is a single Codex job with f
 
 ## 0. Review and record the baseline
 
-- [ ] 0.1 Review the open questions in `proposal.md`. Record the maintainer's choices and approval before building.
+- [x] 0.1 Review the open questions in `proposal.md`. Record the maintainer's choices and approval before building.
 - [ ] 0.2 Record the source values alongside measured timings for a full-stick walk and sprint, a partial-stick walk, release, reversal, a standing turn, a 20° slope, curb, stairs and landing. Use a fixed route, seed, controller trace and preset. Capture how current police shots or nets and gang shots or paint read in each tone. Save baseline Mac screenshots with `--mute`, the Deck benchmark numbers from the same version, and the traces for replay.
 - [ ] 0.3 **Deck stop.** The maintainer tries the baseline hit and route scenes in all three tones and records which hits are missed and where walking, turning or the camera feels abrupt.
 

@@ -19,7 +19,7 @@ An accepted hit on the on-foot player SHALL produce a reaction pose scaled by se
 - **THEN** the player shows a stylized snag with restraint for the existing duration and receives no lethal damage or blood effect
 
 ### Requirement: Character Impact Variants
-The game SHALL select a presentation from tagged data using the active tone and impact kind. Clean SHALL use paint stains and a comic recoil for paint, with dry dust for shoves or nets. Gritty SHALL use small blood puffs and stains for eligible lethal bullets and blades where gore is allowed, with directional flinches or staggers. Dystopia SHALL use sparks, brief pale smoke and scorch marks for energy impacts, with a braced stagger and one visual shimmer on heavy energy hits. A missing or disallowed variant SHALL fall back to a dry impact and plain flinch. Clean SHALL exclude blood, gore and scorch in every preset, including during a tone change.
+The game SHALL select a presentation from tagged data using the active tone and impact kind. Clean SHALL use paint stains and a comic recoil for paint, with dry dust for shoves or nets. Gritty SHALL use small blood puffs and stains for eligible lethal bullets and blades where gore is allowed, with directional flinches or staggers. Dystopia SHALL use sparks, brief pale smoke and scorch marks for energy impacts, with a braced stagger. A missing or disallowed variant SHALL fall back to a dry impact and plain flinch. Clean SHALL exclude blood, gore and scorch in every preset, including during a tone change.
 
 #### Scenario: The same target across tones
 

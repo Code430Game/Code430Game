@@ -2,9 +2,10 @@
 
 ## Open questions for the maintainer
 
-1. Is a hit kick capped at 2° over 180 ms comfortable on Deck? The proposal starts there and keeps the direction indicator readable with the kick set to zero.
-2. Should dystopia's energy hits add a brief armour-like shimmer to clothing? The proposal includes one visual pulse for a heavy hit, with sparks and pale smoke on ordinary hits.
-3. Is a 15% movement penalty below 30% health too much when trying to get away? The proposal keeps sprint available and gives clean its existing non-lethal tag and net feedback.
+Decided 2026-12-03:
+1. **Camera kick:** a tunable value in `PlayerConfig` (angle and recovery time), starting at 2° over 180 ms. The maintainer tunes it on the Deck. The direction indicator stays readable with the kick at zero.
+2. **No armour shimmer.** The game has no armour, so dystopia hits use sparks, pale smoke and scorch only. Armour, if added, belongs to a separate equipment change.
+3. **Low-health slowdown:** also a `PlayerConfig` value (threshold 30%, speed factor 0.85), so it can be tuned or set to 1.0 to switch it off.
 
 ## Why
 
@@ -26,7 +27,7 @@ On foot, releasing the stick or reversing direction makes speed change sharply, 
 |---|---|---|
 | Clean | Comic shoulder recoil or two-step stumble and a soft pop. A police net uses a snag pose, a cloth snap and the existing restraint. | Bright paint splash and stain for paint hits. Dry dust on shoves and nets, with the net as the restraint cue. No blood, gore, scorch, lethal vignette or heavier injury breathing. |
 | Gritty | Sharp directional flinch or weight-shifting stagger and a dull impact thud. | Small blood puff and clothing stain for allowed lethal bullet or blade hits. A nearby surface can take a small splat. Fists and kicks use a dry impact puff. |
-| Dystopia | Fast shoulder jolt or braced stagger with a short electrical snap on energy hits. | Energy hits leave sparks, a short pale smoke puff and a small scorch. Heavy energy hits add one armour-like shimmer across the struck area. Dry impacts use dust. |
+| Dystopia | Fast shoulder jolt or braced stagger with a short electrical snap on energy hits. | Energy hits leave sparks, a short pale smoke puff and a small scorch. Dry impacts use dust. |
 
 Select tagged feedback variants through `ContentMode`, using the impact kind and active tone data. A missing or disallowed variant falls back to a dry impact, plain flinch and high-contrast UI. Clean paint remains non-lethal, and a net still restrains for its existing duration. Low health uses a muted red edge in gritty and a cool amber edge in dystopia.
 
