@@ -39,6 +39,9 @@ func before() -> void:
 	_police.set_physics_process(false)
 	_gang.set_physics_process(false)
 	_player.set_physics_process(false)
+	var streamer: ChunkStreamer = _bed.get("_streamer")
+	streamer.set_process(false)
+	streamer.flush()
 
 
 func before_test() -> void:
@@ -47,7 +50,9 @@ func before_test() -> void:
 	_player.apply_profile(FIXTURE_PROFILE)
 	_player.rig().set_walk(0.0, 0.0)
 	_player.health = _player.max_health
-	_player.stuck_s = 0.0
+	_player.velocity = Vector3.ZERO
+	_player.clear_police_net()
+	_player._net_immunity_left_s = 0.0
 	_player.reset_facing(0.0)
 	_player.refresh_low_health()
 
@@ -125,12 +130,13 @@ func test_clean_police_net_and_gang_paint_keep_their_outcomes() -> void:
 	assert_float(_player._hit_pose_duration).is_equal(0.12)
 	var officer: Node3D = _police.place_officer(_player.global_position + Vector3.BACK * 6.0)
 	_police._step_officer(officer, 0.0)
-	var duration: float = float(_police.cfg("net_s", 3.0))
+	_police._step_net_flight(float(_police.cfg("net_flight_s", 0.0)))
+	var duration: float = float(_police.cfg("net_s", 1.6))
 	assert_float(_player.stuck_s).is_equal(duration)
-	_player.stuck_s = duration + 1.0
 	_police._officer_cooldown[officer] = 0.0
 	_police._step_officer(officer, 0.0)
-	assert_float(_player.stuck_s).is_equal(duration + 1.0)
+	assert_object(_police._net_projectile).is_null()
+	assert_float(_player.stuck_s).is_equal(duration)
 	assert_float(_player._hit_pose_duration).is_equal(0.28)
 	assert_float(_player.health).is_equal(raw_health)
 	assert_bool(_feedback.hud._injury_edge.visible).is_false()
@@ -204,7 +210,7 @@ func test_bursts_have_small_meshes_and_only_puffs_use_particle_billboards() -> v
 	_assert_droplets(paint)
 	var contact_y: float = paint.global_position.y
 	var net_origin: Vector3 = _player.global_position - _player.aim_transform().basis.z * 6.0
-	_police.player_hit.emit(PlayerHit.new("police", "net", net_origin, 0.0, float(_police.cfg("net_s", 3.0))))
+	_police.player_hit.emit(PlayerHit.new("police", "net", net_origin, 0.0, float(_police.cfg("net_s", 1.6))))
 	var dust: GPUParticles3D = _feedback.effects.active_effects("emitters")[0]
 	_assert_puff(dust)
 	assert_float(dust.global_position.y).is_less(contact_y - 0.4)
@@ -355,3 +361,143 @@ func test_play_log_records_hit_and_low_health_transitions_once() -> void:
 	assert_dict(rows[1]["fields"]).is_equal({"tone": "dystopia", "entered": true, "health_fraction": 0.29})
 	assert_str(rows[2]["fields"]["direction"]).is_equal("rear")
 	assert_dict(rows[3]["fields"]).is_equal({"tone": "dystopia", "entered": false, "health_fraction": 1.0})
+
+
+func test_net_holds_for_the_configured_time_and_wraps_the_player_until_expiry() -> void:
+	ContentMode.set_mode("clean", false)
+	PlayLog.flush()
+	_bed.set("_keyboard", false)
+	_deliver_net()
+	_bed.call("_update_action_prompt")
+	var seconds := float(_police.cfg("net_s", 0.0))
+	var wrap: MeshInstance3D = _player._net_wrap
+	var prompt: Label = _bed.get_node("HUD/Prompt")
+	var timer: ProgressBar = _bed.get_node("HUD/NetTimer")
+	assert_float(_player.stuck_s).is_equal(seconds)
+	assert_bool(wrap.is_visible_in_tree()).is_true()
+	assert_str(prompt.text).is_equal("NETTED: tap A to break free")
+	assert_bool(timer.is_visible_in_tree()).is_true()
+	assert_float(timer.value).is_equal(1.0)
+
+	var previous := wrap.global_position
+	_player.global_position += Vector3.RIGHT
+	assert_vector(wrap.global_position).is_equal_approx(previous + Vector3.RIGHT, Vector3.ONE * 0.001)
+	_player.global_position -= Vector3.RIGHT
+	_player._step_police_net(seconds / 2.0, false)
+	_bed.set("_keyboard", true)
+	_bed.call("_update_action_prompt")
+	assert_str(prompt.text).is_equal("NETTED: tap Space to break free")
+	assert_float(timer.value).is_equal_approx(0.5, 0.001)
+	_player._step_police_net(seconds / 2.0, false)
+	_assert_net_cleared()
+	assert_dict(_net_log_fields("player_netted")).is_equal({"net_s": seconds, "refreshed": false})
+	assert_dict(_net_log_fields("net_expired")).is_equal({"held_s": seconds})
+
+
+func test_jump_taps_shorten_the_net_and_movement_resumes_on_the_break_tick() -> void:
+	ContentMode.set_mode("clean", false)
+	PlayLog.flush()
+	_deliver_net()
+	var seconds := _player.stuck_s
+	var cut := float(_police.cfg("net_tap_cut_s", 0.0))
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	Input.action_press("move_forward")
+	Input.action_press(Player.NET_STRUGGLE_ACTION)
+	_player._move(tick)
+	assert_float(_player.stuck_s).is_equal_approx(seconds - tick - cut, 0.001)
+	assert_float(Vector2(_player.velocity.x, _player.velocity.z).length()).is_zero()
+
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	_player._move(tick)
+	assert_float(_player.stuck_s).is_equal_approx(seconds - 2.0 * tick - cut, 0.001)
+	Input.action_release(Player.NET_STRUGGLE_ACTION)
+
+	var taps := 1
+	while _player.stuck_s > 0.0 and taps < 8:
+		await get_tree().process_frame
+		Input.action_press(Player.NET_STRUGGLE_ACTION)
+		_player._move(tick)
+		Input.action_release(Player.NET_STRUGGLE_ACTION)
+		taps += 1
+	Input.action_release("move_forward")
+	_assert_net_cleared()
+	assert_float(Vector2(_player.velocity.x, _player.velocity.z).length()).is_greater(0.0)
+	assert_float(_player.velocity.y).is_less_equal(0.0)
+	var fields := _net_log_fields("net_escaped")
+	assert_int(int(fields.get("taps", 0))).is_equal(taps)
+	assert_float(float(fields.get("held_s", 0.0))).is_equal_approx((taps + 1) * tick, 0.001)
+	assert_dict(_net_log_fields("net_expired")).is_empty()
+
+
+func test_active_net_and_immunity_reject_another_net_without_logging_it() -> void:
+	ContentMode.set_mode("clean", false)
+	_deliver_net()
+	PlayLog.flush()
+	var officer := _police.place_officer(_player.global_position + Vector3.BACK * 6.0)
+	_police._step_officer(officer, 0.0)
+	_deliver_net()
+	assert_object(_police._net_projectile).is_null()
+	assert_array(PlayLog._records).is_empty()
+	_player._step_police_net(_player.stuck_s, false)
+	PlayLog.flush()
+	var immunity := float(_police.cfg("net_immunity_s", 0.0))
+	_player._step_police_net(immunity / 2.0, false)
+	_police._step_officer(officer, 0.0)
+	_deliver_net()
+	assert_object(_police._net_projectile).is_null()
+	assert_array(PlayLog._records).is_empty()
+
+	_player._step_police_net(immunity / 2.0, false)
+	_police._step_officer(officer, 0.0)
+	assert_object(_police._net_projectile).is_not_null()
+	_police._step_net_flight(float(_police.cfg("net_flight_s", 0.0)))
+	assert_float(_player.stuck_s).is_greater(0.0)
+	assert_dict(_net_log_fields("player_netted")).is_not_empty()
+	_police.reset()
+
+
+func test_officer_finishing_an_arrest_while_netted_logs_it_and_clears_the_net() -> void:
+	ContentMode.set_mode("clean", false)
+	PlayLog.flush()
+	_police.place_officer(_player.global_position + Vector3.RIGHT)
+	_player.velocity = Vector3.ZERO
+	var arrest := float(_police.cfg("busted_s", 0.0))
+	_police._check_busted(arrest - 0.1)
+	_deliver_net()
+	_bed.call("_update_action_prompt")
+	_police._check_busted(0.2)
+	_assert_net_cleared()
+	assert_dict(_net_log_fields("busted")).is_equal({"netted": true})
+	assert_dict(_net_log_fields("net_expired")).is_empty()
+	assert_dict(_net_log_fields("net_escaped")).is_empty()
+
+
+func test_wasted_clears_the_net_and_prompt() -> void:
+	ContentMode.set_mode("clean", false)
+	_deliver_net()
+	_bed.call("_update_action_prompt")
+	_bed.call("_caught", "wasted")
+	_assert_net_cleared()
+
+
+func _deliver_net() -> void:
+	var from := _player.global_position + Vector3.BACK * 6.0
+	_police.player_hit.emit(PlayerHit.new("police", "net", from, 0.0, float(_police.cfg("net_s", 0.0))))
+
+
+func _assert_net_cleared() -> void:
+	_bed.call("_update_action_prompt")
+	var prompt: Label = _bed.get_node("HUD/Prompt")
+	var timer: ProgressBar = _bed.get_node("HUD/NetTimer")
+	assert_float(_player.stuck_s).is_zero()
+	assert_bool(_player._net_wrap.is_visible_in_tree()).is_false()
+	assert_bool(prompt.text.begins_with("NETTED")).is_false()
+	assert_bool(timer.is_visible_in_tree()).is_false()
+
+
+func _net_log_fields(kind: String) -> Dictionary:
+	for row: Dictionary in PlayLog._records:
+		if row["kind"] == kind:
+			return row["fields"]
+	return {}

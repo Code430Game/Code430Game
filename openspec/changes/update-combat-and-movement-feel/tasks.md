@@ -28,6 +28,9 @@ The maintainer waived the 0.3 Deck baseline and limited stage 1's baseline to Ma
 - [ ] 2.7 **Deck stop.** In each tone, can the maintainer tell a hit from a miss, see the correct splash and reaction, and keep the target visible when several effects fire together? Verify the benchmark and check clean tag-outs and lethal knock-downs.
   - Maintainer, 2026-12-04: paint balls and splatters read well on people; aim arms/gun did not follow the aim (fixed in this change).
 - [x] 2.8 Aim the local player's weapon arm and head at the reticle target within data-driven limits. Preserve shot and projectile calculations and layer the existing combat poses. Test pitch, yaw, clamping, lowering and firing, and provide a muted capture replay for each tone.
+- [x] 2.9 Make the clean police net visible and escapable. Add configured tap and immunity timing, restraint and arrest events, focused tests, and a muted clean capture replay.
+- [ ] 2.10 **Deck check.** In clean, check the flight and wrap at 1280×800 with the sound muted. Tap A to break free, let a second net expire, and verify the matching play log and a netted arrest. <!-- playlog: player_netted refreshed=false, net_escaped, net_expired, busted netted=true -->
+  - Maintainer, 2026-12-04: aim pose reads well on the Deck. Police net read as being hit by a car: invisible, inescapable, certain arrest (fixed in this change).
 
 ## 3. Improve on-foot movement and camera
 
@@ -43,5 +46,6 @@ The maintainer waived the 0.3 Deck baseline and limited stage 1's baseline to Ma
 
 - [ ] 4.1 Extend `PlayerSync` and `RemotePlayer` for replicated facing, gait and public hit cues. Test that remote health, input, camera, local HUD and injury audio are not driven by playback. Check repeated or stale messages and peer departure.
   - `PlayerSync` carries no aim pitch. Add replicated held-gun aim when the remote pose and aim state are available.
+  - `PlayerSync` carries no net restraint. Replicate the public net flight and wrap through the stage 4 presentation path. The target peer owns the timer, taps and HUD.
 - [ ] 4.2 Extend the existing world snapshot and gang report paths for nearby accepted NPC reactions, expiring marks, and guest gang-hit confirmation. Test stable identity when relevance changes, authoritative confirmation, duplicate suppression, late join, tone change, and host departure. Capture host and guest Mac screenshots with `--mute`; compare the shared world cues and owner-only HUD in all three tones.
 - [ ] 4.3 **Deck stop.** Use a Deck and a second peer, swap host and guest roles, and repeat in each tone. Each peer judges the readability of their own hits and the guest's walking and reactions at a distance. Check that a guest sees a host-accepted gang or pedestrian impact and gets confirmation on an accepted gang hit. Record the result with the matching log events and final benchmark evidence.

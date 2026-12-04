@@ -466,6 +466,17 @@ def test_play_log_is_accepted_and_rendered_in_its_own_collapsed_block():
     assert render.marker(report["id"]) in tail
 
 
+def test_play_log_accepts_police_net_events():
+    rows = [
+        {"kind": "player_hit", "time_ms": 150, "fields": {"impact": "net"}},
+        {"kind": "player_netted", "time_ms": 150, "fields": {"net_s": 1.6, "refreshed": False}},
+        {"kind": "net_escaped", "time_ms": 740, "fields": {"held_s": 0.59, "taps": 3}},
+        {"kind": "net_expired", "time_ms": 6000, "fields": {"held_s": 1.6}},
+        {"kind": "busted", "time_ms": 9300, "fields": {"netted": True}},
+    ]
+    assert validate.play_log_entries("\n".join(map(json.dumps, rows))) == rows
+
+
 def test_play_log_at_the_byte_limit_is_accepted_and_one_byte_over_is_413():
     line = json.dumps({"kind": "busted", "time_ms": 1, "fields": {}})
     capped = line.ljust(MAX_PLAY_LOG_BYTES - 1) + "\n"

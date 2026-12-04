@@ -105,6 +105,12 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	_assert_fields(rows, "police_officer_hit", {"tone": "gritty"})
 	_assert_fields(rows, "person_hit", {"tone": "gritty", "target_kind": "officer",
 		"impact": "fist", "outcome": "stagger", "confirmed": true})
+	var police: PoliceManager = _bed.get("_police")
+	var net_s := float(police.cfg("net_s", 0.0))
+	_assert_fields(rows, "busted", {"netted": false})
+	_assert_fields(rows, "player_netted", {"net_s": net_s, "refreshed": false})
+	_assert_fields(rows, "net_expired", {"held_s": net_s})
+	_assert_fields(rows, "net_escaped", {"taps": 1})
 	_assert_fields(rows, "player_hit", {"tone": "gritty", "source_kind": "police", "impact": "bullet",
 		"direction": "front", "severity": "light", "damage": 1.0})
 	_assert_fields(rows, "player_low_health", {"tone": "gritty", "entered": true, "health_fraction": 0.29})
@@ -206,6 +212,7 @@ func _exercise_map_and_catches(at: Vector3) -> void:
 	overview.legend.go_to()  # refused while wanted
 	police.busted.emit()
 	overview.legend.go_to()  # accepted after clearing the chase
+	_exercise_net_events(player, police)
 	player.health = player.max_health * player.config.low_health_fraction
 	var attacker: Vector3 = player.global_position - player.aim_transform().basis.z * 5.0
 	police.player_hit.emit(PlayerHit.new("police", "bullet", attacker, 1.0))
@@ -214,6 +221,19 @@ func _exercise_map_and_catches(at: Vector3) -> void:
 	heli.global_position = at
 	player.enter_vehicle(heli)
 	_bed.call("_receive_player_hit", PlayerHit.new("wreck", "blast", at, player.health))
+
+
+func _exercise_net_events(player: Player, police: PoliceManager) -> void:
+	ContentMode.set_mode("clean", false)
+	var seconds := float(police.cfg("net_s", 0.0))
+	var attacker := player.global_position + Vector3.BACK * 5.0
+	police.player_hit.emit(PlayerHit.new("police", "net", attacker, 0.0, seconds))
+	player._step_police_net(seconds, false)
+	player._step_police_net(float(police.cfg("net_immunity_s", 0.0)), false)
+	police.player_hit.emit(PlayerHit.new("police", "net", attacker, 0.0, seconds))
+	var tap_cut := float(police.cfg("net_tap_cut_s", 0.0))
+	player._step_police_net(seconds - tap_cut * 0.5, true)
+	ContentMode.set_mode("gritty", false)
 
 
 func _assert_fields(rows: Array[Dictionary], kind: String, fields: Dictionary) -> void:

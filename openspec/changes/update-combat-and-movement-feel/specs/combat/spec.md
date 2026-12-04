@@ -14,7 +14,7 @@ While aiming, the local player's visible gun SHALL converge on the unspread aim 
 - **THEN** the shot ray, projectile launch and reticle retain their existing gameplay calculations
 
 ### Requirement: Readable Incoming Hits
-An accepted hit on the on-foot player SHALL produce a reaction pose scaled by severity and incoming direction, a bounded camera kick, a directional HUD cue, a victim impact sound, and a body mark when the impact variant defines one. The HUD cue SHALL be readable on a 7-inch display at 1280×800 by placement and outline alone. Camera feedback SHALL preserve the logical aim direction and movement input. Hits SHALL retain their existing damage, non-lethal restraint and respawn outcomes.
+An accepted hit on the on-foot player SHALL produce a reaction pose scaled by severity and incoming direction, a bounded camera kick, a directional HUD cue, a victim impact sound, and a body mark when the impact variant defines one. The HUD cue SHALL be readable on a 7-inch display at 1280×800 by placement and outline alone. Camera feedback SHALL preserve the logical aim direction and movement input. Hits SHALL retain their existing damage and respawn outcomes.
 
 #### Scenario: A hit from behind on Deck
 
@@ -29,7 +29,26 @@ An accepted hit on the on-foot player SHALL produce a reaction pose scaled by se
 #### Scenario: Clean net
 
 - **WHEN** a clean-mode police net lands on the player
-- **THEN** the player shows a stylized snag with restraint for the existing duration and receives no lethal damage or blood effect
+- **THEN** the player shows a stylized snag with temporary restraint and receives no lethal damage or blood effect
+
+### Requirement: Readable and Escapable Police Net
+A clean-mode officer's net SHALL open visibly in flight from the held weapon muzzle. On arrival it SHALL hold the local on-foot player in a visible wrap and show the remaining time and the Jump binding in the HUD. The base hold SHALL be shorter than the arrest timer. Each Jump press SHALL subtract configured time, and movement SHALL resume on the tick the net ends. The game SHALL reject duplicate nets during the hold and configured immunity period. Police proximity SHALL still be able to complete an arrest during restraint.
+
+#### Scenario: Taking a net on the Deck
+- **WHEN** an eligible on-foot player is targeted by a police net
+- **THEN** a weighted mesh opens in flight and, on arrival, the wrap follows the player while the prompt and time bar stay visible
+- **AND** the play log records one `player_netted` event with `net_s` and `refreshed: false`
+
+#### Scenario: Struggling or waiting
+- **WHEN** the player taps Jump until the net breaks or waits for the time to run out
+- **THEN** the wrap and HUD clear and movement is restored on the same physics tick
+- **AND** the play log records `net_escaped` with `held_s` and `taps` for an escape, or `net_expired` with `held_s` for expiry
+- **AND** further nets during the hold or immunity produce no impact or restraint events
+
+#### Scenario: Arrest interrupts a hold
+- **WHEN** the arrest timer finishes while the player is netted
+- **THEN** the game logs `busted` with `netted: true` and removes the wrap and HUD on respawn
+- **AND** wasted also clears the wrap and HUD
 
 ### Requirement: Character Impact Variants
 The game SHALL select a presentation from tagged data using the active tone and impact kind. Clean SHALL use paint stains and a comic recoil for paint, with dry dust for shoves or nets. Gritty SHALL use small blood puffs and stains for eligible lethal bullets and blades where gore is allowed, with directional flinches or staggers. Dystopia SHALL use sparks, brief pale smoke and scorch marks for energy impacts, with a braced stagger. A missing or disallowed variant SHALL fall back to a dry impact and plain flinch. Clean SHALL exclude blood, gore and scorch in every preset, including during a tone change.

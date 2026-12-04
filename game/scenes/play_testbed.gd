@@ -24,6 +24,7 @@ const HORN_STARTLE_M := 25.0  # pedestrians this close turn to look when the hor
 @onready var _camera: ChaseCamera = $ChaseCamera
 @onready var _hud: Label = $HUD/Label
 @onready var _prompt: Label = $HUD/Prompt
+@onready var _net_timer: ProgressBar = $HUD/NetTimer
 @onready var _graph_view: RoadGraphDebugView = $GraphView
 @onready var _minimap: Minimap = $HUD/Minimap
 @onready var _overview: OverviewMap = $OverviewMap
@@ -54,6 +55,7 @@ var _host_port: int = -1  # --host[=port]
 var _join_address: String = ""  # --join=address[:port]
 var _spawn_transform: Transform3D
 var _keyboard: bool = false  # last input came from keyboard or mouse: show those hints
+var _net_prompt_keyboard: bool = false
 var _day_night: DayNight
 var _weather: WeatherController
 var _weather_pin: String = ""  # --weather=<state>: hold that state all session
@@ -607,14 +609,17 @@ func _update_stars() -> void:
 
 ## Commits the existing accepted-hit outcome and sends one local presentation and log event.
 func _receive_player_hit(hit: PlayerHit) -> void:
+	if hit.restraint_s > 0.0:
+		if not _player.apply_police_net(hit.restraint_s, float(_police.cfg("net_tap_cut_s", 0.35)),
+				float(_police.cfg("net_immunity_s", 2.5))):
+			return
+		PlayLog.event("player_netted", {"net_s": hit.restraint_s, "refreshed": false}, _player.global_position)
 	var applied_damage: float = hit.damage if ContentMode.flag("lethal_weapons") else 0.0
 	var contact: Vector3 = hit.contact_on(_player)
 	var toward: Vector3 = hit.toward_source(contact)
 	var direction: String = PlayerHit.direction(_player.aim_transform().basis, toward)
 	var severity: String = _hit_feedback.severity(hit, applied_damage)
 	var terminal: bool = false
-	if hit.restraint_s > 0.0:
-		_player.stuck_s = maxf(_player.stuck_s, hit.restraint_s)
 	if applied_damage > 0.0:
 		_player.health -= applied_damage
 		_update_stars()
@@ -636,10 +641,18 @@ func _log_player_low_health(entered: bool, fraction: float) -> void:
 	}, _player.global_position)
 
 
+func _log_net_release(held_s: float, taps: int, escaped: bool) -> void:
+	if escaped:
+		PlayLog.event("net_escaped", {"held_s": held_s, "taps": taps}, _player.global_position)
+	else:
+		PlayLog.event("net_expired", {"held_s": held_s}, _player.global_position)
+
+
 ## Busted or wasted: a banner, the wanted level and the police cleared, health and weapons
 ## refilled, and the player respawned on foot.
 func _caught(how: String) -> void:
-	PlayLog.event(how)
+	var fields: Dictionary = {"netted": _player.stuck_s > 0.0} if how == "busted" else {}
+	PlayLog.event(how, fields)
 	# Taken to the nearest police station when busted, the nearest hospital when wasted
 	# (add-emergency-services); the start when the pack has none.
 	var place := Services.nearest(_pack.services, "hospital" if how == "wasted" else "police", _player.global_position)
@@ -657,7 +670,6 @@ func _caught(how: String) -> void:
 	_place_player(arrive_at)
 	_player.health = _player.max_health
 	_player.exit_vehicle()
-	_player.stuck_s = 0.0
 	_player.refresh_low_health()
 	_shooter.reset()
 	_shooter.weapons.refill()
@@ -697,6 +709,9 @@ func _go_to_place(place: Services.Place) -> void:
 ## The streamer's anchor moves there at once too: still on the old position, its next update
 ## could downgrade the chunks just built (dropping their collision) as far away (#81).
 func _place_player(at: Vector3, heading: float = NAN) -> void:
+	_player.clear_police_net()
+	if _police != null:
+		_police.cancel_net_flight()
 	_streamer.anchors = PackedVector3Array([at])
 	_streamer.build_now(at)
 	_player.global_position = at + Vector3.UP * 1.0
@@ -885,6 +900,7 @@ func _setup_combat() -> void:
 	_hit_feedback.effects = impacts
 	_shooter.hit_hud = hit_hud
 	_player.low_health_changed.connect(_log_player_low_health)
+	_player.police_net_released.connect(_log_net_release)
 	add_child(_hit_feedback)
 	add_to_group(VehicleDamage.BLAST_GROUP)
 	_setup_wanted()
@@ -1570,6 +1586,26 @@ func _hint(controller: String, keyboard: String) -> String:
 	return keyboard if _keyboard else controller
 
 
+func _update_action_prompt() -> void:
+	if not _prompt.visible:
+		_net_timer.hide()
+		return
+	var remaining := _player.net_time_fraction()
+	if remaining > 0.0:
+		if not _net_timer.visible or _keyboard != _net_prompt_keyboard:
+			var binding := Controls.binding_text(Player.NET_STRUGGLE_ACTION, not _keyboard)
+			_prompt.text = "NETTED: tap %s to break free" % (binding if not binding.is_empty() else "Jump")
+			_net_prompt_keyboard = _keyboard
+		_net_timer.value = remaining
+		_net_timer.show()
+		return
+	_net_timer.hide()
+	if _player.is_driving():
+		_prompt.text = "Land first" if _land_first_s > 0.0 else ""
+	else:
+		_prompt.text = _hint("Y  get in", "E  get in") if _player.nearest_vehicle() != null else ""
+
+
 ## The HUD's one-line pointer to the full list (the pause menu's Controls tab), which used to be
 ## the whole layout and ran off the screen.
 ## The car the player is in, or the one they last drove (the start car until they take another).
@@ -1731,13 +1767,12 @@ func _process(delta: float) -> void:
 				_controls_hint(),
 			]
 			_land_first_s = maxf(_land_first_s - delta, 0.0)
-			_prompt.text = "Land first" if _land_first_s > 0.0 else ""
 		else:
 			_hud.text = "on foot%s\nx %.0f  y %.1f  z %.0f     %s" % [
 				net, body.global_position.x, body.global_position.y, body.global_position.z,
 				_controls_hint(),
 			]
-			_prompt.text = _hint("Y  get in", "E  get in") if _player.nearest_vehicle() != null else ""
+		_update_action_prompt()
 	if _autodrive and _car != null:
 		_autodrive_step()
 	if _telemetry and _car != null and _bench_elapsed >= _telemetry_next:

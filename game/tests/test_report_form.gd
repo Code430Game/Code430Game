@@ -168,7 +168,7 @@ func _begin_report_session() -> void:
 ## The form and queued payload omit the play log with sharing off, even during a session.
 func test_play_log_is_omitted_when_sharing_is_off() -> void:
 	_begin_report_session()
-	assert_bool(PlayLog.event("busted")).is_true()
+	assert_bool(PlayLog.event("busted", {"netted": false})).is_true()
 	_form.open(_form._screenshot, _form._diagnostics, _form._log_tail)
 	assert_str(_form._labels["send"].text).is_equal("Send report (public and anonymous)")
 	assert_bool(_form._review_body().contains(ReportForm.PLAY_LOG_NOTICE)).is_false()
@@ -179,7 +179,7 @@ func test_play_log_is_omitted_when_sharing_is_off() -> void:
 ## The report captures current events before disk flush and omits open-ended IDs and paths.
 func test_play_log_sharing_discloses_and_keeps_only_shareable_fields() -> void:
 	_begin_report_session()
-	assert_bool(PlayLog.event("busted")).is_true()
+	assert_bool(PlayLog.event("busted", {"netted": false})).is_true()
 	_begin_report_session()
 	assert_bool(PlayLog.event("pack_toggled", {"id": "private-account", "kind": "map", "enabled": true}, Vector3(12, 0, 34))).is_true()
 	Settings.share_play_logs = true

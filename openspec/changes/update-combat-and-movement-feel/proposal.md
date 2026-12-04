@@ -20,16 +20,17 @@ On foot, releasing the stick or reversing direction makes speed change sharply, 
 3. **Shared effects.** Add one pooled set of paint splat, blood, sparks, smoke and dust. The Deck preset allows up to 96 active GPU particles and 20 additional draw calls for character-hit feedback. High increases the pool size and mark lifetime limits. Benchmark a repeatable three-star firefight, including saturation and an effects-off comparison on the same build.
 4. **Movement.** Use analog speed, separate acceleration and braking curves, a planted turn in place, and a more deliberate turn with lean at speed. Add start, stop, landing and sprint poses, keep contact over walkable slopes and stairs, and smooth camera follow over height changes. Keep the procedural rig. The current `adopt-art-kit` people stage puts kit meshes onto its eleven bones, which the weapon overrides, crowd shader and ragdolls already use.
 5. **Co-op and evidence.** Sync the short world-space reactions and visible movement cues through existing player and world sync paths. Register play-log events, add gdUnit4 coverage and take before-and-after Mac screenshots with `--mute`. Each stage ends with a human Deck stop gate in all three tones.
+6. **Police net.** Show an opening net from the officer’s muzzle, a body wrap, and a time bar with the Jump prompt. Taps shorten the hold and a brief immunity window prevents repeated nets. Log the hold, release and arrest state.
 
 ## Tone
 
 | Tone | Pose and sound | Body and nearby surface |
 |---|---|---|
-| Clean | Comic shoulder recoil or two-step stumble and a soft pop. A police net uses a snag pose, a cloth snap and the existing restraint. | Bright paint splash and stain for paint hits. Dry dust on shoves and nets, with the net as the restraint cue. No blood, gore, scorch, lethal vignette or heavier injury breathing. |
+| Clean | Comic shoulder recoil or two-step stumble and a soft pop. A police net uses a snag pose, a cloth snap and a short escapable restraint. | Bright paint splash and stain for paint hits. Dry dust on shoves and nets, with the net as the restraint cue. No blood, gore, scorch, lethal vignette or heavier injury breathing. |
 | Gritty | Sharp directional flinch or weight-shifting stagger and a dull impact thud. | Small blood puff and clothing stain for allowed lethal bullet or blade hits. A nearby surface can take a small splat. Fists and kicks use a dry impact puff. |
 | Dystopia | Fast shoulder jolt or braced stagger with a short electrical snap on energy hits. | Energy hits leave sparks, a short pale smoke puff and a small scorch. Dry impacts use dust. |
 
-Select tagged feedback variants through `ContentMode`, using the impact kind and active tone data. A missing or disallowed variant falls back to a dry impact, plain flinch and high-contrast UI. Clean paint remains non-lethal, and a net still restrains for its existing duration. Low health uses a muted red edge in gritty and a cool amber edge in dystopia.
+Select tagged feedback variants through `ContentMode`, using the impact kind and active tone data. A missing or disallowed variant falls back to a dry impact, plain flinch and high-contrast UI. Clean paint remains non-lethal, and a net restrains for its configured duration or until an escape tap breaks it. Low health uses a muted red edge in gritty and a cool amber edge in dystopia.
 
 ## Co-op authority
 
