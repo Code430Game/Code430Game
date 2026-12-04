@@ -613,7 +613,10 @@ func _receive_player_hit(hit: PlayerHit) -> void:
 		if not _player.apply_police_net(hit.restraint_s, float(_police.cfg("net_tap_cut_s", 0.35)),
 				float(_police.cfg("net_immunity_s", 2.5))):
 			return
-		PlayLog.event("player_netted", {"net_s": hit.restraint_s, "refreshed": false}, _player.global_position)
+		var fields := _police.net_landing_officers(_player.global_position)
+		fields["net_s"] = hit.restraint_s
+		fields["refreshed"] = false
+		PlayLog.event("player_netted", fields, _player.global_position)
 	var applied_damage: float = hit.damage if ContentMode.flag("lethal_weapons") else 0.0
 	var contact: Vector3 = hit.contact_on(_player)
 	var toward: Vector3 = hit.toward_source(contact)
@@ -642,16 +645,13 @@ func _log_player_low_health(entered: bool, fraction: float) -> void:
 
 
 func _log_net_release(held_s: float, taps: int, escaped: bool) -> void:
-	if escaped:
-		PlayLog.event("net_escaped", {"held_s": held_s, "taps": taps}, _player.global_position)
-	else:
-		PlayLog.event("net_expired", {"held_s": held_s}, _player.global_position)
+	PlayLog.event("net_escaped" if escaped else "net_expired", {"held_s": held_s, "taps": taps}, _player.global_position)
 
 
 ## Busted or wasted: a banner, the wanted level and the police cleared, health and weapons
 ## refilled, and the player respawned on foot.
 func _caught(how: String) -> void:
-	var fields: Dictionary = {"netted": _player.stuck_s > 0.0} if how == "busted" else {}
+	var fields: Dictionary = {"netted": _police.arrest_was_netted()} if how == "busted" else {}
 	PlayLog.event(how, fields)
 	# Taken to the nearest police station when busted, the nearest hospital when wasted
 	# (add-emergency-services); the start when the pack has none.

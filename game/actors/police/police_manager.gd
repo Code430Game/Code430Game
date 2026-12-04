@@ -46,6 +46,17 @@ const HELI_FAR_PAD_M := 700.0
 const HELI_ARRIVE_M := 400.0
 const NET_PACKED_SCALE := 0.12
 const NET_SPIN_RAD := PI / 4.0
+const JUMP_APPROACH_SECTIONS := 3
+
+class OfficerMotion:
+	var ground: FootGround
+	var takeoff: Vector3
+	var landing: Vector3
+	var launch_speed: float
+	var clear_s: float
+	var flight_s: float
+	var elapsed_s: float
+	var cooldown_s: float
 
 var wanted: Wanted
 var graph: RoadGraph
@@ -84,6 +95,9 @@ var _clock: float = 0.0
 var _plans: Dictionary = {}  # car -> {"points": PackedVector3Array, "i": int, "age": float}
 var _flash: float = 0.0
 var _busted_s: float = 0.0
+var _arrest_netted: bool = false
+var _next_officer_phase: int = 0
+var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _net_projectile: PoliceNetVisual
 var _net_flight_hit: PlayerHit
 var _net_flight_s: float = 0.0
@@ -117,6 +131,8 @@ func _ready() -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://actors/police/officer_weapon.json"))
 	_officer_weapon = data if data is Dictionary else {}
 	ContentMode.mode_changed.connect(func(_id: String) -> void: cancel_net_flight())
+	if player != null:
+		player.police_net_released.connect(_note_net_release)
 
 
 func cfg(key: String, fallback: Variant) -> Variant:
@@ -439,6 +455,9 @@ func _car_of(o: Node3D) -> VehicleBody3D:
 ## The player drove off: the officer runs back to their car and, at its door, gets in (the
 ## officer goes and the car drives again). Returns true while heading back or once aboard.
 func _officer_boards(o: Node3D, delta: float) -> bool:
+	var motion: OfficerMotion = o.get_meta("motion")
+	if motion.flight_s > 0.0:
+		return false  # finish the jump before returning to the patrol car
 	var car := _car_of(o)
 	if car == null or not player.is_driving():
 		o.remove_meta("door_blocked_s")  # chasing again: a later walk back starts a fresh wait
@@ -489,11 +508,9 @@ func _approach_patrol_door(o: Node3D, car: VehicleBody3D, speed: float, delta: f
 	if close:
 		var to_door := PhysicsRayQueryParameters3D.create(at + chest, door + chest, 1)
 		return space.intersect_ray(to_door).is_empty() or _blocked_at_door(o, rig, delta)
-	var reach := Vector3.UP * float(cfg("officer_return_step_m", 0.75))
-	var ground := PhysicsRayQueryParameters3D.create(next + reach, next - reach, 1)
-	ground.hit_back_faces = false
-	var hit := space.intersect_ray(ground)
-	if hit.is_empty() or not hit["collider"] is StaticBody3D or (hit["normal"] as Vector3).y <= 0.0:
+	var reach := float(cfg("officer_return_step_m", 0.75))
+	var hit := FootGround.probe(space, next, reach, reach, 1)
+	if hit.is_empty():
 		return _blocked_at_door(o, rig, delta)
 	next.y = (hit["position"] as Vector3).y
 	# Clearance at the height the step lands on, not the height it starts from: a step up or
@@ -530,6 +547,10 @@ func _drop_officer(o: Node3D) -> void:
 func _make_officer(at: Vector3) -> Node3D:
 	var o := Node3D.new()
 	o.name = "Officer"
+	var motion := OfficerMotion.new()
+	motion.ground = FootGround.new(posmod(_next_officer_phase - Engine.get_physics_frames(), _ground_interval()))
+	_next_officer_phase += 1
+	o.set_meta("motion", motion)
 	var rig := CharacterRig.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = officers.size() + 7
@@ -561,6 +582,7 @@ func _make_officer(at: Vector3) -> Node3D:
 func _step_officer(o: Node3D, delta: float) -> void:
 	var target := _target()
 	if _step_stagger(o, delta):
+		_move_officer(o, Vector3.ZERO, false, delta)
 		return
 	if gang_target != null and is_instance_valid(gang_target) and factions != null and factions.in_fight(gang_target):
 		_step_officer_against_gang(o, delta)
@@ -569,7 +591,6 @@ func _step_officer(o: Node3D, delta: float) -> void:
 	var to := goal - o.global_position
 	to.y = 0.0
 	var d := to.length()
-	var speed := 0.0
 	# Up to a player on foot, or to the driver's door of a stopped car; a hit officer goes to
 	# cover behind their car first.
 	var stop := float(cfg("busted_m", 3.0)) * 0.6 if not player.is_driving() else float(cfg("officer_at_car_m", 2.4))
@@ -580,11 +601,9 @@ func _step_officer(o: Node3D, delta: float) -> void:
 		stop = 0.4
 	var step := move_to - o.global_position
 	step.y = 0.0
-	if step.length() > stop:
-		speed = float(cfg("officer_speed_mps", 4.2))
-		o.global_position += step.normalized() * minf(speed * delta, step.length())
-	if not (target is FlyableHelicopter):  # an aircraft on a roof or hovering: they stay on the ground
-		o.global_position.y = lerpf(o.global_position.y, target.global_position.y, clampf(delta * 6.0, 0.0, 1.0))
+	var path := step.normalized() * maxf(0.0, step.length() - stop)
+	# Drivers, including a pilot on a roof or hovering, never trigger a jump.
+	var speed := _move_officer(o, path, target == player and cover == Vector3.INF, delta)
 	if d > 0.1:
 		o.look_at(Vector3(goal.x, o.global_position.y, goal.z), Vector3.UP)  # bodies face -Z, toward the player
 	(o.get_meta("rig") as CharacterRig).advance(delta, speed)
@@ -617,6 +636,119 @@ func _step_officer(o: Node3D, delta: float) -> void:
 			player_hit.emit(hit)
 		else:
 			_launch_net(origin, o)
+
+
+func _ground_interval() -> int:
+	return maxi(1, int(cfg("officer_ground_ticks", 4)))
+
+
+func _probe_ground(o: Node3D, at: Vector3) -> Dictionary:
+	return FootGround.probe(o.get_world_3d().direct_space_state, at,
+		float(cfg("officer_ground_ray_up_m", 1.5)), float(cfg("officer_ground_ray_down_m", 4.0)))
+
+
+## Steps along a flat path or completes a committed jump. Returns the ground gait speed.
+func _move_officer(o: Node3D, path: Vector3, can_jump: bool, delta: float) -> float:
+	var motion: OfficerMotion = o.get_meta("motion")
+	motion.cooldown_s = maxf(0.0, motion.cooldown_s - delta)
+	var sample := motion.ground.sample_due(_ground_interval())
+	var at := o.global_position
+	if motion.flight_s > 0.0:
+		if sample:
+			var probe_at := Vector3(motion.landing.x, motion.takeoff.y, motion.landing.z)
+			motion.ground.height = FootGround.hit_height(_probe_ground(o, probe_at))
+		motion.elapsed_s = minf(motion.flight_s, motion.elapsed_s + delta)
+		# Travel horizontally after clearing the riser, and reach the sampled point on descent.
+		var t := motion.elapsed_s
+		var across := clampf(inverse_lerp(motion.clear_s, motion.flight_s, t), 0.0, 1.0)
+		var next := motion.takeoff.lerp(motion.landing, across)
+		next.y = motion.takeoff.y + (motion.launch_speed - 0.5 * _gravity * t) * t
+		if t >= motion.flight_s:
+			next.y = at.y if is_nan(motion.ground.height) else motion.ground.height
+			motion.flight_s = 0.0
+			motion.cooldown_s = float(cfg("officer_jump_cooldown_s", 1.25))
+		o.global_position = next
+		return 0.0
+	if sample:
+		var below := _probe_ground(o, at)
+		motion.ground.height = FootGround.hit_height(below)
+		if can_jump and motion.cooldown_s <= 0.0 and not path.is_zero_approx() and not is_nan(motion.ground.height):
+			var offset := path.limit_length(float(cfg("officer_jump_look_ahead_m", 1.0)))
+			var ahead := _probe_ground(o, at + offset)
+			if not ahead.is_empty() and _start_jump(o, motion, below, ahead, offset):
+				return 0.0
+	var speed := float(cfg("officer_speed_mps", 4.2))
+	at += path.limit_length(speed * delta)
+	at.y = motion.ground.follow(at.y, delta, float(cfg("officer_ground_blend_per_s", 6.0)))
+	o.global_position = at
+	return 0.0 if path.is_zero_approx() else speed
+
+
+func _start_jump(o: Node3D, motion: OfficerMotion, below: Dictionary, ahead: Dictionary, offset: Vector3) -> bool:
+	var at := o.global_position
+	var landing: Vector3 = ahead["position"]
+	var rise := landing.y - motion.ground.height
+	var min_step := float(cfg("officer_jump_step_min_m", 0.30))
+	var max_step := float(cfg("officer_jump_step_max_m", 1.0))
+	var jump_height := float(cfg("officer_jump_height_m", 1.25))
+	var lift := landing.y - at.y
+	if (rise < min_step and not is_equal_approx(rise, min_step)) or (rise > max_step and not is_equal_approx(rise, max_step)):
+		return false
+	if lift <= 0.0 or lift >= jump_height:
+		return false
+	if not _has_riser(o, at, below, ahead, offset, min_step):
+		return false
+	if not _jump_has_clearance(o, at, landing, offset, jump_height):
+		return false
+	motion.takeoff = at
+	motion.landing = landing
+	motion.ground.height = landing.y
+	motion.launch_speed = sqrt(2.0 * _gravity * jump_height)
+	var landing_speed := sqrt(2.0 * _gravity * (jump_height - lift))
+	motion.clear_s = (motion.launch_speed - landing_speed) / _gravity
+	motion.flight_s = (motion.launch_speed + landing_speed) / _gravity
+	motion.elapsed_s = 0.0
+	return true
+
+
+func _has_riser(o: Node3D, at: Vector3, below: Dictionary, ahead: Dictionary, offset: Vector3, min_step: float) -> bool:
+	var segment := offset / float(JUMP_APPROACH_SECTIONS)
+	var walkable_y := cos(player.floor_max_angle)
+	var previous := below
+	var found := false
+	for i in range(1, JUMP_APPROACH_SECTIONS + 1):
+		var next := ahead if i == JUMP_APPROACH_SECTIONS else _probe_ground(o, at + segment * i)
+		if next.is_empty():
+			return false
+		# At a transition to flat ground, either endpoint can explain the rise underfoot.
+		var grade := maxf(_walkable_rise(previous["normal"], segment, walkable_y),
+			_walkable_rise(next["normal"], segment, walkable_y))
+		var abrupt := FootGround.hit_height(next) - FootGround.hit_height(previous) - grade
+		found = found or abrupt >= min_step or is_equal_approx(abrupt, min_step)
+		previous = next
+	return found
+
+
+static func _walkable_rise(normal: Vector3, segment: Vector3, walkable_y: float) -> float:
+	return maxf(0.0, -normal.dot(segment) / normal.y) if normal.y >= walkable_y and normal.y > 0.0 else 0.0
+
+
+func _jump_has_clearance(o: Node3D, at: Vector3, landing: Vector3, offset: Vector3, jump_height: float) -> bool:
+	# The officer moves forward only once their feet reach landing height. Enclose their
+	# body over that entire crossing, including the apex, with one conservative overlap.
+	var radius := float(combat("body_radius_m", 0.32))
+	var clearance := float(cfg("officer_jump_clearance_m", 0.03))
+	var bottom := landing.y + clearance
+	var top := at.y + jump_height + float(combat("body_height_m", 1.8)) + clearance
+	var volume := BoxShape3D.new()
+	volume.size = Vector3(2.0 * radius, top - bottom, offset.length() + 2.0 * radius)
+	var midpoint := at + offset * 0.5
+	midpoint.y = (bottom + top) * 0.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = volume
+	query.transform = Transform3D(Basis.looking_at(offset), midpoint)
+	query.collision_mask = FootGround.WORLD_MASK
+	return o.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _launch_net(origin: Vector3, officer: Node3D) -> void:
@@ -670,17 +802,14 @@ func cancel_net_flight() -> void:
 func _step_officer_against_gang(o: Node3D, delta: float) -> void:
 	var m := _nearest_member(o.global_position)
 	if m == null:
+		_move_officer(o, Vector3.ZERO, false, delta)
 		return
 	var goal := m.global_position
 	var to := goal - o.global_position
 	to.y = 0.0
 	var d := to.length()
-	var speed := 0.0
 	var stop := float(cfg("officer_punch_m", 2.0)) * 0.8
-	if d > stop:
-		speed = float(cfg("officer_speed_mps", 4.2))
-		o.global_position += to.normalized() * minf(speed * delta, d)
-	o.global_position.y = lerpf(o.global_position.y, goal.y, clampf(delta * 6.0, 0.0, 1.0))
+	var speed := _move_officer(o, to.normalized() * maxf(0.0, d - stop), false, delta)
 	if d > 0.1:
 		o.look_at(Vector3(goal.x, o.global_position.y, goal.z), Vector3.UP)
 	(o.get_meta("rig") as CharacterRig).advance(delta, speed)
@@ -756,6 +885,39 @@ func _officer_fists(o: Node3D, d: float, cool: float) -> void:
 	player_hit.emit(hit)
 
 
+## Counts on-foot officers and measures the nearest one at net landing.
+func net_landing_officers(at: Vector3) -> Dictionary:
+	var near_radius := 2.0 * float(cfg("busted_m", 3.0))
+	var nearby := 0
+	var in_cover := 0
+	var nearest := INF
+	for officer in officers:
+		if not is_instance_valid(officer):
+			continue
+		var distance := officer.global_position.distance_to(at)
+		nearest = minf(nearest, distance)
+		if distance <= near_radius:
+			nearby += 1
+		if _clock < float(officer.get_meta("cover_until", -INF)):
+			in_cover += 1
+	return {
+		"officers_near": nearby,
+		"officers_in_cover": in_cover,
+		"nearest_officer_m": snappedf(nearest, 0.1) if is_finite(nearest) else -1.0,
+	}
+
+
+## True if the player was held by a net during the arrest countdown.
+func arrest_was_netted() -> bool:
+	return _arrest_netted
+
+
+func _note_net_release(_held_s: float, _taps: int, _escaped: bool) -> void:
+	# The player can clear the net before the arrest update on this tick.
+	if _busted_s > 0.0:
+		_arrest_netted = true
+
+
 func _check_busted(delta: float) -> void:
 	var near := false
 	var target := _target()
@@ -773,12 +935,15 @@ func _check_busted(delta: float) -> void:
 				near = near or absf(float(target.call("speed_kph"))) < float(cfg("busted_speed_kph", 2.0))
 	var still: bool = player.is_driving() or player.velocity.length() < 0.5 or player.stuck_s > 0.0
 	if near and still:
+		_arrest_netted = _arrest_netted or player.stuck_s > 0.0
 		_busted_s += delta
 		if _busted_s >= float(cfg("busted_s", 2.0)):
 			_busted_s = 0.0
 			busted.emit()
+			_arrest_netted = false
 	else:
 		_busted_s = 0.0
+		_arrest_netted = false
 
 
 ## The helicopter on its pad (add-flyable-helicopter): parked at the first helipad. A guest's
@@ -1291,6 +1456,7 @@ func reset() -> void:
 	_clear_all()
 	cancel_net_flight()
 	_busted_s = 0.0
+	_arrest_netted = false
 	if helicopter != null:
 		helicopter.queue_free()
 		helicopter = null

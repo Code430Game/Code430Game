@@ -37,16 +37,25 @@ A clean-mode officer's net SHALL open visibly in flight from the held weapon muz
 #### Scenario: Taking a net on the Deck
 - **WHEN** an eligible on-foot player is targeted by a police net
 - **THEN** a weighted mesh opens in flight and, on arrival, the wrap follows the player while the prompt and time bar stay visible
-- **AND** the play log records one `player_netted` event with `net_s` and `refreshed: false`
+- **AND** the play log records one `player_netted` event with `net_s`, `refreshed: false`, the number of on-foot officers in twice the arrest radius, the number on an active cover timer, and the nearest on-foot officer's distance rounded to 0.1 m or -1 when absent
+
+#### Scenario: Officers approach a netted player
+- **WHEN** the player is netted and an officer on foot is outside their pursuit stop distance
+- **THEN** the officer continues closing in and can complete the arrest while the hold lasts
+- **AND** an officer who was hit still staggers and takes cover as usual
 
 #### Scenario: Struggling or waiting
 - **WHEN** the player taps Jump until the net breaks or waits for the time to run out
 - **THEN** the wrap and HUD clear and movement is restored on the same physics tick
-- **AND** the play log records `net_escaped` with `held_s` and `taps` for an escape, or `net_expired` with `held_s` for expiry
+- **AND** the play log records `held_s` and `taps` on either `net_escaped` or `net_expired`
 - **AND** further nets during the hold or immunity produce no impact or restraint events
 
-#### Scenario: Arrest interrupts a hold
-- **WHEN** the arrest timer finishes while the player is netted
+#### Scenario: A tap leaves less than one physics tick
+- **WHEN** a Jump press shortens the remaining hold to less than one physics tick
+- **THEN** the net breaks that tick and the play log records `net_escaped`
+
+#### Scenario: The player is netted during an arrest countdown
+- **WHEN** an arrest finishes and the player was held by a net at any point in the continuous countdown
 - **THEN** the game logs `busted` with `netted: true` and removes the wrap and HUD on respawn
 - **AND** wasted also clears the wrap and HUD
 

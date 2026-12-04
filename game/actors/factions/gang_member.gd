@@ -27,6 +27,7 @@ var rig: CharacterRig
 var held: HeldWeapon
 var body: FactionBody
 var ragdoll: CharacterRagdoll
+var foot_ground: FootGround
 
 
 ## True while the member is still in the fight (not down, tagged out or walking back).

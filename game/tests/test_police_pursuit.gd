@@ -43,6 +43,215 @@ func _setup() -> PoliceManager:
 	return pm
 
 
+func _foot_chase(target: Vector3) -> PoliceManager:
+	var pm := _setup()
+	pm.set_physics_process(false)
+	pm.player.set_physics_process(false)
+	pm.player.global_position = target
+	return pm
+
+
+func _surface(body: PhysicsBody3D, parent: Node3D, centre: Vector3, size: Vector3, tilt: float = 0.0) -> void:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	parent.add_child(body)
+	body.position = centre
+	body.rotation.z = tilt
+
+
+func test_an_officer_stays_on_flat_ground_while_the_player_jumps() -> void:
+	var pm := _foot_chase(Vector3(8.0, 0.0, 0.0))
+	var officer := pm.place_officer(Vector3.ZERO)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	pm._step_officer(officer, DT)
+	pm.player.global_position.y += 1.5
+	for i in range(30):
+		pm._step_officer(officer, DT)
+		assert_float(officer.global_position.y).is_zero()
+	assert_float(officer.global_position.x).is_greater(1.0)
+
+
+func test_an_officer_follows_the_slope_underfoot() -> void:
+	var pm := _foot_chase(Vector3(6.0, 3.0, 0.0))
+	var tilt := atan(0.4)
+	var top := Vector3(2.0, 0.8, 0.0)
+	var normal := Vector3.UP.rotated(Vector3.FORWARD, -tilt)
+	_surface(StaticBody3D.new(), pm.holder, top - normal * 0.5, Vector3(5.0, 1.0, 2.0), tilt)
+	var officer := pm.place_officer(Vector3.ZERO)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var peak := 0.0
+	for i in range(140):
+		pm._step_officer(officer, DT)
+		peak = maxf(peak, officer.global_position.y)
+	var expected := top.y + tan(tilt) * (officer.global_position.x - top.x)
+	assert_float(officer.global_position.y).is_equal_approx(expected, 0.01)
+	assert_float(peak).is_less(expected + 0.01)
+
+
+func test_an_officer_jumps_and_lands_on_a_low_step_in_the_chase_path() -> void:
+	var pm := _foot_chase(Vector3(5.0, 0.6, 0.0))
+	_surface(StaticBody3D.new(), pm.holder, Vector3(3.5, 0.3, 0.0), Vector3(5.0, 0.6, 2.0))
+	var officer := pm.place_officer(Vector3.ZERO)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var peak := 0.0
+	var rose_before_crossing := false
+	for i in range(120):
+		pm._step_officer(officer, DT)
+		var at := officer.global_position
+		peak = maxf(peak, at.y)
+		rose_before_crossing = rose_before_crossing or (at.x < 1.0 and at.y >= 0.6)
+	assert_bool(rose_before_crossing).is_true()
+	assert_float(peak).is_equal_approx(float(pm.cfg("officer_jump_height_m", 0.0)), 0.02)
+	assert_float(officer.global_position.x).is_greater(1.0)
+	assert_float(officer.global_position.y).is_equal_approx(0.6, 0.001)
+
+
+func test_a_step_under_a_low_ceiling_is_walked_without_jumping() -> void:
+	await _check_step_headroom(2.4, false)
+
+
+func test_the_same_step_with_clear_headroom_is_jumped() -> void:
+	await _check_step_headroom(3.5, true)
+
+
+func test_the_minimum_riser_is_jumpable() -> void:
+	await _check_step_headroom(3.5, true, 0.3)
+
+
+func test_the_maximum_riser_is_jumpable() -> void:
+	await _check_step_headroom(3.5, true, 1.0)
+
+
+func _check_step_headroom(ceiling_y: float, should_jump: bool, rise: float = 0.5) -> void:
+	var pm := _foot_chase(Vector3(5.0, rise, 0.0))
+	_surface(StaticBody3D.new(), pm.holder, Vector3(3.5, rise * 0.5, 0.0), Vector3(5.0, rise, 2.0))
+	_surface(StaticBody3D.new(), pm.holder, Vector3(0.5, ceiling_y + 0.1, 0.0), Vector3(3.0, 0.2, 2.0))
+	var officer := pm.place_officer(Vector3.ZERO)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var peak := 0.0
+	for i in range(120):
+		pm._step_officer(officer, DT)
+		peak = maxf(peak, officer.global_position.y)
+	var expected_peak := float(pm.cfg("officer_jump_height_m", 1.25)) if should_jump else rise
+	assert_float(peak).is_equal_approx(expected_peak, 0.02)
+	assert_float(officer.global_position.x).is_greater(1.0)
+	assert_float(officer.global_position.y).is_equal_approx(rise, 0.001)
+
+
+func test_an_officer_walks_a_short_ramp_that_levels_out() -> void:
+	var pm := _foot_chase(Vector3(5.0, 0.4, 0.0))
+	var rise := 0.4
+	var run := 0.8
+	var tilt := atan2(rise, run)
+	var normal := Vector3.UP.rotated(Vector3.BACK, tilt)
+	var top := Vector3(0.05 + run * 0.5, rise * 0.5, 0.0)
+	_surface(StaticBody3D.new(), pm.holder, top - normal * 0.25,
+		Vector3(Vector2(run, rise).length(), 0.5, 2.0), tilt)
+	_surface(StaticBody3D.new(), pm.holder, Vector3(0.05 + run + 2.0, rise * 0.5, 0.0),
+		Vector3(4.0, rise, 2.0))
+	var officer := pm.place_officer(Vector3.ZERO)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var peak := 0.0
+	for i in range(120):
+		pm._step_officer(officer, DT)
+		peak = maxf(peak, officer.global_position.y)
+	assert_float(peak).is_equal_approx(rise, 0.001)
+	assert_float(officer.global_position.x).is_greater(0.05 + run)
+	assert_float(officer.global_position.y).is_equal_approx(rise, 0.001)
+
+
+func test_a_vehicle_body_cannot_supply_a_jump_or_ground_height() -> void:
+	var pm := _foot_chase(Vector3(6.0, 0.0, 0.0))
+	var car := VehicleBody3D.new()
+	car.freeze = true
+	_surface(car, pm.holder, Vector3(2.0, 0.3, 0.0), Vector3(2.0, 0.6, 2.0))
+	var officer := pm.place_officer(Vector3.ZERO)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for i in range(80):
+		pm._step_officer(officer, DT)
+		assert_float(officer.global_position.y).is_zero()
+	assert_float(officer.global_position.x).is_greater(3.0)
+
+
+func test_an_officer_holds_height_when_ground_collision_is_missing() -> void:
+	var pm := _foot_chase(Vector3(8.0, 8.0, 450.0))
+	var officer := pm.place_officer(Vector3(0.0, 2.0, 450.0))
+	await get_tree().physics_frame
+	for i in range(30):
+		pm._step_officer(officer, DT)
+		assert_float(officer.global_position.y).is_equal(2.0)
+	assert_float(officer.global_position.x).is_greater(1.0)
+
+
+func test_an_unhurt_officer_closes_in_each_tick_and_busts_a_netted_player() -> void:
+	var pm := _foot_chase(Vector3.ZERO)
+	pm.wanted.config["police_per_star"] = [0, 0, 0, 0]
+	pm.wanted.set_stars(1)
+	var radius := float(pm.cfg("busted_m", 3.0))
+	var stop := radius * 0.6
+	var officer := pm.place_officer(Vector3.RIGHT * (radius * 2.0))
+	var caught_while_netted: Array[bool] = []
+	pm.busted.connect(func() -> void: caught_while_netted.append(pm.player.stuck_s > 0.0))
+	var arrest := float(pm.cfg("busted_s", 2.0))
+	assert_bool(pm.player.apply_police_net(arrest * 2.0, 0.35, 2.5)).is_true()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for i in range(ceili(arrest * 2.0 / DT)):
+		var before := officer.global_position.distance_to(pm.player.global_position)
+		pm.player._step_police_net(DT, false)
+		pm._physics_process(DT)
+		var after := officer.global_position.distance_to(pm.player.global_position)
+		if before > stop + 0.0001:
+			assert_float(after).is_less(before)
+		else:
+			assert_float(after).is_equal_approx(stop, 0.0001)
+		if not caught_while_netted.is_empty():
+			break
+	assert_float(officer.global_position.distance_to(pm.player.global_position)).is_equal_approx(stop, 0.0001)
+	assert_array(caught_while_netted).contains_exactly([true])
+
+
+func test_a_hit_officer_staggers_and_holds_cover_while_the_player_is_netted() -> void:
+	var pm := _foot_chase(Vector3.ZERO)
+	pm.wanted.config["police_per_star"] = [0, 0, 0, 0]
+	var patrol: VehicleBody3D = PoliceManager.CAR_SCENE.instantiate()
+	patrol.freeze = true
+	patrol.set_meta("police", true)
+	pm.holder.add_child(patrol)
+	patrol.global_position = Vector3(6.0, 0.6, 0.0)
+	var officer := pm.place_officer(Vector3.RIGHT * 7.0)
+	officer.set_meta("car", patrol)
+	var hold := float(pm.cfg("net_s", 1.6))
+	assert_bool(pm.player.apply_police_net(hold, 0.35, 2.5)).is_true()
+	assert_str(pm.hit_officer(officer, {"impact": "bullet"}, officer.global_position, Vector3.ZERO)).is_equal("stagger")
+	var after_hit := officer.global_position
+	var cover := pm.cover_point(officer)
+	assert_bool(cover.is_finite()).is_true()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	pm._physics_process(DT)
+	assert_vector(officer.global_position).is_equal(after_hit)
+	for i in range(floori(hold * 0.75 / DT)):
+		pm.player._step_police_net(DT, false)
+		pm._physics_process(DT)
+	var in_cover := officer.global_position
+	assert_float(in_cover.x).is_greater(after_hit.x)
+	assert_float(absf(in_cover.x - cover.x)).is_less_equal(0.41)
+	pm._physics_process(DT)
+	assert_vector(officer.global_position).is_equal(in_cover)
+	assert_float(pm.player.stuck_s).is_greater(0.0)
+	assert_float(pm._busted_s).is_zero()
+
+
 ## A wanted level with a target far from any police, in the tree so it ticks.
 func _wanted(stars: int) -> Wanted:
 	var w: Wanted = auto_free(Wanted.new())

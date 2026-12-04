@@ -21,6 +21,7 @@ On foot, releasing the stick or reversing direction makes speed change sharply, 
 4. **Movement.** Use analog speed, separate acceleration and braking curves, a planted turn in place, and a more deliberate turn with lean at speed. Add start, stop, landing and sprint poses, keep contact over walkable slopes and stairs, and smooth camera follow over height changes. Keep the procedural rig. The current `adopt-art-kit` people stage puts kit meshes onto its eleven bones, which the weapon overrides, crowd shader and ragdolls already use.
 5. **Co-op and evidence.** Sync the short world-space reactions and visible movement cues through existing player and world sync paths. Register play-log events, add gdUnit4 coverage and take before-and-after Mac screenshots with `--mute`. Each stage ends with a human Deck stop gate in all three tones.
 6. **Police net.** Show an opening net from the officer’s muzzle, a body wrap, and a time bar with the Jump prompt. Taps shorten the hold and a brief immunity window prevents repeated nets. Log the hold, release and arrest state.
+7. **Grounded pursuit.** Officers and gang members follow the surface under their feet. Officers can jump onto a reachable step while chasing the on-foot player. Both presets use the same staggered physics probes, with no extra rendering work.
 
 ## Tone
 
@@ -38,6 +39,6 @@ Each peer owns its player body, health, restraint and movement. The host owns sh
 
 ## Impact
 
-- Affected specs are `combat` (impact presentation, tone variants, pooling, co-op, and evidence) and `player-character` (movement, camera, pose and low health).
+- Affected specs are `combat` (impact presentation, tone variants, pooling, co-op, and evidence), `player-character` (movement, camera, pose and low health), and `police` (grounded pursuit).
 - Implementation would touch `game/scenes/play_testbed.gd`, the HUD and SFX wiring, `game/actors/player/`, `game/actors/character/character_rig.gd`, `game/actors/character/character_ragdoll.gd`, `game/actors/combat/`, the police, faction and pedestrian managers, the pedestrian walk shader if needed for marks, `game/core/content/`, graphics presets, `game/core/net/`, `game/actors/remote_player.gd`, `game/core/playlog/events.json` and focused tests. Feedback data uses the existing tagged-variant format and built-in resources.
 - Shared files include `play_testbed.gd` and the rig interfaces used by `adopt-art-kit`, `add-character-features` and `add-two-wheelers`. Coordinate `shooter.gd` and `combat_effects.gd` with `add-vehicle-and-building-damage`, the officer reaction with `add-police-combat`, the faction and world-sync paths with `add-hostile-gang` and `add-coop-multiplayer`, and the collision envelope and route fixtures with `add-foot-navigation`. [Files several changes touch](../../../docs/open-work.md#files-several-changes-touch)

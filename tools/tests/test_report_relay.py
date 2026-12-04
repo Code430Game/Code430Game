@@ -469,9 +469,20 @@ def test_play_log_is_accepted_and_rendered_in_its_own_collapsed_block():
 def test_play_log_accepts_police_net_events():
     rows = [
         {"kind": "player_hit", "time_ms": 150, "fields": {"impact": "net"}},
-        {"kind": "player_netted", "time_ms": 150, "fields": {"net_s": 1.6, "refreshed": False}},
+        {
+            "kind": "player_netted",
+            "time_ms": 150,
+            "fields": {
+                "net_s": 1.6,
+                "refreshed": False,
+                "officers_near": 2,
+                "officers_in_cover": 1,
+                "nearest_officer_m": 2.4,
+            },
+        },
         {"kind": "net_escaped", "time_ms": 740, "fields": {"held_s": 0.59, "taps": 3}},
-        {"kind": "net_expired", "time_ms": 6000, "fields": {"held_s": 1.6}},
+        {"kind": "net_expired", "time_ms": 6000, "fields": {"held_s": 0.9, "taps": 2}},
+        {"kind": "net_expired", "time_ms": 8000, "fields": {"held_s": 1.6}},  # older play log
         {"kind": "busted", "time_ms": 9300, "fields": {"netted": True}},
     ]
     assert validate.play_log_entries("\n".join(map(json.dumps, rows))) == rows
