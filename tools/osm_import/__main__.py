@@ -229,7 +229,16 @@ def _import(args: argparse.Namespace) -> int:
         elevation = FlatSource()
     else:
         elevation = None
-    result = run_pipeline(data, bbox, cfg, cfg_name, elevation, proj, border_chunks=border)
+    result = run_pipeline(
+        data,
+        bbox,
+        cfg,
+        cfg_name,
+        elevation,
+        proj,
+        border_chunks=border,
+        finalize_sidewalk_joins=args.pack_out is None,
+    )
     title = args.title or bbox.overpass()
     if args.pack_out:
         if elevation is None:

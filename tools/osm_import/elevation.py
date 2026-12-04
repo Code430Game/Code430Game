@@ -39,7 +39,7 @@ from typing import Protocol, TypeVar
 import numpy as np
 
 from osm_import.config import ImportConfig
-from osm_import.graph import PedestrianWay, RoadGraph
+from osm_import.graph import PedestrianWay, Point, RoadGraph
 from osm_import.osm_data import BBox
 from osm_import.projection import Projector
 
@@ -1428,13 +1428,20 @@ def _smooth(
             break
 
 
-def apply_pedestrian_elevation(graph: RoadGraph, source: ElevationSource, cfg: ImportConfig) -> int:
+def apply_pedestrian_elevation(
+    graph: RoadGraph,
+    source: ElevationSource,
+    cfg: ImportConfig,
+    *,
+    finalize_sidewalk_joins: bool = True,
+) -> int:
     """Sets y on pedestrian polylines. Sidewalks follow the nearest road plus the curb;
     crossings and any vertex inside a road ribbon sit 2 cm above the road; any other way
     within `sidepath_beside_road_m` of a ribbon edge also follows the road (a sidepath in a
     cutting stays with the road, not the hillside); the rest take `source` (the carved
     terrain at pack build, the DTM otherwise). Repair abrupt climbs where a
-    terrain sample at a shared sidewalk node disagrees with the road contact.
+    terrain sample at a shared sidewalk node disagrees with the road contact. Pack builds
+    defer steps until this runs against the carved terrain.
     Returns the vertex count set."""
     ped = cfg.pedestrian
     curb = float(ped.get("curb_height_m", 0.12))
@@ -1530,13 +1537,15 @@ def apply_pedestrian_elevation(graph: RoadGraph, source: ElevationSource, cfg: I
         w.polyline = pts
         if w.kind == "sidewalk" and nearest_class is not None:
             w.width_m = max(w.width_m, float(min_widths.get(nearest_class, 0.0)))
-    _join_paths_to_sidewalks(
+    contacts = _join_paths_to_sidewalks(
         paths,
         terrain_heights,
         sidewalk_contacts,
         float(ped.get("max_surface_grade", 0.25)),
         float(ped.get("sidewalk_join_min_step_m", 1.5)),
+        finalize=finalize_sidewalk_joins,
     )
+    graph.approach_walk_contacts.update(contacts)
     _grade_building_passages(graph.pedestrian, sidewalk_contacts)
     return count
 
@@ -1573,13 +1582,16 @@ def _join_paths_to_sidewalks(
     sidewalks: dict[tuple[float, float], float],
     max_grade: float,
     min_step: float,
-) -> None:
-    """Lower from shared sidewalk contacts, bounded by the unchanged neighbours on either side."""
-    lowered = {
+    *,
+    finalize: bool = True,
+) -> set[Point]:
+    """Grade toward shared sidewalk heights and return the contacts that needed priority."""
+    contacts = {
         point: y for point, y in sidewalks.items() if terrain.get(point, -math.inf) - y >= min_step
     }
-    if not lowered:
-        return
+    if not contacts:
+        return set()
+    lowered = contacts.copy()
     neighbours: dict[tuple[float, float], list[tuple[tuple[float, float], float]]] = {}
     fixed: dict[tuple[float, float], float] = {}
     for w in paths:
@@ -1649,8 +1661,24 @@ def _join_paths_to_sidewalks(
             )
         break
 
+    # A fixed neighbour can keep the solver from reaching the sidewalk. Keep the
+    # solved profile away from the contact and use steps for the remaining rise.
+    restored = {
+        point: y
+        for point, y in contacts.items()
+        if finalize and lowered.get(point, terrain[point]) != y
+    }
+    lowered.update(restored)
     for w in paths:
         w.polyline = [(x, lowered.get((x, z), y), z) for x, y, z in w.polyline]
+        if any(
+            (a[::2] in restored or b[::2] in restored)
+            and abs(b[1] - a[1]) > max_grade * math.dist(a[::2], b[::2]) + 1e-9
+            for a, b in pairwise(w.polyline)
+        ):
+            w.kind = w.road_class = "steps"
+            w.profile = "trench"
+    return {(x, y, z) for (x, z), y in restored.items()}
 
 
 def _split_at_ribbon_edges(

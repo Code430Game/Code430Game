@@ -57,6 +57,23 @@ class JunctionSurface:
         tri = triangulate(self.polygon)
         return tri if tri is not None else []
 
+    def fan_edges(self) -> list[tuple[int, int]]:
+        """Return the boundary edges when the game's centre fan covers the outline."""
+        n = len(self.polygon)
+        if n < 3:
+            return []
+        area = 2.0 * _area(self.polygon)
+        if abs(area) < 1e-6:  # RoadMeshBuilder._fans_from_centre checks twice the area.
+            return []
+        edges = [(i, (i + 1) % n) for i in range(n)]
+        centre = self.centre[::2]
+        for a, b in edges:
+            ax, az = _sub(self.polygon[a], centre)
+            bx, bz = _sub(self.polygon[b], centre)
+            if (ax * bz - az * bx) * area <= 0.0:
+                return []
+        return edges
+
     def bounds(self) -> tuple[float, float, float, float]:
         xs = [p[0] for p in self.polygon]
         zs = [p[1] for p in self.polygon]

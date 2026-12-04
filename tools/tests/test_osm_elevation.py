@@ -261,7 +261,7 @@ def test_terrain_only_path_seeds_the_join_at_the_sidewalk(sidewalk_at_a_bank):
         assert walks[way_id].polyline[0][1] == 15.0
 
 
-def test_join_lowering_respects_a_road_following_vertex():
+def test_short_sidewalk_join_uses_steps_and_keeps_both_contacts():
     from osm_import.elevation import _join_paths_to_sidewalks
     from osm_import.graph import PedestrianWay
 
@@ -269,10 +269,21 @@ def test_join_lowering_respects_a_road_following_vertex():
         "p1", [(0.0, 15.0, 9.0), (0.0, 15.0, 19.0), (0.0, 15.12, 22.0)], "path", 1, None
     )
     terrain = {(0.0, 9.0): 15.0, (0.0, 19.0): 15.0}
-    # The contact alone would put z=19 at 12.62 m, leaving 2.50 m over the final 3 m.
-    _join_paths_to_sidewalks([path], terrain, {(0.0, 9.0): 10.12}, 0.25, 1.5)
-    assert [point[1] for point in path.polyline] == pytest.approx([11.87, 14.37, 15.12])
-    assert max(grades(path)) <= 0.25 + 1e-6
+    sidewalk_y = 10.12
+    max_grade = 0.25
+    sidewalk = {(0.0, 9.0): sidewalk_y}
+    _join_paths_to_sidewalks([path], terrain, sidewalk, max_grade, 1.5, finalize=False)
+    assert path.kind == "footway"
+    assert max(grades(path)) == pytest.approx(max_grade)
+
+    contacts = _join_paths_to_sidewalks([path], terrain, sidewalk, max_grade, 1.5)
+
+    assert path.polyline[0][1] == sidewalk_y
+    assert path.polyline[-1][1] == 15.12
+    assert contacts == {path.polyline[0]}
+    assert path.kind == path.road_class == "steps"
+    assert path.profile == "trench"
+    assert grades(path) == pytest.approx([0.425, max_grade])
 
 
 def test_lower_building_passage_follows_shared_sidewalk_portals():

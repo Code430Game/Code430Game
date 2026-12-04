@@ -50,6 +50,8 @@ def run_pipeline(
     elevation: ElevationSource | None = None,
     proj: Projector | None = None,
     border_chunks: tuple[int, int, int, int] | None = None,
+    *,
+    finalize_sidewalk_joins: bool = True,
 ) -> PipelineResult:
     """Filter, project, build, cluster, elevate, validate. Does not touch disk. `proj`
     defaults to a frame on the bbox centre. With `border_chunks` (a district on the city's
@@ -91,7 +93,9 @@ def run_pipeline(
         elev_stats = apply_elevation(graph, elevation, cfg)
         trim_shoulders(graph)  # compares heights; before anything reads the final widths
         build_gores(graph, cfg)  # on the final ribbons
-        apply_pedestrian_elevation(graph, elevation, cfg)
+        apply_pedestrian_elevation(
+            graph, elevation, cfg, finalize_sidewalk_joins=finalize_sidewalk_joins
+        )
         elev_meta = dict(sorted(elevation.describe().items()))
         elev_meta["bridge_clearance_m"] = cfg.bridge_clearance_m
         log.info(
