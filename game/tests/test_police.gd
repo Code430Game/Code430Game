@@ -95,7 +95,7 @@ func test_the_officer_weapon_follows_the_tone() -> void:
 	ContentMode.set_mode("clean", false)
 	pm.wanted.set_stars(1)
 	pm.officers.append(pm._make_officer(pm.player.global_position + Vector3(8, 0, 0)))
-	for i in range(10):
+	for i in range(30):
 		await get_tree().physics_frame
 	assert_int(nets[0]).is_greater(0)  # clean: a net
 	assert_int(shots[0]).is_equal(0)
@@ -110,6 +110,62 @@ func test_the_officer_weapon_follows_the_tone() -> void:
 	for i in range(10):
 		await get_tree().physics_frame
 	assert_int(shots[0]).is_greater(0)
+
+
+func test_net_projectile_opens_from_the_muzzle_and_is_freed_on_arrival() -> void:
+	ContentMode.set_mode("clean", false)
+	var pm := _setup()
+	pm.set_physics_process(false)
+	pm.player.set_physics_process(false)
+	var hits: Array[PlayerHit] = []
+	pm.player_hit.connect(func(hit: PlayerHit) -> void: hits.append(hit))
+	var officer := pm.place_officer(pm.player.global_position + Vector3.RIGHT * 7.0)
+	var held: HeldWeapon = officer.get_meta("held")
+	pm._step_officer(officer, 0.0)
+	var flight := pm._net_projectile
+	assert_object(flight).is_not_null()
+	if flight == null:
+		return
+	assert_vector(flight.global_position).is_equal_approx(held.muzzle(), Vector3.ONE * 0.001)
+	assert_array(hits).is_empty()
+	var packed_scale := flight.scale.x
+	var duration := float(pm.cfg("net_flight_s", 0.0))
+	pm._step_net_flight(duration * 0.5)
+	assert_float(flight.scale.x).is_greater(packed_scale)
+	var height := PlayerHit.CONTACT_HEIGHT_M * float(pm.player.profile["height"])
+	var contact := pm.player.global_position + Vector3.UP * height
+	assert_vector(flight.global_position).is_equal_approx(held.muzzle().lerp(contact, 0.5), Vector3.ONE * 0.001)
+	assert_array(hits).is_empty()
+	pm._step_net_flight(duration * 0.5)
+	assert_int(hits.size()).is_equal(1)
+	assert_object(pm._net_projectile).is_null()
+	await get_tree().process_frame
+	assert_bool(is_instance_valid(flight)).is_false()
+
+
+func test_entering_a_vehicle_during_flight_cancels_the_hit() -> void:
+	ContentMode.set_mode("clean", false)
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var hits: Array[PlayerHit] = []
+	pm.player_hit.connect(func(hit: PlayerHit) -> void: hits.append(hit))
+	var officer := pm.place_officer(pm.player.global_position + Vector3.RIGHT * 7.0)
+	pm._step_officer(officer, 0.0)
+	assert_object(pm._net_projectile).is_not_null()
+	var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	pm.holder.add_child(car)
+	pm.player.enter_vehicle(car)
+	pm._step_net_flight(float(pm.cfg("net_flight_s", 0.0)))
+	assert_array(hits).is_empty()
+	assert_object(pm._net_projectile).is_null()
+
+
+func test_base_net_is_shorter_than_the_arrest_timer() -> void:
+	var config := Wanted.new()
+	auto_free(config)
+	var seconds := float(config.config["net_s"])
+	assert_float(seconds).is_greater(0.0)
+	assert_float(seconds).is_less(float(config.config["busted_s"]))
 
 
 func test_the_helicopter_comes_at_three_stars_and_heads_home_below() -> void:

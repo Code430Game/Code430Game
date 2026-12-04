@@ -19,7 +19,7 @@ const REPORT_IDS := {
 		"map", "character", "story", "system", "helicopter"],
 	"tone": ["clean", "gritty", "dystopia"],
 	"target_kind": ["officer", "gang", "pedestrian"],
-	"impact": ["paint", "bullet", "energy", "blade", "fist"],
+	"impact": ["paint", "bullet", "energy", "blade", "fist", "net"],
 	"outcome": ["stagger", "down", "tagged", "shove", "painted"],
 }
 

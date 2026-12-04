@@ -16,6 +16,10 @@ signal exit_refused(reason: String)
 signal low_health_changed(entered: bool, fraction: float)
 ## A placement, rig change, vehicle handoff or tone change cleared the hit presentation.
 signal hit_feedback_cleared
+## The restraint ended naturally or with a struggle press.
+signal police_net_released(held_s: float, taps: int, escaped: bool)
+
+const NET_STRUGGLE_ACTION: StringName = &"jump"
 
 @export var config: PlayerConfig
 @export var peer_id: int = 1
@@ -42,6 +46,13 @@ var aiming: bool = false
 var look_locked: bool = false
 ## Seconds left held in place (a police net in clean): no moving, no weapons.
 var stuck_s: float = 0.0
+var _net_wrap: PoliceNetVisual
+var _net_duration_s: float = 0.0
+var _net_tap_cut_s: float = 0.0
+var _net_immunity_s: float = 0.0
+var _net_immunity_left_s: float = 0.0
+var _net_held_s: float = 0.0
+var _net_taps: int = 0
 ## Health in modes with lethal weapons (add-police); the scene handles reaching zero.
 var health: float = 100.0
 var max_health: float = 100.0
@@ -83,6 +94,8 @@ func apply_profile(p: Dictionary) -> void:
 		_body_mesh.add_child(_rig)
 	else:
 		_rig.apply_profile(profile)
+	if _net_wrap != null:
+		_fit_net_wrap()
 
 
 func _exit_tree() -> void:
@@ -158,7 +171,70 @@ func refresh_low_health() -> void:
 
 func _on_hit_tone_changed(_id: String) -> void:
 	clear_hit_feedback()
+	clear_police_net()
 	refresh_low_health()
+
+
+## Whether a new police net can hold this player.
+func can_be_netted() -> bool:
+	return not is_driving() and stuck_s <= 0.0 and _net_immunity_left_s <= 0.0
+
+
+## Starts a new restraint and shows the wrap if this hit is eligible.
+func apply_police_net(seconds: float, tap_cut_s: float, immunity_s: float) -> bool:
+	if seconds <= 0.0 or not can_be_netted():
+		return false
+	stuck_s = seconds
+	_net_duration_s = seconds
+	_net_tap_cut_s = tap_cut_s
+	_net_immunity_s = immunity_s
+	_net_held_s = 0.0
+	_net_taps = 0
+	if _net_wrap == null:
+		_net_wrap = PoliceNetVisual.new()
+		_net_wrap.name = "PoliceNetWrap"
+		_body_mesh.add_child(_net_wrap)
+	_fit_net_wrap()
+	_net_wrap.show()
+	return true
+
+
+## The fraction of the original net timer remaining, for the local HUD.
+func net_time_fraction() -> float:
+	return stuck_s / _net_duration_s if _net_duration_s > 0.0 else 0.0
+
+
+## Clears restraint on placement or a vehicle handoff and starts post-net immunity.
+func clear_police_net() -> void:
+	if _net_duration_s > 0.0:
+		_net_immunity_left_s = _net_immunity_s
+		_net_duration_s = 0.0
+	stuck_s = 0.0
+	if _net_wrap != null:
+		_net_wrap.hide()
+
+
+func _fit_net_wrap() -> void:
+	var build: float = profile["build"]
+	_net_wrap.scale = Vector3(build, float(profile["height"]), build)
+
+
+func _step_police_net(delta: float, struggle: bool) -> void:
+	if stuck_s <= 0.0:
+		_net_immunity_left_s = maxf(0.0, _net_immunity_left_s - delta)
+		return
+	_net_held_s += minf(stuck_s, delta)
+	stuck_s = maxf(0.0, stuck_s - delta)
+	var escaped := false
+	if struggle and not is_zero_approx(stuck_s):
+		_net_taps += 1
+		stuck_s = maxf(0.0, stuck_s - _net_tap_cut_s)
+		escaped = is_zero_approx(stuck_s)
+	if is_zero_approx(stuck_s):
+		var was_netted := _net_duration_s > 0.0
+		clear_police_net()
+		if was_netted:
+			police_net_released.emit(_net_held_s, _net_taps, escaped)
 
 
 func _update_hit_camera() -> void:
@@ -186,6 +262,7 @@ func activate_camera() -> void:
 func _physics_process(delta: float) -> void:
 	refresh_low_health()
 	if is_driving():
+		_step_police_net(delta, false)
 		global_position = vehicle.global_position  # keep the body with the car for minimap and distance checks
 		if Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
 			try_exit_vehicle()
@@ -200,7 +277,7 @@ func _physics_process(delta: float) -> void:
 	_move(delta)
 	if _rig != null:
 		_rig.advance(delta, Vector3(velocity.x, 0.0, velocity.z).length())
-	if Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
+	if stuck_s <= 0.0 and Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
 		var car := nearest_vehicle()
 		if car != null and car.get("take_by_request") == true:
 			take_vehicle_requested.emit(car)
@@ -248,15 +325,19 @@ func reset_facing(local_yaw: float = NAN) -> void:
 
 
 func _move(delta: float) -> void:
+	var was_netted := stuck_s > 0.0
+	var jump_pressed := Input.is_action_just_pressed(NET_STRUGGLE_ACTION)
+	_step_police_net(delta, jump_pressed)
 	var wading := is_wading()
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed("jump") and not wading:
+	elif jump_pressed and not was_netted and not wading:
 		velocity.y = config.jump_velocity(_gravity)
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if stuck_s > 0.0:
-		stuck_s -= delta
-		input = Vector2.ZERO  # netted: the player struggles in place
+		input = Vector2.ZERO
+		velocity.x = 0.0
+		velocity.z = 0.0
 	var cam_forward := -_pivot.global_basis.z
 	if look_behind:
 		cam_forward = -cam_forward  # glancing back does not turn the stick round
@@ -367,6 +448,7 @@ func enter_vehicle(car: VehicleBody3D) -> void:
 	_shape.disabled = true
 	velocity = Vector3.ZERO
 	clear_hit_feedback()
+	clear_police_net()
 	refresh_low_health()
 	entered_vehicle.emit(car)
 

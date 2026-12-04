@@ -44,6 +44,8 @@ const STEER_GAIN := 1.6
 const STUCK_S := 3.0
 const HELI_FAR_PAD_M := 700.0
 const HELI_ARRIVE_M := 400.0
+const NET_PACKED_SCALE := 0.12
+const NET_SPIN_RAD := PI / 4.0
 
 var wanted: Wanted
 var graph: RoadGraph
@@ -82,6 +84,10 @@ var _clock: float = 0.0
 var _plans: Dictionary = {}  # car -> {"points": PackedVector3Array, "i": int, "age": float}
 var _flash: float = 0.0
 var _busted_s: float = 0.0
+var _net_projectile: PoliceNetVisual
+var _net_flight_hit: PlayerHit
+var _net_flight_s: float = 0.0
+var _net_flight_elapsed_s: float = 0.0
 var _officer_cooldown: Dictionary = {}
 var _siren: AudioStreamPlayer
 var _siren_phase: float = 0.0
@@ -110,6 +116,7 @@ func _ready() -> void:
 	_rotor_voice.play()
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://actors/police/officer_weapon.json"))
 	_officer_weapon = data if data is Dictionary else {}
+	ContentMode.mode_changed.connect(func(_id: String) -> void: cancel_net_flight())
 
 
 func cfg(key: String, fallback: Variant) -> Variant:
@@ -134,6 +141,7 @@ func _physics_process(delta: float) -> void:
 	if wanted == null or player == null or get_tree().paused:
 		return
 	_clock += delta
+	_step_net_flight(delta)
 	_step_parked_helicopter(delta)
 	var target := _target()
 	var want: int = (cfg("police_per_star", [0, 1, 2, 4]) as Array)[clampi(wanted.stars, 0, 3)]
@@ -594,6 +602,8 @@ func _step_officer(o: Node3D, delta: float) -> void:
 		held.aiming = may_fire and d <= float(cfg("officer_fire_m", 22.0))  # raised while in range
 	if cool > 0.0 or not may_fire:
 		return
+	if not lethal and (_net_projectile != null or not player.can_be_netted()):
+		return
 	if d <= float(cfg("officer_fire_m", 22.0)):
 		if held != null:
 			held.recoil()
@@ -606,9 +616,52 @@ func _step_officer(o: Node3D, delta: float) -> void:
 			shot_at.emit(hit.damage)
 			player_hit.emit(hit)
 		else:
-			var hit := PlayerHit.new("police", "net", origin, 0.0, float(cfg("net_s", 3.0)), 0, o)
-			net_hit.emit(hit.restraint_s)
-			player_hit.emit(hit)
+			_launch_net(origin, o)
+
+
+func _launch_net(origin: Vector3, officer: Node3D) -> void:
+	_net_flight_hit = PlayerHit.new("police", "net", origin, 0.0, float(cfg("net_s", 1.6)), 0, officer)
+	_net_flight_s = float(cfg("net_flight_s", 0.28))
+	_net_flight_elapsed_s = 0.0
+	_net_projectile = PoliceNetVisual.new(true)
+	_net_projectile.name = "PoliceNetProjectile"
+	add_child(_net_projectile)
+	_pose_net_flight(0.0)
+
+
+func _step_net_flight(delta: float) -> void:
+	if _net_projectile == null:
+		return
+	if not player.can_be_netted():
+		cancel_net_flight()
+		return
+	_net_flight_elapsed_s += delta
+	if _net_flight_elapsed_s >= _net_flight_s:
+		var hit := _net_flight_hit
+		cancel_net_flight()
+		net_hit.emit(hit.restraint_s)
+		player_hit.emit(hit)
+	else:
+		_pose_net_flight(_net_flight_elapsed_s / _net_flight_s)
+
+
+func _pose_net_flight(progress: float) -> void:
+	var from := _net_flight_hit.origin
+	var to := _net_flight_hit.contact_on(player)
+	var basis := PoliceNetVisual.facing(from.direction_to(to))
+	var spin := Basis(Vector3.BACK, (1.0 - progress) * NET_SPIN_RAD)
+	var size := lerpf(NET_PACKED_SCALE, 1.0, ease(progress, 0.5))
+	_net_projectile.global_transform = Transform3D((basis * spin).scaled(Vector3.ONE * size),
+		from.lerp(to, progress))
+
+
+## Removes the in-flight net if the target respawns, changes tone or enters a vehicle.
+func cancel_net_flight() -> void:
+	if _net_projectile != null:
+		_net_projectile.hide()
+		_net_projectile.queue_free()
+		_net_projectile = null
+	_net_flight_hit = null
 
 
 ## An officer who saw a gang crime goes for the crew instead of the player (add-hostile-gang
@@ -1236,6 +1289,7 @@ func _clear_all() -> void:
 ## Everything gone at once (busted, wasted).
 func reset() -> void:
 	_clear_all()
+	cancel_net_flight()
 	_busted_s = 0.0
 	if helicopter != null:
 		helicopter.queue_free()
