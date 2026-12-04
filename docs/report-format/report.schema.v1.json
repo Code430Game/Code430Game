@@ -128,7 +128,8 @@
       "properties": {
         "kind": {"enum": [
           "session", "sample", "ambulance_dispatched", "ambulance_arrived", "busted", "wasted",
-          "police_officer_hit", "wanted_level", "police_helicopter_spawned", "police_helicopter_sight_lost",
+          "player_hit", "player_low_health", "police_officer_hit", "wanted_level",
+          "police_helicopter_spawned", "police_helicopter_sight_lost",
           "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "weather_changed",
           "vehicle_entered", "garage_entered", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
           "tester_weather_picked", "tester_hour_picked", "tester_day_length_picked", "traffic_night_headlights"
@@ -148,6 +149,9 @@
             "stars": {"type": "number"},
             "count": {"type": "number"},
             "minutes": {"type": "number"},
+            "damage": {"type": "number"},
+            "health_fraction": {"type": "number"},
+            "entered": {"type": "boolean"},
             "auto": {"type": "boolean"},
             "driving": {"type": "boolean"},
             "enabled": {"type": "boolean"},

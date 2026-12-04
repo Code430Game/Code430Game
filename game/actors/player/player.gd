@@ -12,6 +12,10 @@ signal take_vehicle_requested(traffic_body: Node3D)
 ## Get out was pressed but the vehicle won't let them out yet; `reason` "land_first" for an
 ## aircraft in the air (add-flyable-helicopter).
 signal exit_refused(reason: String)
+## The lethal on-foot injury state entered or exited.
+signal low_health_changed(entered: bool, fraction: float)
+## A placement, rig change, vehicle handoff or tone change cleared the hit presentation.
+signal hit_feedback_cleared
 
 @export var config: PlayerConfig
 @export var peer_id: int = 1
@@ -40,6 +44,15 @@ var look_locked: bool = false
 var stuck_s: float = 0.0
 ## Health in modes with lethal weapons (add-police); the scene handles reaching zero.
 var health: float = 100.0
+var max_health: float = 100.0
+var _low_health: bool = false
+var _kick_axis: Vector3 = Vector3.RIGHT
+var _kick_time_left: float = 0.0
+var _hit_pose: Dictionary = {}
+var _hit_pose_duration: float = 0.0
+var _hit_pose_left: float = 0.0
+const HEAVY_HIP_BEND_SHARE := 0.4
+const HIT_ARM_SPREAD_SHARE := 0.6
 const AIM_DISTANCE_SHARE := 0.45
 const AIM_SHOULDER_M := 0.6
 var _pitch: float = 0.0
@@ -57,6 +70,7 @@ func _ready() -> void:
 	reset_facing()
 	apply_profile(profile)
 	Players.register(peer_id, self)
+	ContentMode.mode_changed.connect(_on_hit_tone_changed)
 
 
 ## Rebuilds the body from a CharacterProfile dictionary.
@@ -64,6 +78,7 @@ func apply_profile(p: Dictionary) -> void:
 	profile = CharacterProfile.normalise(p)
 	if _body_mesh == null:
 		return
+	clear_hit_feedback()
 	if _rig == null:
 		_rig = CharacterRig.new()
 		_rig.profile = profile
@@ -86,27 +101,111 @@ func is_driving() -> bool:
 	return vehicle != null
 
 
-## Makes this player's camera the active one.
 ## The body's rig (a held weapon poses its arm), or null before the body is built.
 func rig() -> CharacterRig:
 	return _rig
 
 
-## The player's own camera (weapons aim through it).
+## The rendered on-foot camera.
 func camera() -> Camera3D:
 	return _camera
 
 
+## The logical camera pose used by weapons, before incoming-hit deflection.
+func aim_transform() -> Transform3D:
+	return Transform3D(_arm.global_basis, _camera.global_position)
+
+
+## Starts a bounded rendered kick and blends a brief directional pose over the body's gait.
+func react_to_hit(toward: Vector3, pose: Dictionary, duration: float, heavy: bool) -> void:
+	var camera_side: Vector3 = aim_transform().basis.transposed() * toward
+	_kick_axis = Vector3(camera_side.z, camera_side.x, 0.0).normalized()
+	if _kick_axis.is_zero_approx():
+		_kick_axis = Vector3.RIGHT
+	_kick_time_left = config.hit_kick_recover_s
+	_update_hit_camera()
+	var local: Vector3 = _body_mesh.global_basis.transposed() * toward
+	if toward.is_zero_approx():
+		local = Vector3.FORWARD
+	var bend: float = deg_to_rad(float(pose.get("bend_deg", 0.0)))
+	var brace: float = deg_to_rad(float(pose.get("brace_deg", 0.0)))
+	var hip_bend: float = bend * HEAVY_HIP_BEND_SHARE if heavy else 0.0
+	_hit_pose = {
+		"spine": Vector3(-bend * local.z, -bend * local.x, bend * local.x),
+		"hips": Vector3(-hip_bend * local.z, 0.0, hip_bend * local.x),
+		"upper_arm_l": Vector3(-brace, 0.0, -brace * HIT_ARM_SPREAD_SHARE),
+		"upper_arm_r": Vector3(-brace, 0.0, brace * HIT_ARM_SPREAD_SHARE),
+	}
+	_hit_pose_duration = duration
+	_hit_pose_left = duration
+	_update_hit_pose()
+
+
+## Resets the transient hit pose, kick, indicator and contact effects.
+func clear_hit_feedback() -> void:
+	_kick_time_left = 0.0
+	_hit_pose_left = 0.0
+	_hit_pose.clear()
+	_update_hit_camera()
+	_update_hit_pose()
+	hit_feedback_cleared.emit()
+
+
+## True below the injury threshold while alive, on foot and in a lethal tone.
+func is_low_health() -> bool:
+	return _low_health
+
+
+## Updates the injury state after damage, healing, placement or a vehicle transition.
+func refresh_low_health() -> void:
+	var fraction: float = health / max_health if max_health > 0.0 else 0.0
+	var active: bool = not is_driving() and ContentMode.flag("lethal_weapons") \
+		and fraction > 0.0 and fraction < config.low_health_fraction
+	if active != _low_health:
+		_low_health = active
+		low_health_changed.emit(active, clampf(fraction, 0.0, 1.0))
+
+
+func _on_hit_tone_changed(_id: String) -> void:
+	clear_hit_feedback()
+	refresh_low_health()
+
+
+func _update_hit_camera() -> void:
+	if _camera == null:
+		return
+	var recovery: float = config.hit_kick_recover_s
+	var weight: float = clampf(_kick_time_left / recovery, 0.0, 1.0) if recovery > 0.0 else 0.0
+	_camera.quaternion = Quaternion(_kick_axis, deg_to_rad(config.hit_kick_deg) * weight * weight)
+
+
+func _update_hit_pose() -> void:
+	if _rig == null:
+		return
+	var weight: float = _hit_pose_left / _hit_pose_duration if _hit_pose_duration > 0.0 else 0.0
+	_rig.hit_pose = _hit_pose
+	_rig.hit_weight = weight
+	_rig.repose()
+
+
+## Makes this player's camera the active one.
 func activate_camera() -> void:
 	_camera.current = true
 
 
 func _physics_process(delta: float) -> void:
+	refresh_low_health()
 	if is_driving():
 		global_position = vehicle.global_position  # keep the body with the car for minimap and distance checks
 		if Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
 			try_exit_vehicle()
 		return
+	if _kick_time_left > 0.0:
+		_kick_time_left = maxf(0.0, _kick_time_left - delta)
+		_update_hit_camera()
+	if _hit_pose_left > 0.0:
+		_hit_pose_left = maxf(0.0, _hit_pose_left - delta)
+		_rig.hit_weight = _hit_pose_left / _hit_pose_duration
 	_orbit(delta)
 	_move(delta)
 	if _rig != null:
@@ -155,6 +254,7 @@ func reset_facing(local_yaw: float = NAN) -> void:
 	_yaw = wrapf(_yaw if is_nan(local_yaw) else local_yaw, -PI, PI)
 	_body_mesh.rotation.y = _yaw
 	_apply_camera_angles()
+	clear_hit_feedback()
 
 
 func _move(delta: float) -> void:
@@ -175,6 +275,8 @@ func _move(delta: float) -> void:
 	var cam_right := Vector3(-cam_forward.z, 0.0, cam_forward.x)
 	var wish := (cam_right * input.x + cam_forward * -input.y)
 	var speed := config.run_speed_mps if Input.is_action_pressed("sprint") else config.walk_speed_mps
+	if is_low_health():
+		speed *= config.low_health_speed_factor
 	if wading:
 		speed *= config.wade_speed_factor
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
@@ -273,6 +375,8 @@ func enter_vehicle(car: VehicleBody3D) -> void:
 	_body_mesh.visible = false
 	_shape.disabled = true
 	velocity = Vector3.ZERO
+	clear_hit_feedback()
+	refresh_low_health()
 	entered_vehicle.emit(car)
 
 
@@ -306,6 +410,7 @@ func exit_vehicle() -> void:
 	_shape.disabled = false
 	velocity = Vector3.ZERO
 	reset_facing(car.global_rotation.y - global_rotation.y)
+	refresh_low_health()
 	exited_vehicle.emit(car)
 
 

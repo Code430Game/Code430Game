@@ -103,6 +103,9 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	_assert_fields(rows, "weather_changed", {"kind": "rain"})
 	_assert_fields(rows, "gang_fight_started", {"turf": "here", "tone": "gritty"})
 	_assert_fields(rows, "police_officer_hit", {"tone": "gritty"})
+	_assert_fields(rows, "player_hit", {"tone": "gritty", "source_kind": "police", "impact": "bullet",
+		"direction": "front", "severity": "light", "damage": 1.0})
+	_assert_fields(rows, "player_low_health", {"tone": "gritty", "entered": true, "health_fraction": 0.29})
 	_assert_fields(rows, "vehicle_entered", {"kind": "helicopter", "helicopter": true})
 	_assert_fields(rows, "traffic_night_headlights", {"count": 1.0, "driving": true})
 	_assert_fields(rows, "pack_toggled", {"id": CHARACTERS, "kind": "character", "enabled": false})
@@ -199,11 +202,14 @@ func _exercise_map_and_catches(at: Vector3) -> void:
 	overview.legend.go_to()  # refused while wanted
 	police.busted.emit()
 	overview.legend.go_to()  # accepted after clearing the chase
+	player.health = player.max_health * player.config.low_health_fraction
+	var attacker: Vector3 = player.global_position - player.aim_transform().basis.z * 5.0
+	police.player_hit.emit(PlayerHit.new("police", "bullet", attacker, 1.0))
 	var heli := FlyableHelicopter.new()
 	_bed.add_child(heli)
 	heli.global_position = at
 	player.enter_vehicle(heli)
-	_bed.call("_hurt", player.health)
+	_bed.call("_receive_player_hit", PlayerHit.new("wreck", "blast", at, player.health))
 
 
 func _assert_fields(rows: Array[Dictionary], kind: String, fields: Dictionary) -> void:

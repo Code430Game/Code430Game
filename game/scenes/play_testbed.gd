@@ -62,6 +62,7 @@ var _weather_start: String = ""  # --weather-start=<state>: begin there but keep
 var _vehicle_audio: VehicleAudio
 var _reset_ring: HoldRing
 var _foot_reset_s: float = 0.0  # seconds reset has been held on foot; -1 once it fired
+var _hit_feedback: PlayerHitFeedback
 var _shooter: Shooter
 var _combat_effects: CombatEffects
 var _wanted: Wanted
@@ -599,19 +600,40 @@ func _demo_fire() -> void:
 ## line and reticle.
 func _update_stars() -> void:
 	var text := _wanted.stars_text()
-	if ContentMode.flag("lethal_weapons") and _player.health < float(_wanted.config.get("player_health", 100.0)):
+	if ContentMode.flag("lethal_weapons") and _player.health < _player.max_health:
 		text += "   ♥ %d" % int(ceil(_player.health))
 	_stars_label.text = text
 
 
-## Police fire (lethal modes): health down; at zero the player is wasted.
-func _hurt(damage: float) -> void:
-	if not ContentMode.flag("lethal_weapons"):
-		return
-	_player.health -= damage
-	_update_stars()
-	if _player.health <= 0.0:
+## Commits the existing accepted-hit outcome and sends one local presentation and log event.
+func _receive_player_hit(hit: PlayerHit) -> void:
+	var applied_damage: float = hit.damage if ContentMode.flag("lethal_weapons") else 0.0
+	var contact: Vector3 = hit.contact_on(_player)
+	var toward: Vector3 = hit.toward_source(contact)
+	var direction: String = PlayerHit.direction(_player.aim_transform().basis, toward)
+	var severity: String = _hit_feedback.severity(hit, applied_damage)
+	var terminal: bool = false
+	if hit.restraint_s > 0.0:
+		_player.stuck_s = maxf(_player.stuck_s, hit.restraint_s)
+	if applied_damage > 0.0:
+		_player.health -= applied_damage
+		_update_stars()
+		terminal = _player.health <= 0.0
+	PlayLog.event("player_hit", {
+		"tone": ContentMode.current, "source_kind": hit.source_kind, "impact": hit.impact,
+		"direction": direction, "severity": severity, "damage": applied_damage,
+	}, contact)
+	if terminal:
 		_caught("wasted")
+	else:
+		_player.refresh_low_health()
+	_hit_feedback.present(hit, direction, contact, toward, severity, terminal)
+
+
+func _log_player_low_health(entered: bool, fraction: float) -> void:
+	PlayLog.event("player_low_health", {
+		"tone": ContentMode.current, "entered": entered, "health_fraction": fraction,
+	}, _player.global_position)
 
 
 ## Busted or wasted: a banner, the wanted level and the police cleared, health and weapons
@@ -633,9 +655,10 @@ func _caught(how: String) -> void:
 		_ambulances.reset()
 	_wanted.clear()
 	_place_player(arrive_at)
+	_player.health = _player.max_health
 	_player.exit_vehicle()
 	_player.stuck_s = 0.0
-	_player.health = float(_wanted.config.get("player_health", 100.0))
+	_player.refresh_low_health()
 	_shooter.reset()
 	_shooter.weapons.refill()
 	_update_stars()
@@ -843,6 +866,19 @@ func _setup_combat() -> void:
 	_shooter.tile.position = Vector2(-20.0 - _shooter.tile.size.x, 86.0)
 	$HUD.add_child(_shooter.tile)
 	add_child(_shooter)
+	var hit_hud := PlayerHitHUD.new()
+	hit_hud.name = "IncomingHitHUD"
+	hit_hud.process_mode = Node.PROCESS_MODE_PAUSABLE
+	$HUD.add_child(hit_hud)
+	$HUD.move_child(hit_hud, 0)
+	_hit_feedback = PlayerHitFeedback.new()
+	_hit_feedback.name = "PlayerHitFeedback"
+	_hit_feedback.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_hit_feedback.player = _player
+	_hit_feedback.hud = hit_hud
+	_hit_feedback.paint_palette = _combat_effects.palette
+	_player.low_health_changed.connect(_log_player_low_health)
+	add_child(_hit_feedback)
 	add_to_group(VehicleDamage.BLAST_GROUP)
 	_setup_wanted()
 
@@ -859,7 +895,9 @@ func on_blast(at: Vector3, radius: float, source: Node) -> void:
 		var k := 1.0 - off.length() / radius
 		if k > 0.0:
 			_player.velocity += (Vector3(off.x, 0.0, off.z).normalized() * 9.0 + Vector3.UP * 5.0) * k
-			_hurt(VehicleDamage.tun("blast_player_damage") * k)
+			if ContentMode.flag("lethal_weapons"):
+				_receive_player_hit(PlayerHit.new("wreck", "blast", at,
+					VehicleDamage.tun("blast_player_damage") * k, 0.0, 0, source))
 	if _peds != null:
 		for a in _peds.agents:
 			if a.state != Pedestrian.State.WALKING:
@@ -877,6 +915,7 @@ func _setup_wanted() -> void:
 	_wanted.name = "Wanted"
 	_wanted.peds = _peds
 	add_child(_wanted)
+	_player.max_health = float(_wanted.config.get("player_health", 100.0))
 	_stars_label = Label.new()
 	_stars_label.name = "Stars"
 	_stars_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -910,8 +949,7 @@ func _setup_wanted() -> void:
 	add_child(_police)
 	_shooter.police = _police
 	_police.busted.connect(func() -> void: _caught("busted"))
-	_police.net_hit.connect(func(seconds: float) -> void: _player.stuck_s = maxf(_player.stuck_s, seconds))
-	_police.shot_at.connect(_hurt)
+	_police.player_hit.connect(_receive_player_hit)
 	_police.taken.connect(func(car: VehicleBody3D) -> void: _wanted.report("theft", car.global_position))
 	var b := Projector_bounds()
 	_police.air_bounds = Rect2(b.x, b.y, b.z - b.x, b.w - b.y)
@@ -977,7 +1015,7 @@ func _setup_factions() -> void:
 	_factions.setup_turfs(_pack.turfs)
 	_shooter.factions = _factions
 	_police.factions = _factions
-	_factions.hurt.connect(_hurt)
+	_factions.player_hit.connect(_receive_player_hit)
 	_heat_glyph = HeatGlyph.new()
 	_heat_glyph.name = "HeatGlyph"
 	_heat_glyph.set_anchors_preset(Control.PRESET_TOP_RIGHT)

@@ -20,6 +20,9 @@ var override_weight: float = 0.0
 ## move and an arm pose can run together.
 var leg_override: Dictionary = {}
 var leg_weight: float = 0.0
+## Additive local bone rotations that fade over the current gait and weapon poses.
+var hit_pose: Dictionary = {}
+var hit_weight: float = 0.0
 
 
 func _ready() -> void:
@@ -93,6 +96,9 @@ func _pose() -> void:
 			q = q.slerp(bone_override[name], clampf(override_weight, 0.0, 1.0))
 		if leg_weight > 0.0 and leg_override.has(name):
 			q = q.slerp(leg_override[name], clampf(leg_weight, 0.0, 1.0))
+		if hit_weight > 0.0 and hit_pose.has(name):
+			var offset: Vector3 = hit_pose[name]
+			q = Quaternion.from_euler(offset * hit_weight) * q
 		skeleton.set_bone_pose_rotation(i, q)
 	var hips := CharacterMesh.bone_index("hips")
 	skeleton.set_bone_pose_position(hips, skeleton.get_bone_rest(hips).origin + Vector3(0.0, float(pose.get("hips_bob", 0.0)), 0.0))
