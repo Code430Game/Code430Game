@@ -69,6 +69,7 @@ var vegetation_chunks: Dictionary = {}  # chunk -> {"trees", "bushes"} rows, pri
 var green_areas: Array = []  # for the maps
 var services: Array[Services.Place] = []  # police stations, hospitals, fire stations, helipads
 var turfs: Array[Turf] = []  # ground a faction holds (add-hostile-gang)
+var storefronts: Array = []  # storefronts.v0.json bays (add-shop-signs); ShopSigns draws them
 var parking_lots: Array[ParkingLotBuilder.Lot] = []
 var parking_chunks: Dictionary = {}  # Vector2i -> Array of lots overlapping the chunk
 var yard_chunks: Dictionary = {}  # Vector2i -> {"yards", "fences"} (YardBuilder.by_chunk)
@@ -185,6 +186,7 @@ func load(dir: String) -> bool:
 	VegetationBuilder.read_preset()
 	green_areas = VegetationBuilder.load_areas(dir)
 	services = Services.load_places(dir)
+	storefronts = load_storefronts(dir)
 	turfs = Turf.load_all(dir)
 	for t in turfs:
 		# The turf's centre is a place on the maps (kind "turf"), beside the services.
@@ -239,6 +241,15 @@ func _step(fraction: float, text: String) -> void:
 	to._step_at_us = now
 	to.progress = _span.x + fraction * (_span.y - _span.x)
 	to.progress_text = (_label + ": " + text) if _label != "" else text
+
+
+## The storefront bays in `dir`'s storefronts.v0.json ([] when the pack has none).
+static func load_storefronts(dir: String) -> Array:
+	var path := dir.path_join("storefronts.v0.json")
+	if not FileAccess.file_exists(path):
+		return []
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return (parsed as Dictionary).get("bays", []) if parsed is Dictionary else []
 
 
 ## Loads neighbouring districts of one city as one map (add-district-stitching): each loads
@@ -340,12 +351,19 @@ func load_districts(dirs: PackedStringArray) -> bool:
 				continue
 			var area := absf(_area(b.rings[0]))
 			if not by_id.has(b.id) or area > float(by_id[b.id][1]):
-				by_id[b.id] = [b, area]
+				by_id[b.id] = [b, area, k]
 	buildings = []
 	var building_ids: Array = by_id.keys()
 	building_ids.sort()
 	for id: String in building_ids:
 		buildings.append(by_id[id][0])
+	# Storefront bays come with their building: from the district whose copy was kept.
+	storefronts = []
+	for k in range(parts.size()):
+		for bay: Dictionary in parts[k].storefronts:
+			var kept: Variant = by_id.get(str(bay.get("building", "")))
+			if kept != null and int(kept[2]) == k:
+				storefronts.append(bay)
 	_sidewalk_bank_edges.clear()
 	_step(0.85, "joined buildings and sidewalks")
 	sidewalk_chunks = SidewalkBuilder.build(graph.pedestrian, _sidewalk_bank_edges)
