@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://code430.dev/schemas/storefronts.schema.v0.json",
+  "title": "Code 430 storefronts v0",
+  "description": "Optional file in a map pack (add-shop-signs). Store-width bays on building street faces: mapped shops, filler stores inside shopping clusters, and vacant shops. The game turns each bay's category, chain and seed into a joke brand; no real business name is stored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "units", "bays"],
+  "properties": {
+    "schema_version": {"const": 0},
+    "units": {"type": "string"},
+    "bays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "building", "a", "b", "category", "kind", "seed"],
+        "properties": {
+          "id": {"type": "string", "description": "<building id>/<face>/<bay>"},
+          "building": {"type": "string", "description": "The id of the building in buildings.v0.json."},
+          "a": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "description": "Bay start [x, z]."},
+          "b": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "description": "Bay end [x, z]; the street is on the right of a to b."},
+          "category": {"enum": ["cafe", "restaurant", "fast_food", "bar", "bakery", "convenience", "grocery", "pharmacy", "bank", "hair_beauty", "clothes", "auto", "electronics", "home", "books_gifts", "sports_bikes", "liquor", "health", "entertainment", "services", "shop"]},
+          "kind": {"enum": ["mapped", "filler", "vacant"]},
+          "chain": {"type": "string", "pattern": "^Q[0-9]+$", "description": "The chain's Wikidata id, for chain parodies."},
+          "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+          "street": {"type": "string", "description": "The name of the street the bay faces, for mad-lib names."}
+        }
+      }
+    }
+  }
+}

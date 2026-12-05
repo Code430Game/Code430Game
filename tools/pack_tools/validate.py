@@ -108,6 +108,7 @@ GENERATED = [
     (PARKING_NAME, PARKING_SCHEMA_PATH, [("lots", "id"), ("garages", "id")]),
     (VEGETATION_NAME, VEGETATION_SCHEMA_PATH, [("areas", "id")]),
     (SERVICES_NAME, SERVICES_SCHEMA_PATH, [("places", "id")]),
+    ("storefronts.v0.json", FORMAT_DIR / "storefronts.schema.v0.json", [("bays", "id")]),
     ("yards.v0.json", FORMAT_DIR / "yards.schema.v0.json", [("yards", "house"), ("fences", "id")]),
     ("border.v0.json", FORMAT_DIR / "border.schema.v0.json", [("crossings", "node")]),
     # Pack extras a district's author writes by hand or by generator (add-proving-ground).
@@ -628,18 +629,21 @@ def duplicate_ids(name: str, data: dict, paths: list[tuple[str, ...]]) -> list[s
     errors = []
     for path in paths:
         values: list = []
+        # Schema errors are reported separately; skip entries that aren't objects here.
+        items = [i for i in data.get(path[0], []) or [] if isinstance(i, dict)]
         if len(path) == 2:
-            values = [item.get(path[1]) for item in data.get(path[0], [])]
+            values = [item.get(path[1]) for item in items]
         else:
             values = [
                 inner.get(path[2])
-                for item in data.get(path[0], [])
-                for inner in item.get(path[1], [])
+                for item in items
+                for inner in item.get(path[1], []) or []
+                if isinstance(inner, dict)
             ]
         seen: set = set()
         dupes: set = set()
         for v in values:
-            if v is None:
+            if v is None or not isinstance(v, (str, int, float, bool, tuple)):
                 continue
             if v in seen:
                 dupes.add(v)

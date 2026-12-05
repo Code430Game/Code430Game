@@ -39,6 +39,7 @@ from osm_import.parking import ParkingResult
 from osm_import.png import encode_heights, write_rgb8
 from osm_import.projection import LocalFrame
 from osm_import.services import ServicesResult
+from osm_import.storefronts import StorefrontsResult
 from osm_import.underpasses import MAX_WALK_GRADE, dig_underpasses
 from osm_import.vegetation import VegetationResult
 from osm_import.water import WaterResult
@@ -909,6 +910,7 @@ def write_pack(
     bridges: BridgesResult | None = None,
     vegetation: VegetationResult | None = None,
     services: ServicesResult | None = None,
+    storefronts: StorefrontsResult | None = None,
     spawn: dict | None = None,
     yards: YardsResult | None = None,
     build: dict | None = None,
@@ -1037,6 +1039,9 @@ def write_pack(
     if services is not None:
         paths["services"] = out_dir / "services.v0.json"
         dump_json(services.to_dict(), paths["services"])
+    if storefronts is not None:
+        paths["storefronts"] = out_dir / "storefronts.v0.json"
+        dump_json(storefronts.to_dict(), paths["storefronts"])
     if yards is not None:
         paths["yards"] = out_dir / "yards.v0.json"
         dump_json(yards.to_dict(), paths["yards"])
