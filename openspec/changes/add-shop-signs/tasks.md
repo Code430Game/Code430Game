@@ -15,5 +15,6 @@
 
 ## 4. Packs and verification
 - [x] 4.1 Re-export Centretown, the Glebe and Hintonburg (minor bump); lock them
-- [ ] 4.2 Deck benchmark on Bank Street against main
+- [x] 4.2 Deck benchmark on Bank Street against main
+  - 2026-12-05, Deck, fixed camera down Bank Street at 21:00 (all signs in view, lit), 150 s × 2 runs, medians: render CPU 1.54 → 1.64 ms, GPU 10.10 → 10.19 ms, frame avg 14.88 → 14.93 ms, p99 26.84 → 27.77 ms (main ed0326f against 81ab135).
 - [ ] 4.3 Human walks Bank Street, Elgin and Wellington West on the Deck in each tone
