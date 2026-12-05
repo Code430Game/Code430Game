@@ -13,11 +13,21 @@ from osm_import.fetch import _cache_paths, overpass_query
 from osm_import.osm_data import BBox
 from osm_import.parking import parking_query
 from osm_import.services import services_query
+from osm_import.storefronts import storefronts_query
 from osm_import.vegetation import vegetation_query
 from osm_import.water import water_query
 from tests.osm_helpers import BASE_LAT, BASE_LON, make_data
 
-LAYERS = ["roads", "water", "buildings", "bridges", "parking", "vegetation", "services"]
+LAYERS = [
+    "roads",
+    "water",
+    "buildings",
+    "bridges",
+    "parking",
+    "vegetation",
+    "services",
+    "storefronts",
+]
 
 
 def _cache(cache: Path, bbox: BBox) -> None:
@@ -31,6 +41,7 @@ def _cache(cache: Path, bbox: BBox) -> None:
         parking_query(bbox),
         vegetation_query(bbox),
         services_query(bbox),
+        storefronts_query(bbox),
     ]
     cache.mkdir()
     for n, (layer, query) in enumerate(zip(LAYERS, queries, strict=True)):

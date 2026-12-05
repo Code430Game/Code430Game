@@ -28,13 +28,19 @@
 - A building's street faces are the outline edges that face a road within 25 m, using the
   existing road graph. A building with no face that close uses its one face nearest a road,
   so a shop set back in a plaza or courtyard still gets a bay. A face shorter than 12 m is one bay. A longer face is
-  split into equal bays, choosing the number whose width is closest to 8 m. From 12 m up,
+  split into equal bays: of the counts that keep every bay 6-10 m wide, the one whose width
+  is closest to 8 m (the fewer on a tie). From 12 m up,
   that width always falls between 6 and 10 m.
 - A mapped shop takes the bay closest to it on its building. When two shops land in the same
   bay, the second takes the nearest free bay on that face. When every bay on the face is
-  taken, that face is split into one bay per shop, with no minimum width. Every mapped shop
-  gets a bay, and the validation report lists faces split narrower than 6 m.
-- **Filler** is decided per bay, by the cluster rule in the proposal. The 60 m gap is measured
+  taken, that face is split into one bay per shop, with no minimum width. This applies only to
+  shops at the frontage, within 20 m of the face. Shops deeper inside, as in a mall, take only
+  free bays, and the rest get no sign; Rideau Centre alone has 173 shops mapped inside it.
+  Every shop at a frontage gets a bay, and the validation report lists faces split narrower
+  than 6 m and counts the inner shops left without one.
+- **Filler** is decided per bay, by the cluster rule in the proposal. Homes never take
+  filler: apartments, terraces and other residential kinds, and buildings the house rules took
+  for houses. Neither do churches, schools, hospitals, garages and the like. The 60 m gap is measured
   along the same street, on the same side. Filler bays get the category of the nearest mapped
   shop on that block, so a café strip fills with cafés and restaurants and a car-repair strip
   fills with auto trades. Inside `landuse=retail` with no mapped shop nearby, the category
