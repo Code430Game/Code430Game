@@ -186,6 +186,7 @@ func test_chunks_stay_current_when_only_non_geometry_files_change() -> void:
 	_write(tmp.path_join("validation_report.md"), "# report")
 	_write(tmp.path_join("pack.json"), "{\"id\": \"t\", \"attribution\": [\"x\"]}")
 	_write(tmp.path_join("ads.v0.json"), "{\"ads\": [1]}")
+	_write(tmp.path_join("storefronts.v0.json"), "{\"bays\": []}")
 	assert_bool(GlbChunks.chunks_are_current(tmp)).is_true()
 	_write(tmp.path_join("road_graph.v0.json"), "{\"changed\": true}")
 	assert_bool(GlbChunks.chunks_are_current(tmp)).is_false()
