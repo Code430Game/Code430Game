@@ -26,7 +26,8 @@
 
 ## Bays
 - A building's street faces are the outline edges that face a road within 25 m, using the
-  existing road graph. A face shorter than 12 m is one bay. A longer face is
+  existing road graph. A building with no face that close uses its one face nearest a road,
+  so a shop set back in a plaza or courtyard still gets a bay. A face shorter than 12 m is one bay. A longer face is
   split into equal bays, choosing the number whose width is closest to 8 m. From 12 m up,
   that width always falls between 6 and 10 m.
 - A mapped shop takes the bay closest to it on its building. When two shops land in the same
@@ -65,8 +66,10 @@ list.
 - **Forms:** fascia band (the default), awning, and projecting blade. The seed picks one, with a
   bias per category, such as awnings for cafés and blades for pubs.
 - **Palette:** about 16 schemes in `brands.v0.json`, each a background and text colour. A test
-  checks every scheme has at least 4.5:1 contrast. A palette sign picks again if it lands on
-  the scheme of a neighbouring sign, whether that is a palette sign or a brand style.
+  checks every palette scheme and every brand style has at least 4.5:1 contrast. A palette
+  sign picks again if its background colour matches a neighbouring sign's, whether that sign
+  uses the palette or a brand style. Text colours may repeat, since most are white or
+  near-black.
 - **Brand styles:** chain parodies and set brands carry their own scheme, form and font, and
   always look the same. Two stores of the same chain next to each other share a style;
   that is how real chains look.

@@ -51,7 +51,7 @@ doesn't read those at all.
 - **Sign colours.** Signs that aren't a brand's fixed style come from a palette of about 16
   colour schemes, each a background and text colour with at least 4.5:1 contrast (light on
   dark or dark on light). The game also picks a sign form: a fascia band, an awning, or a
-  projecting blade. Neighbouring bays never share a scheme. Signs are lit at night.
+  projecting blade. Neighbouring signs never share a background colour, and brand styles meet the same contrast. Signs are lit at night.
 - **Real names stay out:** no real business name reaches the pack or the screen. Parodies use
   their own names and icons and never copy a real logo's shape or colours.
 - **Not in this change:** interiors, enterable shops, posters and office facades

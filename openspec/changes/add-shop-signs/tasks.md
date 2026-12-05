@@ -1,11 +1,11 @@
 ## 1. Importer
 - [ ] 1.1 `storefronts.py`: query shops, food places and retail areas; category table; chain from `brand:wikidata`; never read `name`; tests
-- [ ] 1.2 Street faces and bays; mapped shops placed in bays; overflow logged in the validation report; tests
+- [ ] 1.2 Street faces and bays; fallback to the face nearest a road; mapped shops placed in bays, narrower bays when a face has more shops than bays, listed in the validation report; tests
 - [ ] 1.3 Cluster fill (60 m same side, same street; `landuse=retail`) and vacant bays; seeds; tests that a re-export gives the same bays and seeds
 - [ ] 1.4 `storefronts.v0.json`, schema, validator (no source `name` value anywhere); pack-format docs
 
 ## 2. Content
-- [ ] 2.1 `game/content/base/brands.v0.json`: palette (contrast test), about 12 categories × 3–4 set brands, about 10 chain parodies, mad-lib word lists, kind weights; every brand with clean, gritty, dystopia and fallback variants and descriptors
+- [ ] 2.1 `game/content/base/brands.v0.json`: palette and brand styles (contrast test for both), about 12 categories × 3–4 set brands, about 10 chain parodies, mad-lib word lists, kind weights; every brand with clean, gritty, dystopia and fallback variants and descriptors
 - [ ] 2.2 Icon atlas (original art), one icon per category and per brand, under 4 MB
 - [ ] 2.3 Pack override of brands, like ads; tests
 
