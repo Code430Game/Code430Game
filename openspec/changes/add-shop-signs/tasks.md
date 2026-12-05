@@ -10,8 +10,8 @@
 - [x] 2.3 Pack override of brands, like ads; tests
 
 ## 3. Game
-- [ ] 3.1 `shop_signs.gd`: brand pick from the seed; sign forms; neighbours never share a scheme; MultiMesh per chunk; tests that the same seed gives the same sign and a tone switch keeps which store is which
-- [ ] 3.2 Text within range, lit at night; "For Lease" on vacant bays; screenshots of Bank Street and Wellington West in each tone, day and night
+- [x] 3.1 `shop_signs.gd`: brand pick from the seed; sign forms; neighbours never share a scheme; MultiMesh per chunk; tests that the same seed gives the same sign and a tone switch keeps which store is which
+- [x] 3.2 Text within range, lit at night; "For Lease" on vacant bays; screenshots of Bank Street and Wellington West in each tone, day and night
 
 ## 4. Packs and verification
 - [x] 4.1 Re-export Centretown, the Glebe and Hintonburg (minor bump); lock them

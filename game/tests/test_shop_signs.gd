@@ -162,3 +162,9 @@ func test_ottawa_storefronts_all_resolve() -> void:
 	print("shop signs: %d Centretown bays resolved in %d ms" % [picks.size(), ms])
 	assert_int(blank).is_equal(0)
 	assert_int(picks.size()).is_equal(bays.size())
+
+
+func test_blade_names_stack_to_fit_the_narrow_panel() -> void:
+	assert_str(ShopSigns.stack_words("WELLINGTON DIVE LTD.")).is_equal("WELLINGTON\nDIVE\nLTD.")
+	assert_str(ShopSigns.stack_words("THE SNOWBANK")).is_equal("THE\nSNOWBANK")
+	assert_str(ShopSigns.stack_words("BANK STREET CAFE & SONS")).is_equal("BANK STREET\nCAFE &\nSONS")

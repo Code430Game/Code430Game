@@ -159,19 +159,37 @@ func _assign(wanted: Array, pool: Array[Label3D], owner: Dictionary, slogan: boo
 
 func _dress(l: Label3D, s: Sign, slogan: bool) -> void:
 	var words := str(s.shown.get("slogan" if slogan else "name", ""))
+	if s.form == "blade" and not slogan:
+		words = stack_words(words)
 	var px := SLOGAN_FONT_PX if slogan else LABEL_FONT_PX
 	l.font = _font(str(s.pick["font"]) if not slogan else "rounded")
 	l.font_size = px
 	l.text = words
 	l.modulate = _colour(str(s.shown.get("fg", "#ffffff")))
-	var w_px := maxf(1.0, l.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
-	var h_px := l.font.get_height(px)
+	var w_px := 1.0
+	for line in words.split("\n"):
+		w_px = maxf(w_px, l.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var h_px := l.font.get_height(px) * words.count("\n") + l.font.get_height(px)
 	var max_h := s.text_h * (0.28 if slogan else (0.55 if s.form == "fascia" and str(s.shown.get("slogan", "")) != "" else 0.8))
 	l.pixel_size = minf(s.text_w / w_px, max_h / h_px)
 	l.transform = s.slogan_at if slogan else s.text_at
 	if not slogan and s.form == "fascia" and str(s.shown.get("slogan", "")) != "":
 		l.transform = s.text_at.translated_local(Vector3(0.0, s.text_h * 0.16, 0.0))
 	l.visible = true
+
+
+## A blade's name stacked to fit its narrow panel: one word a line, at most three lines (the
+## shortest words share a line first).
+static func stack_words(name: String) -> String:
+	var lines := Array(name.split(" ", false))
+	while lines.size() > 3:
+		var best := 0
+		for i in range(lines.size() - 1):
+			if str(lines[i]).length() + str(lines[i + 1]).length() < str(lines[best]).length() + str(lines[best + 1]).length():
+				best = i
+		lines[best] = "%s %s" % [lines[best], lines[best + 1]]
+		lines.remove_at(best + 1)
+	return "\n".join(PackedStringArray(lines))
 
 
 ## The sign for a pick, or null when its building is unknown or the bay is degenerate.
@@ -206,9 +224,9 @@ func _place(pick: Dictionary, buildings_by_id: Dictionary) -> Sign:
 			var bl: Dictionary = _cfg.get("blade", {})
 			var inset := minf(float(bl.get("inset_m", 0.5)), length * 0.5)
 			s.width = float(bl.get("width_m", 0.9))
-			s.text_h = float(bl.get("height_m", 1.1)) * 0.35
+			s.text_h = float(bl.get("height_m", 1.1)) * 0.48
 			s.text_w = s.width - 0.12
-			var centre := Vector3(-length * 0.5 + inset, -float(bl.get("height_m", 1.1)) * 0.28, float(bl.get("out_m", 0.35)) + s.width * 0.5)
+			var centre := Vector3(-length * 0.5 + inset, -float(bl.get("height_m", 1.1)) * 0.25, float(bl.get("out_m", 0.35)) + s.width * 0.5)
 			var side := Basis(Vector3(0.0, 0.0, 1.0), Vector3.UP, Vector3(-1.0, 0.0, 0.0))  # faces back along the face
 			s.text_at = Transform3D(s.basis * side, s.origin + s.basis * (centre + Vector3(-float(bl.get("thickness_m", 0.07)) * 0.5 - 0.02, 0.0, 0.0)))
 		_:
@@ -249,9 +267,9 @@ func _parts(s: Sign) -> Dictionary:
 			var out := float(bl.get("out_m", 0.35))
 			panels.append([Vector3(x, bh * 0.5 + 0.05, (out + s.width) * 0.5), Vector3(0.05, 0.05, out + s.width), 0.0])  # bracket
 			panels.append([Vector3(x, 0.0, out + s.width * 0.5), Vector3(t, bh, s.width), 0.0])
-			var ic := s.width * 0.55
-			icons.append([Vector3(x - t * 0.5 - 0.015, bh * 0.18, out + s.width * 0.5), ic, Basis(Vector3.UP, -PI * 0.5)])
-			icons.append([Vector3(x + t * 0.5 + 0.015, bh * 0.18, out + s.width * 0.5), ic, Basis(Vector3.UP, PI * 0.5)])
+			var ic := s.width * 0.5
+			icons.append([Vector3(x - t * 0.5 - 0.015, bh * 0.25, out + s.width * 0.5), ic, Basis(Vector3.UP, -PI * 0.5)])
+			icons.append([Vector3(x + t * 0.5 + 0.015, bh * 0.25, out + s.width * 0.5), ic, Basis(Vector3.UP, PI * 0.5)])
 		_:
 			var fa: Dictionary = _cfg.get("fascia", {})
 			var fh := float(fa.get("height_m", 0.9))
