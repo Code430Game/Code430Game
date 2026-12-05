@@ -57,16 +57,38 @@ func resolve(bays: Array, district: String = "") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var ends: Dictionary = {}  # cell -> Array of [Vector2 end, String bg]
 	for bay: Dictionary in bays:
-		var pick := pick_for(bay, district)
+		out.append(pick_for(bay, district))
+	# Brand styles and the vacant sign never change colour, so they are all known before any
+	# palette sign picks; palette signs then go in order, each seeing every fixed neighbour
+	# and every palette neighbour already placed.
+	for pick in out:
+		if int(pick["scheme"]) < 0:
+			_mark(ends, pick)
+	for pick in out:
 		if int(pick["scheme"]) >= 0:
-			_avoid_neighbours(pick, bay, ends)
-		for end in _ends(bay):
-			var c := _cell(end)
-			if not ends.has(c):
-				ends[c] = []
-			(ends[c] as Array).append([end, str(pick["bg"])])
-		out.append(pick)
+			_avoid_neighbours(pick, pick["bay"], ends)
+			_mark(ends, pick)
 	return out
+
+
+static func _mark(ends: Dictionary, pick: Dictionary) -> void:
+	for end in _ends(pick["bay"]):
+		var c := _cell(end)
+		if not ends.has(c):
+			ends[c] = []
+		(ends[c] as Array).append([end, str(pick["bg"])])
+
+
+## Swaps each pick's brand for the registry's current item with the same id (after a tone
+## switch the registry may serve a lower-precedence brand for that id), keeping which brand
+## the bay shows. A brand the registry no longer serves at all leaves the pick blank.
+func rebind(picks: Array, brand_items: Array) -> void:
+	var by_id := {}
+	for item: Dictionary in brand_items:
+		by_id[str(item.get("id", ""))] = item
+	for pick: Dictionary in picks:
+		if pick["kind"] == "parody" or pick["kind"] == "set":
+			pick["brand"] = by_id.get(str((pick["brand"] as Dictionary).get("id", "")), {"id": (pick["brand"] as Dictionary).get("id", ""), "hidden": true})
 
 
 ## The pick for one bay, before neighbours are looked at.
@@ -113,6 +135,8 @@ func pick_for(bay: Dictionary, district: String = "") -> Dictionary:
 ## the tone allows nothing for it (the sign stays blank).
 func text(pick: Dictionary) -> Dictionary:
 	var brand: Dictionary = pick["brand"]
+	if brand.get("hidden", false) or not ContentMode.allows_descriptors(brand.get("descriptors", {})):
+		return {}
 	if not brand.is_empty():
 		var v := ContentMode.allowed_variant(brand)
 		if v.is_empty():

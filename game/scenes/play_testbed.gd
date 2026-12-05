@@ -1137,8 +1137,9 @@ func _setup_shop_signs() -> void:
 	_shop_signs.name = "ShopSigns"
 	_shop_signs.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_world.add_child(_shop_signs)
-	var district := str(_pack.manifest.get("name", "")).get_slice(" ", str(_pack.manifest.get("name", "")).count(" "))
-	_shop_signs.setup(_pack.storefronts, by_id, PackLoader.items("brands"), district)
+	# A mad-lib sign with no street takes the map's whole name as its place word; when that
+	# makes the name too long for a sign, ShopBrands.madlib_name drops the place word.
+	_shop_signs.setup(_pack.storefronts, by_id, PackLoader.items("brands"), str(_pack.manifest.get("name", "")))
 	if _day_night != null:
 		_day_night.register_shader(_shop_signs.panel_material)
 		_day_night.register_shader(_shop_signs.icon_material)

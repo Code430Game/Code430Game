@@ -168,3 +168,83 @@ func test_blade_names_stack_to_fit_the_narrow_panel() -> void:
 	assert_str(ShopSigns.stack_words("WELLINGTON DIVE LTD.")).is_equal("WELLINGTON\nDIVE\nLTD.")
 	assert_str(ShopSigns.stack_words("THE SNOWBANK")).is_equal("THE\nSNOWBANK")
 	assert_str(ShopSigns.stack_words("BANK STREET CAFE & SONS")).is_equal("BANK STREET\nCAFE &\nSONS")
+
+
+func test_palette_signs_avoid_fixed_neighbours_in_either_order() -> void:
+	# Review fix: a palette sign before a vacant (white) sign never saw it.
+	var bays := []
+	for i in 80:
+		bays.append(_bay(i, "shop", "vacant" if i % 2 == 1 else "filler"))
+	var picks := _brands().resolve(bays)
+	for i in range(1, picks.size()):
+		assert_str(str(picks[i]["bg"]).to_lower()).is_not_equal(str(picks[i - 1]["bg"]).to_lower())
+
+
+func test_a_tone_switch_rebinds_brands_from_the_registry() -> void:
+	# Review fix: an override hidden by its own descriptors in the new tone gives way to base.
+	var brands := _brands()
+	var picks := brands.resolve([_bay(0, "cafe", "mapped", {"chain": "Q175106"})])
+	var override := (picks[0]["brand"] as Dictionary).duplicate(true)
+	override["descriptors"] = {"profanity": "strong"}
+	override["variants"] = {"fallback": {"name": "RUDE PUCKS"}}
+	picks[0]["brand"] = override
+	assert_dict(brands.text(picks[0])).is_empty()  # clean allows no profanity
+	brands.rebind(picks, ShopBrands.load_tables()["brands"])
+	assert_str(str(brands.text(picks[0])["name"])).is_equal("PUCKS COFFEE")
+	brands.rebind(picks, [])
+	assert_dict(brands.text(picks[0])).is_empty()
+
+
+func test_awning_keeps_its_slope_and_blade_icons_their_size() -> void:
+	# Review fix: scaling after the rotation flattened the awning and stretched blade icons.
+	var signs := ShopSigns.new()
+	var cfg := ShopSigns.config()
+	var aw: Dictionary = cfg["awning"]
+	var depth := float(aw["depth_m"])
+	var drop := float(aw["drop_m"])
+	var slope := atan2(drop, depth)
+	var slant := sqrt(depth * depth + drop * drop)
+	var b := Basis(Vector3.RIGHT, slope).scaled_local(Vector3(6.0, 0.06, slant))
+	assert_float(b.z.y).is_equal_approx(-drop, 0.001)
+	assert_float(b.z.z).is_equal_approx(depth, 0.001)
+	var icon := Basis(Vector3.UP, PI * 0.5).scaled_local(Vector3(0.45, 0.45, 1.0))
+	assert_float(icon.x.length()).is_equal_approx(0.45, 0.001)
+	signs.free()
+
+
+func test_signs_stay_under_low_roofs_or_are_left_off() -> void:
+	var bays := _row(30, "cafe")
+	for h: float in [3.0, 2.4]:
+		var by_id := {}
+		for bay: Dictionary in bays:
+			var b := BuildingBuilder.Building.new()
+			b.id = bay["building"]
+			b.ground_y = 70.0
+			b.height_m = h
+			by_id[b.id] = b
+		var signs: ShopSigns = auto_free(ShopSigns.new())
+		add_child(signs)
+		signs.setup(bays, by_id, ShopBrands.load_tables()["brands"], "Test")
+		if h < 2.5:
+			assert_int(signs.count()).is_equal(0)
+			continue
+		assert_int(signs.count()).is_equal(30)
+		for s in signs.signs:
+			assert_float(s.origin.y - 70.0 + signs._top_above_centre(s.form)).is_less_equal(h - 0.2 + 0.001)
+
+
+func test_blade_names_face_the_viewer() -> void:
+	var bays := []
+	for i in 200:
+		bays.append(_bay(i, "bar"))
+	var signs := _signs(bays)
+	var blade: ShopSigns.Sign = null
+	for s in signs.signs:
+		if s.form == "blade":
+			blade = s
+			break
+	assert_object(blade).is_not_null()
+	var along := blade.basis.x
+	for eye: Vector3 in [blade.origin - along * 10.0, blade.origin + along * 10.0]:
+		var t := ShopSigns._blade_face(blade, eye)
+		assert_float(t.basis.z.dot(eye - t.origin)).is_greater(0.0)

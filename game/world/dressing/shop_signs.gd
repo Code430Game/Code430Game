@@ -23,6 +23,7 @@ class Sign:
 	var text_w: float
 	var text_h: float
 	var slogan_at: Transform3D
+	var text_back: Transform3D  # blades: the name on the other face
 	var chunk: Vector2i
 	var panel_index: PackedInt32Array = []  # instance indexes in the chunk's panel MultiMesh
 	var icon_index: PackedInt32Array = []
@@ -93,7 +94,14 @@ func refresh() -> void:
 	_since_update = INF
 
 
+## Where brand items come from after a tone switch (the registry in the game; tests may swap
+## it). Empty keeps the items given to `setup`.
+var brand_source: Callable = func() -> Array: return PackLoader.items("brands")
+
+
 func _on_mode_changed(_id: String) -> void:
+	if brand_source.is_valid():
+		brands.rebind(signs.map(func(s: Sign) -> Dictionary: return s.pick), brand_source.call())
 	refresh()
 
 
@@ -111,11 +119,11 @@ func _process(delta: float) -> void:
 ## nearest within slogan range).
 func update_labels(eye: Vector3) -> void:
 	var near := nearest(eye, float(_cfg.get("text_range_m", 60.0)), int(_cfg.get("max_labels", 40)))
-	_assign(near, _labels, _label_owner, false)
+	_assign(near, _labels, _label_owner, false, eye)
 	var close := near.filter(func(i: int) -> bool:
 		return signs[i].form == "fascia" and signs[i].origin.distance_to(eye) <= float(_cfg.get("slogan_range_m", 25.0)) \
 			and str(signs[i].shown.get("slogan", "")) != "")
-	_assign(close.slice(0, int(_cfg.get("max_slogans", 16))), _slogans, _slogan_owner, true)
+	_assign(close.slice(0, int(_cfg.get("max_slogans", 16))), _slogans, _slogan_owner, true, eye)
 
 
 ## Indexes of the signs within `range_m` of `eye`, nearest first, at most `limit`.
@@ -136,7 +144,7 @@ func nearest(eye: Vector3, range_m: float, limit: int) -> Array[int]:
 	return out
 
 
-func _assign(wanted: Array, pool: Array[Label3D], owner: Dictionary, slogan: bool) -> void:
+func _assign(wanted: Array, pool: Array[Label3D], owner: Dictionary, slogan: bool, eye: Vector3) -> void:
 	var keep := {}
 	for i: int in wanted:
 		keep[i] = true
@@ -150,11 +158,23 @@ func _assign(wanted: Array, pool: Array[Label3D], owner: Dictionary, slogan: boo
 			pool[owner[i]].visible = false
 			owner.erase(i)
 	for i: int in wanted:
-		if owner.has(i) or free.is_empty():
+		if owner.has(i):
+			if signs[i].form == "blade":
+				pool[owner[i]].transform = _blade_face(signs[i], eye)
+			continue
+		if free.is_empty():
 			continue
 		var slot: int = free.pop_front()
 		owner[i] = slot
 		_dress(pool[slot], signs[i], slogan)
+		if signs[i].form == "blade":
+			pool[slot].transform = _blade_face(signs[i], eye)
+
+
+## The blade face whose name `eye` can see (the panel hides the other one).
+static func _blade_face(s: Sign, eye: Vector3) -> Transform3D:
+	var front := s.text_at.basis.z
+	return s.text_at if front.dot(eye - s.text_at.origin) >= 0.0 else s.text_back
 
 
 func _dress(l: Label3D, s: Sign, slogan: bool) -> void:
@@ -176,6 +196,22 @@ func _dress(l: Label3D, s: Sign, slogan: bool) -> void:
 	if not slogan and s.form == "fascia" and str(s.shown.get("slogan", "")) != "":
 		l.transform = s.text_at.translated_local(Vector3(0.0, s.text_h * 0.16, 0.0))
 	l.visible = true
+
+
+## A `form` sign's centre above the ground on a building `height_m` tall.
+func _centre_height(form: String, height_m: float) -> float:
+	return minf(float(_cfg.get("sign_height_m", 3.4)), height_m - float(_cfg.get("clear_below_roof_m", 0.2)) - _top_above_centre(form))
+
+
+## How far a sign of `form` reaches above its centre.
+func _top_above_centre(form: String) -> float:
+	match form:
+		"awning":
+			return float(_cfg.get("awning", {}).get("lift_m", 0.25)) + 0.03
+		"blade":
+			return float(_cfg.get("blade", {}).get("height_m", 1.1)) * 0.5 + 0.08
+		_:
+			return float(_cfg.get("fascia", {}).get("height_m", 0.9)) * 0.5
 
 
 ## A blade's name stacked to fit its narrow panel: one word a line, at most three lines (the
@@ -204,11 +240,17 @@ func _place(pick: Dictionary, buildings_by_id: Dictionary) -> Sign:
 	var d := (b2 - a2) / length
 	var s := Sign.new()
 	s.pick = pick
-	s.form = str(pick["form"])
 	s.basis = Basis(Vector3(d.x, 0.0, d.y), Vector3.UP, Vector3(-d.y, 0.0, d.x))
 	var ground := float(bld.ground_y)
-	var h := clampf(float(_cfg.get("sign_height_m", 3.4)), float(_cfg.get("min_sign_height_m", 2.5)),
-		maxf(float(_cfg.get("min_sign_height_m", 2.5)), float(bld.height_m) - float(_cfg.get("clear_below_roof_m", 0.5))))
+	# The sign's top stays clear_below_roof_m under the roof. An awning or blade that would then
+	# hang lower than min_sign_height_m becomes a fascia; a fascia that still would is left off.
+	var h := _centre_height(str(pick["form"]), float(bld.height_m))
+	if h < float(_cfg.get("min_sign_height_m", 2.2)) and str(pick["form"]) != "fascia":
+		pick["form"] = "fascia"
+		h = _centre_height("fascia", float(bld.height_m))
+	if h < float(_cfg.get("min_sign_height_m", 2.2)):
+		return null
+	s.form = str(pick["form"])
 	var mid := (a2 + b2) * 0.5
 	s.origin = Vector3(mid.x, ground + h, mid.y)
 	s.chunk = Vector2i(floori(mid.x / RoadGeometry.CHUNK_SIZE_M), floori(mid.y / RoadGeometry.CHUNK_SIZE_M))
@@ -228,7 +270,9 @@ func _place(pick: Dictionary, buildings_by_id: Dictionary) -> Sign:
 			s.text_w = s.width - 0.12
 			var centre := Vector3(-length * 0.5 + inset, -float(bl.get("height_m", 1.1)) * 0.25, float(bl.get("out_m", 0.35)) + s.width * 0.5)
 			var side := Basis(Vector3(0.0, 0.0, 1.0), Vector3.UP, Vector3(-1.0, 0.0, 0.0))  # faces back along the face
-			s.text_at = Transform3D(s.basis * side, s.origin + s.basis * (centre + Vector3(-float(bl.get("thickness_m", 0.07)) * 0.5 - 0.02, 0.0, 0.0)))
+			var half_t := float(bl.get("thickness_m", 0.07)) * 0.5 + 0.02
+			s.text_at = Transform3D(s.basis * side, s.origin + s.basis * (centre + Vector3(-half_t, 0.0, 0.0)))
+			s.text_back = Transform3D(s.basis * side.rotated(Vector3.UP, PI), s.origin + s.basis * (centre + Vector3(half_t, 0.0, 0.0)))
 		_:
 			s.form = "fascia"
 			var fa: Dictionary = _cfg.get("fascia", {})
@@ -315,12 +359,12 @@ func _build() -> void:
 			var parts := _parts(s)
 			var frame := Transform3D(s.basis, s.origin - centre)
 			for p: Array in parts["panels"]:
-				var local := Transform3D(Basis(Vector3.RIGHT, float(p[2])).scaled(p[1]), p[0])
+				var local := Transform3D(Basis(Vector3.RIGHT, float(p[2])).scaled_local(p[1]), p[0])
 				s.panel_index.append(panels.size())
 				panels.append([frame * local, i])
 			var rect := SignIconAtlas.uv_rect(_atlas_index, str(s.pick["icon"]), str(s.pick["bay"].get("category", "shop")))
 			for p: Array in parts["icons"]:
-				var local := Transform3D((p[2] as Basis).scaled(Vector3(p[1], p[1], 1.0)), p[0])
+				var local := Transform3D((p[2] as Basis).scaled_local(Vector3(p[1], p[1], 1.0)), p[0])
 				s.icon_index.append(icons.size())
 				icons.append([frame * local, rect, i])
 		var pm := _multimesh(box, panel_material, panels.size(), false)

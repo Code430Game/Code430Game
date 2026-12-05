@@ -1,8 +1,8 @@
 {
-  "_comment": "Shop sign geometry and drawing (add-shop-signs). Metres. sign_height_m is the fascia's centre above the building's ground; it drops on low buildings to stay clear_below_roof_m under the roof.",
+  "_comment": "Shop sign geometry and drawing (add-shop-signs). Metres. sign_height_m is a sign's centre above the building's ground; it drops on low buildings so the sign's top stays clear_below_roof_m under the roof, and a sign that would then sit below min_sign_height_m is left off.",
   "sign_height_m": 3.4,
-  "min_sign_height_m": 2.5,
-  "clear_below_roof_m": 0.5,
+  "min_sign_height_m": 2.2,
+  "clear_below_roof_m": 0.2,
   "fascia": {"height_m": 0.9, "depth_m": 0.12, "margin_m": 0.3, "max_width_m": 8.0, "min_width_m": 1.4},
   "awning": {"depth_m": 1.3, "drop_m": 0.5, "valance_m": 0.42, "margin_m": 0.2, "max_width_m": 8.0, "lift_m": 0.25},
   "blade": {"width_m": 0.9, "height_m": 1.1, "thickness_m": 0.07, "out_m": 0.35, "inset_m": 0.5},
