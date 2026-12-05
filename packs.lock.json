@@ -5,31 +5,31 @@
       "id": "code430.ottawa-centretown",
       "folder": "ottawa-centretown",
       "repo": "Code430Packs/Location-OttawaOnCa",
-      "tag": "centretown-v0.8.2",
-      "commit": "0f91dc05aab2251ed7b7c8a50282b31e2a5c76ea",
-      "asset": "centretown-v0.8.2.zip",
-      "sha256": "e1b107b84545423de06f99e032f968fc8293ace88de61ec2a62ba8425e146934",
-      "tree_sha256": "e8479bedd1b793591d021d8bb70c9a77b1565a9f1a789f16ec35832fbdbcac63"
+      "tag": "centretown-v0.9.0",
+      "commit": "d6954a07bd8cda255a402f488f1b6b669b222ea0",
+      "asset": "centretown-v0.9.0.zip",
+      "sha256": "77745dd6d7bf1ccfb4107597917225725c022f62a2df557266d94a097e05f510",
+      "tree_sha256": "4843cd3765be6f2d95bb745959db494a5340270e2d39ce82ad71882c4d4623b5"
     },
     {
       "id": "code430.ottawa-glebe",
       "folder": "ottawa-glebe",
       "repo": "Code430Packs/Location-OttawaOnCa",
-      "tag": "glebe-v0.5.2",
-      "commit": "0f91dc05aab2251ed7b7c8a50282b31e2a5c76ea",
-      "asset": "glebe-v0.5.2.zip",
-      "sha256": "e732342e8d2de78635fc75e8d008daa9aeba359da9b7a1272b15b500ebd10a95",
-      "tree_sha256": "7f7642fd9479dadd3cfd0cb63e36bdc62ab1128de8886ad1b4c37630f9963c55"
+      "tag": "glebe-v0.6.0",
+      "commit": "d6954a07bd8cda255a402f488f1b6b669b222ea0",
+      "asset": "glebe-v0.6.0.zip",
+      "sha256": "199b74f36233f2f1de131063701de42d68abd250ecb345ca536c99133a559f61",
+      "tree_sha256": "5d284909228c88126da9932fa9167bf486941fad1e7c19694cb99a99ef6c2c3e"
     },
     {
       "id": "code430.ottawa-hintonburg",
       "folder": "ottawa-hintonburg",
       "repo": "Code430Packs/Location-OttawaOnCa",
-      "tag": "hintonburg-v0.5.1",
-      "commit": "ca8e13663184bd34099fd80e3d48bc10c24cd181",
-      "asset": "hintonburg-v0.5.1.zip",
-      "sha256": "b5581092a8e26b5709d1eb91ca975531e5d73b1941310e579815a47193fcaa10",
-      "tree_sha256": "51669e5aa21794abce787781fee7fb7f05afb1ed52f3475029f8c42774f0b9a3"
+      "tag": "hintonburg-v0.6.0",
+      "commit": "d6954a07bd8cda255a402f488f1b6b669b222ea0",
+      "asset": "hintonburg-v0.6.0.zip",
+      "sha256": "0ff6f0fbb066257244fba0e22c29a863d37bf11d90eff9676e7f0938adbd009f",
+      "tree_sha256": "b4617eb512deeb981084d946a1a930507f90c83f366b75a7e89c57ead0848380"
     }
   ]
 }

@@ -14,6 +14,6 @@
 - [ ] 3.2 Text within range, lit at night; "For Lease" on vacant bays; screenshots of Bank Street and Wellington West in each tone, day and night
 
 ## 4. Packs and verification
-- [ ] 4.1 Re-export Centretown, the Glebe and Hintonburg (minor bump); lock them
+- [x] 4.1 Re-export Centretown, the Glebe and Hintonburg (minor bump); lock them
 - [ ] 4.2 Deck benchmark on Bank Street against main
 - [ ] 4.3 Human walks Bank Street, Elgin and Wellington West on the Deck in each tone
