@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- Code 430 shop sign icon (CC BY-SA 4.0): a croissant with crumbs -->
+<path d="M6 40 Q4 28 14 26 Q18 14 32 14 Q46 14 50 26 Q60 28 58 40 Q48 44 32 42 Q16 44 6 40 Z" fill="#fff"/><path d="M20 22 L24 40 M32 16 V42 M44 22 L40 40" stroke="#000" stroke-opacity="0.35" stroke-width="2.5"/><circle cx="14" cy="52" r="2.5" fill="#fff"/><circle cx="26" cy="56" r="2" fill="#fff"/><circle cx="44" cy="54" r="2.5" fill="#fff"/>
+</svg>

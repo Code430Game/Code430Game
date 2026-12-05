@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- Code 430 shop sign icon (CC BY-SA 4.0): a jar with a plus -->
+<rect x="16" y="6" width="32" height="8" rx="2" fill="#fff"/><path d="M14 16 H50 Q54 16 54 22 V54 Q54 58 50 58 H14 Q10 58 10 54 V22 Q10 16 14 16 Z" fill="#fff"/><path d="M32 26 V48 M21 37 H43" stroke="#000" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -6,7 +6,7 @@
 
 ## 2. Content
 - [x] 2.1 `game/content/base/brands.v0.json`: palette and brand styles (contrast test for both), about 12 categories × 3–4 set brands, about 10 chain parodies, mad-lib word lists, kind weights; every brand with clean, gritty, dystopia and fallback variants and descriptors
-- [ ] 2.2 Icon atlas (original art), one icon per category and per brand, under 4 MB
+- [x] 2.2 Icon atlas (original art), one icon per category and per brand, under 4 MB
 - [x] 2.3 Pack override of brands, like ads; tests
 
 ## 3. Game
