@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://code430.dev/schemas/brands.schema.v0.json",
+  "title": "Code 430 shop brands v0",
+  "description": "Brands for storefront signs (add-shop-signs). Each storefront bay's seed picks a brand: a bay with a chain shows the parody that lists that chain; otherwise the weights pick a parody of the category, a set brand or a mad-lib name. A pack may ship only `brands` to add or override brands by id; weights, forms, palette, vacant and madlib come from the base pack. Every background and text pair needs 4.5:1 contrast (checked by the validator). Names are original: no real business name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["brands"],
+  "properties": {
+    "schema_version": {"const": 0},
+    "_comment": {"type": "string"},
+    "weights": {
+      "description": "How often an unchained bay shows each kind of brand. Kinds a category lacks are skipped.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parody", "set", "madlib"],
+      "properties": {
+        "parody": {"type": "number", "minimum": 0},
+        "set": {"type": "number", "minimum": 0},
+        "madlib": {"type": "number", "minimum": 0}
+      }
+    },
+    "forms": {
+      "description": "Sign form weights per category, with a `default` row for the rest. Palette and mad-lib signs use these; set brands and parodies keep their own form.",
+      "type": "object",
+      "required": ["default"],
+      "additionalProperties": {"$ref": "#/$defs/form_weights"}
+    },
+    "palette": {
+      "description": "Background and text colour schemes for mad-lib signs. Neighbouring signs never share a background.",
+      "type": "array",
+      "minItems": 8,
+      "items": {"type": "array", "prefixItems": [{"$ref": "#/$defs/colour"}, {"$ref": "#/$defs/colour"}], "minItems": 2, "maxItems": 2}
+    },
+    "vacant": {
+      "description": "The sign on a vacant bay.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["style", "variants"],
+      "properties": {
+        "style": {"$ref": "#/$defs/style"},
+        "variants": {"$ref": "#/$defs/variants"}
+      }
+    },
+    "madlib": {
+      "description": "Mad-lib names: a place word (the street or the district) plus a category word for the tone, sometimes with a suffix.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suffix_chance", "suffixes", "words"],
+      "properties": {
+        "suffix_chance": {"type": "number", "minimum": 0, "maximum": 1},
+        "suffixes": {"$ref": "#/$defs/tone_words"},
+        "words": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/category"},
+          "additionalProperties": {"$ref": "#/$defs/tone_words"}
+        }
+      }
+    },
+    "brands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "category", "icon", "style", "variants"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "kind": {"enum": ["parody", "set"]},
+          "category": {"$ref": "#/$defs/category"},
+          "chains": {
+            "description": "Wikidata ids of the chains a parody stands in for (`brand:wikidata` on the map).",
+            "type": "array",
+            "items": {"type": "string", "pattern": "^Q[0-9]+$"}
+          },
+          "icon": {"type": "string", "pattern": "^[a-z0-9_]+$", "description": "Icon name in the sign atlas."},
+          "style": {"$ref": "#/$defs/style"},
+          "descriptors": {"$ref": "#/$defs/descriptors"},
+          "variants": {"$ref": "#/$defs/variants"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "colour": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    "category": {"enum": ["cafe", "restaurant", "fast_food", "bar", "bakery", "convenience", "grocery", "pharmacy", "bank", "hair_beauty", "clothes", "auto", "electronics", "home", "books_gifts", "sports_bikes", "liquor", "health", "entertainment", "services", "shop"]},
+    "form_weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fascia": {"type": "number", "minimum": 0},
+        "awning": {"type": "number", "minimum": 0},
+        "blade": {"type": "number", "minimum": 0}
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bg", "fg", "form", "font"],
+      "properties": {
+        "bg": {"$ref": "#/$defs/colour"},
+        "fg": {"$ref": "#/$defs/colour"},
+        "form": {"enum": ["fascia", "awning", "blade"]},
+        "font": {"enum": ["bold", "serif", "script", "condensed", "rounded"]}
+      }
+    },
+    "descriptors": {
+      "type": "object",
+      "additionalProperties": {"enum": ["none", "mild", "strong", "stylized"]}
+    },
+    "variants": {
+      "description": "Keyed by tone mode id, plus 'fallback'. A variant may change the colours for that tone.",
+      "type": "object",
+      "required": ["fallback"],
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 24},
+          "slogan": {"type": "string", "maxLength": 40},
+          "bg": {"$ref": "#/$defs/colour"},
+          "fg": {"$ref": "#/$defs/colour"},
+          "descriptors": {"$ref": "#/$defs/descriptors"}
+        }
+      }
+    },
+    "tone_words": {
+      "type": "object",
+      "required": ["fallback"],
+      "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 20}}
+    }
+  }
+}

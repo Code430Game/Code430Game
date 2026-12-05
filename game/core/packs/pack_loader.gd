@@ -32,12 +32,12 @@ const IGNORED_NAMES: PackedStringArray = [".DS_Store", ".gitkeep"]
 ## Content types the registry serves: the key of the item list inside the file ("" when the
 ## file is one item). Mirrors CONTENT_SCHEMAS in tools/pack_tools/validate.py.
 const CONTENT_LIST_KEYS := {
-	"ads": "ads", "vehicles": "vehicles", "weapons": "weapons", "factions": "factions", "turf": "turfs",
+	"ads": "ads", "brands": "brands", "vehicles": "vehicles", "weapons": "weapons", "factions": "factions", "turf": "turfs",
 	"lap": "laps", "radio": "stations", "music": "tracks", "palettes": "", "presets": "presets", "missions": "missions",
 }
 ## A v0 manifest has no index: these file names imply their type.
 const V0_CONTENT_FILES := {
-	"ads.v0.json": "ads", "vehicles.v0.json": "vehicles", "weapons.v0.json": "weapons", "factions.v0.json": "factions",
+	"ads.v0.json": "ads", "brands.v0.json": "brands", "vehicles.v0.json": "vehicles", "weapons.v0.json": "weapons", "factions.v0.json": "factions",
 	"turf.v0.json": "turf", "lap.v0.json": "lap", "radio.v0.json": "radio", "music.v0.json": "music",
 }
 const ID_PATTERN := "^[a-z0-9]+(\\.[a-z0-9-]+)+$"

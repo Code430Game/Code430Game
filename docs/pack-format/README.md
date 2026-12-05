@@ -41,7 +41,7 @@ the content registry see v0 and v1 packs alike.
 | `schema_version` | yes | `1`. |
 | `supported_modes` | yes | As in v0, now required. |
 | `max_descriptors` | yes | As in v0, now required (may be `{}`). |
-| `content` | no | Index of the pack's content files: `[{"type": "ads", "path": "ads.v0.json"}, ...]`. Types: `ads`, `vehicles`, `weapons`, `factions`, `turf`, `lap`, `radio`, `music`, `palettes`, `presets`, `missions`. Every path is relative to the pack folder, inside it, and must validate against the type's schema. |
+| `content` | no | Index of the pack's content files: `[{"type": "ads", "path": "ads.v0.json"}, ...]`. Types: `ads`, `brands`, `vehicles`, `weapons`, `factions`, `turf`, `lap`, `radio`, `music`, `palettes`, `presets`, `missions`. Every path is relative to the pack folder, inside it, and must validate against the type's schema. |
 | `character` | character packs | `palettes` (path of a `character-palettes.schema.v1.json` file) and optional `presets` (`character-presets.schema.v1.json`). List the same files in `content[]` as `palettes` and `presets`. |
 | `story` | story packs except `code430.base` | `map` (id of the map pack the stories are placed on, also declared as a dependency) and `missions` (paths, add-story-pack). |
 
@@ -126,6 +126,14 @@ Items carry `variants` keyed by mode plus a required `fallback`. The game picks 
 mode's variant when it exists and is allowed, else the fallback when allowed, else hides the
 item (a billboard goes blank). First item type: billboard ads in `ads.v0.json`
 (schema `ads.schema.v0.json`): text, a background colour and descriptors per variant.
+
+Shop sign brands live in `brands.v0.json` (schema `brands.schema.v0.json`, add-shop-signs).
+Each brand is a chain `parody` (listing the Wikidata ids of the chains it stands in for) or a
+`set` brand of one category, with an icon, a style (background, text colour, sign form and
+font) and per-mode variants holding a name, a slogan and optional colours. The base pack also
+holds the kind weights, form weights, a palette, the vacant sign and the mad-lib word lists; a
+pack ships only `brands` to add local brands or override a base one by id. Every colour pair
+needs 4.5:1 contrast, and names are original: never a real business name.
 
 ## Map pack files
 | File | Required | Contents |
