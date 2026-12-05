@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Storefronts From The Map
-The importer SHALL place each mapped shop, food place and service business in the design's list in a bay of its building's street face (or, when no face is within 25 m of a road, the face nearest a road), store-width where the face has room, recording its category, its chain's Wikidata id if it has one, and a seed, and SHALL NOT write real business names to the pack.
+The importer SHALL place each mapped shop, food place and service business in the design's list in a bay of its building's street face (or, when no face is within 25 m of a road, the face nearest a road), store-width where the face has room; a shop more than 20 m inside its building (in a mall) SHALL take only a free bay, and SHALL NOT narrow the frontage. Each bay records its category, its chain's Wikidata id if it has one, and a seed, and SHALL NOT write real business names to the pack.
 
 #### Scenario: A café mapped as a point
 - **WHEN** a café is mapped as a point inside a building on Bank Street
@@ -15,12 +15,16 @@ The importer SHALL place each mapped shop, food place and service business in th
 - **WHEN** a mapped shop is in a building whose nearest face is 40 m from any road
 - **THEN** it gets a bay on that nearest face
 
+#### Scenario: A mall
+- **WHEN** a mall has more shops mapped inside it than bays on its street faces
+- **THEN** its frontage keeps bays of at least 6 m, its inner shops fill the free ones, and the rest get no sign
+
 #### Scenario: A long block
 - **WHEN** a building's street face is 40 m long
 - **THEN** it is split into bays between 6 and 10 m wide, each of which can hold its own store
 
 ### Requirement: Storefront Clusters
-Bays with no mapped shop SHALL become stores only between mapped shops less than 60 m apart on the same side of the same street, or inside a mapped retail area. Other bays SHALL keep the building's own ground floor, and vacant shops SHALL show a "For Lease" sign.
+Bays with no mapped shop SHALL become stores only between mapped shops less than 60 m apart on the same side of the same street, or inside a mapped retail area. Apartments, terraces, other homes and buildings taken for houses SHALL NOT get filler. Other bays SHALL keep the building's own ground floor, and vacant shops SHALL show a "For Lease" sign.
 
 #### Scenario: A gap in a shopping strip
 - **WHEN** two mapped shops on the same side of Bank Street are 40 m apart

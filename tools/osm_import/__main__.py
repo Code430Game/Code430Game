@@ -46,6 +46,7 @@ from osm_import.region import (
     projector_for,
 )
 from osm_import.services import build_services, services_query
+from osm_import.storefronts import build_storefronts, storefronts_query
 from osm_import.validation import render_markdown
 from osm_import.vegetation import build_vegetation, vegetation_query
 from osm_import.walls import build_walls, shape_ground_at_walls
@@ -184,6 +185,7 @@ def _import(args: argparse.Namespace) -> int:
             ("parking", "parking_json"),
             ("bridges", "bridges_json"),
             ("services", "services_json"),
+            ("storefronts", "storefronts_json"),
             ("vegetation", "vegetation_json"),
         ):
             rel = region.get("inputs", {}).get(layer)
@@ -375,6 +377,21 @@ def _import(args: argparse.Namespace) -> int:
         )
         result.report.summary["services"] = services.counts()
         result.report.summary["service_addresses"] = services.address_sources()
+        # Storefronts (add-shop-signs) need buildings. A region that brings its own map inputs
+        # (a generated district) has no shops unless it names a storefronts input too.
+        storefronts = None
+        if buildings is not None and (args.storefronts_json or not args.osm_json):
+            if args.storefronts_json:
+                sf_payload = json.loads(args.storefronts_json.read_text(encoding="utf-8"))
+                sources.append(_source("storefronts", None, args.storefronts_json))
+            else:
+                sf_payload, meta = fetch_query(storefronts_query(bbox), bbox, args.cache_dir)
+                sources.append(_source("storefronts", meta))
+            storefronts = build_storefronts(sf_payload, bbox, proj, result.graph, buildings)
+            result.report.summary["storefronts"] = storefronts.counts()
+            result.report.summary["storefront_categories"] = storefronts.categories()
+            if storefronts.narrow_faces:
+                result.report.summary["storefront_narrow_faces"] = storefronts.narrow_faces
         result.report.summary["terrain"] = tstats
         if previous is not None:
             overrides = Path("overrides.json")
@@ -410,6 +427,7 @@ def _import(args: argparse.Namespace) -> int:
             bridges,
             vegetation,
             services,
+            storefronts=storefronts,
             spawn=getattr(args, "spawn", None),
             yards=yards,
             border=border,
@@ -443,6 +461,8 @@ def _import(args: argparse.Namespace) -> int:
         print(f"bridges: {bridges.counts()}")
         print(f"vegetation: {vegetation.counts()}")
         print(f"services: {services.counts()}, addresses {services.address_sources()}")
+        if storefronts is not None:
+            print(f"storefronts: {storefronts.counts()}")
         if buildings is not None:
             print(
                 f"buildings: {len(buildings.buildings)} footprints, heights {buildings.height_sources}"
@@ -551,6 +571,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     imp.add_argument(
         "--services-json", type=Path, help="Read this Overpass services JSON instead of fetching"
+    )
+    imp.add_argument(
+        "--storefronts-json",
+        type=Path,
+        help="Read this Overpass shops and retail-areas JSON instead of fetching",
     )
     imp.add_argument(
         "--vegetation-json",
