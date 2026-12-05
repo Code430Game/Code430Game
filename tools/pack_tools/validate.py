@@ -31,6 +31,9 @@ CONTENT_DIR = REPO_ROOT / "game" / "core" / "content"
 DESCRIPTORS_PATH = CONTENT_DIR / "content-descriptors.v0.json"
 MODES_DIR = CONTENT_DIR / "modes"
 ADS_NAME = "ads.v0.json"
+BRANDS_SCHEMA_PATH = FORMAT_DIR / "brands.schema.v0.json"
+BRANDS_NAME = "brands.v0.json"
+MIN_SIGN_CONTRAST = 4.5
 VEHICLES_SCHEMA_PATH = FORMAT_DIR / "vehicles.schema.v0.json"
 VEHICLES_NAME = "vehicles.v0.json"
 PARKING_SCHEMA_PATH = FORMAT_DIR / "parking.schema.v0.json"
@@ -60,6 +63,7 @@ BASE_WEAPONS_PATH = REPO_ROOT / "game" / "actors" / "combat" / "weapons.v0.json"
 # add-story-pack lands; its files must exist and parse.
 CONTENT_SCHEMAS: dict[str, tuple[Path | None, str | None]] = {
     "ads": (ADS_SCHEMA_PATH, "ads"),
+    "brands": (BRANDS_SCHEMA_PATH, "brands"),
     "vehicles": (VEHICLES_SCHEMA_PATH, "vehicles"),
     "weapons": (WEAPONS_SCHEMA_PATH, "weapons"),
     "factions": (FACTIONS_SCHEMA_PATH, "factions"),
@@ -74,6 +78,7 @@ CONTENT_SCHEMAS: dict[str, tuple[Path | None, str | None]] = {
 # A v0 manifest has no content index: these file names imply their type.
 V0_CONTENT_FILES: dict[str, str] = {
     ADS_NAME: "ads",
+    BRANDS_NAME: "brands",
     VEHICLES_NAME: "vehicles",
     WEAPONS_NAME: "weapons",
     FACTIONS_NAME: "factions",
@@ -361,6 +366,62 @@ def validate_ads(
     return item_content_checks(ADS_NAME, ads.get("ads", []), desc, modes, supported)
 
 
+def contrast_ratio(a: str, b: str) -> float:
+    """WCAG contrast ratio of two '#rrggbb' colours (1 to 21)."""
+
+    def luminance(hex_colour: str) -> float:
+        channels = [int(hex_colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def validate_brands(
+    brands: dict, manifest: dict, desc: dict, modes: dict, brands_validator: Draft202012Validator
+) -> tuple[list[str], list[str]]:
+    """Schema, readability and tone checks for a brands file: every palette scheme, brand style
+    and per-tone colour change needs MIN_SIGN_CONTRAST, ids are unique, and a parody names the
+    chains it stands in for. Returns (errors, warnings)."""
+    errors = _schema_errors(BRANDS_NAME, brands, brands_validator)
+    if errors:
+        return errors, []
+
+    def check(where: str, bg: str, fg: str) -> None:
+        ratio = contrast_ratio(bg, fg)
+        if ratio < MIN_SIGN_CONTRAST:
+            errors.append(
+                f"{BRANDS_NAME} {where}: {fg} on {bg} has contrast {ratio:.2f}, "
+                f"needs {MIN_SIGN_CONTRAST}"
+            )
+
+    for index, (bg, fg) in enumerate(brands.get("palette", [])):
+        check(f"palette[{index}]", bg, fg)
+    vacant = brands.get("vacant")
+    if vacant:
+        check("vacant", vacant["style"]["bg"], vacant["style"]["fg"])
+    seen: set[str] = set()
+    for brand in brands["brands"]:
+        bid = brand["id"]
+        if bid in seen:
+            errors.append(f"{BRANDS_NAME}: duplicate id '{bid}'")
+        seen.add(bid)
+        if brand["kind"] == "parody" and not brand.get("chains"):
+            errors.append(f"{BRANDS_NAME} {bid}: a parody needs the chains it stands in for")
+        style = brand["style"]
+        check(bid, style["bg"], style["fg"])
+        for key, variant in brand["variants"].items():
+            if "bg" in variant or "fg" in variant:
+                check(
+                    f"{bid}/{key}", variant.get("bg", style["bg"]), variant.get("fg", style["fg"])
+                )
+    supported = [m for m in manifest.get("supported_modes", []) if m in modes]
+    items = list(brands["brands"]) + ([{"id": "vacant", **vacant}] if vacant else [])
+    e, w = item_content_checks(BRANDS_NAME, items, desc, modes, supported)
+    return errors + e, w
+
+
 def validate_vehicles(
     vehicles: dict, desc: dict, vehicles_validator: Draft202012Validator
 ) -> list[str]:
@@ -587,6 +648,10 @@ def validate_content(
             e, w = validate_ads(data, manifest, desc, modes, load_schema(schema_path))
             errors.extend(x.replace(ADS_NAME, rel, 1) for x in e)
             warnings.extend(x.replace(ADS_NAME, rel, 1) for x in w)
+        elif ctype == "brands":
+            e, w = validate_brands(data, manifest, desc, modes, load_schema(schema_path))
+            errors.extend(x.replace(BRANDS_NAME, rel, 1) for x in e)
+            warnings.extend(x.replace(BRANDS_NAME, rel, 1) for x in w)
         elif ctype == "vehicles":
             errors.extend(validate_vehicles(data, desc, load_schema(schema_path)))
         elif ctype == "weapons":

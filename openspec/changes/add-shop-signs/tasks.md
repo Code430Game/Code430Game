@@ -5,9 +5,9 @@
 - [x] 1.4 `storefronts.v0.json`, schema, validator (no source `name` value anywhere); pack-format docs
 
 ## 2. Content
-- [ ] 2.1 `game/content/base/brands.v0.json`: palette and brand styles (contrast test for both), about 12 categories × 3–4 set brands, about 10 chain parodies, mad-lib word lists, kind weights; every brand with clean, gritty, dystopia and fallback variants and descriptors
-- [ ] 2.2 Icon atlas (original art), one icon per category and per brand, under 4 MB
-- [ ] 2.3 Pack override of brands, like ads; tests
+- [x] 2.1 `game/content/base/brands.v0.json`: palette and brand styles (contrast test for both), about 12 categories × 3–4 set brands, about 10 chain parodies, mad-lib word lists, kind weights; every brand with clean, gritty, dystopia and fallback variants and descriptors
+- [x] 2.2 Icon atlas (original art), one icon per category and per brand, under 4 MB
+- [x] 2.3 Pack override of brands, like ads; tests
 
 ## 3. Game
 - [ ] 3.1 `shop_signs.gd`: brand pick from the seed; sign forms; neighbours never share a scheme; MultiMesh per chunk; tests that the same seed gives the same sign and a tone switch keeps which store is which

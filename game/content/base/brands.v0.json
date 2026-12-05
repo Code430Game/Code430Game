@@ -1,0 +1,385 @@
+{
+  "schema_version": 0,
+  "_comment": "Shop signs (add-shop-signs). The game picks a brand for each storefront bay from its seed: a chain bay shows its parody; otherwise weights pick a parody of the category, a set brand or a mad-lib name. Packs can add or override brands by id; the other sections come from base. Every name is original; parodies mock a chain's theme, never its logo, colours or a sound-alike name.",
+  "weights": {"parody": 20, "set": 50, "madlib": 30},
+  "forms": {"default": {"fascia": 70, "awning": 20, "blade": 10}, "cafe": {"fascia": 40, "awning": 45, "blade": 15}, "bakery": {"fascia": 40, "awning": 45, "blade": 15}, "restaurant": {"fascia": 50, "awning": 35, "blade": 15}, "bar": {"fascia": 45, "awning": 10, "blade": 45}, "hair_beauty": {"fascia": 60, "awning": 15, "blade": 25}},
+  "palette": [["#1b1b1b", "#ffffff"], ["#ffffff", "#1b1b1b"], ["#0d3b66", "#ffffff"], ["#f4d35e", "#1b1b1b"], ["#7b2d26", "#ffffff"], ["#e9f1f7", "#0d3b66"], ["#2e5e4e", "#ffffff"], ["#f7e1d7", "#4a2c2a"], ["#3c1642", "#ffffff"], ["#ffd6a5", "#3a2a1a"], ["#006d77", "#ffffff"], ["#ffe8d6", "#6b4226"], ["#22223b", "#f2e9e4"], ["#c9ada7", "#22223b"], ["#5f0f40", "#fff3b0"], ["#e0fbfc", "#3d5a80"]],
+  "vacant": {"style": {"bg": "#ffffff", "fg": "#b71c1c", "form": "fascia", "font": "bold"}, "variants": {"clean": {"name": "FOR LEASE", "slogan": "Your shop here!"}, "gritty": {"name": "FOR LEASE", "slogan": "Previous tenant: gone."}, "dystopia": {"name": "UNIT AVAILABLE", "slogan": "Lease approved by algorithm.", "descriptors": {"dystopia_tech": "mild"}}, "fallback": {"name": "FOR LEASE", "slogan": "Retail space available."}}},
+  "madlib": {
+    "suffix_chance": 0.3,
+    "suffixes": {"clean": ["& Sons", "& Daughters", "Co.", "Express"], "gritty": ["& Sons", "Express", "Bros.", "Ltd."], "dystopia": ["Inc.", "Corp.", "Holdings", "Unit 7"], "fallback": ["Co."]},
+    "words": {
+      "cafe": {"clean": ["Coffee", "Beanery", "Café"], "gritty": ["Grind", "Jitters", "Caffeine Den"], "dystopia": ["Stim Bar", "Caffeine Dispensary"], "fallback": ["Coffee"]},
+      "restaurant": {"clean": ["Kitchen", "Bistro", "Eatery"], "gritty": ["Grease Pit", "Chow House", "Diner"], "dystopia": ["Ration Hall", "Nutrient Bar"], "fallback": ["Restaurant"]},
+      "fast_food": {"clean": ["Burgers", "Fries", "Shawarma"], "gritty": ["Fry Shack", "Greasy Spoon", "Late Night Eats"], "dystopia": ["Calorie Depot", "Snack Kiosk"], "fallback": ["Take-Out"]},
+      "bar": {"clean": ["Pub", "Tavern", "Taproom"], "gritty": ["Watering Hole", "Dive", "Saloon"], "dystopia": ["Sedation Lounge", "Drink Hall"], "fallback": ["Bar"]},
+      "bakery": {"clean": ["Bakery", "Bake Shop"], "gritty": ["Buns", "Dough House"], "dystopia": ["Bread Ration", "Loaf Depot"], "fallback": ["Bakery"]},
+      "convenience": {"clean": ["Variety", "Corner Store", "Mini Mart"], "gritty": ["Smokes & Lotto", "Quick Stop"], "dystopia": ["Supply Node", "Vend Hall"], "fallback": ["Convenience"]},
+      "grocery": {"clean": ["Market", "Grocer", "Food Mart"], "gritty": ["Discount Foods", "Bargain Grocer"], "dystopia": ["Ration Mart", "Food Allotment"], "fallback": ["Grocery"]},
+      "pharmacy": {"clean": ["Pharmacy", "Apothecary"], "gritty": ["Pill Counter", "Drug Store"], "dystopia": ["Compliance Pharmacy", "Med Dispensary"], "fallback": ["Pharmacy"]},
+      "bank": {"clean": ["Credit Union", "Savings"], "gritty": ["Loans", "Cheque Cashing"], "dystopia": ["Debt Office", "Credit Bureau"], "fallback": ["Bank"]},
+      "hair_beauty": {"clean": ["Salon", "Barbers", "Beauty"], "gritty": ["Clip Joint", "Chop Shop"], "dystopia": ["Appearance Clinic", "Face Bar"], "fallback": ["Hair"]},
+      "clothes": {"clean": ["Outfitters", "Boutique", "Clothing"], "gritty": ["Threads", "Rags"], "dystopia": ["Uniform Supply", "Garment Depot"], "fallback": ["Clothing"]},
+      "auto": {"clean": ["Auto", "Garage", "Tire"], "gritty": ["Body Shop", "Muffler Hut"], "dystopia": ["Vehicle Compliance", "Auto Leasing"], "fallback": ["Auto Service"]},
+      "electronics": {"clean": ["Electronics", "Phone Repair"], "gritty": ["Cell Shack", "Gadget Pawn"], "dystopia": ["Implant Repair", "Device Bureau"], "fallback": ["Electronics"]},
+      "home": {"clean": ["Hardware", "Home", "Furniture"], "gritty": ["Junk Emporium", "Fix-It"], "dystopia": ["Habitat Supply", "Pod Furnishings"], "fallback": ["Home Store"]},
+      "books_gifts": {"clean": ["Books", "Gifts", "Cards"], "gritty": ["Knick-Knacks", "Junk & Gifts"], "dystopia": ["Approved Reading", "Memory Shop"], "fallback": ["Gifts"]},
+      "sports_bikes": {"clean": ["Cycle", "Sports", "Ski & Board"], "gritty": ["Bike Pawn", "Sweat Shop"], "dystopia": ["Fitness Compliance", "Pedal Depot"], "fallback": ["Sports"]},
+      "liquor": {"clean": ["Wine Shop", "Spirits"], "gritty": ["Booze Barn", "Liquor Hut"], "dystopia": ["Spirit Ration", "Sedative Shop"], "fallback": ["Wine & Spirits"]},
+      "health": {"clean": ["Clinic", "Dental", "Physio"], "gritty": ["Walk-In", "Patch-Up"], "dystopia": ["Wellness Audit", "Bio Clinic"], "fallback": ["Clinic"]},
+      "entertainment": {"clean": ["Cinema", "Arcade", "Games"], "gritty": ["Pool Hall", "Arcade"], "dystopia": ["Distraction Hall", "Feed Theatre"], "fallback": ["Entertainment"]},
+      "services": {"clean": ["Services", "Print & Copy", "Cleaners"], "gritty": ["Pawn", "Cash & Carry"], "dystopia": ["Citizen Services", "Records Office"], "fallback": ["Services"]},
+      "shop": {"clean": ["Shop", "Goods", "Emporium"], "gritty": ["Stuff", "Discount"], "dystopia": ["Goods Depot", "Commerce Unit"], "fallback": ["Shop"]}
+    }
+  },
+  "brands": [
+    {"id": "base.pucks", "kind": "parody", "category": "cafe", "chains": ["Q175106"], "icon": "pucks", "style": {"bg": "#1c3557", "fg": "#f4c542", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "PUCKS COFFEE", "slogan": "Double-double, eh?"},
+      "gritty": {"name": "PUCKS COFFEE", "slogan": "Lineup out the door. Every door."},
+      "dystopia": {"name": "PUCKS NUTRI-COFFEE", "slogan": "Ration card accepted. Smile.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "PUCKS COFFEE", "slogan": "Fresh pot every 20 minutes."}
+    }},
+    {"id": "base.misspelt", "kind": "parody", "category": "cafe", "chains": ["Q37158"], "icon": "misspelt", "style": {"bg": "#3b2a4f", "fg": "#ffffff", "form": "awning", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "MISSPELT COFFEE CO.", "slogan": "We'll get your name right. Someday."},
+      "gritty": {"name": "MISSPELT COFFEE CO.", "slogan": "Seven bucks. Wifi password extra."},
+      "dystopia": {"name": "MISSPELT COFFEE CO.", "slogan": "Your name, spelled from your retina.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "MISSPELT COFFEE CO.", "slogan": "Lattes for the laptop crowd."}
+    }},
+    {"id": "base.runnerup", "kind": "parody", "category": "cafe", "chains": ["Q862180"], "icon": "runnerup", "style": {"bg": "#f2e6d0", "fg": "#5a1f1f", "form": "fascia", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "RUNNER-UP ROASTERS", "slogan": "Proudly almost the best."},
+      "gritty": {"name": "RUNNER-UP ROASTERS", "slogan": "Nobody's first choice. Open late."},
+      "dystopia": {"name": "RUNNER-UP ROASTERS", "slogan": "Ranked second by your social score.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "RUNNER-UP ROASTERS", "slogan": "Coffee and a comfy corner."}
+    }},
+    {"id": "base.tunnelsubs", "kind": "parody", "category": "fast_food", "chains": ["Q244457"], "icon": "tunnelsubs", "style": {"bg": "#2d2d2d", "fg": "#ffd23f", "form": "fascia", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "TUNNEL SUBS", "slogan": "Built fresh by sandwich engineers."},
+      "gritty": {"name": "TUNNEL SUBS", "slogan": "Footlong-ish. Don't measure."},
+      "dystopia": {"name": "TUNNEL SUBS", "slogan": "Bread-like product, transit approved.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "TUNNEL SUBS", "slogan": "Subs made the way you want."}
+    }},
+    {"id": "base.bigtop", "kind": "parody", "category": "fast_food", "chains": ["Q38076"], "icon": "bigtop", "style": {"bg": "#1e5aa8", "fg": "#ffffff", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "BIG TOP BURGERS", "slogan": "Fun-size meals, big appetites."},
+      "gritty": {"name": "BIG TOP BURGERS", "slogan": "The clown is holding your fries."},
+      "dystopia": {"name": "BIG TOP NUTRIBURGER", "slogan": "Billions served. Billions tracked.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "BIG TOP BURGERS", "slogan": "Burgers, fries and shakes."}
+    }},
+    {"id": "base.jinglepizza", "kind": "parody", "category": "fast_food", "chains": ["Q1194143"], "icon": "jinglepizza", "style": {"bg": "#ff8c00", "fg": "#1a1a1a", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "JINGLE PIZZA", "slogan": "You know the number. Sing it."},
+      "gritty": {"name": "JINGLE PIZZA", "slogan": "Stuck in your head. And your arteries."},
+      "dystopia": {"name": "JINGLE PIZZA", "slogan": "The jingle is now mandatory.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "JINGLE PIZZA", "slogan": "Slices and delivery."}
+    }},
+    {"id": "base.bonsoir", "kind": "parody", "category": "convenience", "chains": ["Q3268010"], "icon": "bonsoir", "style": {"bg": "#23395b", "fg": "#ffb347", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "BONSOIR DÉPANNEUR", "slogan": "From bonjour to bonsoir."},
+      "gritty": {"name": "BONSOIR DÉPANNEUR", "slogan": "Scratch tickets and regret, 24/7."},
+      "dystopia": {"name": "BONSOIR NIGHT DEPOT", "slogan": "Curfew snacks. ID scanned at door.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "BONSOIR DÉPANNEUR", "slogan": "Open all night."}
+    }},
+    {"id": "base.hastymart", "kind": "parody", "category": "convenience", "chains": ["Q123410085"], "icon": "hastymart", "style": {"bg": "#0f6b5c", "fg": "#ffffff", "form": "fascia", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "HASTY MART", "slogan": "In and out in a minute."},
+      "gritty": {"name": "HASTY MART", "slogan": "Quick stop. No questions."},
+      "dystopia": {"name": "HASTY MART", "slogan": "Auto-checkout. Auto-charge.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "HASTY MART", "slogan": "Milk, bread and lottery."}
+    }},
+    {"id": "base.tartan", "kind": "parody", "category": "bank", "chains": ["Q451476"], "icon": "tartan", "style": {"bg": "#f3f3f0", "fg": "#203a73", "form": "fascia", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "TARTAN TRUST", "slogan": "Sensible savings since forever."},
+      "gritty": {"name": "TARTAN TRUST", "slogan": "Hidden fees under every kilt."},
+      "dystopia": {"name": "TARTAN TRUST", "slogan": "Your credit is your citizenship.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "TARTAN TRUST", "slogan": "Banking and mortgages."}
+    }},
+    {"id": "base.monarch", "kind": "parody", "category": "bank", "chains": ["Q735261"], "icon": "monarch", "style": {"bg": "#4a2a6b", "fg": "#ffffff", "form": "fascia", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "MONARCH SAVINGS", "slogan": "Treat your money like royalty."},
+      "gritty": {"name": "MONARCH SAVINGS", "slogan": "Rich since forever. You? Eh."},
+      "dystopia": {"name": "MONARCH SAVINGS", "slogan": "Loyalty mandatory. Interest optional.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "MONARCH SAVINGS", "slogan": "Chequing, savings, loans."}
+    }},
+    {"id": "base.comfychair", "kind": "parody", "category": "bank", "chains": ["Q1080670"], "icon": "comfychair", "style": {"bg": "#6b3e1f", "fg": "#fff4e0", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "COMFY CHAIR TRUST", "slogan": "Sit down. Stay a while."},
+      "gritty": {"name": "COMFY CHAIR TRUST", "slogan": "Sit down. This is about your loan."},
+      "dystopia": {"name": "COMFY CHAIR TRUST", "slogan": "The chair takes your pulse. Relax.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "COMFY CHAIR TRUST", "slogan": "Open Sundays."}
+    }},
+    {"id": "base.bagelcity", "kind": "parody", "category": "bank", "chains": ["Q806693"], "icon": "bagelcity", "style": {"bg": "#e8d9b5", "fg": "#3d2b1f", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "BAGEL CITY BANK", "slogan": "Hole-y good rates."},
+      "gritty": {"name": "BAGEL CITY BANK", "slogan": "We keep the dough. You get the hole."},
+      "dystopia": {"name": "BAGEL CITY BANK", "slogan": "Debt, wood-fired and forever."},
+      "fallback": {"name": "BAGEL CITY BANK", "slogan": "Banking with a side of cream cheese."}
+    }},
+    {"id": "base.loonieimperial", "kind": "parody", "category": "bank", "chains": ["Q666694"], "icon": "loonieimperial", "style": {"bg": "#12434a", "fg": "#ffffff", "form": "fascia", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "LOONIE IMPERIAL", "slogan": "Every loonie counts."},
+      "gritty": {"name": "LOONIE IMPERIAL", "slogan": "Overdraft fees, imperial size."},
+      "dystopia": {"name": "LOONIE IMPERIAL", "slogan": "Cash is illegal. Ask us why.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "LOONIE IMPERIAL", "slogan": "Personal and business banking."}
+    }},
+    {"id": "base.pointspills", "kind": "parody", "category": "pharmacy", "chains": ["Q1820137"], "icon": "pointspills", "style": {"bg": "#ffffff", "fg": "#1a5e8a", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "POINTS & PILLS", "slogan": "Get well. Get points."},
+      "gritty": {"name": "POINTS & PILLS", "slogan": "Cold meds behind the counter. Ask nice.", "descriptors": {"drugs": "mild"}},
+      "dystopia": {"name": "POINTS & PILLS", "slogan": "Prescriptions auto-refill your debt.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "POINTS & PILLS", "slogan": "Pharmacy, beauty and snacks."}
+    }},
+    {"id": "base.pourboard", "kind": "parody", "category": "liquor", "chains": ["Q845263"], "icon": "pourboard", "style": {"bg": "#2b2b2b", "fg": "#e8c872", "form": "fascia", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "PROVINCIAL POUR BOARD", "slogan": "Wine, beer and bureaucracy."},
+      "gritty": {"name": "PROVINCIAL POUR BOARD", "slogan": "Closes at nine. Plan your crisis."},
+      "dystopia": {"name": "PROVINCIAL POUR BOARD", "slogan": "Your weekly ration has been logged.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "PROVINCIAL POUR BOARD", "slogan": "Wine, beer and spirits."}
+    }},
+    {"id": "base.toonietown", "kind": "parody", "category": "books_gifts", "chains": ["Q3033947"], "icon": "toonietown", "style": {"bg": "#c2185b", "fg": "#ffffff", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "TOONIE TOWN", "slogan": "Everything a toonie. Mostly."},
+      "gritty": {"name": "TOONIE TOWN", "slogan": "Breaks by Tuesday. Still worth it."},
+      "dystopia": {"name": "TOONIE TOWN", "slogan": "Microloans in every aisle.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "TOONIE TOWN", "slogan": "Party, kitchen and craft supplies."}
+    }},
+    {"id": "base.eventualpost", "kind": "parody", "category": "services", "chains": ["Q1032001"], "icon": "eventualpost", "style": {"bg": "#0b3d91", "fg": "#ffffff", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "EVENTUAL POST", "slogan": "Delivered by spring."},
+      "gritty": {"name": "EVENTUAL POST", "slogan": "Sorry we missed you. We didn't try."},
+      "dystopia": {"name": "EVENTUAL POST", "slogan": "All parcels opened for your safety.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "EVENTUAL POST", "slogan": "Mail, parcels and stamps."}
+    }},
+    {"id": "base.slushpot", "kind": "set", "category": "restaurant", "icon": "slushpot", "style": {"bg": "#4a6c6f", "fg": "#ffffff", "form": "fascia", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "THE SLUSH POT", "slogan": "Comfort food for cold days."},
+      "gritty": {"name": "THE SLUSH POT", "slogan": "Soup so good you'll forget your rent."},
+      "dystopia": {"name": "THE SLUSH POT", "slogan": "Synth-stew, now 40% real.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "THE SLUSH POT", "slogan": "Soups, stews and pie."}
+    }},
+    {"id": "base.gravytrain", "kind": "set", "category": "restaurant", "icon": "gravytrain", "style": {"bg": "#8c3b0f", "fg": "#fff3e0", "form": "awning", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "GRAVY TRAIN DINER", "slogan": "All aboard for poutine."},
+      "gritty": {"name": "GRAVY TRAIN DINER", "slogan": "Last stop before the cardiologist."},
+      "dystopia": {"name": "GRAVY TRAIN DINER", "slogan": "Gravy is a right. Lease it monthly.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "GRAVY TRAIN DINER", "slogan": "Poutine and all-day breakfast."}
+    }},
+    {"id": "base.townline", "kind": "set", "category": "restaurant", "icon": "townline", "style": {"bg": "#f0ead2", "fg": "#283618", "form": "awning", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "TOWNLINE KITCHEN", "slogan": "Skate in, eat up."},
+      "gritty": {"name": "TOWNLINE KITCHEN", "slogan": "Like your mom's. If she gave up."},
+      "dystopia": {"name": "TOWNLINE KITCHEN", "slogan": "Window seats, sold separately."},
+      "fallback": {"name": "TOWNLINE KITCHEN", "slogan": "Lunch and dinner."}
+    }},
+    {"id": "base.shawarmageddon", "kind": "set", "category": "fast_food", "icon": "shawarmageddon", "style": {"bg": "#1d3557", "fg": "#f1faee", "form": "fascia", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "SHAWARMAGEDDON", "slogan": "Garlic sauce for everyone."},
+      "gritty": {"name": "SHAWARMAGEDDON", "slogan": "Garlic so strong it's a weapon."},
+      "dystopia": {"name": "SHAWARMAGEDDON", "slogan": "The last shawarma before the end."},
+      "fallback": {"name": "SHAWARMAGEDDON", "slogan": "Shawarma and poutine."}
+    }},
+    {"id": "base.frytanic", "kind": "set", "category": "fast_food", "icon": "frytanic", "style": {"bg": "#003049", "fg": "#fcbf49", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "FRYTANIC", "slogan": "Unsinkable fries."},
+      "gritty": {"name": "FRYTANIC", "slogan": "Going down with the grease."},
+      "dystopia": {"name": "FRYTANIC", "slogan": "Fries reclaimed from the deep."},
+      "fallback": {"name": "FRYTANIC", "slogan": "Fries, dogs and burgers."}
+    }},
+    {"id": "base.moosebite", "kind": "set", "category": "fast_food", "icon": "moosebite", "style": {"bg": "#5c4033", "fg": "#ffe8c2", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "MOOSEBITE BURGERS", "slogan": "A moose-sized bite."},
+      "gritty": {"name": "MOOSEBITE BURGERS", "slogan": "No moose. Probably."},
+      "dystopia": {"name": "MOOSEBITE BURGERS", "slogan": "Lab-grown moose. Tastes like policy.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "MOOSEBITE BURGERS", "slogan": "Burgers and onion rings."}
+    }},
+    {"id": "base.slowdrip", "kind": "set", "category": "cafe", "icon": "slowdrip", "style": {"bg": "#2f3e46", "fg": "#cad2c5", "form": "awning", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "SLOW DRIP", "slogan": "Pour-over. Take it easy."},
+      "gritty": {"name": "SLOW DRIP", "slogan": "Takes twelve minutes. Judge us."},
+      "dystopia": {"name": "SLOW DRIP", "slogan": "Brewed by a laid-off barista bot.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "SLOW DRIP", "slogan": "Pour-over and pastries."}
+    }},
+    {"id": "base.toquebrew", "kind": "set", "category": "cafe", "icon": "toquebrew", "style": {"bg": "#9d0208", "fg": "#ffffff", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "TOQUE & BREW", "slogan": "Warm hats, warm cups."},
+      "gritty": {"name": "TOQUE & BREW", "slogan": "Hangover cure in a paper cup."},
+      "dystopia": {"name": "TOQUE & BREW", "slogan": "Heat rations dispensed hourly.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "TOQUE & BREW", "slogan": "Coffee and hot chocolate."}
+    }},
+    {"id": "base.frostbean", "kind": "set", "category": "cafe", "icon": "frostbean", "style": {"bg": "#e0f4ff", "fg": "#14425c", "form": "awning", "font": "script"}, "descriptors": {}, "variants": {
+      "clean": {"name": "FROSTBEAN CAFÉ", "slogan": "Iced coffee in January. Bold."},
+      "gritty": {"name": "FROSTBEAN CAFÉ", "slogan": "Cold brew, colder staff."},
+      "dystopia": {"name": "FROSTBEAN CAFÉ", "slogan": "Mood-adjusted cold brew.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "FROSTBEAN CAFÉ", "slogan": "Espresso and iced drinks."}
+    }},
+    {"id": "base.twofour", "kind": "set", "category": "bar", "icon": "twofour", "style": {"bg": "#14213d", "fg": "#fca311", "form": "blade", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "THE TWO-FOUR", "slogan": "Pub grub and trivia nights."},
+      "gritty": {"name": "THE TWO-FOUR", "slogan": "Cheap pints. Cheaper decisions."},
+      "dystopia": {"name": "THE TWO-FOUR", "slogan": "Happy hour is state-mandated."},
+      "fallback": {"name": "THE TWO-FOUR", "slogan": "Pub, patio and wings."}
+    }},
+    {"id": "base.snowbank", "kind": "set", "category": "bar", "icon": "snowbank", "style": {"bg": "#f8f9fa", "fg": "#1b263b", "form": "blade", "font": "script"}, "descriptors": {}, "variants": {
+      "clean": {"name": "THE SNOWBANK", "slogan": "Warm up by the fire."},
+      "gritty": {"name": "THE SNOWBANK", "slogan": "Where your night ends. Face first."},
+      "dystopia": {"name": "THE SNOWBANK", "slogan": "Drinks dispensed by face scan.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "THE SNOWBANK", "slogan": "Cocktails and live music."}
+    }},
+    {"id": "base.lastcall", "kind": "set", "category": "bar", "icon": "lastcall", "style": {"bg": "#3c096c", "fg": "#ffd60a", "form": "blade", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "LAST CALL LOUNGE", "slogan": "Mocktails and good tunes."},
+      "gritty": {"name": "LAST CALL LOUNGE", "slogan": "Last call was an hour ago. Stay."},
+      "dystopia": {"name": "LAST CALL LOUNGE", "slogan": "Last call is permanent."},
+      "fallback": {"name": "LAST CALL LOUNGE", "slogan": "Lounge and late-night food."}
+    }},
+    {"id": "base.riseshine", "kind": "set", "category": "bakery", "icon": "riseshine", "style": {"bg": "#fff1c1", "fg": "#7a3e00", "form": "awning", "font": "script"}, "descriptors": {}, "variants": {
+      "clean": {"name": "RISE & SHINE BAKERY", "slogan": "Fresh at 6 a.m."},
+      "gritty": {"name": "RISE & SHINE BAKERY", "slogan": "Up before you. Every day. Smug."},
+      "dystopia": {"name": "RISE & SHINE BAKERY", "slogan": "Bread printed fresh at 6 a.m.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "RISE & SHINE BAKERY", "slogan": "Bread, buns and butter tarts."}
+    }},
+    {"id": "base.butterbarn", "kind": "set", "category": "bakery", "icon": "butterbarn", "style": {"bg": "#6f4518", "fg": "#fff8e7", "form": "awning", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "BUTTER TART BARN", "slogan": "Runny or firm? We don't judge."},
+      "gritty": {"name": "BUTTER TART BARN", "slogan": "Runny or firm. Pick a side."},
+      "dystopia": {"name": "BUTTER TART BARN", "slogan": "Butter tarts, butter-adjacent."},
+      "fallback": {"name": "BUTTER TART BARN", "slogan": "Tarts, pies and cookies."}
+    }},
+    {"id": "base.crumbsville", "kind": "set", "category": "bakery", "icon": "crumbsville", "style": {"bg": "#ffd6e0", "fg": "#6a0f2b", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "CRUMBSVILLE", "slogan": "Crumbs worth the mess."},
+      "gritty": {"name": "CRUMBSVILLE", "slogan": "Week-old discount. Live a little."},
+      "dystopia": {"name": "CRUMBSVILLE", "slogan": "Calorie-tracked croissants.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "CRUMBSVILLE", "slogan": "Croissants and cakes."}
+    }},
+    {"id": "base.cornerstop", "kind": "set", "category": "convenience", "icon": "cornerstop", "style": {"bg": "#ffffff", "fg": "#2b2d42", "form": "fascia", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "CORNER STOP", "slogan": "Your neighbourhood shop."},
+      "gritty": {"name": "CORNER STOP", "slogan": "Smokes, lotto, no loitering."},
+      "dystopia": {"name": "CORNER STOP", "slogan": "Corner stop, corner camera.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "CORNER STOP", "slogan": "Snacks, drinks, lottery."}
+    }},
+    {"id": "base.milkrun", "kind": "set", "category": "convenience", "icon": "milkrun", "style": {"bg": "#023e8a", "fg": "#ffffff", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "MILK RUN MARKET", "slogan": "Out of milk? We're open."},
+      "gritty": {"name": "MILK RUN MARKET", "slogan": "Bagged milk and bad ideas."},
+      "dystopia": {"name": "MILK RUN MARKET", "slogan": "Milk substitute, substitute milk."},
+      "fallback": {"name": "MILK RUN MARKET", "slogan": "Groceries in a hurry."}
+    }},
+    {"id": "base.allhours", "kind": "set", "category": "convenience", "icon": "allhours", "style": {"bg": "#111111", "fg": "#7cfc00", "form": "fascia", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "ALL HOURS", "slogan": "Open early, open late."},
+      "gritty": {"name": "ALL HOURS", "slogan": "Open when the bars close."},
+      "dystopia": {"name": "ALL HOURS", "slogan": "Always open. Always watching.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "ALL HOURS", "slogan": "Open 24 hours."}
+    }},
+    {"id": "base.freshfield", "kind": "set", "category": "grocery", "icon": "freshfield", "style": {"bg": "#2d6a4f", "fg": "#ffffff", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "FRESHFIELD GROCER", "slogan": "Local veggies, local smiles."},
+      "gritty": {"name": "FRESHFIELD GROCER", "slogan": "Organic. Priced like it."},
+      "dystopia": {"name": "FRESHFIELD GROCER", "slogan": "Real tomatoes. Bid now."},
+      "fallback": {"name": "FRESHFIELD GROCER", "slogan": "Fresh produce daily."}
+    }},
+    {"id": "base.pantryplus", "kind": "set", "category": "grocery", "icon": "pantryplus", "style": {"bg": "#ffba08", "fg": "#1c1c1c", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "PANTRY PLUS", "slogan": "Stock up for the storm."},
+      "gritty": {"name": "PANTRY PLUS", "slogan": "Bulk beans for the apocalypse."},
+      "dystopia": {"name": "PANTRY PLUS", "slogan": "Rations, now with flavour."},
+      "fallback": {"name": "PANTRY PLUS", "slogan": "Groceries and bulk foods."}
+    }},
+    {"id": "base.maplebasket", "kind": "set", "category": "grocery", "icon": "maplebasket", "style": {"bg": "#7f1d1d", "fg": "#fef3c7", "form": "fascia", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "MAPLE BASKET", "slogan": "Everything but the sap."},
+      "gritty": {"name": "MAPLE BASKET", "slogan": "Syrup sourced from a heist.", "descriptors": {"crime": "mild"}},
+      "dystopia": {"name": "MAPLE BASKET", "slogan": "A proud sponsor of the syrup board."},
+      "fallback": {"name": "MAPLE BASKET", "slogan": "Grocery and deli."}
+    }},
+    {"id": "base.toquehead", "kind": "set", "category": "hair_beauty", "icon": "toquehead", "style": {"bg": "#22223b", "fg": "#f2e9e4", "form": "blade", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "TOQUE HEAD BARBERS", "slogan": "We fix the hat hair."},
+      "gritty": {"name": "TOQUE HEAD BARBERS", "slogan": "Hat hair? We've seen worse."},
+      "dystopia": {"name": "TOQUE HEAD BARBERS", "slogan": "Cuts that fool the face scanners.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "TOQUE HEAD BARBERS", "slogan": "Cuts and shaves."}
+    }},
+    {"id": "base.curlup", "kind": "set", "category": "hair_beauty", "icon": "curlup", "style": {"bg": "#f5e1f7", "fg": "#5b1865", "form": "fascia", "font": "script"}, "descriptors": {}, "variants": {
+      "clean": {"name": "CURL UP SALON", "slogan": "Curls, colour and calm."},
+      "gritty": {"name": "CURL UP SALON", "slogan": "Gossip included in the price."},
+      "dystopia": {"name": "CURL UP SALON", "slogan": "Hair colour by subscription.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "CURL UP SALON", "slogan": "Hair and colour."}
+    }},
+    {"id": "base.nailedit", "kind": "set", "category": "hair_beauty", "icon": "nailedit", "style": {"bg": "#b5172b", "fg": "#ffffff", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "NAILED IT", "slogan": "Nails done right."},
+      "gritty": {"name": "NAILED IT", "slogan": "Nailed it. Your ex didn't."},
+      "dystopia": {"name": "NAILED IT", "slogan": "Nails with a built-in tracker.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "NAILED IT", "slogan": "Nails and spa."}
+    }},
+    {"id": "base.layerup", "kind": "set", "category": "clothes", "icon": "layerup", "style": {"bg": "#264653", "fg": "#e9c46a", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "LAYER UP OUTFITTERS", "slogan": "Seven layers of style."},
+      "gritty": {"name": "LAYER UP OUTFITTERS", "slogan": "Dress for minus forty."},
+      "dystopia": {"name": "LAYER UP OUTFITTERS", "slogan": "Smart parkas report your location.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "LAYER UP OUTFITTERS", "slogan": "Coats, boots and layers."}
+    }},
+    {"id": "base.threadbare", "kind": "set", "category": "clothes", "icon": "threadbare", "style": {"bg": "#edede9", "fg": "#3d405b", "form": "fascia", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "THREADBARE", "slogan": "Vintage with a story."},
+      "gritty": {"name": "THREADBARE", "slogan": "Used, like everything else."},
+      "dystopia": {"name": "THREADBARE", "slogan": "Pre-owned by the last tenant."},
+      "fallback": {"name": "THREADBARE", "slogan": "Vintage clothing."}
+    }},
+    {"id": "base.plaidlad", "kind": "set", "category": "clothes", "icon": "plaidlad", "style": {"bg": "#6a040f", "fg": "#ffffff", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "PLAID LAD", "slogan": "Flannel for every season."},
+      "gritty": {"name": "PLAID LAD", "slogan": "Lumberjack chic. Axe not included."},
+      "dystopia": {"name": "PLAID LAD", "slogan": "Plaid is regulation now."},
+      "fallback": {"name": "PLAID LAD", "slogan": "Flannel and denim."}
+    }},
+    {"id": "base.potholepros", "kind": "set", "category": "auto", "icon": "potholepros", "style": {"bg": "#ffd000", "fg": "#1a1a1a", "form": "fascia", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "POTHOLE PROS", "slogan": "We fix what the road broke."},
+      "gritty": {"name": "POTHOLE PROS", "slogan": "The city broke it. We bill it."},
+      "dystopia": {"name": "POTHOLE PROS", "slogan": "Pothole insurance, mandatory."},
+      "fallback": {"name": "POTHOLE PROS", "slogan": "Tires, alignment, repairs."}
+    }},
+    {"id": "base.saltshield", "kind": "set", "category": "auto", "icon": "saltshield", "style": {"bg": "#343a40", "fg": "#ffffff", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "SALT SHIELD AUTO", "slogan": "Rustproofing done right."},
+      "gritty": {"name": "SALT SHIELD AUTO", "slogan": "Your car is 30% rust. We counted."},
+      "dystopia": {"name": "SALT SHIELD AUTO", "slogan": "Rust is a subscription."},
+      "fallback": {"name": "SALT SHIELD AUTO", "slogan": "Rustproofing and oil."}
+    }},
+    {"id": "base.blockheater", "kind": "set", "category": "auto", "icon": "blockheater", "style": {"bg": "#0077b6", "fg": "#ffffff", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "BLOCK HEATER BOB'S", "slogan": "Starts every morning."},
+      "gritty": {"name": "BLOCK HEATER BOB'S", "slogan": "Won't start? Bob's not surprised."},
+      "dystopia": {"name": "BLOCK HEATER BOB'S", "slogan": "Remote start, by our permission.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "BLOCK HEATER BOB'S", "slogan": "Auto repair and parts."}
+    }},
+    {"id": "base.dogear", "kind": "set", "category": "books_gifts", "icon": "dogear", "style": {"bg": "#283d3b", "fg": "#edddd4", "form": "blade", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "DOG-EAR BOOKS", "slogan": "Good reads, gently used."},
+      "gritty": {"name": "DOG-EAR BOOKS", "slogan": "Spines cracked. Like ours."},
+      "dystopia": {"name": "DOG-EAR BOOKS", "slogan": "Books not yet banned."},
+      "fallback": {"name": "DOG-EAR BOOKS", "slogan": "New and used books."}
+    }},
+    {"id": "base.trinketry", "kind": "set", "category": "books_gifts", "icon": "trinketry", "style": {"bg": "#ffcad4", "fg": "#3a0ca3", "form": "fascia", "font": "script"}, "descriptors": {}, "variants": {
+      "clean": {"name": "THE TRINKETRY", "slogan": "Gifts for everyone you forgot."},
+      "gritty": {"name": "THE TRINKETRY", "slogan": "Last-minute gifts. No judgment."},
+      "dystopia": {"name": "THE TRINKETRY", "slogan": "Gifts pre-approved by your feed.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "THE TRINKETRY", "slogan": "Gifts and cards."}
+    }},
+    {"id": "base.capitalcurios", "kind": "set", "category": "books_gifts", "icon": "capitalcurios", "style": {"bg": "#3a5a40", "fg": "#ffffff", "form": "fascia", "font": "serif"}, "descriptors": {}, "variants": {
+      "clean": {"name": "CAPITAL CURIOS", "slogan": "A souvenir for every visitor."},
+      "gritty": {"name": "CAPITAL CURIOS", "slogan": "Overpriced maple and a moose hat."},
+      "dystopia": {"name": "CAPITAL CURIOS", "slogan": "Souvenirs of the old democracy."},
+      "fallback": {"name": "CAPITAL CURIOS", "slogan": "Souvenirs and maple treats."}
+    }},
+    {"id": "base.backstraight", "kind": "set", "category": "health", "icon": "backstraight", "style": {"bg": "#e3f2fd", "fg": "#0d47a1", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "BACKSTRAIGHT CHIRO", "slogan": "Shovelling injuries welcome."},
+      "gritty": {"name": "BACKSTRAIGHT CHIRO", "slogan": "Shovelled again? See you Tuesday."},
+      "dystopia": {"name": "BACKSTRAIGHT CHIRO", "slogan": "Spine upgrades on a payment plan.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "BACKSTRAIGHT CHIRO", "slogan": "Chiropractic and massage."}
+    }},
+    {"id": "base.smilepatrol", "kind": "set", "category": "health", "icon": "smilepatrol", "style": {"bg": "#00838f", "fg": "#ffffff", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "SMILE PATROL DENTAL", "slogan": "Brush, floss, smile."},
+      "gritty": {"name": "SMILE PATROL DENTAL", "slogan": "Hockey teeth fixed here."},
+      "dystopia": {"name": "SMILE PATROL DENTAL", "slogan": "Teeth leased, not owned.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "SMILE PATROL DENTAL", "slogan": "Family dentistry."}
+    }},
+    {"id": "base.sniffle", "kind": "set", "category": "health", "icon": "sniffle", "style": {"bg": "#ffffff", "fg": "#2e7d32", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "SNIFFLE STOP CLINIC", "slogan": "Walk in, feel better."},
+      "gritty": {"name": "SNIFFLE STOP CLINIC", "slogan": "Wait time: yes."},
+      "dystopia": {"name": "SNIFFLE STOP CLINIC", "slogan": "Diagnosis by your wristband.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "SNIFFLE STOP CLINIC", "slogan": "Walk-in clinic."}
+    }},
+    {"id": "base.remedyrow", "kind": "set", "category": "pharmacy", "icon": "remedyrow", "style": {"bg": "#1f6f66", "fg": "#ffffff", "form": "fascia", "font": "rounded"}, "descriptors": {}, "variants": {
+      "clean": {"name": "REMEDY ROW", "slogan": "Your friendly pharmacist."},
+      "gritty": {"name": "REMEDY ROW", "slogan": "Cough syrup? ID, please.", "descriptors": {"drugs": "mild"}},
+      "dystopia": {"name": "REMEDY ROW", "slogan": "Mood pills on auto-refill.", "descriptors": {"drugs": "mild", "dystopia_tech": "mild"}},
+      "fallback": {"name": "REMEDY ROW", "slogan": "Pharmacy and health."}
+    }},
+    {"id": "base.dropcloth", "kind": "set", "category": "home", "icon": "dropcloth", "style": {"bg": "#f77f00", "fg": "#1a1a1a", "form": "fascia", "font": "bold"}, "descriptors": {}, "variants": {
+      "clean": {"name": "DROP CLOTH HARDWARE", "slogan": "Paint, nails and advice."},
+      "gritty": {"name": "DROP CLOTH HARDWARE", "slogan": "Duct tape fixes everything here."},
+      "dystopia": {"name": "DROP CLOTH HARDWARE", "slogan": "Smart locks that lock you in.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "DROP CLOTH HARDWARE", "slogan": "Hardware and paint."}
+    }},
+    {"id": "base.corkcoaster", "kind": "set", "category": "liquor", "icon": "corkcoaster", "style": {"bg": "#5e0b15", "fg": "#f5e6cc", "form": "fascia", "font": "script"}, "descriptors": {}, "variants": {
+      "clean": {"name": "CORK & COASTER", "slogan": "Wine for the cottage."},
+      "gritty": {"name": "CORK & COASTER", "slogan": "Box wine is still wine."},
+      "dystopia": {"name": "CORK & COASTER", "slogan": "Wine-flavoured beverage. Legal."},
+      "fallback": {"name": "CORK & COASTER", "slogan": "Wine and spirits."}
+    }},
+    {"id": "base.chainring", "kind": "set", "category": "sports_bikes", "icon": "chainring", "style": {"bg": "#06d6a0", "fg": "#073b4c", "form": "fascia", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "CHAINRING CYCLE", "slogan": "Ride every season."},
+      "gritty": {"name": "CHAINRING CYCLE", "slogan": "Winter bikes. Salt included."},
+      "dystopia": {"name": "CHAINRING CYCLE", "slogan": "E-bikes with a leased battery.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "CHAINRING CYCLE", "slogan": "Bikes and repairs."}
+    }},
+    {"id": "base.cableclutter", "kind": "set", "category": "electronics", "icon": "cableclutter", "style": {"bg": "#212529", "fg": "#4cc9f0", "form": "fascia", "font": "condensed"}, "descriptors": {}, "variants": {
+      "clean": {"name": "CABLE CLUTTER", "slogan": "A charger for every phone."},
+      "gritty": {"name": "CABLE CLUTTER", "slogan": "Cracked screen? Cash fix."},
+      "dystopia": {"name": "CABLE CLUTTER", "slogan": "Upgrades your phone can't refuse.", "descriptors": {"dystopia_tech": "mild"}},
+      "fallback": {"name": "CABLE CLUTTER", "slogan": "Phones and repairs."}
+    }}
+  ]
+}

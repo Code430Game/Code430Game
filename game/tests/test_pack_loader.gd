@@ -168,6 +168,34 @@ func test_enabled_pack_overrides_one_base_ad() -> void:
 	assert_bool(_ad_ids().has("base.sleetstack")).is_true()
 
 
+func test_base_brands_load_and_a_pack_overrides_one_brand() -> void:
+	# add-shop-signs 2.3: brands come through the registry like ads, so a pack can rename one.
+	_load_ad_packs()
+	var base_count := PackLoader.items("brands").size()
+	assert_int(base_count).is_greater(40)
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/base/pack.json"))
+	manifest["id"] = "test.local-chains"
+	manifest["story"] = {"map": "test.district-west"}
+	manifest["content"] = [{"type": "brands", "path": "brands.v0.json"}]
+	var local := {"id": "base.pucks", "kind": "parody", "category": "cafe", "chains": ["Q175106"], "icon": "pucks",
+		"style": {"bg": "#000000", "fg": "#ffffff", "form": "fascia", "font": "bold"},
+		"variants": {"fallback": {"name": "LOCAL PUCKS"}}}
+	var folder := _test_root.path_join("test.local-chains")
+	DirAccess.make_dir_recursive_absolute(folder)
+	_test_folders.append(folder)
+	for filename: String in ["pack.json", "brands.v0.json"]:
+		var path := folder.path_join(filename)
+		_write(path, JSON.stringify(manifest if filename == "pack.json" else {"brands": [local]}))
+		_test_files.append(path)
+	_load_ad_packs()
+	var brands := PackLoader.items("brands")
+	assert_int(brands.size()).is_equal(base_count)
+	var pucks := brands.filter(func(b: Dictionary) -> bool: return b["id"] == "base.pucks")
+	assert_int(pucks.size()).is_equal(1)
+	assert_str(pucks[0]["pack_id"]).is_equal("test.local-chains")
+	assert_str(ContentMode.pick_variant(pucks[0])["name"]).is_equal("LOCAL PUCKS")
+
+
 func test_override_with_nothing_to_show_in_this_mode_leaves_the_base_ad() -> void:
 	var hidden_in_clean := {"id": "base.puddlemint", "descriptors": {},
 		"variants": {"fallback": {"text": "Scan wash", "descriptors": {"dystopia_tech": "strong"}}}}

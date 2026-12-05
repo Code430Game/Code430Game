@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- Code 430 shop sign icon (CC BY-SA 4.0): a tartan plaid square -->
+<rect x="6" y="6" width="52" height="52" rx="4" fill="#fff"/><g fill="#000" fill-opacity="0.3"><rect x="16" y="6" width="8" height="52"/><rect x="40" y="6" width="8" height="52"/><rect x="6" y="16" width="52" height="8"/><rect x="6" y="40" width="52" height="8"/></g><g stroke="#000" stroke-opacity="0.35" stroke-width="1.5"><path d="M32 6 V58 M6 32 H58"/></g>
+</svg>

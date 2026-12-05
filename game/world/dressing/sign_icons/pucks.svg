@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- Code 430 shop sign icon (CC BY-SA 4.0): a hockey puck with a cup steam line -->
+<ellipse cx="32" cy="24" rx="24" ry="9" fill="#fff"/><path d="M8 24 V38 Q8 47 32 47 Q56 47 56 38 V24" fill="#fff"/><path d="M8 24 Q8 33 32 33 Q56 33 56 24" stroke="#000" stroke-opacity="0.35" stroke-width="2.5" fill="none"/><path d="M26 12 Q23 8 26 4 M38 12 Q35 8 38 4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

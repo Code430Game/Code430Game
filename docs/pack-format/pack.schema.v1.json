@@ -171,6 +171,7 @@
             "description": "Content type; decides the schema and which system reads it.",
             "enum": [
               "ads",
+              "brands",
               "vehicles",
               "weapons",
               "factions",
