@@ -10,10 +10,10 @@ const BUILD_MANIFEST := "build.json"
 const GENERATOR_VERSION := 23  # underpass roofs and portals follow the cover profile
 
 
-## Pack files that never feed chunk geometry: the manifest, ads, service places, importer
-## overrides and the validation report. Editing one must not throw the chunk cache away.
+## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts
+## (shop signs are built at run time), importer overrides and the validation report. Editing one must not throw the chunk cache away.
 const NON_GEOMETRY_FILES: PackedStringArray = [
-	"pack.json", "ads.v0.json", "services.v0.json", "overrides.json", "validation_report.json", "validation_report.md",
+	"pack.json", "ads.v0.json", "services.v0.json", "storefronts.v0.json", "overrides.json", "validation_report.json", "validation_report.md",
 ]
 
 
