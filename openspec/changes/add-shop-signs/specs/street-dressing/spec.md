@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Storefronts From The Map
-The importer SHALL place each mapped shop, food place and service business in a store-width bay of its building's street face, recording its category, its chain's Wikidata id if it has one, and a seed, and SHALL NOT write real business names to the pack.
+The importer SHALL place each mapped shop, food place and service business in the design's list in a bay of its building's street face, store-width where the face has room, recording its category, its chain's Wikidata id if it has one, and a seed, and SHALL NOT write real business names to the pack.
 
 #### Scenario: A café mapped as a point
 - **WHEN** a café is mapped as a point inside a building on Bank Street
 - **THEN** the pack has a café bay on that building's Bank Street face, and the café's name appears nowhere in the pack
+
+#### Scenario: More shops than bays
+- **WHEN** a 12 m face has three mapped shops
+- **THEN** each shop gets its own narrower bay, and the validation report lists the face
 
 #### Scenario: A long block
 - **WHEN** a building's street face is 40 m long
@@ -34,8 +38,8 @@ Each store SHALL show a sign with a brand chosen from its category: the chain's 
 - **THEN** every bay shows the same brand and sign both times
 
 ### Requirement: Sign Variety
-Signs that are not in a brand's own style SHALL use a colour scheme from a palette in which every background and text pair has at least 4.5:1 contrast, and bays next to each other SHALL NOT share a scheme. Signs SHALL be lit at night.
+Signs that are not in a brand's own style SHALL use a colour scheme from a palette in which every background and text pair has at least 4.5:1 contrast, and SHALL NOT share a scheme with a neighbouring sign. Brand styles SHALL stay fixed, so two neighbouring stores of the same chain look alike. Signs SHALL be lit at night.
 
 #### Scenario: A row of independent shops
 - **WHEN** the player looks along a row of stores with no chain
-- **THEN** the signs differ in colour and form, the text reads against its background, and no two neighbouring signs share a colour scheme
+- **THEN** the signs differ in colour and form, the text reads against its background, and no palette sign shares a colour scheme with its neighbour

@@ -20,8 +20,8 @@ but throws away what kind. Most shops are mapped as points inside a building, an
 doesn't read those at all.
 
 ## What Changes
-- **Storefronts from the map.** The importer reads shop and food points and areas (`shop=*`;
-  `amenity=cafe|restaurant|fast_food|bar|pub|pharmacy|bank|ice_cream|…`) and places each one in
+- **Storefronts from the map.** The importer reads shop, food and service points and areas
+  (`shop=*`, `disused:shop=*`, and the amenities listed in the design) and places each one in
   a store-width bay (6–10 m) of the building face that looks onto its street. A long block gets
   several stores. Each bay records a category, the chain if the shop has one (from
   `brand:wikidata`), and a seed. Real business names are never written to the pack.
@@ -65,7 +65,7 @@ doesn't read those at all.
   schema and validator; `game/content/base/brands.v0.json` and an icon atlas; a new
   `game/world/dressing/shop_signs.gd`; the content mode loader (brand variants); tests. Ottawa
   packs re-exported (minor bump).
-- Size: about 8 bytes a bay in the pack (under 200 KB for a district); in the game, the brand
+- Size: about 50 bytes a bay in the pack (about 1 MB for a busy district, about 200 KB zipped); in the game, the brand
   file is a few KB and the icon atlas is at most 4 MB.
 - Performance: signs are a MultiMesh per chunk (panels and icons from one atlas). Text is drawn
   only within a short range. Benchmark Bank Street on the Deck against main.
