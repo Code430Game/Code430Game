@@ -33,6 +33,7 @@ const HORN_STARTLE_M := 25.0  # pedestrians this close turn to look when the hor
 @onready var _report_form: ReportForm = $ReportForm
 var _report_from_pause: bool = false  # where the report form returns to
 var _billboards: Billboards = null
+var _shop_signs: ShopSigns = null
 const SESSION_SEED := 430  # until sessions carry their own seed
 var _map_renderer: MapRenderer
 var _occupancy := WorldOccupancy.new()
@@ -313,6 +314,7 @@ func _load_and_start(dir: String) -> void:
 	_setup_combat()
 	_setup_net()
 	_setup_billboards()
+	_setup_shop_signs()
 	ContentMode.mode_changed.connect(func(_id: String) -> void: _refresh_session_status())
 	if _open_creator_at_start:
 		get_tree().create_timer(1.5).timeout.connect(_open_creator)
@@ -1120,6 +1122,28 @@ func _setup_billboards() -> void:
 	var warning := _tone_warning()
 	if warning != "":
 		print("content: " + warning)
+
+
+## Shop signs on the map's storefront bays (add-shop-signs), branded from the registry's
+## brands so a story pack can add local ones; lit at night with the lit windows.
+func _setup_shop_signs() -> void:
+	if _pack.storefronts.is_empty():
+		return
+	var by_id := {}
+	for b in _pack.buildings:
+		by_id[b.id] = b
+	var started := Time.get_ticks_msec()
+	_shop_signs = ShopSigns.new()
+	_shop_signs.name = "ShopSigns"
+	_shop_signs.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_world.add_child(_shop_signs)
+	# A mad-lib sign with no street takes the map's whole name as its place word; when that
+	# makes the name too long for a sign, ShopBrands.madlib_name drops the place word.
+	_shop_signs.setup(_pack.storefronts, by_id, PackLoader.items("brands"), str(_pack.manifest.get("name", "")))
+	if _day_night != null:
+		_day_night.register_shader(_shop_signs.panel_material)
+		_day_night.register_shader(_shop_signs.icon_material)
+	print("shop signs: %d signs from %d bays in %d ms" % [_shop_signs.count(), _pack.storefronts.size(), Time.get_ticks_msec() - started])
 
 
 ## Empty when the pack lists the active tone (or lists nothing).
