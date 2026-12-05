@@ -8,7 +8,7 @@ The importer SHALL place each mapped shop, food place and service business in th
 - **THEN** the pack has a café bay on that building's Bank Street face, and the café's name appears nowhere in the pack
 
 #### Scenario: More shops than bays
-- **WHEN** a 12 m face has three mapped shops
+- **WHEN** a 12 m face has three mapped shops at its frontage (within 20 m of it)
 - **THEN** each shop gets its own narrower bay, and the validation report lists the face
 
 #### Scenario: A shop set back from the street
@@ -16,8 +16,8 @@ The importer SHALL place each mapped shop, food place and service business in th
 - **THEN** it gets a bay on that nearest face
 
 #### Scenario: A mall
-- **WHEN** a mall has more shops mapped inside it than bays on its street faces
-- **THEN** its frontage keeps bays of at least 6 m, its inner shops fill the free ones, and the rest get no sign
+- **WHEN** a mall has more shops mapped more than 20 m inside it than free bays on its street faces
+- **THEN** those inner shops fill the free bays without narrowing any, the rest get no sign, and shops at the frontage still each get a bay
 
 #### Scenario: A long block
 - **WHEN** a building's street face is 40 m long

@@ -41,8 +41,10 @@ def _street(name, a, b, road_class="secondary", way=1):
     )
 
 
-def _graph(*edges):
-    return SimpleNamespace(edges={f"e{i}": e for i, e in enumerate(edges)}, nodes={})
+def _graph(*edges, pedestrian=()):
+    return SimpleNamespace(
+        edges={f"e{i}": e for i, e in enumerate(edges)}, nodes={}, pedestrian=list(pedestrian)
+    )
 
 
 def _square(cx, cz, half):
@@ -99,6 +101,7 @@ def test_bays_are_6_to_10_m_from_12_m_up_and_one_below():
         width = length / bay_count(length, DEFAULTS)
         assert 6.0 <= width <= 10.0, (length, width)
     assert bay_count(40.0, DEFAULTS) == 5
+    assert bay_count(20.0, DEFAULTS) == 3, "6.67 m is nearer 8 m than 10 m"
 
 
 def test_a_strip_fills_between_shops_and_quiet_stretches_stay_quiet():
@@ -189,8 +192,8 @@ def test_mall_shops_deep_inside_take_free_bays_and_never_squeeze_the_frontage():
     front = [_node(1, -30.0, 12.0, {"shop": "clothes"}), _node(2, 30.0, 12.0, {"amenity": "cafe"})]
     deep = [_node(10 + n, -40.0 + n, 60.0, {"shop": "shoes"}) for n in range(40)]
     res = _run(front + deep, BANK, buildings)
-    assert len(res.bays) == 12 and res.narrow_faces == [], "100 m splits into 12 bays"
-    assert res.inside == 40 - 10
+    assert len(res.bays) == 13 and res.narrow_faces == [], "100 m splits into 13 bays of 7.7 m"
+    assert res.inside == 40 - 11
     assert all(b.width >= 6.0 for b in res.bays)
 
 
@@ -224,3 +227,64 @@ def test_party_walls_and_side_walls_are_not_frontage():
     assert len(res.bays) == 3
     for b in res.bays:
         assert b.face.a[1] == b.face.b[1] == 5.0, "only the walls facing Bank Street"
+
+
+def test_a_pedestrian_street_is_a_shop_street():
+    sparks = SimpleNamespace(
+        id="p1",
+        kind="pedestrian",
+        covered=False,
+        name="Sparks Street",
+        osm_way_id=7,
+        polyline=[(-100.0, 0.0, 0.0), (100.0, 0.0, 0.0)],
+    )
+    path = SimpleNamespace(
+        id="p2",
+        kind="footway",
+        covered=False,
+        name=None,
+        osm_way_id=8,
+        polyline=[(-100.0, 0.0, 40.0), (100.0, 0.0, 40.0)],
+    )
+    graph = _graph(pedestrian=[sparks, path])
+    res = _run([_node(1, 0.0, 15.0, {"amenity": "cafe"})], graph, _buildings(("a", 0.0, 15.0, 8.0)))
+    assert len(res.bays) == 1 and res.bays[0].face.seg.name == "Sparks Street"
+    assert res.bays[0].face.a[1] == 7.0, "the face toward Sparks Street, not the footpath"
+
+
+def test_vacant_shops_do_not_make_a_cluster():
+    buildings = _buildings(("a", 0.0, 15.0, 8.0), ("b", 20.0, 15.0, 8.0), ("c", 40.0, 15.0, 8.0))
+    shops = [_node(1, 0.0, 15.0, {"shop": "vacant"}), _node(2, 40.0, 15.0, {"shop": "vacant"})]
+    res = _run(shops, BANK, buildings)
+    assert {b.kind for b in res.bays} == {"vacant"}
+
+
+def test_a_retail_relation_of_several_ways_is_one_area():
+    sq = _square(0.0, 15.0, 30.0) + [_square(0.0, 15.0, 30.0)[0]]
+    members = [
+        {
+            "type": "way",
+            "role": "outer",
+            "geometry": [{"lat": -z / 1e5, "lon": x / 1e5} for x, z in sq[i : i + 2]],
+        }
+        for i in range(4)
+    ]
+    area = {"type": "relation", "id": 9, "tags": {"landuse": "retail"}, "members": members}
+    res = _run([area], BANK, _buildings(("m", 0.0, 15.0, 8.0)))
+    assert res.bays and {b.kind for b in res.bays} == {"filler"}
+
+
+def test_a_shop_in_a_courtyard_building_belongs_to_that_building():
+    outer = [(-30.0, 5.0), (30.0, 5.0), (30.0, 65.0), (-30.0, 65.0)]
+    hole = [(-15.0, 20.0), (15.0, 20.0), (15.0, 50.0), (-15.0, 50.0)]
+    ring = SimpleNamespace(id="ring", osm_id=1, kind="commercial", rings=[outer, hole])
+    inner = SimpleNamespace(
+        id="inner", osm_id=2, kind="commercial", rings=[_square(0.0, 35.0, 5.0)]
+    )
+    court = _graph(_street("Court Lane", (-10.0, 25.0), (10.0, 25.0), "residential", way=2))
+    res = _run(
+        [_node(1, 0.0, 35.0, {"amenity": "cafe"})],
+        court,
+        SimpleNamespace(buildings=[ring, inner]),
+    )
+    assert [b.face.building for b in res.bays] == ["inner"]

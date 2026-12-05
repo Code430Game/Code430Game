@@ -28,7 +28,8 @@
 - A building's street faces are the outline edges that face a road within 25 m, using the
   existing road graph. A building with no face that close uses its one face nearest a road,
   so a shop set back in a plaza or courtyard still gets a bay. A face shorter than 12 m is one bay. A longer face is
-  split into equal bays, choosing the number whose width is closest to 8 m. From 12 m up,
+  split into equal bays: of the counts that keep every bay 6-10 m wide, the one whose width
+  is closest to 8 m (the fewer on a tie). From 12 m up,
   that width always falls between 6 and 10 m.
 - A mapped shop takes the bay closest to it on its building. When two shops land in the same
   bay, the second takes the nearest free bay on that face. When every bay on the face is

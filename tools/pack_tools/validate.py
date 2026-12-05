@@ -629,18 +629,21 @@ def duplicate_ids(name: str, data: dict, paths: list[tuple[str, ...]]) -> list[s
     errors = []
     for path in paths:
         values: list = []
+        # Schema errors are reported separately; skip entries that aren't objects here.
+        items = [i for i in data.get(path[0], []) or [] if isinstance(i, dict)]
         if len(path) == 2:
-            values = [item.get(path[1]) for item in data.get(path[0], [])]
+            values = [item.get(path[1]) for item in items]
         else:
             values = [
                 inner.get(path[2])
-                for item in data.get(path[0], [])
-                for inner in item.get(path[1], [])
+                for item in items
+                for inner in item.get(path[1], []) or []
+                if isinstance(inner, dict)
             ]
         seen: set = set()
         dupes: set = set()
         for v in values:
-            if v is None:
+            if v is None or not isinstance(v, (str, int, float, bool, tuple)):
                 continue
             if v in seen:
                 dupes.add(v)

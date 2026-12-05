@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from osm_import.graph import RoadGraph
 from osm_import.osm_data import BBox
 from osm_import.projection import Projector
+from osm_import.water import assemble_rings
 
 log = logging.getLogger(__name__)
 
@@ -292,13 +293,13 @@ def chain_of(tags: dict) -> str | None:
 
 
 def bay_count(length: float, r: dict) -> int:
-    """Equal bays as close to bay_target_m as the 6-10 m bounds allow; one under 12 m."""
+    """The count of equal bays within the 6-10 m bounds whose width is closest to
+    bay_target_m (the fewer bays on a tie); one bay under 12 m."""
     if length < r["single_bay_below_m"]:
         return 1
-    lo = math.ceil(length / r["bay_max_m"])
-    hi = math.floor(length / r["bay_min_m"])
-    best = max(lo, min(hi, round(length / r["bay_target_m"])))
-    return max(1, best)
+    lo = max(1, math.ceil(length / r["bay_max_m"]))
+    hi = max(lo, math.floor(length / r["bay_min_m"]))
+    return min(range(lo, hi + 1), key=lambda n: (abs(length / n - r["bay_target_m"]), n))
 
 
 def bay_seed(location: str, building_osm_id: int, face: int, bay: int) -> int:
@@ -480,6 +481,15 @@ def _street_segs(graph: RoadGraph) -> list[StreetSeg]:
         pts = [(p[0], p[2]) for p in e.polyline]
         for i in range(len(pts) - 1):
             segs.append(StreetSeg(pts[i], pts[i + 1], street, e.name))
+    # Pedestrian streets (Sparks Street) are shop streets too; footpaths and covered
+    # passages aren't.
+    for w in sorted(graph.pedestrian, key=lambda w: w.id):
+        if w.kind != "pedestrian" or w.covered:
+            continue
+        street = w.name or f"way{w.osm_way_id}"
+        pts = [(p[0], p[2]) for p in w.polyline]
+        for i in range(len(pts) - 1):
+            segs.append(StreetSeg(pts[i], pts[i + 1], street, w.name))
     return segs
 
 
@@ -561,18 +571,28 @@ def _face_distance(f: Face, x: float, z: float) -> tuple[float, int]:
     return (math.hypot(px - x, pz - z), f.index)
 
 
-def _retail_rings(payload: dict, proj: Projector) -> list[list[tuple[float, float]]]:
-    rings: list[list[tuple[float, float]]] = []
+def _retail_rings(
+    payload: dict, proj: Projector
+) -> tuple[list[list[tuple[float, float]]], list[list[tuple[float, float]]]]:
+    """(outer rings, inner rings) of the retail areas; relation members are joined into
+    closed rings first, as for water."""
+    outers: list[list[tuple[float, float]]] = []
+    inners: list[list[tuple[float, float]]] = []
     for el in sorted(payload.get("elements", []), key=lambda e: (e["type"], e["id"])):
         if el.get("tags", {}).get("landuse") != "retail":
             continue
         if el["type"] == "way" and len(el.get("geometry") or []) >= 3:
-            rings.append([proj.to_local(p["lat"], p["lon"]) for p in el["geometry"]])
+            outers.append([proj.to_local(p["lat"], p["lon"]) for p in el["geometry"]])
         elif el["type"] == "relation":
-            for m in el.get("members", []):
-                if m.get("role") == "outer" and len(m.get("geometry") or []) >= 3:
-                    rings.append([proj.to_local(p["lat"], p["lon"]) for p in m["geometry"]])
-    return rings
+            outer, inner, _ = assemble_rings(el.get("members", []))
+            outers.extend([proj.to_local(lat, lon) for lat, lon in ring] for ring in outer)
+            inners.extend([proj.to_local(lat, lon) for lat, lon in ring] for ring in inner)
+    return outers, inners
+
+
+def _in_footprint(x: float, z: float, rings: list[list[tuple[float, float]]]) -> bool:
+    """Inside the outer ring and outside every hole (a courtyard)."""
+    return _point_in_ring(x, z, rings[0]) and not any(_point_in_ring(x, z, h) for h in rings[1:])
 
 
 def build_storefronts(
@@ -602,7 +622,7 @@ def build_storefronts(
 
     def covered(x: float, z: float, own: str) -> bool:
         for bld in bgrid.get((math.floor(x / GRID_M), math.floor(z / GRID_M)), ()):
-            if bld.id != own and _point_in_ring(x, z, bld.rings[0]):
+            if bld.id != own and _in_footprint(x, z, bld.rings):
                 return True
         return False
 
@@ -619,7 +639,7 @@ def build_storefronts(
         for bid in sorted(near):
             bld = near[bid]
             ring = bld.rings[0]
-            if _point_in_ring(x, z, ring):
+            if _in_footprint(x, z, bld.rings):
                 return bld
             for k in range(len(ring)):
                 s = StreetSeg(ring[k], ring[(k + 1) % len(ring)], "", None)
@@ -629,7 +649,8 @@ def build_storefronts(
         return best
 
     # 1. Mapped and vacant shops onto faces.
-    shops_on_face: dict[tuple[str, int], list[tuple[float, str, str, str | None]]] = {}
+    # Per face: (position along it, category, kind, chain, distance from the face).
+    shops_on_face: dict[tuple[str, int], list[tuple[float, str, str, str | None, float]]] = {}
     for el in sorted(payload.get("elements", []), key=lambda e: (e["type"], e["id"])):
         tags = el.get("tags", {})
         if tags.get("landuse") == "retail" and not tags.get("shop"):
@@ -699,9 +720,9 @@ def build_storefronts(
     # 3. Filler inside clusters and retail areas.
     anchors: dict[str, list[Bay]] = {}
     for b in all_bays:
-        if b.kind and b.face.seg is not None:
+        if b.kind == "mapped" and b.face.seg is not None:
             anchors.setdefault(b.face.seg.street, []).append(b)
-    retail = _retail_rings(payload, proj)
+    retail, retail_holes = _retail_rings(payload, proj)
     gap = r["cluster_gap_m"]
     for b in all_bays:
         if b.kind or b.face.seg is None or not b.face.street_face:
@@ -732,7 +753,11 @@ def build_storefronts(
                         break
             if between:
                 break
-        in_retail = not between and any(_point_in_ring(cx, cz, ring) for ring in retail)
+        in_retail = (
+            not between
+            and any(_point_in_ring(cx, cz, ring) for ring in retail)
+            and not any(_point_in_ring(cx, cz, ring) for ring in retail_holes)
+        )
         if not (between or in_retail):
             continue
         b.kind = "filler"
