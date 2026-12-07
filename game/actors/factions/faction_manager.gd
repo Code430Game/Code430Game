@@ -334,7 +334,9 @@ func _set_crew(i: int, state: int) -> void:
 	if state == Crew.ATTACK:
 		PlayLog.event("gang_fight_started", {"turf": turfs[i].id, "tone": ContentMode.current}, home(turfs[i]))
 	for m in _crew_members(i):
-		_set_state(m, _member_state_for(state))
+		if state == Crew.PATROL:
+			m.hp = m.toughness  # patched up between fights
+		_set_state(m, GangMember.State.FLEE if state == Crew.ATTACK and _wounded(m) else _member_state_for(state))
 		if state == Crew.PATROL:
 			m.goal = Vector3.INF
 
@@ -394,6 +396,9 @@ func _step_crew(i: int, target: Node3D, delta: float) -> void:
 				if float(c["alert_t"]) >= float(tun(f, "warning_s", 2.0)):
 					_set_crew(i, Crew.ATTACK)
 		Crew.ATTACK:
+			for m in crew:
+				if m.state == GangMember.State.ATTACK and _wounded(m):
+					_set_state(m, GangMember.State.FLEE)  # backs off alone; the rest fight on
 			c["lost_t"] = 0.0 if (seen or (inside and _any_near(crew, target, 12.0))) else float(c["lost_t"]) + delta
 			if _should_flee(i, crew, f):
 				_set_crew(i, Crew.FLEE)
@@ -424,21 +429,23 @@ func _all_home(crew: Array[GangMember], t: Turf) -> bool:
 	return true
 
 
-## Flee when fewer than `flee_group_share` of the crew still stands, when any member is hurt
-## under `flee_health`, or when officers are within `flee_officers_m`.
+## The whole crew flees when fewer than `flee_group_share` of it still stands or when officers
+## are within `flee_officers_m`. A member hurt under `flee_health` backs off alone (`_wounded`).
 func _should_flee(i: int, crew: Array[GangMember], f: Dictionary) -> bool:
 	var total := _crew_members(i, false).size() + _respawning(i)
 	if total > 0 and float(crew.size()) / float(total) < float(config.get("flee_group_share", 0.5)):
 		return true
-	for m in crew:
-		if m.hp < m.toughness * float(tun(f, "flee_health", 0.3)):
-			return true
 	if police != null:
 		var r := float(config.get("flee_officers_m", 40.0))
 		for o in police.officers:
 			if is_instance_valid(o) and not crew.is_empty() and o.global_position.distance_to(crew[0].global_position) <= r:
 				return true
 	return false
+
+
+## A member hurt under the faction's `flee_health`: it leaves the fight to the others.
+func _wounded(m: GangMember) -> bool:
+	return m.hp < m.toughness * float(tun(faction(m.faction_id), "flee_health", 0.3))
 
 
 func _respawning(i: int) -> int:
