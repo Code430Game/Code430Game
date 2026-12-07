@@ -1,7 +1,7 @@
 # weather Specification
 
 ## Purpose
-TBD - created by archiving change add-weather. Update Purpose after archive.
+Weather over the city: states defined in data (clear, overcast, rain, snow, fog), the clouds in the sky, rain and snow falling and wetting or whitening surfaces, how each state changes grip and visibility for drivers, and one weather shared by every player in a co-op session.
 ## Requirements
 ### Requirement: Weather States From Data
 The world SHALL run a weather state from a data table of states with coverage, precipitation, fog, wind and temperature, choosing the next state from seeded weighted transitions and blending between states over each state's transition time.

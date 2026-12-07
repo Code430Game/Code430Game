@@ -285,8 +285,8 @@ func _place(pick: Dictionary, buildings_by_id: Dictionary) -> Sign:
 	return s
 
 
-## Panel boxes (local centre, size, tilt about x) and icons (local centre, size, facing basis)
-## of a sign, in the sign's own frame.
+## Panel boxes (local centre, size, tilt about x, and optionally a shear: how far y drops per
+## metre of z) and icons (local centre, size, facing basis) of a sign, in the sign's own frame.
 func _parts(s: Sign) -> Dictionary:
 	var panels: Array = []
 	var icons: Array = []
@@ -301,6 +301,10 @@ func _parts(s: Sign) -> Dictionary:
 			panels.append([Vector3(0.0, lift - drop * 0.5, depth * 0.5), Vector3(s.width, 0.06, slant), slope])
 			var val := float(aw.get("valance_m", 0.42))
 			panels.append([Vector3(0.0, lift - drop - val * 0.5, depth), Vector3(s.width, val, 0.05), 0.0])
+			# Closed ends: a side flap at each end, its top on the slope and as deep as the valance.
+			for side in [-1.0, 1.0]:
+				panels.append([Vector3(side * (s.width * 0.5 - 0.025), lift - drop * 0.5 - val * 0.5, depth * 0.5),
+					Vector3(0.05, val, depth), 0.0, -drop / depth])
 			icons.append([Vector3(-s.width * 0.5 + val * 0.6, lift - drop - val * 0.5, depth + 0.035), val * 0.8, Basis()])
 		"blade":
 			var bl: Dictionary = _cfg.get("blade", {})
@@ -321,6 +325,14 @@ func _parts(s: Sign) -> Dictionary:
 			panels.append([Vector3(0.0, 0.0, depth * 0.5 + 0.01), Vector3(s.width, fh, depth), 0.0])
 			icons.append([Vector3(-s.width * 0.5 + fh * 0.5, 0.0, depth + 0.025), fh * 0.75, Basis()])
 	return {"panels": panels, "icons": icons}
+
+
+## The unit box's transform for one panel from `_parts`, in the sign's frame.
+static func panel_transform(p: Array) -> Transform3D:
+	var size: Vector3 = p[1]
+	if p.size() > 3:  # sheared: a parallelogram side, its z edge sloping down by p[3] per metre
+		return Transform3D(Basis(Vector3(size.x, 0.0, 0.0), Vector3(0.0, size.y, 0.0), Vector3(0.0, float(p[3]) * size.z, size.z)), p[0])
+	return Transform3D(Basis(Vector3.RIGHT, float(p[2])).scaled_local(size), p[0])
 
 
 func _build() -> void:
@@ -359,9 +371,8 @@ func _build() -> void:
 			var parts := _parts(s)
 			var frame := Transform3D(s.basis, s.origin - centre)
 			for p: Array in parts["panels"]:
-				var local := Transform3D(Basis(Vector3.RIGHT, float(p[2])).scaled_local(p[1]), p[0])
 				s.panel_index.append(panels.size())
-				panels.append([frame * local, i])
+				panels.append([frame * panel_transform(p), i])
 			var rect := SignIconAtlas.uv_rect(_atlas_index, str(s.pick["icon"]), str(s.pick["bay"].get("category", "shop")))
 			for p: Array in parts["icons"]:
 				var local := Transform3D((p[2] as Basis).scaled_local(Vector3(p[1], p[1], 1.0)), p[0])

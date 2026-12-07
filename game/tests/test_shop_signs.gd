@@ -212,6 +212,40 @@ func test_awning_keeps_its_slope_and_blade_icons_their_size() -> void:
 	signs.free()
 
 
+func test_awnings_have_closed_sides_under_the_slope() -> void:
+	var bays := []
+	for i in 200:
+		bays.append(_bay(i, "cafe"))
+	var signs := _signs(bays)
+	var awning: ShopSigns.Sign = null
+	for s in signs.signs:
+		if s.form == "awning":
+			awning = s
+			break
+	assert_object(awning).is_not_null()
+	var aw: Dictionary = ShopSigns.config()["awning"]
+	var depth := float(aw["depth_m"])
+	var drop := float(aw["drop_m"])
+	var lift := float(aw["lift_m"])
+	var panels: Array = signs._parts(awning)["panels"]
+	assert_int(panels.size()).is_equal(4)  # slope, valance, two sides
+	for k in [2, 3]:
+		var side: Array = panels[k]
+		var centre: Vector3 = side[0]
+		var size: Vector3 = side[1]
+		assert_float(absf(centre.x)).is_equal_approx(awning.width * 0.5 - size.x * 0.5, 0.001)
+		# Top edge on the slope: lift at the wall, lift - drop at the front.
+		var top_at_wall := centre.y + size.y * 0.5 - float(side[3]) * size.z * 0.5
+		var top_at_front := centre.y + size.y * 0.5 + float(side[3]) * size.z * 0.5
+		assert_float(top_at_wall).is_equal_approx(lift, 0.001)
+		assert_float(top_at_front).is_equal_approx(lift - drop, 0.001)
+		assert_float(centre.z + size.z * 0.5).is_equal_approx(depth, 0.001)
+	# The sheared box: its z axis runs down the slope, its top-front corner on the slope's front.
+	var t := ShopSigns.panel_transform(panels[2])
+	assert_float(t.basis.z.y / t.basis.z.z).is_equal_approx(-drop / depth, 0.001)
+	assert_float((t * Vector3(0.0, 0.5, 0.5)).y).is_equal_approx(lift - drop, 0.001)
+
+
 func test_signs_stay_under_low_roofs_or_are_left_off() -> void:
 	var bays := _row(30, "cafe")
 	for h: float in [3.0, 2.4]:
