@@ -18,9 +18,35 @@ few minutes are the kind of texture that makes a real city read as real.
   bridge, name, service, osm_way_id), `stations[]` (position, name, underground, platforms),
   `lines[]` (connected track components of one kind with their stations in order, a default
   headway, dwell and speed). Rail never enters the road graph or the lane graph.
+- **Trenches (added 2026-12-07; human: "we also have a recessed transit way that will be
+  filled out with the train addition — Light rail"):** much of Line 1 outside the tunnel runs
+  below street level in the old Transitway trench (along Scott Street past Hintonburg and
+  east past uOttawa). Tracks tagged `cutting=yes`, or whose DEM height sits more than 2 m
+  below both sides 10 m out, are cut into a trench: vertical retaining walls on both sides
+  (through `walls.py`, a `rail_cut` style), a level floor at track height, and the terrain
+  outside left at street level. Roads and paths that cross over keep their bridges. Stations
+  in a trench (Bayview, Tunney's Pasture, Lees) get their platforms at the floor.
+- **Walls along the line (added 2026-12-07; human: "there are also retaining walls along most
+  of the route, but they do disappear"):** outside the trenches too, the line is mostly walled
+  off from the ground beside it, but not everywhere. Each side gets a wall wherever the ground
+  beside the track bed stands more than 1.5 m above or below it, by the same sampling as the
+  road retaining walls (every 2 m, short stretches dropped), and none where the ground is
+  level with the bed, where a fence runs instead. Walls start and stop along the route as the
+  ground does.
+- **The tunnel, open and drivable (stage 2; added 2026-12-07; human: "underground items …
+  would be interesting if we kept open and driveable since there are some good escape routes
+  in GTA through the subways"):** the Confederation Line tunnel under Queen Street is built as
+  a real tube instead of hidden: floor with the tracks set flush, walls, ceiling, emergency
+  lights, and open portals at both ends. The player can drive and walk in at a portal and out
+  at the other. Lyon, Parliament and Rideau get their platforms in the tube, with stairs up to
+  street entrances on foot. Trains run through it and hit a car on the tracks like a bus.
+  Underground, police lose sight of the player by the existing sight rules and the helicopter
+  cannot track them, so it is an escape route; officers who saw the player go in may follow
+  on foot or by car. Traffic never routes through it. The lighting and dressing reuse
+  add-underpass-interiors where that change has landed.
 - **Game:** `TrackBuilder` draws surface track ribbons per chunk (ballast bed, two rails, ties
   at LOD0; a flat strip at LOD1) under a new `rail_lod0` NEAR role; tunnel tracks are not
-  drawn. `StationBuilder` draws surface platforms (slab, canopy, name sign) at surface
+  drawn until stage 2 opens the tunnel. `StationBuilder` draws surface platforms (slab, canopy, name sign) at surface
   stations; underground stations get nothing yet. Where a track and a road share a node
   (`railway=level_crossing`) the rails are laid flush across the road surface and the ballast
   is dropped inside the ribbon.
@@ -30,7 +56,7 @@ few minutes are the kind of texture that makes a real city read as real.
   there are only a handful; trains inside tunnels are hidden. Trains stop for nothing; a
   player car on a level crossing is hit like hitting a bus. Trains cannot be entered or taken.
   Clients receive train state in a snapshot alongside traffic.
-- **Not in this change:** underground stations and their entrances, riding trains, timetable
+- **Not in this change:** riding trains, timetable
   editing, crossing gates and warning lights, platform crowds, tram street-running rules.
 
 ## Impact
