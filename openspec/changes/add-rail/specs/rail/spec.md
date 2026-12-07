@@ -40,3 +40,14 @@ The host SHALL run trains along each line in both directions at the line's headw
 #### Scenario: Deck budget
 - **WHEN** two trains are within view on the Steam Deck
 - **THEN** measured frame time stays within the 25 ms target
+
+### Requirement: Rail Trenches
+A track tagged `cutting=yes`, or whose ground height sits more than 2 m below the ground on both sides 10 m out, SHALL run in a trench: vertical retaining walls on both sides, a level floor at track height, and the ground outside kept at street level. Roads and paths crossing over the trench SHALL keep their bridges, and stations in a trench SHALL have their platforms at the floor.
+
+#### Scenario: The Line 1 trench
+- **WHEN** the player stands on a bridge over the Line 1 trench along Scott Street
+- **THEN** the tracks run below between two walls and a passing train is below street level
+
+#### Scenario: Crossing over a trench
+- **WHEN** a road crosses a rail trench
+- **THEN** the road stays on its bridge at street level and the trench floor continues under it

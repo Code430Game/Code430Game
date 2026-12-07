@@ -18,6 +18,14 @@ few minutes are the kind of texture that makes a real city read as real.
   bridge, name, service, osm_way_id), `stations[]` (position, name, underground, platforms),
   `lines[]` (connected track components of one kind with their stations in order, a default
   headway, dwell and speed). Rail never enters the road graph or the lane graph.
+- **Trenches (added 2026-12-07; human: "we also have a recessed transit way that will be
+  filled out with the train addition — Light rail"):** much of Line 1 outside the tunnel runs
+  below street level in the old Transitway trench (along Scott Street past Hintonburg and
+  east past uOttawa). Tracks tagged `cutting=yes`, or whose DEM height sits more than 2 m
+  below both sides 10 m out, are cut into a trench: vertical retaining walls on both sides
+  (through `walls.py`, a `rail_cut` style), a level floor at track height, and the terrain
+  outside left at street level. Roads and paths that cross over keep their bridges. Stations
+  in a trench (Bayview, Tunney's Pasture, Lees) get their platforms at the floor.
 - **Game:** `TrackBuilder` draws surface track ribbons per chunk (ballast bed, two rails, ties
   at LOD0; a flat strip at LOD1) under a new `rail_lod0` NEAR role; tunnel tracks are not
   drawn. `StationBuilder` draws surface platforms (slab, canopy, name sign) at surface
