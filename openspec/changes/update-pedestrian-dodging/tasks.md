@@ -5,5 +5,5 @@
 - [x] 2.1 `run_down` crime (1 star) for a player vehicle hitting a pedestrian; `wanted_level` events carry the crime; tests
 
 ## 3. Verification
-- [ ] 3.1 Deck benchmark against main
+- [x] 3.1 Deck benchmark against main. 2026-12-07, Deck, autodrive down Bank Street at 14:00, 150 s, two runs each (medians): frame avg 15.99 → 15.66 ms, p99 25.95 → 27.78 ms, render CPU 1.95 → 1.84 ms, GPU 12.03 → 11.48 ms, physics 11.95 → 11.18 ms (e48a028 against main c3f9385). No measurable cost.
 - [ ] 3.2 Human drives a busy street on the Deck: walkers get out of the way, a brush is one star
