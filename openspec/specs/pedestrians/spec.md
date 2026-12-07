@@ -80,14 +80,14 @@ A pedestrian struck by a lethal impact SHALL go down as if hit by a car, with bl
 - **THEN** they flee away from the shot
 
 ### Requirement: Dodging Vehicles
-A walking pedestrian SHALL dodge a moving player vehicle that will pass within a configured distance of them within a look-ahead time that varies per walker: they move sideways, away from the vehicle's line of travel, at a run, leaving their path if need be, then turn to look at the vehicle briefly and walk back to their path. A vehicle moving faster than the walker can react to SHALL still be able to hit them.
+A walking pedestrian SHALL dodge a player vehicle moving faster than a configured minimum speed (3 m/s) that will pass within a configured clearance distance of them within a configured look-ahead time, the same for every walker. Each walker reacts after their own reaction delay, drawn from a configured range when they spawn: they move sideways, away from the vehicle's line of travel, at a run, leaving their path if need be, then turn to look at the vehicle briefly and walk back to their path. A vehicle slower than the minimum speed SHALL NOT cause a dodge. A vehicle that arrives before the walker's reaction delay and sideways move are done SHALL still be able to hit them.
 
 #### Scenario: Car heading for a walker
-- **WHEN** the player drives at 30 km/h straight at a walker on a sidewalk
+- **WHEN** the player drives at 30 km/h straight at a walker on a sidewalk, starting 30 m away
 - **THEN** the walker moves out of the car's line before it arrives and the car passes without hitting them
 
 #### Scenario: Car passing by
-- **WHEN** the player drives along the road past walkers on the sidewalk
+- **WHEN** the player drives along the road past walkers on a sidewalk farther from the car's line than the clearance distance
 - **THEN** the walkers keep walking
 
 #### Scenario: Too fast to dodge
