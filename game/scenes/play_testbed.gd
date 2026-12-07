@@ -1002,7 +1002,7 @@ func _setup_wanted() -> void:
 	if _peds != null:
 		_peds.struck_by_vehicle.connect(func(a: Pedestrian, vehicle: Node3D) -> void:
 			if vehicle == _driven_car() and _player.is_driving():
-				_wanted.report("assault_down", a.position()))
+				_wanted.report("run_down", a.position()))
 		_ambulances = AmbulanceManager.new()
 		_ambulances.name = "Ambulances"
 		_ambulances.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -1749,6 +1749,9 @@ func _process(delta: float) -> void:
 		if _peds != null:
 			_peds.anchors = anchors
 			_peds.emergency = _ambulances.calling_bodies() if _ambulances != null else ([] as Array[Node3D])
+			_peds.threats.clear()
+			if _player != null and _player.is_driving() and is_instance_valid(_player.vehicle):
+				_peds.threats.append(_player.vehicle)
 			if _knockdown_every > 0.0 and _bench_elapsed > BENCH_WARMUP_S and not anchors.is_empty():
 				_knockdown_timer -= delta
 				if _knockdown_timer <= 0.0:

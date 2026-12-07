@@ -57,7 +57,7 @@ func report(kind: String, pos: Vector3, seen: bool = false) -> bool:
 	var add := int((config.get("crimes", {}) as Dictionary).get(kind, 0))
 	if add <= 0 or not (seen or witnessed(pos)):
 		return false
-	_set_stars(mini(stars + add, int(config.get("max_stars", 3))))
+	_set_stars(mini(stars + add, int(config.get("max_stars", 3))), kind)
 	unseen_s = 0.0
 	return true
 
@@ -81,11 +81,13 @@ func clear() -> void:
 	_set_stars(0)
 
 
-func _set_stars(n: int) -> void:
+## `crime`: what raised the level ("" when it dropped, was set or was cleared; logged as
+## "none"); it goes in the play log so a chase can be traced to its cause.
+func _set_stars(n: int, crime: String = "") -> void:
 	if n == stars:
 		return
 	stars = n
-	PlayLog.event("wanted_level", {"stars": stars}, target.global_position if is_instance_valid(target) and target.is_inside_tree() else Vector3.INF)
+	PlayLog.event("wanted_level", {"stars": stars, "crime": crime if crime != "" else "none"}, target.global_position if is_instance_valid(target) and target.is_inside_tree() else Vector3.INF)
 	stars_changed.emit(stars)
 
 

@@ -40,6 +40,12 @@ var occupancy: WorldOccupancy
 ## Emergency vehicles on a call (lights and siren): nobody steps onto a crossing they are
 ## bearing down on. Set each frame by the scene.
 var emergency: Array[Node3D] = []
+## Vehicles walkers dodge (update-pedestrian-dodging): the players' driven vehicles. Set each
+## frame by the scene.
+var threats: Array[Node3D] = []
+var _threat_states: Array[Array] = []  # [position, velocity] of each threat moving fast enough
+var _react_rng := RandomNumberGenerator.new()  # reaction times: its own stream, so spawns stay as they were
+var _threat_last: Dictionary = {}  # threat -> its position last step, for nodes with no body velocity
 var _spawn_timer: float = 0.0
 var _frame: int = 0
 const POOLS := 8  # distinct body looks; agents are spread across them
@@ -257,6 +263,7 @@ func _physics_process(delta: float) -> void:
 
 ## Advances every agent. Pure of spawning and rendering so tests can drive it directly.
 func step(delta: float) -> void:
+	_update_threats(delta)
 	var divider := int(config["distant_rate_divider"])
 	var distant := float(config["distant_rate_m"])
 	for i in range(agents.size() - 1, -1, -1):
@@ -313,6 +320,8 @@ func _animate(a: Pedestrian, before: Vector3, delta: float) -> void:
 func _move_agent(a: Pedestrian, delta: float) -> void:
 	var path: WalkGraph.WalkPath = walk.paths[a.path_id]
 	var pace := 1.0
+	if a.stumble <= 0.0 and _dodge_step(a, path, delta):
+		return
 	if a.stumble > 0.0:
 		# Shoved: facing whoever did it and rocking back, then running (the flee waits).
 		a.stumble -= delta
@@ -341,6 +350,7 @@ func _move_agent(a: Pedestrian, delta: float) -> void:
 			a.transform = Transform3D(Basis.looking_at(to.normalized(), Vector3.UP), a.position())
 		return
 	var dir := path.direction_at(a.distance) * (1.0 if a.forward else -1.0)
+	a.offset = a.offset.move_toward(Vector3.ZERO, _dodge_cfg("return_mps", 0.8) * delta)
 	if a.fleeing <= 0.0 and _player_ahead(a, dir):
 		a.wait_time += delta
 		if a.wait_time < float(config["stop_wait_max_s"]):
@@ -364,7 +374,7 @@ func _place(a: Pedestrian, path: WalkGraph.WalkPath, dir: Vector3) -> void:
 	var left := Vector3(dir.z, 0.0, -dir.x)
 	var margin := float(config["edge_margin_m"])
 	var half := maxf(path.width_m * 0.5 - margin, 0.0)
-	pos += left * clampf(a.lateral, -half, half)
+	pos += left * clampf(a.lateral, -half, half) + a.offset
 	a.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), pos)
 
 
@@ -410,6 +420,99 @@ func _turn_at_end(a: Pedestrian, path: WalkGraph.WalkPath) -> void:
 	a.path_id = chosen
 	a.forward = walk.enters_at_start(next, key)
 	a.distance = 0.0 if a.forward else next.length
+
+
+## The threats moving fast enough to dodge, with their velocities, for this step.
+func _update_threats(delta: float) -> void:
+	_threat_states.clear()
+	var min_speed := _dodge_cfg("min_speed_mps", 3.0)
+	var last := {}
+	for t in threats:
+		if not is_instance_valid(t) or not t.is_inside_tree():
+			continue
+		var at := t.global_position
+		last[t] = at
+		var v := PedestrianBody.vehicle_velocity(t)
+		if v == Vector3.INF:
+			if not _threat_last.has(t) or delta <= 0.0:
+				continue
+			v = (at - (_threat_last[t] as Vector3)) / delta
+		v.y = 0.0
+		if v.length() >= min_speed:
+			_threat_states.append([at, v])
+	_threat_last = last
+
+
+func _dodge_cfg(key: String, fallback: float) -> float:
+	return float((config.get("dodge", {}) as Dictionary).get(key, fallback))
+
+
+## The threat that will pass within `clear_m` of `a` within the look-ahead, as
+## [position, velocity, miss vector], or [] when none.
+func dodge_threat(a: Pedestrian) -> Array:
+	var notice := _dodge_cfg("notice_m", 15.0)
+	var look := _dodge_cfg("look_ahead_s", 1.2)
+	var clear := _dodge_cfg("clear_m", 1.8)
+	var pos := a.position()
+	for ts in _threat_states:
+		var r: Vector3 = pos - (ts[0] as Vector3)
+		r.y = 0.0
+		if r.length() > notice:
+			continue
+		var v: Vector3 = ts[1]
+		var t := r.dot(v) / v.length_squared()
+		if t <= 0.0 or t > look:
+			continue
+		var miss := r - v * t
+		if miss.length() <= clear:
+			return [ts[0], v, miss]
+	return []
+
+
+## Dodging (update-pedestrian-dodging): sees a car coming, waits a reaction time, then moves
+## sideways away from its line until it is clear, then looks at it (the startle). Returns true
+## while this walker's step is taken up by it.
+func _dodge_step(a: Pedestrian, path: WalkGraph.WalkPath, delta: float) -> bool:
+	if _threat_states.is_empty() and a.dodge_wait <= 0.0 and a.dodge <= 0.0:
+		return false
+	var threat := dodge_threat(a)
+	if a.dodge <= 0.0 and a.dodge_wait <= 0.0:
+		if threat.is_empty():
+			return false
+		a.dodge_wait = maxf(a.reaction, 0.001)
+		var miss: Vector3 = threat[2]
+		var v: Vector3 = threat[1]
+		var side := Vector3(-v.z, 0.0, v.x).normalized()
+		if miss.length() > 0.05:
+			side = miss.normalized()
+		elif rng.randf() < 0.5:
+			side = -side
+		a.dodge_dir = side
+		a.dodge_from = threat[0]
+	if a.dodge_wait > 0.0:
+		a.dodge_wait -= delta
+		if a.dodge_wait > 0.0:
+			return false  # not reacted yet: keeps walking
+		a.dodge = _dodge_cfg("move_s", 0.4)
+	if not threat.is_empty():
+		a.dodge = maxf(a.dodge, _dodge_cfg("move_s", 0.4) * 0.5)
+		a.dodge_from = threat[0]
+	a.dodge -= delta
+	a.fleeing = 0.0
+	a.wait_time = 0.0
+	var max_m := _dodge_cfg("max_m", 3.0)
+	var moved := a.offset + a.dodge_dir * _dodge_cfg("speed_mps", 4.5) * delta
+	a.offset = moved.limit_length(max_m)
+	var base := path.position_at(a.distance)
+	var dir := path.direction_at(a.distance) * (1.0 if a.forward else -1.0)
+	var left := Vector3(dir.z, 0.0, -dir.x)
+	var half := maxf(path.width_m * 0.5 - float(config["edge_margin_m"]), 0.0)
+	var pos := base + left * clampf(a.lateral, -half, half) + a.offset
+	a.transform = Transform3D(Basis.looking_at(a.dodge_dir, Vector3.UP), pos)
+	if a.dodge <= 0.0:
+		a.startled = _dodge_cfg("look_s", 1.0)
+		a.startle_from = a.dodge_from
+	return true
 
 
 func _player_ahead(a: Pedestrian, dir: Vector3) -> bool:
@@ -478,6 +581,8 @@ func _spawn_one() -> void:
 	a.forward = rng.randf() < 0.5
 	a.speed = rng.randf_range(float(config["walk_speed_min_mps"]), float(config["walk_speed_max_mps"]))
 	a.lateral = rng.randf_range(-1.0, 1.0) * chosen.width_m * 0.5
+	var react: Array = (config.get("dodge", {}) as Dictionary).get("react_s", [0.2, 0.5])
+	a.reaction = _react_rng.randf_range(float(react[0]), float(react[1]))
 	_place(a, chosen, chosen.direction_at(d) * (1.0 if a.forward else -1.0))
 	agents.append(a)
 

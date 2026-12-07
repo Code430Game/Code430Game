@@ -325,3 +325,78 @@ func test_a_horn_stops_nearby_walkers_who_turn_to_look() -> void:
 	for i in range(150):  # the look is over: walking on
 		m.step(1.0 / 60.0)
 	assert_float(near.position().x).is_greater(x0 + 0.3)
+
+
+# update-pedestrian-dodging ------------------------------------------------------------------
+
+## Drives `car` along +x on z = `lane_z` at `speed` m/s from `start_x`, stepping the walkers.
+## Returns the closest the car's centre came to `a`.
+func _drive_past(m: PedestrianManager, car: Node3D, a: Pedestrian, start_x: float, lane_z: float, speed: float, seconds: float) -> float:
+	var closest := INF
+	var dt := 1.0 / 60.0
+	car.global_position = Vector3(start_x, 0.0, lane_z)
+	m.threats = [car]
+	for i in range(int(seconds * 60.0)):
+		car.global_position += Vector3(speed * dt, 0.0, 0.0)
+		m.step(dt)
+		var r := a.position() - car.global_position
+		r.y = 0.0
+		closest = minf(closest, r.length())
+	return closest
+
+
+func _walker_on_road_line(m: PedestrianManager) -> Pedestrian:
+	m.anchors = PackedVector3Array([Vector3.ZERO])
+	# Standing nearly still on a path across the car's line, so only a dodge moves them out of it.
+	var a := _add(m, 0, 50.0, true, 0.05)
+	a.lateral = 0.0
+	a.reaction = 0.3
+	return a
+
+
+func test_a_walker_dodges_a_car_heading_straight_for_them() -> void:
+	# A path across the car's line (along z), the walker on it where the car will pass.
+	var m := _manager(_ways([{"id": "p1", "pl": [[50, 0, -50], [50, 0, 50]]}]))
+	var a := _walker_on_road_line(m)
+	var car: Node3D = auto_free(Node3D.new())
+	add_child(car)
+	var speed := 30.0 / 3.6
+	var closest := _drive_past(m, car, a, 20.0, a.position().z, speed, 6.0)
+	assert_float(closest).is_greater(float(m.config["dodge"]["clear_m"]) * 0.75)
+	assert_float(a.offset.length()).is_less(float(m.config["dodge"]["max_m"]) + 0.01)
+
+
+func test_walkers_beside_the_road_keep_walking_as_a_car_passes() -> void:
+	var m := _manager(_ways([{"id": "p1", "pl": [[0, 0, 6], [100, 0, 6]]}]))  # sidewalk 6 m off the lane
+	m.anchors = PackedVector3Array([Vector3.ZERO])
+	var a := _add(m, 0, 50.0, true, 1.2)
+	a.lateral = 0.0
+	var car: Node3D = auto_free(Node3D.new())
+	add_child(car)
+	_drive_past(m, car, a, 0.0, 0.0, 50.0 / 3.6, 6.0)
+	assert_float(a.offset.length()).is_equal(0.0)
+	assert_float(a.dodge).is_less_equal(0.0)
+	assert_float(a.position().x).is_greater(50.0 + 6.0)  # walked on the whole time
+
+
+func test_a_car_too_fast_to_dodge_still_reaches_the_walker() -> void:
+	var m := _manager(_ways([{"id": "p1", "pl": [[50, 0, -50], [50, 0, 50]]}]))
+	var a := _walker_on_road_line(m)
+	a.reaction = 0.5
+	var car: Node3D = auto_free(Node3D.new())
+	add_child(car)
+	var closest := _drive_past(m, car, a, 0.0, a.position().z, 100.0 / 3.6, 3.0)
+	assert_float(closest).is_less(1.2)
+
+
+func test_after_a_dodge_the_walker_looks_at_the_car_then_walks_back_to_the_path() -> void:
+	var m := _manager(_ways([{"id": "p1", "pl": [[50, 0, -50], [50, 0, 50]]}]))
+	var a := _walker_on_road_line(m)
+	var car: Node3D = auto_free(Node3D.new())
+	add_child(car)
+	_drive_past(m, car, a, 20.0, a.position().z, 30.0 / 3.6, 4.5)
+	m.threats = []
+	for i in range(60 * 8):
+		m.step(1.0 / 60.0)
+	assert_float(a.offset.length()).is_less(0.05)
+	assert_float(absf(a.position().x - 50.0)).is_less(0.6)  # back on the path's ribbon
