@@ -1,6 +1,6 @@
 {
-  "_comment": "add-police. Stars added per witnessed crime; distances in metres, times in seconds.",
-  "crimes": {"assault": 1, "assault_down": 2, "gunfire": 1, "theft": 1, "hit_police": 1, "assault_officer": 1, "officer_down": 1, "aircraft_theft": 2},
+  "_comment": "add-police. Stars added per witnessed crime (run_down: a player vehicle knocking a walker down, update-pedestrian-dodging); distances in metres, times in seconds.",
+  "crimes": {"assault": 1, "assault_down": 2, "gunfire": 1, "theft": 1, "hit_police": 1, "assault_officer": 1, "officer_down": 1, "aircraft_theft": 2, "run_down": 1},
   "max_stars": 3,
   "witness_m": 30.0,
   "police_sight_m": 55.0,

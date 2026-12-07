@@ -351,3 +351,16 @@ func test_the_route_ends_on_the_road_nearest_the_player() -> void:
 	var pts: PackedVector3Array = (pm.get("_plans") as Dictionary)[cop]["points"]
 	var last := pts[pts.size() - 1]
 	assert_float(Vector2(last.x - 200.0, last.z).length()).is_less(0.5)
+
+
+func test_running_someone_down_is_one_star_and_the_log_names_it() -> void:
+	PlayLog.begin("test-map", PackedStringArray(), "clear", 12.0, Callable())
+	var w: Wanted = auto_free(Wanted.new())
+	add_child(w)
+	assert_int(int(w.config["crimes"]["run_down"])).is_equal(1)
+	assert_bool(w.report("run_down", Vector3.ZERO, true)).is_true()
+	assert_int(w.stars).is_equal(1)
+	var last: Dictionary = PlayLog._records[-1]
+	PlayLog.end()
+	assert_str(str(last["kind"])).is_equal("wanted_level")
+	assert_str(str(last["fields"]["crime"])).is_equal("run_down")

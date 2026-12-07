@@ -206,7 +206,7 @@ func test_play_log_payload_keeps_the_newest_complete_entries_under_the_cap() -> 
 	_begin_report_session()
 	const EVENT_COUNT := 400
 	for i in range(EVENT_COUNT):
-		PlayLog.event("wanted_level", {"stars": 3}, Vector3(i, 0, 50))
+		PlayLog.event("wanted_level", {"stars": 3, "crime": "none"}, Vector3(i, 0, 50))
 	Settings.share_play_logs = true
 	_form.open(_form._screenshot, _form._diagnostics, _form._log_tail)
 	await get_tree().process_frame
