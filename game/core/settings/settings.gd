@@ -22,6 +22,7 @@ const KEY_PACK := "pack"
 ## Tester options (add-world-menu): the pause menu's Testing tab and the legend's "Go to".
 const SECTION_TESTING := "testing"
 const KEY_TESTER := "tester"
+## Retired: play logs now always go with a report; the old key is dropped on save.
 const SECTION_REPORTING := "reporting"
 const KEY_SHARE_PLAY_LOGS := "share_play_logs"
 const PRESET_AUTO := "auto"
@@ -69,8 +70,6 @@ var map_pack: String = ""
 ## Tester options, saved; `--tester` on the command line turns them on for one run.
 var tester_options: bool = false
 var tester_for_run: bool = false
-## Whether newly opened bug reports include the current play log.
-var share_play_logs: bool = false
 
 
 func _ready() -> void:
@@ -121,8 +120,6 @@ func load_settings() -> void:
 			if d is Dictionary:
 				binding_overrides[key] = d
 	tester_options = bool(cfg.get_value(SECTION_TESTING, KEY_TESTER, false))
-	var share: Variant = cfg.get_value(SECTION_REPORTING, KEY_SHARE_PLAY_LOGS, false)
-	share_play_logs = share is bool and share
 	map_pack = ""
 	var pack: Variant = cfg.get_value(SECTION_MAP, KEY_PACK, "")
 	if typeof(pack) == TYPE_STRING:
@@ -140,7 +137,8 @@ func save_settings() -> Error:
 	cfg.load(settings_path)
 	cfg.set_value(SECTION_GRAPHICS, KEY_PRESET, preset_override)
 	cfg.set_value(SECTION_TESTING, KEY_TESTER, tester_options)
-	cfg.set_value(SECTION_REPORTING, KEY_SHARE_PLAY_LOGS, share_play_logs)
+	if cfg.has_section_key(SECTION_REPORTING, KEY_SHARE_PLAY_LOGS):
+		cfg.erase_section_key(SECTION_REPORTING, KEY_SHARE_PLAY_LOGS)
 	if map_pack != "":
 		cfg.set_value(SECTION_MAP, KEY_PACK, map_pack)
 	elif cfg.has_section_key(SECTION_MAP, KEY_PACK):

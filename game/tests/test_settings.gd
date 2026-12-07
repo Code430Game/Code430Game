@@ -73,20 +73,15 @@ func test_override_persists_across_instances() -> void:
 	assert_str(second.resolve_preset_name()).is_equal("high")
 
 
-## An older settings file defaults to off. Both choices persist across fresh loads.
-func test_share_play_logs_defaults_to_off_and_persists() -> void:
+## The retired "share play logs" key is dropped the next time settings are saved.
+func test_retired_share_play_logs_key_is_dropped_on_save() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("graphics", "preset", "auto")
+	cfg.set_value("reporting", "share_play_logs", false)
 	assert_int(cfg.save(_tmp_path)).is_equal(OK)
-	var settings := _make(false)
-	assert_bool(settings.share_play_logs).is_false()
-	settings.share_play_logs = true
-	assert_int(settings.save_settings()).is_equal(OK)
-	settings = _make(false)
-	assert_bool(settings.share_play_logs).is_true()
-	settings.share_play_logs = false
-	assert_int(settings.save_settings()).is_equal(OK)
-	assert_bool(_make(false).share_play_logs).is_false()
+	assert_int(_make(false).save_settings()).is_equal(OK)
+	var after := ConfigFile.new()
+	assert_int(after.load(_tmp_path)).is_equal(OK)
+	assert_bool(after.has_section_key("reporting", "share_play_logs")).is_false()
 
 
 ## The saved map pack (add-proving-ground): empty by default, kept across instances, and

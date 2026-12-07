@@ -47,6 +47,8 @@
     | `--wanted=3` | 0.47 ms | 5.26 ms |
 
     That's in line with today's main (render about 0.4–0.5 ms, physics about 4–5 ms).
-- [ ] 3.3 Hit a police officer on the Deck in clean. <!-- playlog: police_officer_hit tone=clean -->
-- [ ] 3.4 Hit a police officer on the Deck in gritty. <!-- playlog: police_officer_hit tone=gritty -->
+- [x] 3.3 Hit a police officer on the Deck in clean. <!-- playlog: police_officer_hit tone=clean -->
+  - 2026-12-07 playlog: 20261207T172937-812-8e51c52f64ad2c20 (police_officer_hit at 07:38.010)
+- [x] 3.4 Hit a police officer on the Deck in gritty. <!-- playlog: police_officer_hit tone=gritty -->
+  - 2026-12-07 playlog: 20261205T212204-093-fd9b6e63160d00f1 (police_officer_hit at 03:00.026)
 - [ ] 3.5 Human fights the police in both tones and says whether it's fun and fair.

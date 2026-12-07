@@ -44,8 +44,10 @@ never what worked.
   - Questions of feel ("is it fun and fair", "does it read as a town") stay with the human.
     Each such task is split so the factual half can be confirmed by the log.
 - **Stage 2: testers (after stage 1, separate tasks).**
-  - A setting, off by default: "Share play logs with bug reports". When on, a report attaches
-    the current session's log, through the relay the reports already use.
+  - Every report attaches the current session's log, through the relay the reports already
+    use; the send button says so. (A "Share play logs" setting, off by default, was tried and
+    dropped on 2026-12-07: it sat in the pause menu's Settings, far from the report form, so no
+    report ever carried a log.)
   - The reporter id rule stays: left out unless the player turns it on.
   - No background uploads, no third-party analytics service.
 
