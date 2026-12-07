@@ -1,7 +1,7 @@
 # world-occupancy Specification
 
 ## Purpose
-TBD - created by archiving change add-world-occupancy. Update Purpose after archive.
+One spatial grid of the moving things in the world (players, their cars, emergency vehicles, officers, gang members, loose traffic cars and pedestrians), rebuilt each physics frame so traffic, pedestrians and police can find what is near them without scanning everything, the lane occupancy traffic queues on, and the budget that bounds what this costs per frame.
 ## Requirements
 ### Requirement: Shared Occupancy Grid
 The game SHALL keep one spatial grid of the moving things other systems need to find, rebuilt once per physics frame. It SHALL hold players in a car or on foot (local and remote) and their parked cars, emergency vehicles, officers, gang members, knocked-loose traffic cars, and pedestrians on a crossing or near a player. Traffic cars driving their lanes and other pedestrians SHALL be added when a system that reads them is enabled. Each entry SHALL carry its kind, ground footprint, height band and velocity. Systems that need nearby actors SHALL query the grid by position, radius and kind, and SHALL NOT keep their own lists of other systems' actors.
