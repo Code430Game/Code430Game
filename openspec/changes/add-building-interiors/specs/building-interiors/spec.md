@@ -26,3 +26,28 @@ Each interior SHALL have an id that a mission can name as a place to go, meet so
 #### Scenario: Meet inside
 - **WHEN** a mission's step is to meet someone in a named interior
 - **THEN** the person is inside that interior when the player enters it
+
+### Requirement: People Inside
+An entered interior SHALL have people placed when it loads, at least a clerk or resident and up to a few customers or visitors suited to the kit, and they SHALL flee and report crimes as pedestrians outside do.
+
+#### Scenario: Robbing the shop
+- **WHEN** the player draws a weapon inside a convenience store
+- **THEN** the customers flee and the clerk reports it to the police
+
+### Requirement: Locked Doors
+Doors named locked by a pack override or a mission, and covert or after-hours doors, SHALL refuse entry until unlocked. The player SHALL be able to pick a locked door, taking a time that shortens with the lockpicking skill, or a mission SHALL unlock it.
+
+#### Scenario: Picking a door
+- **WHEN** the player picks a locked door
+- **THEN** after the picking time the door opens, and a player with a higher lockpicking skill opens it sooner
+
+#### Scenario: A mission opens the way
+- **WHEN** a mission step unlocks a named door
+- **THEN** the door opens to the player without picking
+
+### Requirement: Interiors In Co-op
+The host SHALL own the one loaded interior: peers entering the same building SHALL join it, a peer at a different building's door SHALL be refused while another interior is occupied, and lock state and the people inside SHALL be the same on every peer.
+
+#### Scenario: Two buildings at once
+- **WHEN** a guest tries to enter a bar while the host is inside a shop
+- **THEN** the guest's door shows it is unavailable until everyone has left the shop

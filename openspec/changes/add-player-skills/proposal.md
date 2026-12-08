@@ -31,9 +31,20 @@ direction and make the same city play differently as the player shapes their cha
   (none planned) would need a tone flag.
 - **Not in this change:** missions that award skills, buying perks, levelling NPCs.
 
+## Co-op authority
+- **Skill levels and perk points:** owned by each peer for their own character and saved in
+  their own profile; replicated to the others only as the effects they can see (a peer's
+  maximum health and stamina bar in co-op HUDs). A peer leaving takes their skills with them.
+- **Skill effects in shared play:** each peer's own skills apply to their own actions
+  (their aim, driving, sprinting, break-ins and picks); nothing averages or combines.
+- **Car lock state:** owned by the host, like the parked cars themselves (already identical on
+  every peer). A guest's break-in or pick is a request the host times with that guest's skill
+  and answers; the unlocked state replicates. If the host leaves, the session ends as today.
+- **Door lock state:** host-owned through add-building-interiors.
+
 ## Impact
-- Affected specs: `player-skills` (new); `player-character` (stamina, health), `vehicles`
-  (locked cars, stealing), `combat` (the player's aim).
+- Affected specs: `player-skills` (new); `parking` (MODIFIED Parked Cars: locked, taken by
+  break-in or pick); `player-character` (stamina, health), `combat` (the player's aim).
 - Affected code: `game/actors/player/` (skills, stamina), `game/core/profile/` (save),
   `game/ui/pause/` (skills page), the base pack's `perks.v0.json` and schema, vehicle entry,
   the shooter's spread.

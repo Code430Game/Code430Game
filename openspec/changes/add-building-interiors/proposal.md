@@ -29,6 +29,24 @@ are the only enterable spaces today.
 - **Not in this change:** upper floors, elevators, buying things, interiors in co-op guests'
   own instances (all peers share the host's loaded interior or none).
 
+## Co-op authority
+- **The host owns interiors.** Only one entered interior is loaded per session, owned by the
+  host. The first peer to enter a building chooses it: the host loads that interior and every
+  peer who then enters the same building joins it.
+- **Different buildings:** while an interior is loaded, a peer at a different building's door
+  sees the prompt greyed with "Occupied nearby" and cannot enter until every peer has left the
+  loaded interior; when two peers press enter at different doors in the same frame, the host's
+  own request wins, else the earlier request the host receives.
+- **What replicates:** which interior is loaded and its building id, each door's locked or
+  unlocked state, the pedestrians placed on load (positions, states, by seed as outside), and
+  each peer's inside or outside state. Guests send enter, leave and pick requests; the host
+  answers.
+- **The host leaving:** the session ends for everyone as it does today (no host migration);
+  guests inside are returned to the street at the door first. A guest leaving the session is
+  simply removed; the interior unloads when no peer is left inside.
+- **Walk-in buildings** are part of the map, the same on every peer; their doors' lock state
+  is host-owned like the others.
+
 ## Impact
 - Affected specs: `building-interiors` (new); `map-buildings` (doors and walk-in shells),
   `police` (losing sight indoors).
