@@ -163,3 +163,42 @@ Walls SHALL be written to `retaining_walls.v0.json`, each with `points`, `tops_m
 - **WHEN** a game built before retaining walls loads a pack that has `retaining_walls.v0.json`
 - **THEN** it loads the pack without walls, and builds no wall at the wrong height
 
+### Requirement: Surface pedestrian clearance
+The game SHALL keep terrain at or below ground-level pedestrian slabs and close any exposed bank face at the slab edge. The game and importer SHALL use level-compatible road elevations for pedestrian ways. Ordinary pedestrian profiles SHALL have longitudinal grades of at most 25%.
+
+#### Scenario: Surface walk below high ground
+- **WHEN** a ground-level sidewalk or footway crosses a terrain triangle that rises above its slab
+- **THEN** the rendered and collidable terrain SHALL clear the slab, with a solid face where higher ground meets the slab edge
+
+#### Scenario: A buried driveway beside a sidewalk
+- **WHEN** the installed pack places a surface sidewalk next to a driveway on a lower level
+- **THEN** the sidewalk SHALL stay at its surface level
+
+#### Scenario: Intentional passage
+- **WHEN** a pedestrian passage is covered or follows an authored underpass or underground level
+- **THEN** its passage profile SHALL be preserved and terrain grading SHALL use only the surface walks
+
+#### Scenario: Surface parking overlaps a sidewalk
+- **WHEN** terrain grading lowers the ground beneath asphalt drawn by an overlapping surface parking lot
+- **THEN** the visible asphalt SHALL clear the sidewalk and retain collision support
+- **AND** a parking stall SHALL be omitted if its centre has no asphalt support after trimming
+
+#### Scenario: A walk joins a lower roadway
+- **WHEN** a walk meets the pavement of a non-parking road on its own layer at the imported height
+- **AND** preserving that contact is compatible with the grade limit and any lower contacts
+- **THEN** height repair SHALL keep the contact at that roadway's level and grade the approach from that contact
+
+#### Scenario: Two road contacts exceed the grade limit
+- **WHEN** two confirmed road contacts on an ordinary walk are too far apart in height for the 25% grade limit over the distance along the walk
+- **THEN** the lower contact and the grade limit SHALL take precedence
+- **AND** height repair SHALL lower the higher station to the height the grade limit allows from the lower contact, so the walk no longer meets the higher roadway at pavement height
+
+### Requirement: Speed-Based Road Tapers
+
+The game SHALL use the wider edge's speed to set its taper length. The nominal length SHALL be 25 m at 50 km/h or below, including unknown speed, and 80 m at 100 km/h or above, with linear interpolation between them. The taper SHALL span at most half the trimmed edge length. The ribbon, markings, and traffic lanes SHALL use the same taper, and yielding traffic SHALL keep its front before the taper.
+
+#### Scenario: Highway lane drop
+
+- **WHEN** a 100 km/h edge at least 160 m long narrows into a continuing edge
+- **THEN** its taper spans 80 m and the markings and traffic lanes follow the narrowing ribbon
+

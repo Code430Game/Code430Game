@@ -71,7 +71,6 @@ still checks appearance, feel and routes that the log does not capture.
 - `update-junction-surfaces` 3.1 (Deck benchmark)
 - `add-police-combat` 3.2 (benchmark), 3.3 and 3.4 (logged), and 3.5 (feel)
 - `update-shared-deck-heights` 2.1
-- `add-hostile-gang` 4.2 and 4.3 (logged), and 4.4 (feel)
 - `add-pack-loader` 4.3 (pack toggle, logged) and 4.4 (palette after restart)
 - `update-traffic-headlights` 2.2 (night drive, logged) and 2.3 (visibility)
 - `add-world-menu` 3.2 (Testing tab and Go to picks, logged)

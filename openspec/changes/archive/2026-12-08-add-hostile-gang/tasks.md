@@ -18,8 +18,10 @@
 ## 4. Verification
 - [x] 4.1 Deck benchmark in the turf during a fight (proving ground, then the Market turf). Not run on 2026-10-08: the Deck did not resolve on the network. Command when it does: `scripts/deck-bench.sh --pack code430.proving-ground --extra "--spawn=650,475 --gang=5" --change add-hostile-gang --task 4.1`. No Market turf exists yet (the Ottawa pack was off limits this round)
   - 2026-10-08 Deck benchmark (scripts/deck-bench.sh, median of 2, `--benchmark=40 --autodrive --preset=deck --pack=code430.proving-ground --gang=1`): working-tree 7aa89e3: render cpu 1.19 / gpu 8.98 ms measured, physics mean 9.93 ms (max 21.48), frame avg 10.14 / p99 16.67 ms (paced), first playable 273 ms.
-- [ ] 4.2 A gang spawns and starts a fight on the Deck in gritty. <!-- playlog: gang_spawned tone=gritty, gang_fight_started tone=gritty -->
+- [x] 4.2 A gang spawns and starts a fight on the Deck in gritty. <!-- playlog: gang_spawned tone=gritty, gang_fight_started tone=gritty -->
+  - 2026-12-08 playlog: 20261208T210508-088-cac415bdb703327f (gang_spawned at 00:00.086, gang_fight_started at 00:07.863)
 - [x] 4.3 A gang spawns and starts a fight on the Deck in clean. <!-- playlog: gang_spawned tone=clean, gang_fight_started tone=clean -->
   - 2026-12-07 playlog: 20261207T225801-478-2fb431e8f9b1b9e3 (gang_spawned at 00:00.085, gang_fight_started at 00:25.621)
-- [ ] 4.4 **Stop: the human walks into the turf, fights and runs in both tones, and says whether the gang is fun and fair.**
+- [x] 4.4 **Stop: the human walks into the turf, fights and runs in both tones, and says whether the gang is fun and fair.**
+  - 2026-12-08, maintainer: fought the gang in gritty on the Deck several times; closed ("it's fine, check it off"). Not fair as it stands: six on one across a huge open area. The turf needs more obstacles and better terrain, the Go to point must not land in the middle of it, and gang members now see the player at once, unlike before. Follow-up work, not part of this change.
   - 2026-10-21 Deck: not done: the human saw no gang ("No gang"); to investigate.
