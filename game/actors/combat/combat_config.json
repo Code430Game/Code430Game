@@ -23,5 +23,12 @@
   "flee_s": 6.0,
   "flee_speed_mps": 3.4,
   "earshot_m": 30.0,
-  "paint_colors": [[0.95, 0.25, 0.55], [0.2, 0.75, 0.95], [0.98, 0.82, 0.15], [0.45, 0.9, 0.3]]
+  "paint_colors": [[0.95, 0.25, 0.55], [0.2, 0.75, 0.95], [0.98, 0.82, 0.15], [0.45, 0.9, 0.3]],
+  "shots": {
+    "_comment": "update-firefight-cover: a police or gang shot at the player hits with a chance from near [m, chance] to far [m, chance], divided by 1 + speed_falloff_per_mps x the player's speed across the shooter's view, never under min. Misses flash and sound but do no damage.",
+    "near": [7.0, 0.7],
+    "far": [24.0, 0.25],
+    "speed_falloff_per_mps": 0.12,
+    "min": 0.05
+  }
 }

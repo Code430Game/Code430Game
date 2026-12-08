@@ -12,6 +12,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	ContentMode.set_mode(_mode_before, false)
+	ShotOdds.set_config({})
 
 
 ## A straight road east from the origin, a node every 20 m to 400 m.
@@ -86,6 +87,7 @@ func test_standing_still_beside_an_officer_is_busted() -> void:
 
 
 func test_the_officer_weapon_follows_the_tone() -> void:
+	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)  # this test is about the weapon, not the odds
 	var pm := _setup()
 	pm.wanted.config["police_per_star"] = [0, 0, 0, 0]
 	var nets := [0]
@@ -364,3 +366,76 @@ func test_running_someone_down_is_one_star_and_the_log_names_it() -> void:
 	PlayLog.end()
 	assert_str(str(last["kind"])).is_equal("wanted_level")
 	assert_str(str(last["fields"]["crime"])).is_equal("run_down")
+
+
+## update-firefight-cover: officers fire only with a clear line, and miss more often far away
+## and at a runner.
+
+func _gritty_three_stars(pm: PoliceManager) -> void:
+	pm.wanted.config["police_per_star"] = [0, 0, 0, 0]
+	ContentMode.set_mode("gritty", false)
+	pm.wanted.set_stars(3)
+
+
+func _wall(pm: PoliceManager, at: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	pm.holder.add_child(body)
+	body.global_position = at
+
+
+func test_an_officer_behind_a_wall_holds_fire() -> void:
+	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	_wall(pm, pm.player.global_position + Vector3(4, 1.5, 0), Vector3(0.5, 4, 6))
+	var shots := [0]
+	pm.shot_at.connect(func(_d: float) -> void: shots[0] += 1)
+	var o := pm._make_officer(pm.player.global_position + Vector3(8, 0, 0))
+	pm.officers.append(o)
+	for i in range(20):
+		o.global_position = pm.player.global_position + Vector3(8, 0, 0)  # pinned behind the wall
+		await get_tree().physics_frame
+	assert_int(shots[0]).is_equal(0)
+
+
+func test_down_an_alley_only_the_front_officer_fires() -> void:
+	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var front := pm._make_officer(pm.player.global_position + Vector3(8, 0, 0))
+	var back := pm._make_officer(pm.player.global_position + Vector3(12, 0, 0))
+	pm.officers.append(front)
+	pm.officers.append(back)
+	var shooters := {}
+	pm.player_hit.connect(func(h: PlayerHit) -> void: shooters[h.source_id] = true)
+	for i in range(90):
+		front.global_position = pm.player.global_position + Vector3(8, 0, 0)  # single file, as in an alley
+		back.global_position = pm.player.global_position + Vector3(12, 0, 0)
+		pm._officer_cooldown.erase(back)
+		await get_tree().physics_frame
+	assert_bool(shooters.has(front.get_instance_id())).is_true()
+	assert_bool(shooters.has(back.get_instance_id())).override_failure_message("the officer behind fired through the one in front").is_false()
+
+
+func test_shots_miss_more_far_away_and_at_a_runner() -> void:
+	var near := ShotOdds.hit_chance(7.0, 0.0)
+	var far := ShotOdds.hit_chance(22.0, 0.0)
+	var running := ShotOdds.hit_chance(7.0, 5.0)
+	assert_float(near).is_greater(far)
+	assert_float(near).is_greater(running)
+	assert_float(far).is_greater_equal(float(ShotOdds.config().get("min", 0.05)))
+	# Many rolls at each: the share that hits follows the chance.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var hits := {"near": 0, "far": 0}
+	for i in range(1000):
+		if rng.randf() < near:
+			hits["near"] += 1
+		if rng.randf() < far:
+			hits["far"] += 1
+	assert_int(hits["near"]).is_greater(hits["far"] * 2)

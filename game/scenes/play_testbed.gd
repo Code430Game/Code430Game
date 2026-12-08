@@ -1035,6 +1035,8 @@ func _setup_factions() -> void:
 	_factions.wanted = _wanted
 	_factions.peds = _peds
 	_factions.effects = _combat_effects
+	if _police != null:
+		_police.effects = _combat_effects
 	_factions.log_turf = _turf_log
 	_factions.ground = _pack.ground_height
 	_factions.mirror = Session.is_client()

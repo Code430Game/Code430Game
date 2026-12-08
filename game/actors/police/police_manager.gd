@@ -89,6 +89,9 @@ var _rotor_phase: float = 0.0  # AI helicopter rotor beat phase, wrapped at TAU
 var _noise_state: Array = [0x1234567]
 var cars: Array[VehicleBody3D] = []
 var officers: Array[Node3D] = []
+## Muzzle flashes and tracers for shots that miss (update-firefight-cover); optional.
+var effects: CombatEffects
+var _shot_rng := RandomNumberGenerator.new()
 ## Officers out of the fight (down, or tagged out and walking back): they neither move on the
 ## player nor see them, and stay until the chase ends.
 var downed: Array[Node3D] = []
@@ -123,6 +126,7 @@ var _incident_at: Vector3 = Vector3.INF
 
 
 func _ready() -> void:
+	_shot_rng.seed = 431
 	_rng.seed = 430
 	_siren = Synth.make_player("SFX", -12.0)
 	add_child(_siren)
@@ -626,13 +630,18 @@ func _step_officer(o: Node3D, delta: float) -> void:
 	if not lethal and (_net_projectile != null or not player.can_be_netted()):
 		return
 	if d <= float(cfg("officer_fire_m", 22.0)):
+		var origin: Vector3 = held.muzzle() if held != null else Vector3.INF
+		if not origin.is_finite():
+			origin = o.global_position + Vector3.UP * 1.4
+		# A clear line of fire: no wall and no other officer in the way (update-firefight-cover).
+		if not ShotOdds.line_clear(o, origin, player.global_position + Vector3.UP * 1.0, officers, _ray_exclude(o)):
+			return
 		if held != null:
 			held.recoil()
 		_officer_cooldown[o] = float(cfg("officer_rate_s", 1.1)) * (3.0 if not lethal else 1.0)
-		var origin: Vector3 = held.muzzle() if held != null else Vector3.INF
-		if not origin.is_finite():
-			origin = o.global_position
-		if lethal:
+		if lethal and _shot_rng.randf() >= ShotOdds.hit_chance(d, ShotOdds.crossing_speed(origin, player)):
+			ShotOdds.show_miss(effects, origin, ShotOdds.miss_point(origin, player.global_position + Vector3.UP * 1.0, _shot_rng))
+		elif lethal:
 			var hit := PlayerHit.new("police", str(w.get("impact", "bullet")), origin, float(cfg("officer_damage", 9.0)), 0.0, 0, o)
 			shot_at.emit(hit.damage)
 			player_hit.emit(hit)
@@ -873,6 +882,15 @@ func engage_gang(m: GangMember) -> void:
 
 
 ## No tone weapon for officers: a jab at a player on foot within reach, hands alternating.
+## The officer's and the player's bodies, left out of a line-of-fire ray.
+func _ray_exclude(o: Node3D) -> Array[RID]:
+	var out: Array[RID] = []
+	for n: Variant in [o, player, player.vehicle if player.is_driving() else null]:
+		if n is CollisionObject3D:
+			out.append((n as CollisionObject3D).get_rid())
+	return out
+
+
 func _officer_fists(o: Node3D, d: float, cool: float) -> void:
 	if cool > 0.0 or player.is_driving() or d > float(cfg("officer_punch_m", 2.0)):
 		return

@@ -52,7 +52,7 @@
  "garages": [
   {
    "access": null,
-   "building": "w20037.0",
+   "building": "w20043.0",
    "capacity": null,
    "ceiling_y": 67.18,
    "entrances": [
@@ -67,7 +67,7 @@
       -0.0001
      ],
      "facade": null,
-     "osm_id": 101220,
+     "osm_id": 101227,
      "ramp": [
       [
        -370.45,
@@ -133,19 +133,63 @@
  "lots": [
   {
    "access": null,
+   "aisles": [],
+   "capacity": 30,
+   "entrances": [
+    [
+     690.93,
+     62.76,
+     473.57
+    ]
+   ],
+   "fee": null,
+   "ground_y": 62.74,
+   "id": "w40000.0",
+   "kind": "surface",
+   "name": "Cross Plaza Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40000,
+   "rings": [
+    [
+     [
+      660.89,
+      465.59
+     ],
+     [
+      660.89,
+      437.65
+     ],
+     [
+      720.97,
+      437.64
+     ],
+     [
+      720.97,
+      465.58
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    -0.0001
+   ]
+  },
+  {
+   "access": null,
    "aisles": [
-    "w1079.0"
+    "w1084.0"
    ],
    "capacity": 40,
    "entrances": [],
    "fee": null,
    "ground_y": 63.67,
-   "id": "w40000.0",
+   "id": "w40001.0",
    "kind": "surface",
    "name": "Loop Lot",
    "operator": null,
    "orientation": null,
-   "osm_id": 40000,
+   "osm_id": 40001,
    "rings": [
     [
      [
@@ -178,12 +222,12 @@
    "entrances": [],
    "fee": null,
    "ground_y": 67.0,
-   "id": "w40001.0",
+   "id": "w40002.0",
    "kind": "multi-storey",
    "name": "Cross Garage",
    "operator": null,
    "orientation": null,
-   "osm_id": 40001,
+   "osm_id": 40002,
    "rings": [
     [
      [
@@ -216,12 +260,12 @@
    "entrances": [],
    "fee": null,
    "ground_y": 59.11,
-   "id": "w40002.0",
+   "id": "w40003.0",
    "kind": "surface",
    "name": null,
    "operator": null,
    "orientation": null,
-   "osm_id": 40002,
+   "osm_id": 40003,
    "rings": [
     [
      [
@@ -254,12 +298,12 @@
    "entrances": [],
    "fee": null,
    "ground_y": 65.99,
-   "id": "w40003.0",
+   "id": "w40004.0",
    "kind": "surface",
    "name": null,
    "operator": null,
    "orientation": null,
-   "osm_id": 40003,
+   "osm_id": 40004,
    "rings": [
     [
      [
@@ -292,12 +336,12 @@
    "entrances": [],
    "fee": null,
    "ground_y": 63.53,
-   "id": "w40004.0",
+   "id": "w40005.0",
    "kind": "surface",
    "name": null,
    "operator": null,
    "orientation": null,
-   "osm_id": 40004,
+   "osm_id": 40005,
    "rings": [
     [
      [

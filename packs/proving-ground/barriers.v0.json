@@ -783,9 +783,9 @@
    ]
   },
   {
-   "edge_id": "w1069.0",
+   "edge_id": "w1074.0",
    "height_m": 0.8,
-   "id": "b:guardrail:w1069.0:0",
+   "id": "b:guardrail:w1074.0:0",
    "kind": "guardrail",
    "points": [
     [
@@ -811,9 +811,9 @@
    ]
   },
   {
-   "edge_id": "w1069.0",
+   "edge_id": "w1074.0",
    "height_m": 0.8,
-   "id": "b:guardrail:w1069.0:1",
+   "id": "b:guardrail:w1074.0:1",
    "kind": "guardrail",
    "points": [
     [
@@ -849,9 +849,9 @@
    ]
   },
   {
-   "edge_id": "w1071.0",
+   "edge_id": "w1076.0",
    "height_m": 0.8,
-   "id": "b:guardrail:w1071.0:0",
+   "id": "b:guardrail:w1076.0:0",
    "kind": "guardrail",
    "points": [
     [
@@ -877,9 +877,9 @@
    ]
   },
   {
-   "edge_id": "w1072.0",
+   "edge_id": "w1077.0",
    "height_m": 0.8,
-   "id": "b:guardrail:w1072.0:0",
+   "id": "b:guardrail:w1077.0:0",
    "kind": "guardrail",
    "points": [
     [
@@ -905,9 +905,9 @@
    ]
   },
   {
-   "edge_id": "w1074.0",
+   "edge_id": "w1079.0",
    "height_m": 0.8,
-   "id": "b:guardrail:w1074.0:0",
+   "id": "b:guardrail:w1079.0:0",
    "kind": "guardrail",
    "points": [
     [
@@ -923,9 +923,9 @@
    ]
   },
   {
-   "edge_id": "w1074.0",
+   "edge_id": "w1079.0",
    "height_m": 0.8,
-   "id": "b:guardrail:w1074.0:1",
+   "id": "b:guardrail:w1079.0:1",
    "kind": "guardrail",
    "points": [
     [
@@ -4879,9 +4879,9 @@
    ]
   },
   {
-   "edge_id": "w1071.0",
+   "edge_id": "w1076.0",
    "height_m": 4.0,
-   "id": "b:soundwall:w1071.0:0",
+   "id": "b:soundwall:w1076.0:0",
    "kind": "soundwall",
    "points": [
     [
@@ -4957,9 +4957,9 @@
    ]
   },
   {
-   "edge_id": "w1071.0",
+   "edge_id": "w1076.0",
    "height_m": 4.0,
-   "id": "b:soundwall:w1071.0:1",
+   "id": "b:soundwall:w1076.0:1",
    "kind": "soundwall",
    "points": [
     [
@@ -5020,9 +5020,9 @@
    ]
   },
   {
-   "edge_id": "w1072.0",
+   "edge_id": "w1077.0",
    "height_m": 4.0,
-   "id": "b:soundwall:w1072.0:0",
+   "id": "b:soundwall:w1077.0:0",
    "kind": "soundwall",
    "points": [
     [
@@ -5078,9 +5078,9 @@
    ]
   },
   {
-   "edge_id": "w1072.0",
+   "edge_id": "w1077.0",
    "height_m": 4.0,
-   "id": "b:soundwall:w1072.0:1",
+   "id": "b:soundwall:w1077.0:1",
    "kind": "soundwall",
    "points": [
     [
@@ -5141,9 +5141,9 @@
    ]
   },
   {
-   "edge_id": "w1073.0",
+   "edge_id": "w1078.0",
    "height_m": 4.0,
-   "id": "b:soundwall:w1073.0:0",
+   "id": "b:soundwall:w1078.0:0",
    "kind": "soundwall",
    "points": [
     [
@@ -5209,9 +5209,9 @@
    ]
   },
   {
-   "edge_id": "w1073.0",
+   "edge_id": "w1078.0",
    "height_m": 4.0,
-   "id": "b:soundwall:w1073.0:1",
+   "id": "b:soundwall:w1078.0:1",
    "kind": "soundwall",
    "points": [
     [
@@ -5287,9 +5287,9 @@
    ]
   },
   {
-   "edge_id": "w1074.0",
+   "edge_id": "w1079.0",
    "height_m": 4.0,
-   "id": "b:soundwall:w1074.0:0",
+   "id": "b:soundwall:w1079.0:0",
    "kind": "soundwall",
    "points": [
     [

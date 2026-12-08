@@ -57,6 +57,10 @@ func before_test() -> void:
 	_player.refresh_low_health()
 
 
+func after_test() -> void:
+	ShotOdds.set_config({})
+
+
 func after() -> void:
 	ContentMode.set_mode(_old_tone, false)
 	AudioServer.set_bus_mute(0, _old_mute)
@@ -113,6 +117,7 @@ func test_rapid_hits_cap_kick_and_reticle_stays_on_the_logical_shot_ray() -> voi
 
 
 func test_clean_police_net_and_gang_paint_keep_their_outcomes() -> void:
+	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)  # this test is about the weapon, not the odds
 	ContentMode.set_mode("clean", false)
 	var raw_health: float = _player.health
 	var before_tags: int = _gang.tags

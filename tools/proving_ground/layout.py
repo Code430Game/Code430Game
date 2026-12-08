@@ -81,7 +81,10 @@ CITY_MINOR_AVENUES = (-200.0, -300.0)  # z
 CITY_MINOR_STREETS = (300.0, 500.0, 700.0, 900.0)  # x
 SOUTH_MINOR_AVENUES = (325.0, 475.0, 625.0)  # z; 625 stops short of the viaduct's sweeps
 SOUTH_MINOR_STREETS = (-750.0, -550.0, -350.0, -150.0, 50.0, 250.0, 450.0, 650.0, 875.0)  # x
-VIADUCT_FRONTAGE_Z = (590.0, 650.0)  # both sides of the south straight, 6 Lane to 9 Lane
+VIADUCT_FRONTAGE_Z = (590.0, 650.0)
+# The alleys across the gang's turf block (8 Lane to 9 Lane, Park Road to Mid Road).
+TURF_ALLEY_X = 650.0
+TURF_ALLEY_Z = 475.0  # both sides of the south straight, 6 Lane to 9 Lane
 VIADUCT_LANE_X = 50.0  # east of the vertical straight, River Road to Park Road
 RIVER_LANE_Z = 10.0  # the bank road's south side, First Street to a turning circle
 RIVER_LANE_END_X = 760.0
@@ -744,18 +747,92 @@ def build_south(d: District) -> None:
         name="North Bank",
     )
     # The gang's turf: the block 8 Lane to 9 Lane, Park Road to Mid Road, under the viaduct's
-    # south straight; apartments and a corner store on it.
-    t0, t1 = SOUTH_STREETS[7], SOUTH_STREETS[8]
-    d.turf = rect(t0, SOUTH_AVENUES[1], t1, SOUTH_AVENUES[2])
+    # south straight. Built up so a fight has somewhere to go (update-firefight-cover; the
+    # human: "update the proving area to be more of a block of buildings. Add some tree or park
+    # area ... a little strip mall with some fastfood style buildings"): two alleys cross it,
+    # apartments in the north-west, fast food and a strip with its lot in the north-east, a
+    # pocket park in the south-west, a row and the corner store in the south-east.
+    build_turf_block(d)
+
+
+def build_turf_block(d: District) -> None:
+    """The gang's turf block, quartered by two alleys (see `build_south`)."""
+    t0, t1 = SOUTH_STREETS[7], SOUTH_STREETS[8]  # 8 Lane, 9 Lane
+    z0, z1 = SOUTH_AVENUES[1], SOUTH_AVENUES[2]  # Park Road, Mid Road
+    d.turf = rect(t0, z0, t1, z1)
+    ax, az = TURF_ALLEY_X, TURF_ALLEY_Z
+    alley = {"highway": "service", "service": "alley"}
+    for name, at in (
+        ("8 Lane", (t0, az)),
+        ("9 Lane", (t1, az)),
+        ("Park Road", (ax, z0)),
+        ("Mid Road", (ax, z1)),
+    ):
+        insert_vertex(d, name, at)
+    d.way(line((t0, az), (ax, az)), **alley, name="Cross Alley")
+    d.way(line((ax, az), (t1, az)), **alley, name="Cross Alley")
+    d.way(line((ax, z0), (ax, az)), **alley, name="Back Alley")
+    d.way(line((ax, az), (ax, z1)), **alley, name="Back Alley")
+    # North-west: apartments on Park Road.
     d.area(
         "building",
-        rect(t0 + 20.0, SOUTH_AVENUES[1] + 20.0, t0 + 90.0, SOUTH_AVENUES[1] + 60.0),
+        rect(t0 + 20.0, z0 + 20.0, t0 + 90.0, z0 + 60.0),
         building="apartments",
         **{"building:levels": "5", "addr:housenumber": "7", "addr:street": "Park Road"},
     )
+    # North-east: three fast-food places on Park Road, a strip along 9 Lane, the lot between
+    # them reached from the alley.
+    for k, cuisine in enumerate(("burger", "pizza", "chicken")):
+        x = ax + 10.0 + 28.0 * k
+        d.area(
+            "building",
+            rect(x, z0 + 17.0, x + 11.5, z0 + 33.0),
+            building="retail",
+            amenity="fast_food",
+            cuisine=cuisine,
+            **{
+                "building:levels": "1",
+                "addr:housenumber": str(20 + 2 * k),
+                "addr:street": "Park Road",
+            },
+        )
     d.area(
         "building",
-        rect(t1 - 40.0, SOUTH_AVENUES[2] - 40.0, t1 - 12.0, SOUTH_AVENUES[2] - 12.0),
+        rect(t1 - 25.0, z0 + 37.0, t1 - 11.0, az - 8.0),
+        building="retail",
+        shop="variety_store",
+        **{"building:levels": "1", "addr:housenumber": "12", "addr:street": "9 Lane"},
+    )
+    lot = rect(ax + 10.0, z0 + 39.0, t1 - 30.0, az - 8.0)
+    d.area(
+        "parking", lot, amenity="parking", parking="surface", capacity="30", name="Cross Plaza Lot"
+    )
+    mid = (ax + 10.0 + t1 - 30.0) / 2.0
+    d.way(line((mid, az), (mid, az - 8.0)), highway="service", service="driveway")
+    insert_vertex(d, "Cross Alley", (mid, az))
+    # South-west: a pocket park with trees.
+    px0, pz0, px1, pz1 = t0 + 12.0, az + 12.0, ax - 12.0, z1 - 10.0
+    d.area("veg", rect(px0, pz0, px1, pz1), leisure="park", name="Turf Park")
+    for k in range(8):
+        x = px0 + 8.0 + (px1 - px0 - 16.0) * (k % 4) / 3.0
+        z = pz0 + 10.0 + (pz1 - pz0 - 20.0) * (k // 4)
+        d.tree((x, z), natural="tree", species="Acer platanoides")
+    # South-east: a row of three-storey flats on Mid Road and the corner store.
+    for k in range(2):
+        x = ax + 12.0 + 26.0 * k
+        d.area(
+            "building",
+            rect(x, az + 13.0, x + 18.0, z1 - 12.0),
+            building="apartments",
+            **{
+                "building:levels": "3",
+                "addr:housenumber": str(14 + 2 * k),
+                "addr:street": "Mid Road",
+            },
+        )
+    d.area(
+        "building",
+        rect(t1 - 40.0, z1 - 40.0, t1 - 12.0, z1 - 12.0),
         building="retail",
         shop="convenience",
         name="Corner Store",
