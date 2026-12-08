@@ -698,7 +698,8 @@ func _move_officer(o: Node3D, path: Vector3, can_jump: bool, delta: float) -> fl
 			if not ahead.is_empty() and _start_jump(o, motion, below, ahead, offset):
 				return 0.0
 	var speed := float(cfg("officer_speed_mps", 4.2))
-	at += path.limit_length(speed * delta)
+	# Not through walls or vehicles (fix-foot-through-walls).
+	at += FootBlock.clip(o.get_world_3d().direct_space_state if o.is_inside_tree() else null, at, path.limit_length(speed * delta), float(combat("body_radius_m", 0.32)), _walk_exclude(o))
 	at.y = motion.ground.follow(at.y, delta, float(cfg("officer_ground_blend_per_s", 6.0)))
 	o.global_position = at
 	return 0.0 if path.is_zero_approx() else speed
@@ -892,6 +893,16 @@ func engage_gang(m: GangMember) -> void:
 
 ## No tone weapon for officers: a jab at a player on foot within reach, hands alternating.
 ## The officer's and the player's bodies, left out of a line-of-fire ray.
+## Never a wall to a walking officer: the player they close on, the car the player sits in and
+## the officer's own patrol car (they step out of its door).
+func _walk_exclude(o: Node3D) -> Array[RID]:
+	var out: Array[RID] = []
+	for n: Variant in [player, player.vehicle if player.is_driving() else null, o.get_meta("car") if o.has_meta("car") else null]:
+		if n is CollisionObject3D:
+			out.append((n as CollisionObject3D).get_rid())
+	return out
+
+
 func _ray_exclude(o: Node3D) -> Array[RID]:
 	var out: Array[RID] = []
 	for n: Variant in [o, player, player.vehicle if player.is_driving() else null]:

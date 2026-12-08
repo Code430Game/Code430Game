@@ -461,6 +461,25 @@ func _respawning(i: int) -> int:
 
 ## True when member `m` can see `target`: inside the turf, within sight, and nothing solid
 ## between them (a ray on the world layer).
+## The players the crew closes on: never a wall to them.
+func _walk_exclude() -> Array[RID]:
+	var out: Array[RID] = []
+	for t in targets:
+		if t is CollisionObject3D and is_instance_valid(t):
+			out.append((t as CollisionObject3D).get_rid())
+	return out
+
+
+## What a sight line to `target` passes: the target's own body and the car they drive.
+func _sight_exclude(target: Node3D) -> Array[RID]:
+	var out: Array[RID] = []
+	var car: Variant = target.get("vehicle") if target.has_method("is_driving") and target.call("is_driving") else null
+	for n: Variant in [target, car]:
+		if n is CollisionObject3D and is_instance_valid(n):
+			out.append((n as CollisionObject3D).get_rid())
+	return out
+
+
 func _sees(m: GangMember, target: Node3D) -> bool:
 	var f := faction(m.faction_id)
 	var d := m.global_position.distance_to(target.global_position)
@@ -471,6 +490,8 @@ func _sees(m: GangMember, target: Node3D) -> bool:
 	var from := m.global_position + Vector3.UP * 1.5
 	var to := target.global_position + Vector3.UP * 1.0
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	q.exclude = _sight_exclude(target)  # the ray ends in the player's own body
+	q.hit_from_inside = true  # from inside a wall is not a clear view out
 	var res := m.get_world_3d().direct_space_state.intersect_ray(q)
 	return res.is_empty()
 
@@ -561,7 +582,9 @@ func _go_to(m: GangMember, goal: Vector3, speed: float, delta: float) -> void:
 	var d := step.length()
 	var moving := d >= 0.05
 	if moving:
-		at += step.normalized() * minf(speed * delta, d)
+		# Not through walls or vehicles (fix-foot-through-walls).
+		var space := m.get_world_3d().direct_space_state if m.is_inside_tree() else null
+		at += FootBlock.clip(space, at, step.normalized() * minf(speed * delta, d), float(config.get("body_radius_m", 0.32)), _walk_exclude())
 	if m.foot_ground.sample_due(maxi(1, int(config.get("ground_ticks", 4)))):
 		var hit := FootGround.probe(m.get_world_3d().direct_space_state, at,
 			float(config.get("ground_ray_up_m", 1.5)), float(config.get("ground_ray_down_m", 4.0)))
@@ -1087,8 +1110,8 @@ func _ground_y(p: Vector3, fallback: float) -> float:
 	# Refine only within a few metres of that height: a ray from 60 m up found the viaduct deck
 	# over the turf instead of the street under it.
 	var window := 3.0 if ground.is_valid() else 60.0
-	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, base + window, p.z), Vector3(p.x, base - window, p.z), 1)
-	var res := holder.get_world_3d().direct_space_state.intersect_ray(q)
+	# Ground only: a car (or the player) standing there is not a floor to spawn on.
+	var res := FootGround.probe(holder.get_world_3d().direct_space_state, Vector3(p.x, base, p.z), window, window)
 	return float((res["position"] as Vector3).y) if not res.is_empty() else base
 
 

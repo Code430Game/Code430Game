@@ -403,6 +403,38 @@ func test_an_officer_behind_a_wall_holds_fire() -> void:
 	assert_int(shots[0]).is_equal(0)
 
 
+func test_a_chasing_officer_stops_at_a_wall_instead_of_walking_through() -> void:
+	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var p := pm.player.global_position
+	_wall(pm, p + Vector3(4, 1.5, 0), Vector3(0.5, 4, 60))  # too long to go round in time
+	var o := pm._make_officer(p + Vector3(8, 0, 0))
+	pm.officers.append(o)
+	var closest := INF
+	for i in range(240):
+		await get_tree().physics_frame
+		closest = minf(closest, o.global_position.x - p.x)
+	assert_float(closest).override_failure_message("the officer walked into the wall").is_greater(4.25)
+	assert_float(o.global_position.x - p.x).is_less(5.0)  # but did come up to it
+
+
+func test_an_officer_standing_inside_a_building_holds_fire() -> void:
+	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var p := pm.player.global_position
+	_wall(pm, p + Vector3(8, 2, 0), Vector3(3, 4, 3))  # a solid block round the officer
+	var shots := [0]
+	pm.shot_at.connect(func(_d: float) -> void: shots[0] += 1)
+	var o := pm._make_officer(p + Vector3(8, 0, 0))
+	pm.officers.append(o)
+	for i in range(20):
+		o.global_position = p + Vector3(8, 0, 0)  # pinned inside it
+		await get_tree().physics_frame
+	assert_int(shots[0]).override_failure_message("the officer fired out from inside a wall").is_equal(0)
+
+
 func test_down_an_alley_only_the_front_officer_fires() -> void:
 	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
 	var pm := _setup()
