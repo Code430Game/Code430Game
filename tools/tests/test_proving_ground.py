@@ -295,3 +295,42 @@ def test_minor_streets_keep_out_of_services_park_and_turf():
                     w.tags.get("name"),
                     mid,
                 )
+
+
+def test_the_turf_block_is_built_up_with_alleys_fast_food_a_lot_and_a_park():
+    """update-firefight-cover 2.1: the gang's turf is a block with cover, not open ground."""
+    d = build()
+    x0 = min(p[0] for p in d.turf)
+    x1 = max(p[0] for p in d.turf)
+    z0 = min(p[1] for p in d.turf)
+    z1 = max(p[1] for p in d.turf)
+
+    def inside(p, margin=0.5):
+        return x0 - margin <= p[0] <= x1 + margin and z0 - margin <= p[1] <= z1 + margin
+
+    def centre(ring):
+        return (sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring))
+
+    alleys = {
+        w.tags.get("name")
+        for w in d.ways
+        if w.tags.get("service") == "alley" and all(inside(p) for p in w.points)
+    }
+    assert len(alleys) >= 2
+    food = [
+        a for a in d.buildings if a.tags.get("amenity") == "fast_food" and inside(centre(a.ring))
+    ]
+    assert len(food) >= 3
+    assert any(inside(centre(a.ring)) for a in d.parking)
+    parks = [
+        a for a in d.vegetation_areas if a.tags.get("leisure") == "park" and inside(centre(a.ring))
+    ]
+    assert parks
+    px0 = min(p[0] for p in parks[0].ring)
+    px1 = max(p[0] for p in parks[0].ring)
+    pz0 = min(p[1] for p in parks[0].ring)
+    pz1 = max(p[1] for p in parks[0].ring)
+    trees = [t for t in d.trees if px0 <= t.at[0] <= px1 and pz0 <= t.at[1] <= pz1]
+    assert len(trees) >= 4
+    homes = [a for a in d.buildings if inside(centre(a.ring))]
+    assert len(homes) >= 6

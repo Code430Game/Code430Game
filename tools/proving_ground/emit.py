@@ -144,6 +144,31 @@ def vegetation_payload(d: District) -> dict:
     return {"version": 0.6, "generator": GENERATOR, "elements": elements}
 
 
+def storefronts_payload(d: District) -> dict:
+    """The district's shops and food places as Overpass `out tags center` elements, one per
+    building tagged `shop` or `amenity` (update-firefight-cover: the turf block's fast food
+    gets its signs). Names are left out; the importer never reads them."""
+    elements: list[dict] = []
+    for a in sorted(d.buildings, key=lambda a: a.id):
+        tags = {
+            k: v for k, v in a.tags.items() if k in ("shop", "amenity", "cuisine", "brand:wikidata")
+        }
+        if "shop" not in tags and "amenity" not in tags:
+            continue
+        cx = sum(p[0] for p in a.ring) / len(a.ring)
+        cz = sum(p[1] for p in a.ring) / len(a.ring)
+        lat, lon = ll(cx, cz)
+        elements.append(
+            {
+                "type": "way",
+                "id": a.id,
+                "center": {"lat": lat, "lon": lon},
+                "tags": dict(sorted(tags.items())),
+            }
+        )
+    return {"version": 0.6, "generator": GENERATOR, "elements": elements}
+
+
 def services_payload(d: District) -> dict:
     """`out center tags` shape: each place is a way with its centre and tags."""
     elements = []
@@ -222,6 +247,7 @@ def region_payload(inputs_dir: str) -> dict:
             "bridges": f"{inputs_dir}/bridges.json",
             "services": f"{inputs_dir}/services.json",
             "vegetation": f"{inputs_dir}/vegetation.json",
+            "storefronts": f"{inputs_dir}/storefronts.json",
         },
         "extras": [f"{inputs_dir}/lap.v0.json", f"{inputs_dir}/turf.v0.json"],
         "description": "The Double Cross proving ground: a generated test district with one of everything (tools/proving_ground).",
@@ -242,6 +268,7 @@ def write_all(d: District, out_dir: Path, region_path: Path | None = None) -> di
         "bridges": (out_dir / "bridges.json", area_payload(d.bridges)),
         "services": (out_dir / "services.json", services_payload(d)),
         "vegetation": (out_dir / "vegetation.json", vegetation_payload(d)),
+        "storefronts": (out_dir / "storefronts.json", storefronts_payload(d)),
         "lap": (out_dir / "lap.v0.json", lap_payload(d)),
         "turf": (out_dir / "turf.v0.json", turf_payload(d)),
     }

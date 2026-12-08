@@ -55,6 +55,7 @@ var tags: int = 0  # non-lethal hits on the local player since the last reset
 var _crews: Array[Dictionary] = []  # per turf: state, t, alert_t, lost_t, heat, out_t, car_sent, car, respawns
 var _clock: float = 0.0
 var _rng := RandomNumberGenerator.new()
+var _shot_rng := RandomNumberGenerator.new()  # shot rolls apart from spawns (update-firefight-cover)
 var _weapons: Array[Dictionary] = []
 var _weapon_set: WeaponSet
 var _log_s: float = 0.0
@@ -64,6 +65,7 @@ var _next_seed: int = 1
 
 func _ready() -> void:
 	_rng.seed = 430
+	_shot_rng.seed = 432
 	load_data()
 
 
@@ -641,7 +643,13 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 		var muzzle := m.held.muzzle() if m.held.muzzle() != Vector3.INF else m.global_position + Vector3.UP * 1.4
 		effects.flash(muzzle, Color(0.4, 0.9, 1.0) if str(w.get("impact", "")) == "energy" else Color(1.0, 0.85, 0.5))
 		effects.sound(str(_weapon_set.impact(str(w.get("impact", ""))).get("sound", "")))
-	_land_hit(m, target, w, lethal, float(config.get("fire_damage", 7.0)), "gunfire" if lethal else "assault")
+	var from := m.held.muzzle() if m.held != null and m.held.muzzle() != Vector3.INF else m.global_position + Vector3.UP * 1.4
+	var d := from.distance_to(target.global_position)
+	if _shot_rng.randf() < ShotOdds.hit_chance(d, ShotOdds.crossing_speed(from, target)):
+		_land_hit(m, target, w, lethal, float(config.get("fire_damage", 7.0)), "gunfire" if lethal else "assault")
+	else:
+		ShotOdds.show_miss(effects, from, ShotOdds.miss_point(from, target.global_position + Vector3.UP * 1.0, _shot_rng))
+		_report_crime(m, "gunfire" if lethal else "assault")  # a miss is still a shot fired
 	if peds != null and lethal:
 		peds.flee(m.global_position, 30.0, 6.0)
 

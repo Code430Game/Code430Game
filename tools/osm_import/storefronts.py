@@ -566,9 +566,15 @@ def _dot(u: tuple[float, float], v: tuple[float, float]) -> float:
     return u[0] * v[0] + u[1] * v[1]
 
 
+# Distances compared to pick a face or a bay are rounded to this many decimals first, so a
+# shop exactly between two (a generated district's shop at its building's centre) goes to
+# the lower index on every platform instead of to whichever side float noise favours.
+TIE_DECIMALS = 3
+
+
 def _face_distance(f: Face, x: float, z: float) -> tuple[float, int]:
     px, pz = f.point(f.t_of(x, z))
-    return (math.hypot(px - x, pz - z), f.index)
+    return (round(math.hypot(px - x, pz - z), TIE_DECIMALS), f.index)
 
 
 def _retail_rings(
@@ -687,7 +693,9 @@ def build_storefronts(
     all_bays: list[Bay] = []
     for bid in sorted(faces):
         for f in faces[bid]:
-            shops = sorted(shops_on_face.get((bid, f.index), []), key=lambda s: s[0])
+            shops = sorted(
+                shops_on_face.get((bid, f.index), []), key=lambda s: (round(s[0], 6), s[1])
+            )
             if not f.street_face and not shops:
                 continue
             n = bay_count(f.length, r)
@@ -706,14 +714,19 @@ def build_storefronts(
             else:
                 for t, category, kind, chain, _d in front:
                     free = [b for b in bays if not b.kind]
-                    bay = min(free, key=lambda b: (abs((b.t0 + b.t1) / 2 - t), b.index))
+                    bay = min(
+                        free,
+                        key=lambda b: (round(abs((b.t0 + b.t1) / 2 - t), TIE_DECIMALS), b.index),
+                    )
                     bay.category, bay.kind, bay.chain = category, kind, chain
             for t, category, kind, chain, _d in sorted(inside, key=lambda sh: (sh[4], sh[0])):
                 free = [b for b in bays if not b.kind]
                 if not free:
                     res.inside += 1
                     continue
-                bay = min(free, key=lambda b: (abs((b.t0 + b.t1) / 2 - t), b.index))
+                bay = min(
+                    free, key=lambda b: (round(abs((b.t0 + b.t1) / 2 - t), TIE_DECIMALS), b.index)
+                )
                 bay.category, bay.kind, bay.chain = category, kind, chain
             all_bays.extend(bays)
 
@@ -766,7 +779,10 @@ def build_storefronts(
         if mapped:
             nearest = min(
                 mapped,
-                key=lambda a: (math.hypot(a.centre[0] - cx, a.centre[1] - cz), a.face.building),
+                key=lambda a: (
+                    round(math.hypot(a.centre[0] - cx, a.centre[1] - cz), TIE_DECIMALS),
+                    a.face.building,
+                ),
             )
             b.category = nearest.category
         else:
