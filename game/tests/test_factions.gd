@@ -99,6 +99,59 @@ func test_gang_pursuers_follow_their_floor_when_the_player_jumps() -> void:
 	assert_float(member.global_position.x).is_greater(1.0)
 
 
+func test_a_gang_member_rushing_the_player_stops_at_a_wall() -> void:
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	r.player.set_physics_process(false)
+	r.player.global_position = Vector3(8.0, 0.0, 0.0)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 10.0)
+	var member := r.factions._crew_members(index)[0]
+	member.global_position = Vector3.ZERO
+	member.role_ranged = false
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 4, 60)
+	shape.shape = box
+	wall.add_child(shape)
+	r.holder.add_child(wall)
+	wall.global_position = Vector3(4, 2, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var faction := r.factions.faction(member.faction_id)
+	var furthest := -INF
+	for i in range(180):
+		r.factions._attack(member, r.player, faction, 1.0 / 60.0)
+		furthest = maxf(furthest, member.global_position.x)
+	assert_float(furthest).override_failure_message("the member walked into the wall").is_less(3.75)
+	assert_float(furthest).is_greater(3.0)
+
+
+func test_a_member_sees_a_player_in_the_open_but_not_behind_a_wall() -> void:
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	r.player.set_physics_process(false)
+	r.player.global_position = Vector3(8.0, 0.0, 0.0)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 10.0)
+	var member := r.factions._crew_members(index)[0]
+	member.global_position = Vector3.ZERO
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_bool(r.factions._sees(member, r.player)).override_failure_message("the sight line stopped at the player's own body").is_true()
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 4, 6)
+	shape.shape = box
+	wall.add_child(shape)
+	r.holder.add_child(wall)
+	wall.global_position = Vector3(4, 2, 0)
+	await get_tree().physics_frame
+	assert_bool(r.factions._sees(member, r.player)).is_false()
+	member.global_position = Vector3(4, 0, 0)  # standing inside the wall
+	assert_bool(r.factions._sees(member, r.player)).override_failure_message("seen from inside a wall").is_false()
+
+
 func test_factions_load_with_a_variant_per_tone_and_five_plus_a_leader() -> void:
 	var r := _setup(false)
 	var f := r.factions.faction("double-cross")

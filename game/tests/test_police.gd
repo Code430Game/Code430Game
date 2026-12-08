@@ -403,6 +403,142 @@ func test_an_officer_behind_a_wall_holds_fire() -> void:
 	assert_int(shots[0]).is_equal(0)
 
 
+func test_a_chasing_officer_stops_at_a_wall_instead_of_walking_through() -> void:
+	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var p := pm.player.global_position
+	_wall(pm, p + Vector3(4, 1.5, 0), Vector3(0.5, 4, 60))  # too long to go round in time
+	var o := pm._make_officer(p + Vector3(8, 0, 0))
+	pm.officers.append(o)
+	var closest := INF
+	for i in range(240):
+		await get_tree().physics_frame
+		closest = minf(closest, o.global_position.x - p.x)
+	assert_float(closest).override_failure_message("the officer walked into the wall").is_greater(4.25)
+	assert_float(o.global_position.x - p.x).is_less(5.0)  # but did come up to it
+
+
+func test_an_officer_standing_inside_a_building_holds_fire() -> void:
+	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var p := pm.player.global_position
+	_wall(pm, p + Vector3(8, 2, 0), Vector3(3, 4, 3))  # a solid block round the officer
+	var shots := [0]
+	pm.shot_at.connect(func(_d: float) -> void: shots[0] += 1)
+	var o := pm._make_officer(p + Vector3(8, 0, 0))
+	pm.officers.append(o)
+	for i in range(20):
+		o.global_position = p + Vector3(8, 0, 0)  # pinned inside it
+		await get_tree().physics_frame
+	assert_int(shots[0]).override_failure_message("the officer fired out from inside a wall").is_equal(0)
+
+
+## #279: an officer near the player but behind a wall doesn't see them, so the eye closes and
+## the stars can drain; in the open the same officer sees them.
+func test_an_officer_behind_a_wall_does_not_see_the_player() -> void:
+	var pm := _setup()
+	pm.wanted.target = pm.player
+	var p := pm.player.global_position
+	pm.wanted.police_positions = PackedVector3Array([p + Vector3(8, 0, 0)])
+	await get_tree().physics_frame
+	assert_bool(pm.wanted.police_sees(p)).override_failure_message("the open line was blocked").is_true()
+	_wall(pm, p + Vector3(4, 1.5, 0), Vector3(0.5, 4, 6))
+	await get_tree().physics_frame
+	assert_bool(pm.wanted.police_sees(p)).override_failure_message("seen through a wall").is_false()
+
+
+## A building's collision as the map builds it: a hollow, two-sided mesh of wall faces, x 2..10
+## and z -4..4 around the player at `p`.
+func _mesh_building(pm: PoliceManager, p: Vector3) -> void:
+	var faces := PackedVector3Array()
+	var g := Vector3(p.x, 0.0, p.z)  # on the floor (the player spawns 1 m up)
+	var c := [g + Vector3(2, 0, -4), g + Vector3(10, 0, -4), g + Vector3(10, 0, 4), g + Vector3(2, 0, 4)]
+	var up := Vector3.UP * 4.0
+	for k in range(4):
+		var a: Vector3 = c[k]
+		var b: Vector3 = c[(k + 1) % 4]
+		faces.append_array([a, a + up, b, b, a + up, b + up])
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	shape.backface_collision = true
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	pm.holder.add_child(body)
+
+
+## A square building between an officer and the player: whatever angle they start at, the
+## officer slides along its walls, off a corner, and keeps coming (#279). Both as a solid box
+## and as the hollow mesh the map builds.
+func test_an_officer_slides_round_a_square_building_from_any_angle() -> void:
+	for mesh: bool in [false, true]:
+		for start: Vector3 in [Vector3(12, 0, 0), Vector3(12, 0, 1.5), Vector3(12, 0, -3.0), Vector3(10, 0, 6.0)]:
+			await _round_the_building(start, mesh)
+
+
+## The hospital case (#279): the player just behind a long wall. Sliding alone brings an
+## officer to the point of the wall nearest the player and stops there; they must follow the
+## wall to its end and come round.
+func test_an_officer_follows_a_long_wall_round_to_a_player_behind_it() -> void:
+	for start_z: float in [0.0, 2.0, -5.0]:
+		ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
+		var pm := _setup()
+		pm.wanted.config["police_per_star"] = [0, 0, 0, 0]
+		pm.wanted.set_stars(1)
+		var p := pm.player.global_position
+		_wall(pm, Vector3(p.x + 3.5, 2, p.z), Vector3(0.5, 4, 30))  # on the floor; x 3.25..3.75, z -15..15: out of arrest reach
+		var o := pm._make_officer(p + Vector3(10, 0, start_z))
+		pm.officers.append(o)
+		var trail: Array[String] = []
+		var reached := false
+		var caught := [false]
+		pm.busted.connect(func() -> void: caught[0] = true)
+		for i in range(60 * 20):
+			await get_tree().physics_frame
+			if caught[0] or not is_instance_valid(o):
+				reached = caught[0]
+				break
+			if i % 120 == 0:
+				trail.append("(%.1f, %.1f)" % [o.global_position.x - p.x, o.global_position.z - p.z])
+			if Vector2(o.global_position.x - p.x, o.global_position.z - p.z).length() < 3.0 and o.global_position.x - p.x < 3.25:
+				reached = true
+				break
+		assert_bool(reached).override_failure_message("from z %.0f: stuck, trail %s" % [start_z, trail]).is_true()
+		for n: Node in [pm.holder, pm.wanted, pm]:
+			n.queue_free()
+		await get_tree().physics_frame
+
+
+func _round_the_building(start: Vector3, mesh: bool) -> void:
+	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
+	var pm := _setup()
+	pm.wanted.config["police_per_star"] = [0, 0, 0, 0]
+	pm.wanted.set_stars(1)
+	var p := pm.player.global_position
+	if mesh:
+		_mesh_building(pm, p)
+	else:
+		_wall(pm, Vector3(p.x + 6, 2, p.z), Vector3(8, 4, 8))  # on the floor (the player spawns 1 m up)
+	var o := pm._make_officer(p + start)
+	pm.officers.append(o)
+	var trail: Array[String] = []
+	var reached := false
+	for i in range(60 * 10):
+		await get_tree().physics_frame
+		if i % 60 == 0:
+			trail.append("(%.1f, %.1f)" % [o.global_position.x - p.x, o.global_position.z - p.z])
+		if Vector2(o.global_position.x - p.x, o.global_position.z - p.z).length() < 3.0:
+			reached = true
+			break
+	assert_bool(reached).override_failure_message("%s from %s: stuck, trail %s" % ["mesh" if mesh else "box", start, trail]).is_true()
+	for n: Node in [pm.holder, pm.wanted, pm]:
+		n.queue_free()  # the next angle starts on an empty floor
+	await get_tree().physics_frame
+
+
 func test_down_an_alley_only_the_front_officer_fires() -> void:
 	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)
 	var pm := _setup()

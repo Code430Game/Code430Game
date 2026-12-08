@@ -58,6 +58,7 @@ class OfficerMotion:
 	var flight_s: float
 	var elapsed_s: float
 	var cooldown_s: float
+	var follow := FootBlock.Follow.new()  # keeping to a wall it stalled against
 
 var wanted: Wanted
 var graph: RoadGraph
@@ -556,6 +557,7 @@ func _make_officer(at: Vector3) -> Node3D:
 	var o := Node3D.new()
 	o.name = "Officer"
 	var motion := OfficerMotion.new()
+	motion.follow.prefer = 1 if _next_officer_phase % 2 == 0 else -1  # officers split round a block
 	motion.ground = FootGround.new(posmod(_next_officer_phase - Engine.get_physics_frames(), _ground_interval()))
 	_next_officer_phase += 1
 	o.set_meta("motion", motion)
@@ -698,7 +700,8 @@ func _move_officer(o: Node3D, path: Vector3, can_jump: bool, delta: float) -> fl
 			if not ahead.is_empty() and _start_jump(o, motion, below, ahead, offset):
 				return 0.0
 	var speed := float(cfg("officer_speed_mps", 4.2))
-	at += path.limit_length(speed * delta)
+	# Not through walls or vehicles (fix-foot-through-walls).
+	at += FootBlock.steer(o.get_world_3d().direct_space_state if o.is_inside_tree() else null, at, path.limit_length(speed * delta), float(combat("body_radius_m", 0.32)), _walk_exclude(o), motion.follow, delta)
 	at.y = motion.ground.follow(at.y, delta, float(cfg("officer_ground_blend_per_s", 6.0)))
 	o.global_position = at
 	return 0.0 if path.is_zero_approx() else speed
@@ -892,6 +895,16 @@ func engage_gang(m: GangMember) -> void:
 
 ## No tone weapon for officers: a jab at a player on foot within reach, hands alternating.
 ## The officer's and the player's bodies, left out of a line-of-fire ray.
+## Never a wall to a walking officer: the player they close on, the car the player sits in and
+## the officer's own patrol car (they step out of its door).
+func _walk_exclude(o: Node3D) -> Array[RID]:
+	var out: Array[RID] = []
+	for n: Variant in [player, player.vehicle if player.is_driving() else null, o.get_meta("car") if o.has_meta("car") else null]:
+		if is_instance_valid(n) and n is CollisionObject3D:  # a despawned patrol car is freed
+			out.append((n as CollisionObject3D).get_rid())
+	return out
+
+
 func _ray_exclude(o: Node3D) -> Array[RID]:
 	var out: Array[RID] = []
 	for n: Variant in [o, player, player.vehicle if player.is_driving() else null]:

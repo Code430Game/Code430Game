@@ -8,6 +8,8 @@ extends Node
 signal stars_changed(stars: int)
 
 const CONFIG_PATH := "res://actors/police/police_config.json"
+const EYE_M := 1.5
+const CHEST_M := 1.0
 
 var config: Dictionary = {}
 var stars: int = 0
@@ -41,13 +43,31 @@ func witnessed(pos: Vector3) -> bool:
 
 
 ## True when a police car or officer is within sight of `pos` (`sight` metres; -1: the usual
-## `police_sight_m`).
+## `police_sight_m`) with nothing solid between them: a wall or a building hides the player
+## from the ground as it does from the helicopter (fix-foot-through-walls).
 func police_sees(pos: Vector3, sight: float = -1.0) -> bool:
 	var r := sight if sight > 0.0 else float(config.get("police_sight_m", 55.0))
 	for p in police_positions:
-		if p.distance_to(pos) <= r:
+		if p.distance_to(pos) <= r and _line_clear(p, pos):
 			return true
 	return false
+
+
+## Nothing on the world layer between a police unit at `from` (eye height) and `pos` (chest
+## height). Without a world to ask (no target in the tree), or with `police_sight_los` off,
+## distance alone decides.
+func _line_clear(from: Vector3, pos: Vector3) -> bool:
+	if not bool(config.get("police_sight_los", true)) or not is_instance_valid(target) or not target.is_inside_tree():
+		return true
+	var q := PhysicsRayQueryParameters3D.create(from + Vector3.UP * EYE_M, pos + Vector3.UP * CHEST_M, 1)
+	# The ray ends in the target's own body (or the car they drive); a patrol car's own body
+	# is behind the ray's start, which a ray ignores.
+	var skip: Array[RID] = []
+	for n: Variant in [target, target.get("vehicle")]:
+		if is_instance_valid(n) and n is CollisionObject3D:
+			skip.append((n as CollisionObject3D).get_rid())
+	q.exclude = skip
+	return target.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 ## A crime of `kind` (see `crimes` in the config) at `pos`. `seen`: the police saw it

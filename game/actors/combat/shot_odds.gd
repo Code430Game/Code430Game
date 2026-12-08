@@ -99,6 +99,7 @@ static func line_clear(shooter: Node3D, from: Vector3, to: Vector3, friends: Arr
 		return true
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
 	q.exclude = exclude
+	q.hit_from_inside = true  # a muzzle inside a wall or a vehicle is not a clear line out
 	return shooter.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
