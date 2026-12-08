@@ -34,3 +34,11 @@
 ## 4. Verification
 - [ ] 4.1 Deck benchmark entering and leaving interiors
 - [ ] 4.2 **Stop: the human enters a shop, a bar and an apartment on the Deck, and walks into a walk-in building**
+
+## 5. Levels (after section 2's kits; added 2026-12-08)
+- [ ] 5.1 Levels in a kit: up to three (basement, full floor, part floor open to below), slabs with stair openings, stairs as visible steps over a ramp collider; the room's depth below ground allows for a basement; tests (the player walks from the lowest level to the highest and back, no level overlaps the world above)
+- [ ] 5.2 The aim camera stays under the slab above and out of the stairs; tests
+- [ ] 5.3 Officers, gang and the people inside path between levels; sight and shots cross an open void and stop at a slab; tests
+- [ ] 5.4 The first kits with levels: a house (basement, ground, upper) and a club (dance floor, raised walk, balcony); a bungalow in two forms, one level or one level with a basement; the kit's level count never exceeds the building's storeys plus a basement, nor three; `--interior=<kit>` for each; tests
+- [ ] 5.5 Mac screenshots of each level and of the balcony looking down; Deck benchmark inside the club with all three levels in view, both presets
+- [ ] 5.6 **Stop: the human climbs the house from the basement to the top floor and looks down from the club's balcony on the Deck**
