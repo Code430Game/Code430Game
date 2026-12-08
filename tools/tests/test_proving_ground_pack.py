@@ -65,6 +65,12 @@ def test_the_generated_district_is_not_labelled_as_openstreetmap_data():
     assert not any("OpenStreetMap" in line for line in manifest["attribution"])
 
 
+def test_pack_has_a_vacant_storefront_on_park_road() -> None:
+    """The proving ground import preserves a For Lease bay on the turf's street."""
+    bays = _load("storefronts.v0.json")["bays"]
+    assert any(bay["kind"] == "vacant" and bay.get("street") == "Park Road" for bay in bays)
+
+
 def test_committed_pack_matches_a_fresh_import(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """The whole pipeline from the committed inputs, offline, gives the committed pack."""
 

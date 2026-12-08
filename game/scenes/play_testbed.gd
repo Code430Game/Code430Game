@@ -25,6 +25,7 @@ const HORN_STARTLE_M := 25.0  # pedestrians this close turn to look when the hor
 @onready var _hud: Label = $HUD/Label
 @onready var _prompt: Label = $HUD/Prompt
 @onready var _net_timer: ProgressBar = $HUD/NetTimer
+@onready var _interior_fade: ColorRect = $HUD/InteriorFade
 @onready var _graph_view: RoadGraphDebugView = $GraphView
 @onready var _minimap: Minimap = $HUD/Minimap
 @onready var _overview: OverviewMap = $OverviewMap
@@ -91,6 +92,8 @@ signal map_ready
 var map_loaded: bool = false
 var _loading: LoadingScreen
 var _pack: MapPack
+var _interior_doors := InteriorDoors.new()
+var _interior_loader: InteriorLoader
 var _streamer: ChunkStreamer
 var _first_playable_ms: int = -1
 var _car: VehicleBody3D
@@ -147,6 +150,8 @@ var _packs_pinned: PackedStringArray = PackedStringArray()  # --packs=id,id: the
 var _lap: LapTimer  # laps across the pack's start line (add-proving-ground), local to this player
 var _lap_label: Label
 var _spawn_on_foot_at: Vector3 = Vector3.INF  # --spawn=x,y,z: the player starts on foot exactly here (a garage floor)
+var _interior_at_start: String = ""  # --interior=back_room: start inside the first door's room
+var _spawn_at_door: bool = false  # --spawn-at-door: stand outside the first door
 var _car_id: String = ""  # --car=<vehicle id>: start in this catalogue vehicle (default: the catalogue's)
 var _start_damage: float = 0.0  # --damage=N: the start car takes N health of hits around its body (screenshots)
 var _road_label: String = ""
@@ -164,7 +169,7 @@ func _ready() -> void:
 	_world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_camera.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_graph_view.process_mode = Node.PROCESS_MODE_PAUSABLE
-	_parse_args()
+	_parse_args(OS.get_cmdline_user_args())
 	_reset_ring = HoldRing.new()
 	_reset_ring.name = "ResetRing"
 	_reset_ring.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -196,6 +201,7 @@ func _ready() -> void:
 	_pause_menu.host_requested.connect(_host_game)
 	_pause_menu.join_requested.connect(_join_game)
 	Session.peer_joined.connect(func(_id: int, _info: Dictionary) -> void: _refresh_session_status())
+	Session.peer_joined.connect(_on_interior_peer_joined)
 	Session.peer_left.connect(func(_id: int) -> void: _refresh_session_status())
 	Session.joined.connect(_on_joined)
 	Session.refused.connect(func(reason: String) -> void: _pause_menu.set_status("join refused: " + reason); _set_mirror(false))
@@ -230,6 +236,12 @@ func _load_and_start(dir: String) -> void:
 		_end_loading()
 		return
 	_pack = pack
+	_interior_doors.setup(pack)
+	_interior_doors.add_meshes(_world)
+	_interior_loader = InteriorLoader.new(pack)
+	_interior_loader.name = "InteriorLoader"
+	_interior_loader.entered.connect(_log_interior_entered)
+	_world.add_child(_interior_loader)
 	if not _pack.districts.is_empty():
 		print("districts: %s, %d crossings joined" % [", ".join(_pack.districts), _pack.joined_crossings])
 	VehicleCatalogue.merge_pack_dir(dir)  # a pack may add vehicles
@@ -275,6 +287,9 @@ func _load_and_start(dir: String) -> void:
 	await _loading_step(0.86, "Building where you start...")
 	var t_ring := Time.get_ticks_msec()
 	var ring := _streamer.build_now(spawn.origin)
+	var start_door: InteriorDoors.Door = _start_door()
+	if start_door != null:
+		ring += _streamer.build_now(start_door.standing_point)
 	_first_playable_ms = Time.get_ticks_msec() - t0
 	print("testbed: spawn ring %d chunks in %d ms; first playable at %d ms" % [ring, Time.get_ticks_msec() - t_ring, _first_playable_ms])
 	_spawn_transform = spawn
@@ -294,10 +309,15 @@ func _load_and_start(dir: String) -> void:
 	_player.global_position = _on_foot_start(spawn)
 	if _spawn_on_foot_at != Vector3.INF:
 		_player.global_position = _spawn_on_foot_at
+	if start_door != null:
+		_player.global_position = start_door.standing_point
+		_player.reset_facing(atan2(start_door.outward.x, start_door.outward.z))
+		_player.reset_physics_interpolation()
 	_player.entered_vehicle.connect(_on_entered_vehicle)
 	_player.exited_vehicle.connect(_on_exited_vehicle)
 	_player.take_vehicle_requested.connect(_on_take_vehicle_requested)
-	if _start_in_car or _autodrive:
+	_player.interact_requested.connect(_on_interact_requested)
+	if start_door == null and (_start_in_car or _autodrive):
 		_player.enter_vehicle(_car)
 	else:
 		_player.activate_camera()
@@ -307,6 +327,8 @@ func _load_and_start(dir: String) -> void:
 	_setup_pedestrians()
 	_setup_day_night()  # before the parked cars, which fill their stalls for the clock's hour
 	_begin_play_log()
+	if start_door != null and _interior_at_start == start_door.kit_id:
+		_interior_loader.enter(_player, start_door)
 	if _player.is_driving():
 		PlayLog.vehicle_entered(_player.vehicle)
 	_setup_parked_cars()
@@ -713,6 +735,8 @@ func _go_to_place(place: Services.Place) -> void:
 ## The streamer's anchor moves there at once too: still on the old position, its next update
 ## could downgrade the chunks just built (dropping their collision) as far away (#81).
 func _place_player(at: Vector3, heading: float = NAN) -> void:
+	if _interior_loader != null:
+		_interior_loader.leave(_player)
 	_player.clear_police_net()
 	if _police != null:
 		_police.cancel_net_flight()
@@ -735,7 +759,7 @@ func _on_foot_start(spawn: Transform3D) -> Vector3:
 ## Safety net: a player on foot more than FALL_BELOW_GROUND_M under the terrain (deeper than any
 ## garage or tunnel) has fallen out of the world; they go back to the nearest road.
 func _catch_fallen_player() -> void:
-	if _player == null or _player.is_driving():
+	if _player == null or _player.is_driving() or (_interior_loader != null and _interior_loader.is_inside()):
 		return
 	var p := _player.global_position
 	var ground := _pack.ground_height(p.x, p.z)
@@ -760,7 +784,8 @@ func _step_foot_reset(held: bool, delta: float) -> float:
 	if _foot_reset_s < Controls.hold_s():
 		return _foot_reset_s / Controls.hold_s()
 	_foot_reset_s = -1.0
-	_place_player(foot_reset_point(_pack.graph, _player.global_position, _on_foot_start(_pack.spawn_transform()) - Vector3.UP * 1.0))
+	if _interior_loader == null or not _interior_loader.leave(_player):
+		_place_player(foot_reset_point(_pack.graph, _player.global_position, _on_foot_start(_pack.spawn_transform()) - Vector3.UP * 1.0))
 	return 0.0
 
 
@@ -1505,8 +1530,8 @@ func _bench_elapsed_hud(delta: float) -> void:
 	_road_label = "%s (%s%s)" % [name, e.road_class, ", one-way" if e.oneway else ""]
 
 
-func _parse_args() -> void:
-	for arg in OS.get_cmdline_user_args():
+func _parse_args(args: PackedStringArray) -> void:
+	for arg: String in args:
 		if arg.begins_with("--benchmark="):
 			_bench_seconds = float(arg.get_slice("=", 1))
 		elif arg == "--autodrive":
@@ -1620,6 +1645,10 @@ func _parse_args() -> void:
 			_host_port = int(arg.get_slice("=", 1)) if arg.contains("=") else Session.DEFAULT_PORT
 		elif arg.begins_with("--join="):
 			_join_address = arg.get_slice("=", 1)
+		elif arg.begins_with("--interior="):
+			_interior_at_start = arg.get_slice("=", 1)
+		elif arg == "--spawn-at-door":
+			_spawn_at_door = true
 		elif arg.begins_with("--spawn="):
 			var parts := arg.get_slice("=", 1).split(",")
 			if parts.size() == 2:
@@ -1646,6 +1675,66 @@ func _hint(controller: String, keyboard: String) -> String:
 	return keyboard if _keyboard else controller
 
 
+func _start_door() -> InteriorDoors.Door:
+	if _interior_doors.doors.is_empty() or not _solo_interiors():
+		return null
+	var first: InteriorDoors.Door = _interior_doors.doors[0]
+	return first if _spawn_at_door or _interior_at_start == first.kit_id else null
+
+
+func _solo_interiors() -> bool:
+	# PlayerSync owns remote replicas, so check the session roster as well as Players.
+	return Players.all().size() <= 1 and Session.player_count() <= 1
+
+
+func _on_interior_peer_joined(_id: int, _info: Dictionary) -> void:
+	if _interior_loader != null and not _solo_interiors():
+		_interior_loader.leave(_player)
+
+
+func _interior_target() -> InteriorDoors.Door:
+	if _interior_loader == null or _player.is_driving() or _player.stuck_s > 0.0 or not _solo_interiors():
+		return null
+	var reach: float = _interior_doors.reach_m
+	if _interior_loader.is_inside():
+		return _interior_loader.current_door() if _interior_loader.exit_in_reach(_player, reach) else null
+	return _interior_doors.nearest(_player.global_position, reach)
+
+
+func _on_interact_requested() -> void:
+	if not map_loaded or _player.input_locked:
+		return
+	var door: InteriorDoors.Door = _interior_target()
+	if door == null:
+		return
+	var leaving: bool = _interior_loader.is_inside()
+	_player.input_locked = true
+	_player.velocity = Vector3.ZERO
+	_interior_fade.modulate.a = 0.0
+	_interior_fade.show()
+	var seconds: float = float(InteriorLoader.CONFIG.data["fade_half_s"])
+	var fade: Tween = create_tween()
+	fade.tween_property(_interior_fade, "modulate:a", 1.0, seconds)
+	fade.tween_callback(_cross_interior_door.bind(door, leaving))
+	fade.tween_property(_interior_fade, "modulate:a", 0.0, seconds)
+	fade.finished.connect(func() -> void:
+		_interior_fade.hide()
+		_player.input_locked = false)
+
+
+func _cross_interior_door(door: InteriorDoors.Door, leaving: bool) -> void:
+	if _interior_loader.is_inside() != leaving or _interior_target() != door:
+		return
+	if leaving:
+		_interior_loader.leave(_player)
+	else:
+		_interior_loader.enter(_player, door)
+
+
+func _log_interior_entered(door: InteriorDoors.Door) -> void:
+	PlayLog.event("interior_entered", {"bay": door.bay_id, "kit": door.kit_id}, door.position)
+
+
 func _update_action_prompt() -> void:
 	if not _prompt.visible:
 		_net_timer.hide()
@@ -1662,8 +1751,16 @@ func _update_action_prompt() -> void:
 	_net_timer.hide()
 	if _player.is_driving():
 		_prompt.text = "Land first" if _land_first_s > 0.0 else ""
+	elif _player.input_locked or _player.stuck_s > 0.0:
+		_prompt.text = ""
+	elif _player.nearest_vehicle() != null or _player.nearest_traffic_car() != null:
+		_prompt.text = _hint("Y  get in", "E  get in")
+	elif _interior_target() == null:
+		_prompt.text = ""
+	elif _interior_loader.is_inside():
+		_prompt.text = _hint("Y  leave", "E  leave")
 	else:
-		_prompt.text = _hint("Y  get in", "E  get in") if _player.nearest_vehicle() != null else ""
+		_prompt.text = _hint("Y  enter", "E  enter")
 
 
 ## The HUD's one-line pointer to the full list (the pause menu's Controls tab), which used to be
@@ -1754,6 +1851,8 @@ func _process(delta: float) -> void:
 	if _player != null and (get_tree().paused or _player.is_driving() or not _keyboard) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	($HUD as CanvasLayer).visible = not menu_open()
+	var indoors := _interior_loader != null and _interior_loader.is_inside()
+	_minimap.visible = not indoors
 	if _car != null and map_loaded:  # not while the map is still being set up
 		var body: Node3D = Players.local_controlled_body()
 		if _lap_label != null and _pack != null:
@@ -1823,18 +1922,16 @@ func _process(delta: float) -> void:
 				_driven_car().set_grip_factor(_weather.grip_factor())
 			if _headlights != Headlights.AUTO:
 				net += "  |  lights %s" % ("on" if _headlights == Headlights.ON else "off")
+		var position_line := ""
+		if not indoors:
+			position_line = "\nx %.0f  y %.1f  z %.0f     %s" % [
+				body.global_position.x, body.global_position.y, body.global_position.z, _controls_hint()]
 		if _player.is_driving():
 			var alt := "  |  alt %d m" % int(_driven_car().altitude_m()) if _driven_car().has_method("altitude_m") else ""
-			_hud.text = "%d km/h%s%s\nx %.0f  y %.1f  z %.0f     %s" % [
-				int(_driven_car().speed_kph()), alt, net, body.global_position.x, body.global_position.y, body.global_position.z,
-				_controls_hint(),
-			]
+			_hud.text = "%d km/h%s%s%s" % [int(_driven_car().speed_kph()), alt, net, position_line]
 			_land_first_s = maxf(_land_first_s - delta, 0.0)
 		else:
-			_hud.text = "on foot%s\nx %.0f  y %.1f  z %.0f     %s" % [
-				net, body.global_position.x, body.global_position.y, body.global_position.z,
-				_controls_hint(),
-			]
+			_hud.text = "on foot%s%s" % [net, position_line]
 		_update_action_prompt()
 	if _autodrive and _car != null:
 		_autodrive_step()
@@ -1865,7 +1962,7 @@ func _process(delta: float) -> void:
 		_headlights = (_headlights + 1) % 3
 	var driving := _player != null and _player.is_driving()
 	_camera.look_behind = in_play and driving and Input.is_action_pressed("look_behind")
-	var on_foot := in_play and _player != null and not driving
+	var on_foot := in_play and _player != null and not driving and not _player.input_locked
 	if driving and _player.vehicle != null and _player.vehicle.has_method("can_enter") and not _player.vehicle.can_enter() and _player.vehicle.linear_velocity.length() < 3.0:
 		_player.try_exit_vehicle()  # a wreck that will burn: out before it does
 	_reset_ring.progress = _driven_car().reset_progress() if driving else _step_foot_reset(on_foot and Input.is_action_pressed("reset_vehicle"), delta)
@@ -2096,6 +2193,5 @@ func _setup_weather_strip() -> void:
 	strip.offset_bottom = _minimap.offset_top - gap
 	strip.visibility_layer = _minimap.visibility_layer
 	_minimap.get_parent().add_child(strip)
-	_minimap.visibility_changed.connect(func() -> void: strip.visible = _minimap.visible and _weather != null)
 	if _overview.strip != null:
 		_overview.strip.weather = _weather

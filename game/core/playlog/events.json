@@ -21,6 +21,7 @@
   "weather_changed": {"world": true, "fields": {"kind": "id"}},
   "vehicle_entered": {"fields": {"kind": "id", "helicopter": "bool"}},
   "garage_entered": {"fields": {"id": "id", "driving": "bool"}},
+  "interior_entered": {"fields": {"bay": "bay_id", "kit": "id"}},
   "radio_station": {"fields": {"station": "id", "vehicle": "id"}},
   "legend_place_picked": {"fields": {"kind": "id", "id": "id"}},
   "go_to": {"fields": {"kind": "id", "id": "id"}},

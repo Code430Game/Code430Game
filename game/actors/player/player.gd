@@ -9,6 +9,8 @@ signal exited_vehicle(vehicle: VehicleBody3D)
 ## Interact next to a traffic car with no player vehicle nearer: the scene turns it into a vehicle.
 ## Also a guest's copy of the host's parked helicopter (`take_by_request`): the host decides.
 signal take_vehicle_requested(traffic_body: Node3D)
+## Interact was pressed on foot with no vehicle in reach.
+signal interact_requested
 ## Get out was pressed but the vehicle won't let them out yet; `reason` "land_first" for an
 ## aircraft in the air (add-flyable-helicopter).
 signal exit_refused(reason: String)
@@ -44,6 +46,8 @@ var look_behind: bool = false
 var aiming: bool = false
 ## The camera holds still while the weapon wheel is open (add-weapon-selector).
 var look_locked: bool = false
+## A scene transition is holding movement and interaction.
+var input_locked: bool = false
 ## Seconds left held in place (a police net in clean): no moving, no weapons.
 var stuck_s: float = 0.0
 var _net_wrap: PoliceNetVisual
@@ -261,6 +265,9 @@ func activate_camera() -> void:
 
 func _physics_process(delta: float) -> void:
 	refresh_low_health()
+	if input_locked:
+		_step_police_net(delta, false)
+		return
 	if is_driving():
 		_step_police_net(delta, false)
 		global_position = vehicle.global_position  # keep the body with the car for minimap and distance checks
@@ -273,11 +280,12 @@ func _physics_process(delta: float) -> void:
 	if _hit_pose_left > 0.0:
 		_hit_pose_left = maxf(0.0, _hit_pose_left - delta)
 		_rig.hit_weight = _hit_pose_left / _hit_pose_duration
+	var was_netted := stuck_s > 0.0
 	_orbit(delta)
 	_move(delta)
 	if _rig != null:
 		_rig.advance(delta, Vector3(velocity.x, 0.0, velocity.z).length())
-	if stuck_s <= 0.0 and Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
+	if not was_netted and stuck_s <= 0.0 and Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
 		var car := nearest_vehicle()
 		if car != null and car.get("take_by_request") == true:
 			take_vehicle_requested.emit(car)
@@ -287,6 +295,8 @@ func _physics_process(delta: float) -> void:
 			var traffic_body := nearest_traffic_car()
 			if traffic_body != null:
 				take_vehicle_requested.emit(traffic_body)
+			else:
+				interact_requested.emit()
 
 
 func _orbit(delta: float) -> void:
@@ -307,7 +317,7 @@ func _orbit(delta: float) -> void:
 
 ## Mouse look while the mouse is captured (the scene captures it on the desktop when on foot).
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and peer_id == Players.LOCAL_PEER_ID:
+	if not input_locked and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and peer_id == Players.LOCAL_PEER_ID:
 		var m := event as InputEventMouseMotion
 		_mouse_look += m.relative * config.mouse_look_rad_per_px
 

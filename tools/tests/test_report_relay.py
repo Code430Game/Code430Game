@@ -490,6 +490,14 @@ def test_play_log_accepts_police_net_events():
     assert validate.play_log_entries("\n".join(map(json.dumps, rows))) == rows
 
 
+def test_play_log_accepts_interior_events():
+    row = {"kind": "interior_entered", "time_ms": 500, "fields": {"kit": "back_room"}}
+    assert validate.play_log_entries(json.dumps(row)) == [row]
+    row["fields"]["kit"] = "custom_room"
+    with pytest.raises(ValueError, match="invalid play log entry"):
+        validate.play_log_entries(json.dumps(row))
+
+
 def test_play_log_at_the_byte_limit_is_accepted_and_one_byte_over_is_413():
     line = json.dumps({"kind": "busted", "time_ms": 1, "fields": {}})
     capped = line.ljust(MAX_PLAY_LOG_BYTES - 1) + "\n"

@@ -85,6 +85,9 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	_exercise_traffic(car)
 	_exercise_responders(at)
 	_exercise_map_and_catches(at)
+	var doors: InteriorDoors = _bed.get("_interior_doors")
+	var loader: InteriorLoader = _bed.get("_interior_loader")
+	assert_bool(loader.enter(player, doors.doors[0])).is_true()
 
 	PlayLog.flush()
 	var rows := await _read_when_flushed(session_path)
@@ -99,6 +102,7 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	assert_int(kinds.count("go_to")).is_equal(1)
 	assert_int(kinds.find("ambulance_dispatched")).is_less(kinds.find("ambulance_arrived"))
 	_assert_fields(rows, "garage_entered", {"id": "garage-fixture", "driving": true})
+	_assert_fields(rows, "interior_entered", {"bay": "w22517.0/3/0", "kit": "back_room"})
 	_assert_fields(rows, "radio_station", {"station": Radio.OFF, "vehicle": car.vehicle_id})
 	_assert_fields(rows, "weather_changed", {"kind": "rain"})
 	_assert_fields(rows, "gang_fight_started", {"turf": "here", "tone": "gritty"})

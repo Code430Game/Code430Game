@@ -1,6 +1,21 @@
+## 0. Stage 1: the mechanism on one empty shop (one PR)
+- [x] 0.1 `tools/proving_ground/layout.py`: one building beside the turf block tagged `shop=vacant`; inputs and `packs/proving-ground/` regenerated; `test_proving_ground.py` and `test_proving_ground_pack.py` assert at least one `vacant` bay; the pack lock updated if the pack is listed
+  - The Park Road shop is `w22517.0`, with vacant bay `w22517.0/3/0` from `[712.95, 389.74]` to `[721.96, 389.74]`. The proving ground has no entry in `packs.lock.json`.
+  - Both proving ground test files and the storefront and region importer tests passed (48 tests). The offline regeneration check matched.
+- [x] 0.2 `game/world/interiors/interior_doors.gd`: doors from a pack's vacant bays (seeded share from `interiors_config.json`, at least one when any exist), at the middle of the bay face, facing the street; tests (the proving ground has a door; the same pack gives the same doors twice; a pack with no vacant bay has none)
+- [x] 0.3 `interior_loader.gd`: enter builds the room below the map and moves the player in; leave frees it and returns the player outside the door, facing the street; one loaded at a time; tests (enter then leave ends within 2 m of the door, on the ground, outside the building)
+- [x] 0.4 The prompt and the fade in `play_testbed.gd` and `player.gd`: "enter" and "leave" by controller or keyboard, the vehicle prompt wins, no prompt while driving, netted or with another peer in the session; tests
+- [x] 0.5 `kits/back_room.gd`: floor, walls, ceiling, counter, shelving, crates, exit door; collision; the light per preset; tests on bounds, the exit's position and a closed shell
+- [x] 0.6 `--interior=back_room` and `--spawn-at-door`; play-log event `interior_entered`; tests
+- [x] 0.6a Visible framed street doors below the For Lease signs and matching room exits; hide the minimap and position readout indoors; add the exit view to the capture script; tests
+  - 2026-12-08 maintainer: "Lets have codex do the doors and hiding the minimap too".
+- [ ] 0.7 `scripts/ci-local.sh --quiet`; Mac screenshots (the For Lease front with the prompt, the room from the door); Deck benchmark on the proving ground against main
+  - 2026-12-08: `scripts/ci-local.sh --quiet` passes on the Mac (all seven steps). Mac screenshots in `screenshots/` from `scripts/capture-interiors.sh --mute`. Deck benchmark still to run.
+- [ ] 0.8 **Stop: the human enters and leaves the back room on the proving ground and says whether the fade and the room read right**
+
 ## 1. Doors
 - [ ] 1.1 Door positions on storefront faces and apartment main doors (importer, from storefronts and building entrances), plus `overrides.json` doors; schema; tests; packs re-exported
-- [ ] 1.2 The prompt and the fade in and out; one entered interior loaded at a time below the map; the exit returns the player outside the door; tests
+- [ ] 1.2 The stage 1 prompt, fade and loader serve every door from 1.1 (the kit picked by the door's category); tests
 
 ## 2. Interiors
 - [ ] 2.1 Kits by category (convenience, fast food, bar, apartment lobby and unit, office, warehouse) from the art kit; collision; lighting; tests on each kit's bounds and exits
@@ -12,7 +27,7 @@
 - [ ] 3.2 Interior ids for missions; the mission schema gains interior targets (with add-story-pack); tests
 - [ ] 3.3 Locked doors (with add-player-skills); tests
 - [ ] 3.4 Co-op: the host's loaded interior is shared; tests
-- [ ] 3.5 Play-log event `interior_entered`; Mac screenshots of each kit
+- [ ] 3.5 Mac screenshots of each kit
 
 ## 4. Verification
 - [ ] 4.1 Deck benchmark entering and leaving interiors

@@ -21,6 +21,7 @@ const REPORT_IDS := {
 	"target_kind": ["officer", "gang", "pedestrian"],
 	"impact": ["paint", "bullet", "energy", "blade", "fist", "net"],
 	"outcome": ["stagger", "down", "tagged", "shove", "painted"],
+	"kit": ["back_room"],
 }
 
 var directory: String = "user://playlog"
@@ -192,6 +193,7 @@ func _safe_id(value: String) -> String:
 func _valid_value(value: Variant, type: String) -> bool:
 	match type:
 		"id": return value is String and _id_pattern.search(value) != null
+		"bay_id": return value is String and not value.is_empty()
 		"number": return (value is int or value is float) and is_finite(float(value))
 		"bool": return value is bool
 	return false

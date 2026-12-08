@@ -335,7 +335,7 @@ No traps: every node inside the bbox can reach and be reached from the main netw
 
 ## Buildings
 
-- Footprints written: 2517; height from tag/levels/default: {'levels': 2496, 'default': 6, 'tag': 15}
+- Footprints written: 2518; height from tag/levels/default: {'levels': 2497, 'default': 6, 'tag': 15}
 
 ## Elevation
 

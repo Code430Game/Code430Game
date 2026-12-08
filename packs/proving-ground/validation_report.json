@@ -2647,10 +2647,10 @@
    "walkways_on_decks": 0
   },
   "buildings": {
-   "footprints": 2517,
+   "footprints": 2518,
    "height_sources": {
     "default": 6,
-    "levels": 2496,
+    "levels": 2497,
     "tag": 15
    },
    "house_types": {
@@ -2732,7 +2732,8 @@
    "electronics": 41,
    "fast_food": 3,
    "hair_beauty": 60,
-   "home": 53
+   "home": 53,
+   "shop": 1
   },
   "storefronts": {
    "fallback_faces": 0,
@@ -2741,7 +2742,7 @@
    "mapped": 208,
    "narrow_faces": 0,
    "unplaced": 0,
-   "vacant": 0
+   "vacant": 1
   },
   "terrain": {
    "cells_carved": 6756,
@@ -2752,7 +2753,7 @@
    "cells_lowered_under_decks": 12710,
    "cells_raised_behind_walls": 0,
    "cells_restored_under_roads": 496,
-   "cells_under_buildings": 24872,
+   "cells_under_buildings": 24878,
    "chunks": 80,
    "junctions_flattened": 436,
    "path_points_lifted": 0,
@@ -2764,12 +2765,12 @@
   "total_length_km": 52.74,
   "vegetation": {
    "areas": 5,
-   "bushes": 12855,
+   "bushes": 12851,
    "chunks_over_400_trees": 14,
    "max_trees_in_a_chunk": 723,
    "skipped": {
     "edge on a road, sidewalk, building or water": 2,
-    "frontage on a road, sidewalk, building or water": 4672,
+    "frontage on a road, sidewalk, building or water": 4676,
     "row on a road, sidewalk, building or water": 98,
     "scatter on a road, sidewalk, building or water": 359,
     "tagged on a road, sidewalk, building or water": 63

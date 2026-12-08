@@ -2325,6 +2325,17 @@
    "tags": {
     "shop": "clothes"
    }
+  },
+  {
+   "type": "way",
+   "id": 22517,
+   "center": {
+    "lat": 44.9965325,
+    "lon": -74.9908976
+   },
+   "tags": {
+    "shop": "vacant"
+   }
   }
  ]
 }

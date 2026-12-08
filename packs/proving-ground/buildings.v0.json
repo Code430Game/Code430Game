@@ -133204,6 +133204,49 @@
    ],
    "roof_vertices": [],
    "shopfront": false
+  },
+  {
+   "colour": "",
+   "ground_y": 62.87,
+   "height_m": 3.2,
+   "id": "w22517.0",
+   "kind": "retail",
+   "levels": 1.0,
+   "material": "",
+   "name": null,
+   "osm_id": 22517,
+   "rings": [
+    [
+     [
+      712.95,
+      389.74
+     ],
+     [
+      712.95,
+      379.77
+     ],
+     [
+      721.96,
+      379.77
+     ],
+     [
+      721.96,
+      389.74
+     ]
+    ]
+   ],
+   "roof_levels": 0.0,
+   "roof_shape": "",
+   "roof_triangles": [
+    2,
+    3,
+    0,
+    2,
+    0,
+    1
+   ],
+   "roof_vertices": [],
+   "shopfront": true
   }
  ],
  "schema_version": 0,
