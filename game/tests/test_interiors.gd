@@ -212,6 +212,22 @@ func test_back_room_has_a_black_blind_around_it() -> void:
 	assert_float(margin).is_greater(PlayerConfig.new().camera_distance_m)
 
 
+func test_back_room_shell_is_drawn_from_inside_only() -> void:
+	var room: BackRoom = auto_free(BackRoom.build())
+	add_child(room)
+	var centre := room.bounds.get_center()
+	for label: String in ["FloorFace", "CeilingFace", "WestFace", "EastFace", "NorthFace", "SouthFace"]:
+		var face: MeshInstance3D = room.get_node(label)
+		assert_bool(face.mesh is QuadMesh).is_true()
+		var material := face.mesh.surface_get_material(0) as StandardMaterial3D
+		assert_int(material.cull_mode).is_equal(BaseMaterial3D.CULL_BACK)
+		# The drawn side (the quad's +Z) looks at the middle of the room.
+		assert_float(face.basis.z.dot((centre - face.position).normalized())).is_greater(0.5)
+	# The solid slabs behind the faces collide but draw nothing.
+	for label: String in ["Floor", "Ceiling", "WestWall", "EastWall", "NorthWall", "SouthWall"]:
+		assert_int(room.get_node(label).find_children("*", "MeshInstance3D", true, false).size()).is_equal(0)
+
+
 func test_enter_then_leave_returns_the_player_to_the_street() -> void:
 	var doors := InteriorDoors.new()
 	doors.setup(_pack)
