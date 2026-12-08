@@ -97,9 +97,9 @@ Ideas the maintainer wants on the list, with no OpenSpec change yet:
 
 - The proving ground's turf (2026-12-08, after `add-hostile-gang` was archived): six on one
   across a huge open area is not fair. It needs more obstacles and better terrain. "Go to" now
-  lands outside a corner of the turf. The maintainer also reports that gang members now see the
-  player where they did not before; the sight settings have not changed since October, so the
-  cause is not yet known.
+  lands outside a corner of the turf. The first fights were easier than they should have been:
+  a line-of-sight bug hid the player from the crew, and a recent round of combat fixes removed
+  it. The crew seeing the player is now correct, so the fairness work is cover and numbers.
 
 ## Deck checks without a person
 
