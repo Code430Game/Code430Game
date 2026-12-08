@@ -19,6 +19,7 @@ var cooldown: float = 0.0
 var stagger_t: float = 0.0
 var state_t: float = 0.0  # seconds in the current state
 var goal: Vector3 = Vector3.INF  # where the member is walking to
+var follow := FootBlock.Follow.new()  # keeping to a wall it stalled against
 var pause_t: float = 0.0  # patrol: standing at a waypoint
 var seed: int = 0  # the look's random seed (replicated so a guest builds the same body)
 var in_car: bool = false  # riding the faction car: hidden until it arrives

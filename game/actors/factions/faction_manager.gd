@@ -584,7 +584,8 @@ func _go_to(m: GangMember, goal: Vector3, speed: float, delta: float) -> void:
 	if moving:
 		# Not through walls or vehicles (fix-foot-through-walls).
 		var space := m.get_world_3d().direct_space_state if m.is_inside_tree() else null
-		at += FootBlock.clip(space, at, step.normalized() * minf(speed * delta, d), float(config.get("body_radius_m", 0.32)), _walk_exclude())
+		m.follow.prefer = 1 if m.seed % 2 == 0 else -1  # a crew splits round a block
+		at += FootBlock.steer(space, at, step.normalized() * minf(speed * delta, d), float(config.get("body_radius_m", 0.32)), _walk_exclude(), m.follow, delta)
 	if m.foot_ground.sample_due(maxi(1, int(config.get("ground_ticks", 4)))):
 		var hit := FootGround.probe(m.get_world_3d().direct_space_state, at,
 			float(config.get("ground_ray_up_m", 1.5)), float(config.get("ground_ray_down_m", 4.0)))
