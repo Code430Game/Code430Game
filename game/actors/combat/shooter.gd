@@ -741,11 +741,18 @@ func _update_confirmation() -> void:
 
 func _update_reticle() -> void:
 	var ray: Array = _aim_ray(RETICLE_PROJECT_M, 0.0)
-	reticle.global_position = player.camera().unproject_position(ray[1]) - reticle.size * 0.5
-	# An unsettled aim opens the reticle up (update-firefight-cover 3.4).
+	# An unsettled aim opens the reticle up (update-firefight-cover 3.4); scaled about its centre,
+	# set before placing it so its drawn centre lands on the aim point at any scale.
 	var grow := float((ShotOdds.config().get("player", {}) as Dictionary).get("reticle_grow", 1.2))
 	reticle.pivot_offset = reticle.size * 0.5
 	reticle.scale = Vector2.ONE * (1.0 + grow * (1.0 - aim_settle))
+	var aim: Vector2 = player.camera().unproject_position(ray[1])
+	reticle.global_position += aim - reticle_centre()
+
+
+## Where the reticle's middle is drawn, with its scale (tests and centring).
+func reticle_centre() -> Vector2:
+	return reticle.get_global_transform() * (reticle.size * 0.5)
 
 
 func _update_hud() -> void:

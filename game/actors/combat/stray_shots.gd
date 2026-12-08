@@ -62,12 +62,14 @@ func fire(shooter: Node3D, side: int, w: Dictionary, from: Vector3, through: Vec
 			effects.mark(str(imp.get("decal", "")), wall["position"], wall["normal"], 0)
 	if effects != null and effects.is_inside_tree():
 		effects.tracer(from, end)
+		effects.flash(through, Color(1.0, 0.8, 0.5))  # the miss, seen and heard beside the player
 	return end
 
 
 ## The nearest person or car along the path that isn't the shooter, their own side, or a player:
 ## walkers from the pedestrian manager and cars from the traffic manager (the grid holds only
 ## those near a player or knocked loose), officers, gang members and their cars from the grid.
+## A candidate counts at the first point along its footprint where the shot is at its height.
 func _first_along(shooter: Node3D, side: int, from: Vector3, end: Vector3) -> Dictionary:
 	var p0 := Vector2(from.x, from.z)
 	var p1 := Vector2(end.x, end.z)
@@ -75,23 +77,22 @@ func _first_along(shooter: Node3D, side: int, from: Vector3, end: Vector3) -> Di
 	var best_t := INF
 	if peds != null:
 		var r := PATH_RADIUS_M + (grid.person_radius_m if grid != null else 0.5)
-		var top := grid.person_height_m if grid != null else 1.8
+		var tall := grid.person_height_m if grid != null else 1.8
 		for a in peds.agents:
 			if a.state != Pedestrian.State.WALKING:
 				continue
 			var c := a.position()
-			var t := WorldOccupancy.segment_circle_t(p0, p1, Vector2(c.x, c.z), r)
-			if t >= 0.0 and t < best_t and _at_height(from.lerp(end, t).y, c.y, c.y + top):
+			var span := WorldOccupancy.segment_circle_interval(p0, p1, Vector2(c.x, c.z), r)
+			var t := _first_at_height(from.y, end.y, span, c.y, c.y + tall)
+			if t >= 0.0 and t < best_t:
 				best_t = t
 				best = {"kind": WorldOccupancy.Kind.PEDESTRIAN, "source": a, "at": from.lerp(end, t)}
 	if traffic != null:
 		for a in traffic.agents:
-			var tr: Transform3D = a.body.global_transform if a.body != null and a.body.is_inside_tree() else a.transform
-			var c := tr.origin
-			var right := Vector2(tr.basis.x.x, tr.basis.x.z).normalized()
-			var fwd := Vector2(tr.basis.z.x, tr.basis.z.z).normalized()
-			var t := WorldOccupancy.segment_box_t(p0, p1, Vector2(c.x, c.z), right, fwd, Vector2(a.width_m, a.length_m) * 0.5, PATH_RADIUS_M)
-			if t >= 0.0 and t < best_t and _at_height(from.lerp(end, t).y, c.y, c.y + a.height_m):
+			var f := _traffic_footprint(a)
+			var span := WorldOccupancy.segment_box_interval(p0, p1, Vector2(f.centre.x, f.centre.z), f.right, f.forward, f.half_size, PATH_RADIUS_M)
+			var t := _first_at_height(from.y, end.y, span, f.height.x, f.height.y)
+			if t >= 0.0 and t < best_t:
 				best_t = t
 				best = {"kind": WorldOccupancy.Kind.TRAFFIC, "source": a.body if a.body != null else a, "at": from.lerp(end, t)}
 	if grid != null:
@@ -100,20 +101,52 @@ func _first_along(shooter: Node3D, side: int, from: Vector3, end: Vector3) -> Di
 		kinds |= WorldOccupancy.Kind.GANG | WorldOccupancy.Kind.GANG_CAR if side == Side.POLICE else WorldOccupancy.Kind.OFFICER | WorldOccupancy.Kind.POLICE_CAR
 		for hit in grid.query_segment_hits(from, end, PATH_RADIUS_M, kinds):
 			if hit.x >= best_t:
-				break  # sorted: nothing after this is nearer
+				break  # sorted by entry: nothing after this can come sooner
 			var f := grid.entry(int(hit.y))
 			if f.source == shooter or f.source == null:
 				continue
-			var at := from.lerp(end, hit.x)
-			if not _at_height(at.y, f.height.x, f.height.y):
-				continue  # over their head or under the car
-			best = {"kind": f.kind, "source": f.source, "at": at}
-			break
+			var c := Vector2(f.centre.x, f.centre.z)
+			var span := WorldOccupancy.segment_circle_interval(p0, p1, c, f.radius + PATH_RADIUS_M) if f.radius > 0.0 \
+				else WorldOccupancy.segment_box_interval(p0, p1, c, f.right, f.forward, f.half_size, PATH_RADIUS_M)
+			var t := _first_at_height(from.y, end.y, span, f.height.x, f.height.y)
+			if t >= 0.0 and t < best_t:
+				best_t = t
+				best = {"kind": f.kind, "source": f.source, "at": from.lerp(end, t)}
 	return best
 
 
-static func _at_height(y: float, bottom: float, top: float) -> bool:
-	return y >= bottom - 0.2 and y <= top + 0.2
+## A traffic car's footprint: its collision box as posed (tilted or rolled over) when it has a
+## body in the world, else the agent's upright size at its transform.
+func _traffic_footprint(a: TrafficAgent) -> WorldOccupancy.ObstacleFootprint:
+	if a.body != null and a.body.is_inside_tree() and grid != null:
+		return grid.vehicle_footprint(a.body)
+	var f := WorldOccupancy.ObstacleFootprint.new()
+	var tr := a.transform
+	f.centre = tr.origin
+	f.right = Vector2(tr.basis.x.x, tr.basis.x.z).normalized()
+	f.forward = Vector2(tr.basis.z.x, tr.basis.z.z).normalized()
+	f.half_size = Vector2(a.width_m, a.length_m) * 0.5
+	f.height = Vector2(tr.origin.y, tr.origin.y + a.height_m)
+	return f
+
+
+## The first t in `span` (entry, exit along the path) where the shot's height, going from
+## `y0` at t=0 to `y1` at t=1, is between `bottom` and `top` (with a little slack), or -1.
+static func _first_at_height(y0: float, y1: float, span: Vector2, bottom: float, top: float) -> float:
+	if span.x < 0.0:
+		return -1.0
+	var lo := bottom - 0.2
+	var hi := top + 0.2
+	var dy := y1 - y0
+	var a := span.x
+	var b := span.y
+	if absf(dy) < 0.000001:
+		return a if y0 >= lo and y0 <= hi else -1.0
+	var ta := (lo - y0) / dy
+	var tb := (hi - y0) / dy
+	a = maxf(a, minf(ta, tb))
+	b = minf(b, maxf(ta, tb))
+	return a if a <= b else -1.0
 
 
 func _apply(hit: Dictionary, shooter: Node3D, side: int, w: Dictionary, imp: Dictionary, from: Vector3, at: Vector3) -> void:

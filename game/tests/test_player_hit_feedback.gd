@@ -116,6 +116,21 @@ func test_rapid_hits_cap_kick_and_reticle_stays_on_the_logical_shot_ray() -> voi
 	shooter._show_reticle(false)
 
 
+## CodeRabbit on #268: the reticle's drawn centre stays on the aim point when an unsettled
+## aim scales it up, not only at its settled size.
+func test_an_opened_up_reticle_stays_centred_on_the_aim_point() -> void:
+	var shooter: Shooter = _bed.get("_shooter")
+	_player.activate_camera()
+	var aim: Vector2 = _player.camera().unproject_position(shooter._aim_ray(Shooter.RETICLE_PROJECT_M, 0.0)[1])
+	for settle: float in [1.0, 0.0, 0.0, 0.5]:
+		shooter.aim_settle = settle
+		shooter._show_reticle(true)
+		shooter._update_reticle()
+		assert_vector(shooter.reticle_centre()).is_equal_approx(aim, Vector2.ONE * 0.01)
+	shooter._show_reticle(false)
+	shooter.aim_settle = 1.0
+
+
 func test_clean_police_net_and_gang_paint_keep_their_outcomes() -> void:
 	ShotOdds.set_config(ShotOdds.ALWAYS_HIT)  # this test is about the weapon, not the odds
 	ContentMode.set_mode("clean", false)

@@ -287,6 +287,33 @@ func query_segment_hits(a: Vector3, b: Vector3, radius: float, kinds: int) -> Ar
 	return found
 
 
+## The part of the segment (t from 0 to 1) within `r` of `c`: (entry, exit), or (-1, -1).
+static func segment_circle_interval(p0: Vector2, p1: Vector2, c: Vector2, r: float) -> Vector2:
+	var d := p1 - p0
+	var f := p0 - c
+	var aa := d.length_squared()
+	if aa < 0.000001:
+		return Vector2(0, 0) if f.length_squared() <= r * r else Vector2(-1, -1)
+	var bb := 2.0 * f.dot(d)
+	var cc := f.length_squared() - r * r
+	var disc := bb * bb - 4.0 * aa * cc
+	if disc < 0.0:
+		return Vector2(-1, -1)
+	var t0 := maxf((-bb - sqrt(disc)) / (2.0 * aa), 0.0)
+	var t1 := minf((-bb + sqrt(disc)) / (2.0 * aa), 1.0)
+	return Vector2(t0, t1) if t0 <= t1 else Vector2(-1, -1)
+
+
+## The part of the segment within `r` of a box (as `segment_box_t`): (entry, exit), or (-1, -1).
+static func segment_box_interval(p0: Vector2, p1: Vector2, c: Vector2, right: Vector2, forward: Vector2,
+		half: Vector2, r: float) -> Vector2:
+	var t0 := segment_box_t(p0, p1, c, right, forward, half, r)
+	if t0 < 0.0:
+		return Vector2(-1, -1)
+	var t1 := segment_box_t(p1, p0, c, right, forward, half, r)  # the exit, from the far end
+	return Vector2(t0, 1.0 - t1 if t1 >= 0.0 else 1.0)
+
+
 ## Where the segment from `p0` to `p1` first comes within `r` of `c` (0 to 1), or -1.
 static func segment_circle_t(p0: Vector2, p1: Vector2, c: Vector2, r: float) -> float:
 	var d := p1 - p0

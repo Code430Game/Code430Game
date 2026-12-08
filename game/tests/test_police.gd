@@ -595,3 +595,68 @@ func test_a_runner_is_never_fully_settled_on_however_long_the_line_holds() -> vo
 	assert_float(ShotOdds.settled(shooter, 3.3, true, 0.0)).is_equal(1.0)
 	assert_float(ShotOdds.settled(shooter, 3.3, true, 6.0)).is_less(1.0)
 	assert_float(ShotOdds.settled(shooter, 30.0, true, 6.0)).is_less(1.0)
+
+
+## CodeRabbit on #268: a descending shot that enters a walker's footprint above their head and
+## drops to their height further in still hits them.
+func test_a_descending_stray_hits_a_walker_it_reaches_inside_their_footprint() -> void:
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var peds: PedestrianManager = auto_free(PedestrianManager.new())
+	add_child(peds)
+	var s := _strays(pm)
+	s.peds = peds
+	var a := Pedestrian.new()
+	a.state = Pedestrian.State.WALKING
+	a.transform = Transform3D(Basis(), Vector3(17.0, 0.0, 1.36))
+	peds.agents.append(a)
+	var gun := WeaponSet.resolve(pm._officer_weapon)
+	gun["range_m"] = 17.5  # the shot ends just inside the walker's footprint, still falling
+	var from := Vector3(0.0, 3.0, 0.0)
+	var through := Vector3(10.0, 2.353, 0.8)
+	var dir := (through - from).normalized()
+	var end := from + dir * 17.5
+	var entry := WorldOccupancy.segment_circle_interval(Vector2(from.x, from.z), Vector2(end.x, end.z), Vector2(17.0, 1.36), 0.75).x
+	var head := s.grid.person_height_m + 0.2  # the top of a walker, with the stray's slack
+	assert_float(lerpf(from.y, end.y, entry)).is_greater(head)  # above their head where it enters
+	assert_float(end.y).is_less(head)  # and at head height before it ends
+	s.fire(null, StrayShots.Side.POLICE, gun, from, through)
+	assert_str(s.last_hit).is_equal("pedestrian")
+
+
+## CodeRabbit on #268: an overturned traffic car is tested by its posed collision box, so a
+## shot above where its roof used to be passes over it.
+func test_a_stray_passes_over_an_overturned_traffic_car() -> void:
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var s := _strays(pm)
+	var tm: TrafficManager = auto_free(TrafficManager.new())
+	s.traffic = tm
+	var car: TrafficCar = auto_free(load("res://world/traffic/traffic_car.tscn").instantiate())
+	pm.holder.add_child(car)
+	var a := TrafficAgent.new()
+	a.body = car
+	a.transform = Transform3D(Basis(), Vector3(-9.0, 0.0, 0.0))
+	car.global_transform = Transform3D(Basis(Vector3.FORWARD, PI), Vector3(-9.0, 1.25, 0.0))  # upside down
+	tm.agents.append(a)
+	var gun := WeaponSet.resolve(pm._officer_weapon)
+	var top: float = s.grid.vehicle_footprint(car).height.y
+	var y := top + 0.4  # over the car as it lies, below its upright roof line (origin + height)
+	assert_float(y).is_less(car.global_position.y + a.height_m + 0.2)
+	s.fire(null, StrayShots.Side.POLICE, gun, Vector3(10.0, y, 0.0), Vector3(0.0, y, 0.05))
+	assert_str(s.last_hit).is_not_equal("vehicle")
+
+
+## CodeRabbit on #268: every miss still shows near the player, whatever the stray then hits.
+func test_every_miss_flashes_near_the_player() -> void:
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var s := _strays(pm)
+	var fx: CombatEffects = auto_free(CombatEffects.new())
+	pm.holder.add_child(fx)
+	s.effects = fx
+	var before := fx.get_child_count()
+	s.fire(null, StrayShots.Side.POLICE, WeaponSet.resolve(pm._officer_weapon), Vector3(10.0, 1.4, 0.0), pm.player.global_position + Vector3(0, 1.0, 0.8))
+	var lights := fx.get_children().filter(func(n: Node) -> bool: return n is OmniLight3D)
+	assert_int(lights.size()).is_greater_equal(1)
+	assert_int(fx.get_child_count()).is_greater(before)
