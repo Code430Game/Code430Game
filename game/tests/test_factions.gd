@@ -299,3 +299,57 @@ func test_a_guest_mirrors_the_crew_from_a_snapshot_and_forwards_hits() -> void:
 	hm.queue_free()
 	guest.factions.apply_snapshot(host.factions.snapshot(Vector3.ZERO, 500.0))
 	assert_int(guest.factions.members.size()).is_equal(5)
+
+
+## Deck, 2026-12-07 (gritty): after one member was shot and left standing, the crew never
+## swarmed again. One badly hurt member may back off, but the rest keep fighting.
+func test_one_wounded_member_does_not_send_the_whole_crew_running() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	var hurt: Array[float] = []
+	r.factions.hurt.connect(func(d: float) -> void: hurt.append(d))
+	r.factions.config["sight_los"] = false
+	_tune(r, "warning_s", 0.1)
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	r.player.global_position = Vector3(3, 1, 0)
+	_steps(r, 30)
+	assert_int(r.factions.crew_state(i)).is_equal(FactionManager.Crew.ATTACK)
+	var wounded: GangMember = r.factions.members[1]
+	wounded.hp = wounded.toughness * 0.2
+	hurt.clear()
+	var states: Array[int] = []
+	for k in range(60 * 6):
+		r.factions._physics_process(1.0 / 60.0)
+		var s := r.factions.crew_state(i)
+		if states.is_empty() or states[-1] != s:
+			states.append(s)
+	assert_array(states).override_failure_message("crew states after one wound: %s" % [states]).is_equal([FactionManager.Crew.ATTACK])
+	assert_bool(hurt.size() > 0).override_failure_message("the crew stopped hurting the player").is_true()
+	assert_int(wounded.state).override_failure_message("the wounded member stayed in the fight").is_equal(GangMember.State.FLEE)
+
+
+## Deck, 2026-12-07 (gritty): fights after the first started only when the player shot first.
+## A crew that has fought and regrouped still warns and attacks a player it sees in its turf.
+func test_after_a_fight_and_regroup_the_crew_attacks_on_sight_again() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.config["sight_los"] = false
+	_tune(r, "warning_s", 0.1)
+	_tune(r, "respawn_s", 2.0)
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	r.player.global_position = Vector3(3, 1, 0)
+	_steps(r, 30)
+	var gun := r.factions.weapon("gun")
+	var m := r.factions.members[2]
+	for j in range(8):
+		if r.factions.in_fight(m):
+			r.factions.hit_member(m, gun, m.global_position + Vector3.UP, Vector3(0, 1, 10))
+	var attacks := 0
+	var last := r.factions.crew_state(i)
+	for k in range(60 * 40):
+		r.factions._physics_process(1.0 / 60.0)
+		var s := r.factions.crew_state(i)
+		if s != last and s == FactionManager.Crew.ATTACK:
+			attacks += 1
+		last = s
+	assert_int(last).override_failure_message("crew ended in state %d with the player standing in its turf" % last).is_equal(FactionManager.Crew.ATTACK)

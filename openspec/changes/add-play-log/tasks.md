@@ -16,4 +16,6 @@
 
 ## 3. Testers (stage 2)
 - [x] 3.1 Setting "Share play logs with bug reports" (off by default); the report form says when the log goes with it; the relay accepts and attaches it (size cap); reporter id rule unchanged; tests on the payload with the setting off and on
+- [x] 3.3 Drop the setting: every report attaches the log; the send button says so; the old settings key is removed on save; tests
+  - 2026-12-07 The setting sat in the pause menu's Settings tab, away from the report form, and none of the 40 in-game reports carried a log. Report form, settings and pause menu suites passed (45 cases).
 - [ ] 3.2 **Stop: the human sends a report with the log attached and reads it on the issue**

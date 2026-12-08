@@ -27,14 +27,14 @@ A tool SHALL copy the play logs from the Deck and check them against notes besid
 - **THEN** the check reports `add-hostile-gang` 4.2 as not seen
 
 ### Requirement: Play Logs With Reports
-The game SHALL save a “Share play logs with bug reports” setting, off by default, and attach a snapshot of the current session's play log only when the player has enabled it. The form SHALL say when a log goes with the report. The snapshot SHALL include recent gameplay events, with at most 16 KiB of UTF-8 JSON Lines. The game SHALL remove the oldest complete entries to meet the cap and exclude session identifiers, absolute timestamps, paths and open-ended text or identifiers. The relay SHALL reject attachments over 16 KiB and show accepted entries in a collapsed “Play log” section on the issue. The game SHALL NOT send play logs at any other time. Including a play log SHALL have no effect on the reporter id choice.
+Every report SHALL attach a snapshot of the current session's play log, with no setting to turn it off. The form's send button SHALL say when a log goes with the report. The snapshot SHALL include recent gameplay events, with at most 16 KiB of UTF-8 JSON Lines. The game SHALL remove the oldest complete entries to meet the cap and exclude session identifiers, absolute timestamps, paths and open-ended text or identifiers. The relay SHALL reject attachments over 16 KiB and show accepted entries in a collapsed “Play log” section on the issue. The game SHALL NOT send play logs at any other time. Including a play log SHALL have no effect on the reporter id choice.
 
-#### Scenario: Setting off
-- **WHEN** a player with the setting off sends a report
+#### Scenario: No session running
+- **WHEN** a report is sent with no play log session running
 - **THEN** the form and report omit the play log
 
-#### Scenario: Setting on
-- **WHEN** a player with the setting on sends a report
+#### Scenario: A report during play
+- **WHEN** a player sends a report during a session
 - **THEN** the form discloses the attachment before sending and the issue shows the current session's recent events, including events still pending a local file flush
 
 #### Scenario: A long session fills the attachment

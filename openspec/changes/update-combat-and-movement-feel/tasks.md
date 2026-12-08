@@ -13,8 +13,10 @@ The maintainer waived the 0.3 Deck baseline and limited stage 1's baseline to Ma
 - [x] 1.1 Carry the hit context from police shots and nets, gang hits and wreck blasts. Route applied damage and non-lethal outcomes once. Add directional light/heavy reactions, body marks, camera kick, direction indicator and impact sound. Preserve current damage, net duration and respawn. Add gdUnit4 cases for four directions, missing direction, rapid and lethal hits, clean net/paint, tone and respawn cleanup, and a shot ray unchanged by the rendered kick.
 - [x] 1.2 Implement and test low-health entry, the 0.85 speed factor, recovery, clean-mode isolation and vehicle transitions. Register and test `player_hit` and `player_low_health` in the play log. Exercise the HUD against bright and dark backgrounds, with kick strength at zero and audio muted. Capture Mac screenshots for front/rear hits, clean paint and net, gritty blood and injury state, and dystopia scorch and injury state.
 - [ ] 1.3 Deck evidence in clean. Land one gang paint tag and one police net on the player. <!-- playlog: player_hit tone=clean impact=paint, player_hit tone=clean impact=net -->
-- [ ] 1.4 Deck evidence in gritty. Take a bullet from the front and rear and reach low health. <!-- playlog: player_hit tone=gritty impact=bullet direction=front, player_hit tone=gritty impact=bullet direction=rear, player_low_health tone=gritty entered=true -->
-- [ ] 1.5 Deck evidence in dystopia. Take an energy hit and reach low health. <!-- playlog: player_hit tone=dystopia impact=energy, player_low_health tone=dystopia entered=true -->
+- [x] 1.4 Deck evidence in gritty. Take a bullet from the front and rear and reach low health. <!-- playlog: player_hit tone=gritty impact=bullet direction=front, player_hit tone=gritty impact=bullet direction=rear, player_low_health tone=gritty entered=true -->
+  - 2026-12-07 playlog: 20261205T212204-093-fd9b6e63160d00f1 (player_hit at 02:55.233, player_hit at 02:55.114, player_low_health at 02:58.434)
+- [x] 1.5 Deck evidence in dystopia. Take an energy hit and reach low health. <!-- playlog: player_hit tone=dystopia impact=energy, player_low_health tone=dystopia entered=true -->
+  - 2026-12-07 playlog: 20261204T152403-284-4fe0a7dc12914095 (player_hit at 01:10.950, player_low_health at 01:16.937)
 - [ ] 1.6 **Deck stop.** In each tone, does getting hit read clearly on the 7-inch screen in daylight and darkness, including with audio muted? Check direction while moving and aiming, then check the hit sound and camera comfort with normal settings. Try clean restraint and escaping at low health in the lethal tones.
 
 ## 2. Make outgoing hits read and pool the effects
@@ -33,7 +35,8 @@ The maintainer waived the 0.3 Deck baseline and limited stage 1's baseline to Ma
   - [x] Ground officer and gang pursuits, test an officer jumping a step, and cover the net expiry tap count, final-tick escape and netted arrest at expiry.
   - [x] Verify pursuit and cover during restraint and log officer proximity and cover state at net landing.
   - [x] Reject officer jumps with insufficient headroom or a walkable ramp beneath the approach.
-- [ ] 2.10 **Deck check.** In clean, check the flight and wrap at 1280×800 with the sound muted. Tap A to break free, let a net expire with officers out of range, then let a nearby officer complete an untapped netted arrest. Verify the matching play log. <!-- playlog: player_netted refreshed=false, net_escaped, net_expired, busted netted=true -->
+- [x] 2.10 **Deck check.** In clean, check the flight and wrap at 1280×800 with the sound muted. Tap A to break free, let a net expire with officers out of range, then let a nearby officer complete an untapped netted arrest. Verify the matching play log. <!-- playlog: player_netted refreshed=false, net_escaped, net_expired, busted netted=true -->
+  - 2026-12-07 playlog: 20261205T212204-093-fd9b6e63160d00f1 (player_netted at 10:58.640, net_escaped at 10:59.210, net_expired at 11:02.538, busted at 24:09.331)
   - Maintainer, 2026-12-04: aim pose reads well on the Deck. Police net read as being hit by a car: invisible, inescapable, certain arrest (fixed in this change).
 - [x] 2.11 Add the arrest reach, play-log coverage of completed and escaped arrests, and a muted clean capture replay with front-three-quarter and side views.
   - Maintainer, 2026-12-04: officers looked frozen while netted; the arrest had no visible action. Reach pose added; no arrest bar wanted.

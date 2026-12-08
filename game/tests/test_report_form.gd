@@ -6,13 +6,10 @@ const PAUSE_SCENE := preload("res://ui/pause/pause_menu.tscn")
 
 var _base: String
 var _form: ReportForm
-var _share_play_logs_before: bool
 var _started_play_log: bool
 
 
 func before_test() -> void:
-	_share_play_logs_before = Settings.share_play_logs
-	Settings.share_play_logs = false
 	_started_play_log = false
 	_base = "user://tmp/form_reports_%d" % Time.get_ticks_usec()
 	_form = auto_free(FORM_SCENE.instantiate())
@@ -29,7 +26,6 @@ func before_test() -> void:
 
 func after_test() -> void:
 	get_tree().paused = false
-	Settings.share_play_logs = _share_play_logs_before
 	if _started_play_log:
 		PlayLog.end()
 	for row in ReportStore.new(_base).list():
@@ -165,10 +161,8 @@ func _begin_report_session() -> void:
 	PlayLog.begin("private-map", PackedStringArray(["private-account", "/Users/private-account"]), "rain", 21.5, Callable())
 
 
-## The form and queued payload omit the play log with sharing off, even during a session.
-func test_play_log_is_omitted_when_sharing_is_off() -> void:
-	_begin_report_session()
-	assert_bool(PlayLog.event("busted", {"netted": false, "reach_s": 0.0})).is_true()
+## With no play log running there is nothing to attach, and the form says so.
+func test_play_log_is_omitted_when_no_session_is_running() -> void:
 	_form.open(_form._screenshot, _form._diagnostics, _form._log_tail)
 	assert_str(_form._labels["send"].text).is_equal("Send report (public and anonymous)")
 	assert_bool(_form._review_body().contains(ReportForm.PLAY_LOG_NOTICE)).is_false()
@@ -177,12 +171,11 @@ func test_play_log_is_omitted_when_sharing_is_off() -> void:
 
 
 ## The report captures current events before disk flush and omits open-ended IDs and paths.
-func test_play_log_sharing_discloses_and_keeps_only_shareable_fields() -> void:
+func test_play_log_goes_with_every_report_and_keeps_only_shareable_fields() -> void:
 	_begin_report_session()
 	assert_bool(PlayLog.event("busted", {"netted": false, "reach_s": 0.0})).is_true()
 	_begin_report_session()
 	assert_bool(PlayLog.event("pack_toggled", {"id": "private-account", "kind": "map", "enabled": true}, Vector3(12, 0, 34))).is_true()
-	Settings.share_play_logs = true
 	_form.open(_form._screenshot, _form._diagnostics, _form._log_tail)
 	assert_str(_form._labels["send"].text).contains("Send report and recent play log")
 	assert_str(_form._review_body()).contains(ReportForm.PLAY_LOG_NOTICE)
@@ -207,7 +200,6 @@ func test_play_log_payload_keeps_the_newest_complete_entries_under_the_cap() -> 
 	const EVENT_COUNT := 400
 	for i in range(EVENT_COUNT):
 		PlayLog.event("wanted_level", {"stars": 3, "crime": "none"}, Vector3(i, 0, 50))
-	Settings.share_play_logs = true
 	_form.open(_form._screenshot, _form._diagnostics, _form._log_tail)
 	await get_tree().process_frame
 	assert_float(_form._panel.get_combined_minimum_size().y).is_less_equal(780.0)

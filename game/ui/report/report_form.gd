@@ -79,7 +79,7 @@ func open(screenshot: Image, diagnostics: Dictionary, log_tail: Array) -> void:
 	_screenshot = screenshot
 	_diagnostics = diagnostics
 	_log_tail = log_tail
-	_play_log = PlayLog.report_tail() if Settings.share_play_logs else ""
+	_play_log = PlayLog.report_tail()
 	_include_shot = screenshot != null
 	_area = 0
 	_severity = 1

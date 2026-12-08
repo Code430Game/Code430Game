@@ -70,3 +70,32 @@ func test_the_crew_stands_on_the_ground_and_notices_a_player_on_the_turf() -> vo
 			reacted = true
 			break
 	assert_bool(reacted).override_failure_message("the crew stayed on patrol with the player on the turf centre").is_true()
+
+
+## A crew raised around a player standing in the open (the `--gang=N` start, and the Deck
+## check): within seconds it warns, then starts a fight, and the play log records both.
+func test_a_crew_raised_around_the_player_warns_then_fights() -> void:
+	for i in range(30):
+		await get_tree().physics_frame
+	var player: Node3D = _bed.get("_player")
+	var factions: FactionManager = _bed.get("_factions")
+	PlayLog.begin("test", PackedStringArray(), "clear", 14.0, Callable())
+	var i := factions.add_turf_around(player.global_position, 45.0, 4)
+	var states: Array[int] = []
+	for f in range(60 * 12):
+		await get_tree().physics_frame
+		var s := factions.crew_state(i)
+		if states.is_empty() or states[-1] != s:
+			states.append(s)
+		if s == FactionManager.Crew.ATTACK:
+			break
+	var kinds: Array[String] = []
+	for r: Dictionary in PlayLog._records:
+		kinds.append(str(r["kind"]))
+	PlayLog.end()
+	var nearest := INF
+	for m in factions.members:
+		if m.turf_index == i:
+			nearest = minf(nearest, m.global_position.distance_to(player.global_position))
+	assert_array(states).override_failure_message("crew states %s; nearest member %.1f m; player at %s" % [states, nearest, player.global_position]).contains([FactionManager.Crew.ALERT, FactionManager.Crew.ATTACK])
+	assert_array(kinds).contains(["gang_spawned", "gang_fight_started"])

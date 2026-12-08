@@ -28,8 +28,11 @@
 - `attack` after the warning or at once if the player hits a member: the nearest two close
   to melee, the rest hold at range and fire the ranged variant at the officers' rate;
   members never fire across each other (a simple friendly-line check);
-- `flee` when the group's standing members are fewer than half, or a member's health is
-  under `flee_health`, or officers arrive; run to the turf centre;
+- `flee` when the group's standing members are fewer than half, or officers arrive; run to
+  the turf centre. A member whose health is under `flee_health` backs off to the centre
+  alone while the rest fight on, and is patched up when the crew returns to `patrol`
+  (2026-12-07: one wounded member used to send the whole crew running, so in gritty the
+  crew stopped swarming after the first shot);
 - `regroup` at the centre for a few seconds, then `patrol`.
 Outside the turf a member only reacts if hit (one `attack` burst, then `regroup`).
 

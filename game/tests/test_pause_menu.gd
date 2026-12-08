@@ -204,25 +204,6 @@ func test_options_and_settings_change_with_left_and_right() -> void:
 	_restore_settings()
 
 
-## The share setting is reachable with a controller and saves the choice.
-func test_share_play_logs_from_settings_with_a_controller() -> void:
-	var saved := Settings.share_play_logs
-	Settings.share_play_logs = false
-	var menu := await _open()
-	menu.show_tab(PauseMenu.SETTINGS_TAB)
-	await _press(JOY_BUTTON_DPAD_DOWN)
-	await _press(JOY_BUTTON_DPAD_DOWN)
-	var setting: Button = menu.rows(PauseMenu.SETTINGS_TAB)[menu.selected_row()]
-	assert_str(setting.text).contains("Share play logs with bug reports").contains("Off")
-	await _press(JOY_BUTTON_A)
-	assert_str(setting.text).contains("On")
-	Settings.load_settings()
-	assert_bool(Settings.share_play_logs).is_true()
-	menu.close()
-	Settings.share_play_logs = saved
-	_restore_settings()
-
-
 func test_co_op_has_its_own_tab_and_join_still_focuses_the_address() -> void:
 	var menu := await _open()
 	var joined := [""]
