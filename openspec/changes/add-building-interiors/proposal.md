@@ -49,8 +49,19 @@ are the only enterable spaces today.
   the story pack's mission schema gains interior targets.
 - **People:** a few pedestrians inside entered interiors (a clerk, customers), placed when the
   interior loads; they flee and report like pedestrians outside.
-- **Not in this change:** upper floors, elevators, buying things, interiors in co-op guests'
-  own instances (all peers share the host's loaded interior or none).
+- **Levels (added 2026-12-08; human: "I think stairs are a good idea", "3 levels of stairs
+  cover a lot of items"):** a kit may have up to three levels, built together as one loaded
+  space and joined by stairs the player walks, with no fade between them. A level may be a
+  basement, a full floor, or a part floor open to the one below (a raised walk, a balcony).
+  This covers a house with a basement, a club with a dance floor, a raised walk and a
+  balcony, and an open office; a bungalow is a kit of one level, or
+  of one level with a basement. The stairs are visible
+  steps over a ramp collider. The aim camera stays under the slab above. Officers, gang and
+  the people inside walk the stairs, and sight and shots cross an open void between levels.
+  A building taller than three storeys gets a kit of its lower levels only.
+- **Not in this change:** lifts, and floors above the third level (a tower lobby with a fade
+  to one floor at a time is a later change), buying things, interiors in co-op guests' own
+  instances (all peers share the host's loaded interior or none).
 
 ## Co-op authority
 - **The host owns interiors.** Only one entered interior is loaded per session, owned by the
