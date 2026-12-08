@@ -107,6 +107,11 @@ or above. "parking" as the road name means a lot or a garage aisle.
 data, so "bumped up", "floating", "sunk" or "can drive onto it" usually means a surface, kerb \
 or wall at the wrong height.
 - Tones: clean (non-lethal), gritty, dystopia. Tester options let players jump to places.
+- The report's "state", when present, is what was going on as the form opened: \
+wanted_stars, seen (an officer could see the player), speed_kph and vehicle (empty: on \
+foot), health, above_ground_m (height above the terrain under the player: negative means \
+below ground, such as an underground garage or underpass), road_level (street, bridge or \
+tunnel) and garage (the garage the player was in). Trust it over guesses from the words.
 
 Fields:
 - summary: one sentence saying what is wrong, in the game's terms.
@@ -205,6 +210,9 @@ def model_input(report: dict, play_log: list[str]) -> str:
         "place": {k: place.get(k) for k in ("road", "mode", "time_of_day", "x", "y", "z")},
         "tone": (diag.get("settings") or {}).get("tone_mode"),
         "machine": "Steam Deck" if (diag.get("machine") or {}).get("deck") else "PC",
+        # Newer builds (update-report-state): stars, seen, speed and vehicle, health, height
+        # above the terrain under the player, the road's level, the garage.
+        "state": diag.get("state"),
         "recent_events": play_log,
     }
     return json.dumps(data, ensure_ascii=False, indent=1)

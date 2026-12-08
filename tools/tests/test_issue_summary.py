@@ -123,6 +123,15 @@ def test_the_model_sees_the_report_as_data_with_no_identifiers():
     data = json.loads(model_input(report, ['{"kind": "wanted_level"}']))
     assert data["description"] == REPORT["description"]
     assert data["machine"] == "Steam Deck"
+    assert data["state"] is None  # an older report; newer ones carry their state
+    with_state = {
+        **REPORT,
+        "diagnostics": {
+            **REPORT["diagnostics"],
+            "state": {"above_ground_m": -6.2, "garage": "g19"},
+        },
+    }
+    assert json.loads(model_input(with_state, []))["state"]["above_ground_m"] == -6.2
     assert "reporter_id" not in json.dumps(data) and "d0692bf0ac71" not in json.dumps(data)
 
 
