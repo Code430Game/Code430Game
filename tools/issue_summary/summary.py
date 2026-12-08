@@ -18,6 +18,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -241,15 +242,29 @@ def ask_openrouter(prompt: str, key: str, model: str, post: Callable | None = No
     return out
 
 
-def summarise(prompt: str, env: dict, post: Callable | None = None) -> tuple[dict | None, str, str]:
-    """(fields, model used, why none): Gemini first, then OpenRouter's free models in order."""
+RETRY_WAIT_S = 20  # Gemini's free tier often answers 503 "high demand"; one wait, one retry
+
+
+def summarise(
+    prompt: str,
+    env: dict,
+    post: Callable | None = None,
+    wait: Callable[[float], None] | None = None,
+) -> tuple[dict | None, str, str]:
+    """(fields, model used, why none): Gemini first (one retry when busy), then OpenRouter's
+    free models in order."""
     reasons: list[str] = []
     if env.get("GEMINI_API_KEY"):
         model = env.get("GEMINI_MODEL") or DEFAULT_MODEL
-        try:
-            return ask(prompt, env["GEMINI_API_KEY"], model, post), model, ""
-        except RuntimeError as e:
-            reasons.append(f"{model}: {e}")
+        for attempt in range(2):
+            try:
+                return ask(prompt, env["GEMINI_API_KEY"], model, post), model, ""
+            except RuntimeError as e:
+                if attempt == 0 and "503" in str(e):
+                    (wait or time.sleep)(RETRY_WAIT_S)
+                    continue
+                reasons.append(f"{model}: {e}")
+                break
     if env.get("OPENROUTER_API_KEY"):
         for model in (env.get("OPENROUTER_MODELS") or OPENROUTER_MODELS).split(","):
             model = model.strip()
@@ -320,10 +335,14 @@ def card(report: dict, fields: dict | None, note: str = "", model: str = "") -> 
     ]
     if facts:
         lines += [" · ".join(facts), ""]
-    lines.append(
-        f"<sub>Written by {clean(model, 60) or 'an AI model'} from the report's text and data; "
-        "the report above is unchanged. Where, build and tone are copied from the report.</sub>"
-    )
+    if fields is not None:
+        lines.append(
+            f"<sub>Written by {clean(model, 60) or 'an AI model'} from the report's text and "
+            "data; the report above is unchanged. Where, build and tone are copied from the "
+            "report.</sub>"
+        )
+    else:
+        lines.append("<sub>No AI model wrote this card.</sub>")
     return "\n".join(x for x in lines if x is not None)
 
 
@@ -334,39 +353,59 @@ def gh(*args: str) -> str:
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
 
 
-def already_summarised(repo: str, number: int) -> bool:
-    out = gh("api", "--paginate", f"repos/{repo}/issues/{number}/comments", "--jq", ".[].body")
-    return MARKER in out
+def existing_card(repo: str, number: int) -> tuple[int, str] | None:
+    """(comment id, body) of the issue's card, if it has one."""
+    out = gh("api", "--paginate", f"repos/{repo}/issues/{number}/comments")
+    for page in out.split("\n"):
+        page = page.strip()
+        for c in json.loads(page) if page.startswith("[") else []:
+            if MARKER in (c.get("body") or ""):
+                return int(c["id"]), c["body"]
+    return None
 
 
-def run(repo: str, number: int, dry_run: bool = False) -> int:
+def is_real_summary(body: str) -> bool:
+    """A card a model wrote (a failure note from an older version is not one)."""
+    return MARKER in body and "No summary:" not in body
+
+
+def run(repo: str, number: int, dry_run: bool = False, env: dict | None = None) -> int:
+    """Posts the card, or replaces an old failure note with it. When no model answers, nothing
+    is posted and the run fails, so it can be re-run from the Actions tab."""
+    env = dict(os.environ) if env is None else env
     issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
     report = report_of(issue.get("body") or "")
     if not report:
         print(f"issue-summary: #{number} carries no report data; nothing to do")
         return 0
-    if not dry_run and already_summarised(repo, number):
+    old = None if dry_run else existing_card(repo, number)
+    if old is not None and is_real_summary(old[1]):
         print(f"issue-summary: #{number} already has a summary")
         return 0
+    injected = looks_injected(report)
     fields: dict | None = None
+    model = ""
     note = ""
-    if looks_injected(report):
+    if injected:
         note = (
             "No summary: the description reads like an attempt to instruct an AI, so it was "
             "not sent to one. Please read the report yourself."
         )
-    model = ""
-    if not note:
+    else:
         prompt = INSTRUCTIONS + model_input(report, play_log_of(issue.get("body") or ""))
-        fields, model, why = summarise(prompt, dict(os.environ))
+        fields, model, why = summarise(prompt, env)
         if fields is None:
-            note = f"No summary: {why}."
+            print(f"issue-summary: #{number}: no model answered ({why}); nothing posted")
+            return 1
     body = card(report, fields, note, model)
     if dry_run:
         print(body)
         return 0
-    gh("api", f"repos/{repo}/issues/{number}/comments", "-f", f"body={body}")
-    if looks_injected(report):
+    if old is not None:
+        gh("api", "-X", "PATCH", f"repos/{repo}/issues/comments/{old[0]}", "-f", f"body={body}")
+    else:
+        gh("api", f"repos/{repo}/issues/{number}/comments", "-f", f"body={body}")
+    if injected:
         gh("api", f"repos/{repo}/issues/{number}/labels", "-f", f"labels[]={INJECTION_LABEL}")
-    print(f"issue-summary: posted on #{number}")
+    print(f"issue-summary: {'replaced the card' if old else 'posted'} on #{number}")
     return 0
