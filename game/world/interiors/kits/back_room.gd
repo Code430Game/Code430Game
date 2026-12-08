@@ -11,6 +11,8 @@ var spawn_point: Vector3
 var exit_position: Vector3
 ## The normal of the exit door's visible face, pointing into the room.
 var exit_facing: Vector3 = Vector3.FORWARD
+var _light: OmniLight3D
+var _light_cfg: Dictionary
 
 
 ## Builds a back room ready to add to the world.
@@ -62,15 +64,24 @@ func _add_lighting(cfg: Dictionary, ceiling_y: float, detail_range: float) -> vo
 	material.emission = color
 	material.emission_energy_multiplier = float(cfg["strip_emission"])
 	_box("CeilingStrip", Vector3.UP * (ceiling_y - strip.y * 0.5), strip, material, detail_range)
-	var preset: Dictionary = cfg.get(Settings.current_preset_name, cfg["deck"])
 	var light := OmniLight3D.new()
 	light.name = "CeilingLight"
 	light.position.y = ceiling_y - strip.y - float(cfg["offset_below_strip_m"])
 	light.light_color = color
-	light.light_energy = float(preset["energy"])
-	light.omni_range = float(preset["range_m"])
-	light.shadow_enabled = bool(preset["shadows"])
 	add_child(light)
+	_light = light
+	_light_cfg = cfg
+	_on_preset_applied(Settings.current_preset_name, {})
+	# A preset picked from the pause menu while inside reaches the light without a rebuild.
+	# Connected to this node's method, so the connection goes when the room is freed.
+	Settings.preset_applied.connect(_on_preset_applied)
+
+
+func _on_preset_applied(preset_name: String, _preset: Dictionary) -> void:
+	var preset: Dictionary = _light_cfg.get(preset_name, _light_cfg["deck"])
+	_light.light_energy = float(preset["energy"])
+	_light.omni_range = float(preset["range_m"])
+	_light.shadow_enabled = bool(preset["shadows"])
 
 
 func _box(label: String, center: Vector3, size: Vector3, material: StandardMaterial3D, detail_range: float = 0.0) -> void:

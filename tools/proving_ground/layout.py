@@ -850,6 +850,10 @@ def _build_vacant_shop(d: District) -> None:
         shop="vacant",
         **{"building:levels": "1", "addr:street": "Park Road"},
     )
+    # A walk from the street to the shop's front, so the lawns' hedges leave the way in open.
+    walk_x = (712.0 + 721.0) / 2.0 + 0.95
+    # It stops at the kerb: sharing a node with Park Road would renumber the graph.
+    d.way([(walk_x, park_road_z - 5.0), (walk_x, park_road_z - 9.0)], highway="footway")
 
 
 def build_frontage(d: District) -> None:

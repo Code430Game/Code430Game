@@ -183,6 +183,20 @@ func test_back_room_light_and_triangle_budget() -> void:
 	Settings.current_preset_name = previous_preset
 
 
+func test_back_room_light_follows_a_preset_change_and_stops_when_freed() -> void:
+	var room: BackRoom = BackRoom.build()
+	var light: OmniLight3D = room.get_node("CeilingLight")
+	Settings.preset_applied.emit("high", {})
+	assert_bool(light.shadow_enabled).is_true()
+	Settings.preset_applied.emit("deck", {})
+	assert_bool(light.shadow_enabled).is_false()
+	# A freed room must not be reached by a later preset change.
+	room.free()
+	Settings.preset_applied.emit("high", {})
+	for connection: Dictionary in Settings.preset_applied.get_connections():
+		assert_bool(is_instance_valid((connection["callable"] as Callable).get_object())).is_true()
+
+
 func test_enter_then_leave_returns_the_player_to_the_street() -> void:
 	var doors := InteriorDoors.new()
 	doors.setup(_pack)
