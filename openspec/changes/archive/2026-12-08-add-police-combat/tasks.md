@@ -39,6 +39,7 @@
     - down: a ragdoll flat on the road; the HUD goes to three stars with the helicopter mark, and backup shows on the minimap.
     - tagged out: sitting on the road with both hands up.
 - [x] 3.2 Deck benchmark: a 3-star firefight within budget
+  - 2026-12-08, Deck, a scripted firefight (`scripts/deck-run.sh ... --wanted=3 --holdout`, proving ground, gritty, deck preset, 42 s, three runs, build 4e82658): frame avg 12.27, 11.75 and 11.74 ms; p99 20.53, 16.67 and 17.69 ms; GPU 10.48, 10.07 and 10.05 ms. Officers came up the range's corridor and fired; the play logs hold 12 hits on the player and a wasted in run 1, and 4, 9 and 9 hits on officers. Inside the 25 ms target and the 33.3 ms floor.
   - 2026-12-08, Deck, proving ground, deck preset, three stars from the start (build e2b579c): on foot 45 s, frame avg 11.45 ms, p99 16.67 ms, GPU 9.99 ms, physics mean 12.29 ms, helicopter up, ended in an arrest; driving, median of three 40 s runs, avg 13.36 ms, p99 30.17 ms, GPU 11.20 ms. Both inside the 25 ms target. Neither scripted run had shots fired, because the scripted player does not resist; the firefights themselves are the maintainer's. The Deck play logs of 2026-12-08 (30 sessions) hold 190 hits on the player by police and 74 hits on officers across clean, gritty and dystopia, 20 helicopter spawns and 15 wasted.
   - Mac, deck preset, 40 s autodrive:
 

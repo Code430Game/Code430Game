@@ -107,6 +107,10 @@ with testbed flags and brings back the output, the last frame at 1280x800 and th
 `build/deck-run/`. Use it for "does this place look right" and "does this event fire". Allow
 about 25 s of the run for the joined Ottawa districts to load.
 
+For a police firefight with nobody playing, add `--wanted=3 --holdout`: the game builds a
+walled corridor with a raised dock where the player stands, officers come up the corridor and
+shoot, and the player returns fire on a timer.
+
 ## Genre features with no change yet
 
 Things games of this kind have that no spec or open change covers (review of 2026-12-08). Each
