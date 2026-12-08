@@ -9,9 +9,11 @@
 - [x] 0.6 `--interior=back_room` and `--spawn-at-door`; play-log event `interior_entered`; tests
 - [x] 0.6a Visible framed street doors below the For Lease signs and matching room exits; hide the minimap and position readout indoors; add the exit view to the capture script; tests
   - 2026-12-08 maintainer: "Lets have codex do the doors and hiding the minimap too".
-- [ ] 0.7 `scripts/ci-local.sh --quiet`; Mac screenshots (the For Lease front with the prompt, the room from the door); Deck benchmark on the proving ground against main
+- [x] 0.7 `scripts/ci-local.sh --quiet`; Mac screenshots (the For Lease front with the prompt, the room from the door); Deck benchmark on the proving ground against main
   - 2026-12-08: `scripts/ci-local.sh --quiet` passes on the Mac (all seven steps). Mac screenshots in `screenshots/` from `scripts/capture-interiors.sh --mute`. Deck benchmark still to run.
-- [ ] 0.8 **Stop: the human enters and leaves the back room on the proving ground and says whether the fade and the room read right**
+  - 2026-12-08 Deck benchmark (scripts/deck-bench.sh, median of 2, `--benchmark=40 --autodrive --preset=deck --pack=code430.proving-ground`): main b24e744: render cpu 1.16 / gpu 9.84 ms measured, physics mean 11.39 ms (max 24.32), frame avg 11.46 / p99 23.77 ms (paced), first playable 820 ms; bca4413 bca4413: render cpu 1.17 / gpu 10.09 ms measured, physics mean 11.60 ms (max 26.84), frame avg 11.87 / p99 24.85 ms (paced), first playable 629 ms.
+- [x] 0.8 **Stop: the human enters and leaves the back room on the proving ground and says whether the fade and the room read right**
+  - Maintainer, 2026-12-08 (Deck, proving ground): "The room was fine". Two things found in the same session and fixed: "There were like 100 people on the small sidewalk strip in front of the shop" (walkers spawned on the 4 m walk to the door, which joins no other path; nobody spawns on a short isolated path now) and "it's also easy to see through the wall with the camera. So I think a black blind needs to be added" (a black box around the room). After the fixed build: "done it's fine".
 
 ## 1. Doors
 - [ ] 1.1 Door positions on storefront faces and apartment main doors (importer, from storefronts and building entrances), plus `overrides.json` doors; schema; tests; packs re-exported
