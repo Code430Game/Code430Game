@@ -4,6 +4,7 @@
   "spawn_radius_m": 180.0,
   "despawn_radius_m": 260.0,
   "min_spawn_distance_m": 35.0,
+  "min_isolated_path_m": 30.0,
   "spawn_interval_s": 0.3,
   "spawns_per_interval": 3,
   "walk_speed_min_mps": 1.0,

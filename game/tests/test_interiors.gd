@@ -197,6 +197,21 @@ func test_back_room_light_follows_a_preset_change_and_stops_when_freed() -> void
 		assert_bool(is_instance_valid((connection["callable"] as Callable).get_object())).is_true()
 
 
+func test_back_room_has_a_black_blind_around_it() -> void:
+	var room: BackRoom = auto_free(BackRoom.build())
+	var blind: MeshInstance3D = room.get_node("Blind")
+	var mesh := blind.mesh as BoxMesh
+	var margin := float(BackRoom.CONFIG.data["room"]["blind_margin_m"])
+	assert_bool(mesh.flip_faces).is_true()
+	assert_vector(mesh.size).is_equal(room.bounds.size + Vector3.ONE * margin * 2.0)
+	assert_vector(blind.position).is_equal(room.bounds.get_center())
+	var material := mesh.material as StandardMaterial3D
+	assert_bool(material.albedo_color == Color.BLACK).is_true()
+	assert_int(material.shading_mode).is_equal(BaseMaterial3D.SHADING_MODE_UNSHADED)
+	# Wider than the camera arm at full reach, so a camera outside a wall is still inside it.
+	assert_float(margin).is_greater(PlayerConfig.new().camera_distance_m)
+
+
 func test_enter_then_leave_returns_the_player_to_the_street() -> void:
 	var doors := InteriorDoors.new()
 	doors.setup(_pack)

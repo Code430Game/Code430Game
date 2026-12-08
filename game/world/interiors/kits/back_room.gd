@@ -52,7 +52,26 @@ static func build(door_height_scale: float = 1.0) -> BackRoom:
 	room.exit_position = exit_door.position
 	room.spawn_point = room.exit_position + room.exit_facing * float(cfg["spawn_offset_m"])
 	room._add_lighting(cfg["light"], size.y, detail_range)
+	room._add_blind(float(cfg["blind_margin_m"]))
 	return room
+
+
+## A black box around the room, seen from inside it: the aim camera can slip through a wall,
+## and from there it would look up at the underside of the district.
+func _add_blind(margin: float) -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.BLACK
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mesh := BoxMesh.new()
+	mesh.size = bounds.size + Vector3.ONE * margin * 2.0
+	mesh.flip_faces = true
+	mesh.material = material
+	var blind := MeshInstance3D.new()
+	blind.name = "Blind"
+	blind.mesh = mesh
+	blind.position = bounds.get_center()
+	blind.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(blind)
 
 
 func _add_lighting(cfg: Dictionary, ceiling_y: float, detail_range: float) -> void:

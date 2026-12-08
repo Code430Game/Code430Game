@@ -21,6 +21,7 @@
     "size_m": [6.0, 2.8, 8.0],
     "depth_below_ground_m": 30.0,
     "shell_thickness_m": 0.16,
+    "blind_margin_m": 6.0,
     "detail_range_m": 16.0,
     "spawn_offset_m": 1.0,
     "materials": {
