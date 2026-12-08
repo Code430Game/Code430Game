@@ -16,7 +16,13 @@ static func check(value: Variant, node: Dictionary, at: String = "$") -> Array:
 		errors.append("%s: expected %s" % [at, node["const"]])
 	if node.has("enum") and not (value in node["enum"]):
 		errors.append("%s: %s not in %s" % [at, value, node["enum"]])
-	match str(node.get("type", "")):
+	var kind: Variant = node.get("type", "")
+	if kind is Array:  # ["number", "null"]: null passes, anything else checks as the rest
+		if value == null and "null" in kind:
+			return errors
+		var rest := (kind as Array).filter(func(k: Variant) -> bool: return k != "null")
+		kind = rest[0] if rest.size() == 1 else ""
+	match str(kind):
 		"object":
 			if not value is Dictionary:
 				return errors + ["%s: not an object" % at]

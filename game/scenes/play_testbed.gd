@@ -1182,8 +1182,29 @@ func _open_report(from_pause: bool) -> void:
 	for row: Dictionary in PackLoader.manifest_summary():
 		packs.append({"id": row["id"], "version": row["version"]})
 	var redactor := Diagnostics.local_redactor()
-	var diag := Diagnostics.collect(place, packs, _pause_menu.captured_frame_stats, redactor)
+	var diag := Diagnostics.collect(place, packs, _pause_menu.captured_frame_stats, redactor, _report_state(body, driving))
 	_report_form.open(_pause_menu.captured_frame, diag, Diagnostics.log_tail(redactor))
+
+
+## The player's state for the report (update-report-state).
+func _report_state(body: Node3D, driving: bool) -> Dictionary:
+	if body == null:
+		return {}
+	var velocity := Vector3.ZERO
+	var vehicle := ""
+	if driving and _player.vehicle != null:
+		velocity = _player.vehicle.linear_velocity
+		vehicle = PlayLog.vehicle_kind(_player.vehicle)
+	elif body is CharacterBody3D:
+		velocity = (body as CharacterBody3D).velocity
+	var p := body.global_position
+	var hit := _pack.graph.nearest_edge(p, Diagnostics.EDGE_RADIUS_M) if _pack != null and _pack.graph != null else {}
+	var edge: RoadGraph.RoadEdge = hit.get("edge") if not hit.is_empty() else null
+	var ground := _pack.ground_height(p.x, p.z) if _pack != null else NAN
+	var garage := _minimap.garage.id if _minimap != null and _minimap.garage != null else ""
+	return Diagnostics.state_for(
+		_wanted.stars if _wanted != null else 0, _wanted != null and _wanted.seen(), velocity, vehicle,
+		_player.health if _player != null else 0.0, p.y, ground, edge, garage)
 
 
 func _on_report_closed() -> void:

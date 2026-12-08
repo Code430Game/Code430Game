@@ -97,6 +97,20 @@ def _os_name(m: dict) -> str:
     return f"{m['distribution']} ({m['os']})"
 
 
+def _state(st: dict) -> str:
+    """The player's state as one line: stars, seen, speed and vehicle, health, level."""
+    bits = [f"{st['wanted_stars']}★" + (", seen" if st["seen"] else ", unseen")]
+    bits.append(f"{_n(st['speed_kph'])} km/h " + (st["vehicle"] or "on foot"))
+    bits.append(f"health {_n(st['health'])}")
+    if st["above_ground_m"] is not None:
+        bits.append(f"{st['above_ground_m']:+} m above ground")
+    if st["road_level"]:
+        bits.append(f"road: {st['road_level']}")
+    if st["garage"]:
+        bits.append(f"garage {st['garage']}")
+    return ", ".join(bits)
+
+
 def _table(report: dict) -> list[str]:
     d = report["diagnostics"]
     b, m, s, place, ft = d["build"], d["machine"], d["settings"], d["place"], d["frame_time"]
@@ -135,6 +149,8 @@ def _table(report: dict) -> list[str]:
         ),
         ("Frame time", f"avg {ft['avg_ms']} ms, p99 {ft['p99_ms']} ms over {ft['seconds']} s"),
     ]
+    if "state" in d:
+        rows.insert(-1, ("State", _state(d["state"])))
     return ["| | |", "|---|---|"] + [f"| {k} | {_cell(v)} |" for k, v in rows]
 
 
