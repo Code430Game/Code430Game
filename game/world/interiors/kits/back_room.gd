@@ -31,16 +31,24 @@ static func build(door_height_scale: float = 1.0) -> BackRoom:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = Color(str(cfg["materials"][key]))
 		materials[key] = material
+	# The shell collides as solid slabs but is drawn as six faces seen from inside only, so a
+	# camera that ends up behind a wall looks through it into the room.
 	var slab := Vector3(size.x, thickness, size.z)
-	room._box("Floor", Vector3.DOWN * half_thickness, slab, materials["floor"])
-	room._box("Ceiling", Vector3.UP * (size.y + half_thickness), slab, materials["ceiling"])
+	room._box("Floor", Vector3.DOWN * half_thickness, slab, null)
+	room._box("Ceiling", Vector3.UP * (size.y + half_thickness), slab, null)
+	room._face("FloorFace", Vector3.ZERO, Vector3.UP, Vector2(size.x, size.z), materials["floor"])
+	room._face("CeilingFace", Vector3.UP * size.y, Vector3.DOWN, Vector2(size.x, size.z), materials["ceiling"])
 	for side: float in [-1.0, 1.0]:
 		var side_center := Vector3(side * (half.x + half_thickness), half.y, 0.0)
 		var end_center := Vector3(0.0, half.y, side * (half.z + half_thickness))
 		room._box("WestWall" if side < 0.0 else "EastWall", side_center,
-			Vector3(thickness, size.y, size.z), materials["wall"])
+			Vector3(thickness, size.y, size.z), null)
 		room._box("NorthWall" if side < 0.0 else "SouthWall", end_center,
-			Vector3(size.x + 2.0 * thickness, size.y, thickness), materials["wall"])
+			Vector3(size.x + 2.0 * thickness, size.y, thickness), null)
+		room._face("WestFace" if side < 0.0 else "EastFace", Vector3(side * half.x, half.y, 0.0),
+			Vector3.LEFT * side, Vector2(size.z, size.y), materials["wall"])
+		room._face("NorthFace" if side < 0.0 else "SouthFace", Vector3(0.0, half.y, side * half.z),
+			Vector3.FORWARD * side, Vector2(size.x, size.y), materials["wall"])
 
 	var detail_range := float(cfg["detail_range_m"])
 	for prop: Dictionary in cfg["furnishings"]:
@@ -113,14 +121,30 @@ func _box(label: String, center: Vector3, size: Vector3, material: StandardMater
 	collision.shape = shape
 	body.add_child(collision)
 
-	var mesh := BoxMesh.new()
+	if material != null:
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		mesh.material = material
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.visibility_range_end = detail_range
+		body.add_child(instance)
+	add_child(body)
+
+
+## One face of the shell, drawn on the side its normal points to and unseen from behind.
+func _face(label: String, center: Vector3, normal: Vector3, size: Vector2, material: StandardMaterial3D) -> void:
+	var mesh := QuadMesh.new()
 	mesh.size = size
 	mesh.material = material
 	var instance := MeshInstance3D.new()
+	instance.name = label
 	instance.mesh = mesh
-	instance.visibility_range_end = detail_range
-	body.add_child(instance)
-	add_child(body)
+	instance.position = center
+	# A quad faces +Z; turn that to the normal. Floors and ceilings need a different up.
+	var up := Vector3.BACK if is_equal_approx(absf(normal.y), 1.0) else Vector3.UP
+	instance.basis = Basis.looking_at(-normal, up)
+	add_child(instance)
 
 
 static func _vector(values: Array) -> Vector3:
