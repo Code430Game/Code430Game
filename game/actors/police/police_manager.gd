@@ -91,6 +91,8 @@ var cars: Array[VehicleBody3D] = []
 var officers: Array[Node3D] = []
 ## Muzzle flashes and tracers for shots that miss (update-firefight-cover); optional.
 var effects: CombatEffects
+## Where misses go (update-firefight-cover 3.2); null: a miss is only an effect.
+var stray: StrayShots
 var _shot_rng := RandomNumberGenerator.new()
 ## Officers out of the fight (down, or tagged out and walking back): they neither move on the
 ## player nor see them, and stay until the chase ends.
@@ -635,12 +637,19 @@ func _step_officer(o: Node3D, delta: float) -> void:
 			origin = o.global_position + Vector3.UP * 1.4
 		# A clear line of fire: no wall and no other officer in the way (update-firefight-cover).
 		if not ShotOdds.line_clear(o, origin, player.global_position + Vector3.UP * 1.0, officers, _ray_exclude(o)):
+			ShotOdds.settled(o, _clock, false, 0.0)  # the line is lost: aim starts over
 			return
 		if held != null:
 			held.recoil()
 		_officer_cooldown[o] = float(cfg("officer_rate_s", 1.1)) * (3.0 if not lethal else 1.0)
-		if lethal and _shot_rng.randf() >= ShotOdds.hit_chance(d, ShotOdds.crossing_speed(origin, player)):
-			ShotOdds.show_miss(effects, origin, ShotOdds.miss_point(origin, player.global_position + Vector3.UP * 1.0, _shot_rng))
+		var skill := ShotOdds.skill_of("officer")
+		var settled := ShotOdds.settled(o, _clock, true, ShotOdds.crossing_speed(origin, player), skill)
+		if lethal and _shot_rng.randf() >= ShotOdds.hit_chance(d, settled, skill):
+			var past := ShotOdds.miss_point(origin, player.global_position + Vector3.UP * 1.0, _shot_rng)
+			if stray != null:
+				stray.fire(o, StrayShots.Side.POLICE, w, origin, past, _ray_exclude(o))
+			else:
+				ShotOdds.show_miss(effects, origin, past)
 		elif lethal:
 			var hit := PlayerHit.new("police", str(w.get("impact", "bullet")), origin, float(cfg("officer_damage", 9.0)), 0.0, 0, o)
 			shot_at.emit(hit.damage)

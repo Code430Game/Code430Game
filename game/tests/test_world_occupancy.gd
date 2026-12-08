@@ -92,3 +92,21 @@ static func _linear_sample(path: LaneGraph.LanePath, distance: float) -> float:
 		i += 1
 	var length := path.cumulative[i + 1] - path.cumulative[i]
 	return i + (d - path.cumulative[i]) / length if length > 0.0 else i
+
+
+## update-firefight-cover 3.1: people and boxes along a line, nearest first.
+func test_query_segment_finds_people_and_boxes_along_a_line_nearest_first() -> void:
+	var grid := WorldOccupancy.new()
+	grid.add_person(Vector3(30, 0, 0.3), WorldOccupancy.Kind.PEDESTRIAN)  # 0: far, just beside the line
+	grid.add_person(Vector3(10, 0, 0), WorldOccupancy.Kind.PEDESTRIAN)  # 1: near, on the line
+	grid.add_person(Vector3(20, 0, 5), WorldOccupancy.Kind.PEDESTRIAN)  # 2: well off the line
+	grid.add_person(Vector3(15, 0, 0), WorldOccupancy.Kind.OFFICER)  # 3: another kind
+	var car := WorldOccupancy.ObstacleFootprint.new()
+	car.centre = Vector3(25, 0, -1.0)
+	car.half_size = Vector2(2.2, 0.9)
+	car.kind = WorldOccupancy.Kind.TRAFFIC
+	grid.add(car)  # 4: its near side is 0.1 m off the line
+	var hits := Array(grid.query_segment(Vector3(0, 1, 0), Vector3(40, 1, 0), 0.25, WorldOccupancy.Kind.PEDESTRIAN | WorldOccupancy.Kind.TRAFFIC))
+	assert_array(hits).is_equal([1, 4, 0])
+	assert_array(Array(grid.query_segment(Vector3(0, 1, 0), Vector3(12, 1, 0), 0.25, WorldOccupancy.Kind.OFFICER))).is_empty()
+	assert_array(Array(grid.query_segment(Vector3(0, 1, 0), Vector3(40, 1, 0), 0.25, WorldOccupancy.Kind.OFFICER))).is_equal([3])

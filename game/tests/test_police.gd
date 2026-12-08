@@ -422,13 +422,14 @@ func test_down_an_alley_only_the_front_officer_fires() -> void:
 	assert_bool(shooters.has(back.get_instance_id())).override_failure_message("the officer behind fired through the one in front").is_false()
 
 
-func test_shots_miss_more_far_away_and_at_a_runner() -> void:
-	var near := ShotOdds.hit_chance(7.0, 0.0)
-	var far := ShotOdds.hit_chance(22.0, 0.0)
-	var running := ShotOdds.hit_chance(7.0, 5.0)
+func test_shots_miss_more_far_away_and_before_the_aim_settles() -> void:
+	var near := ShotOdds.hit_chance(7.0, 1.0)
+	var far := ShotOdds.hit_chance(22.0, 1.0)
+	var first := ShotOdds.hit_chance(7.0, 0.0)
 	assert_float(near).is_greater(far)
-	assert_float(near).is_greater(running)
+	assert_float(near).is_greater(first)
 	assert_float(far).is_greater_equal(float(ShotOdds.config().get("min", 0.05)))
+	assert_float(ShotOdds.hit_chance(7.0, 1.0, ShotOdds.skill_of("member"))).is_less(near)
 	# Many rolls at each: the share that hits follows the chance.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -439,3 +440,90 @@ func test_shots_miss_more_far_away_and_at_a_runner() -> void:
 		if rng.randf() < far:
 			hits["far"] += 1
 	assert_int(hits["near"]).is_greater(hits["far"] * 2)
+
+
+func test_aim_settles_while_the_line_holds_and_starts_over_when_it_breaks() -> void:
+	var shooter := RefCounted.new()
+	assert_float(ShotOdds.settled(shooter, 10.0, true, 0.0)).is_equal(0.0)  # a new line
+	var half := ShotOdds.settled(shooter, 10.75, true, 0.0)
+	assert_float(half).is_between(0.4, 0.6)
+	assert_float(ShotOdds.settled(shooter, 12.0, true, 0.0)).is_equal(1.0)
+	assert_float(ShotOdds.settled(shooter, 12.0, true, 6.0)).is_less(1.0)  # a runner across the view
+	assert_float(ShotOdds.settled(shooter, 12.5, false, 0.0)).is_equal(0.0)  # line lost
+	assert_float(ShotOdds.settled(shooter, 12.6, true, 0.0)).is_equal(0.0)  # and it starts over
+	assert_float(ShotOdds.settled(shooter, 12.6 + 0.75, true, 0.0, 2.0)).is_equal(1.0)  # a skilled shooter settles sooner
+
+
+## update-firefight-cover 3.2: a miss carries on past the player and hits what is behind them.
+func _strays(pm: PoliceManager) -> StrayShots:
+	var s := StrayShots.new()
+	s.grid = WorldOccupancy.new()
+	s.police = pm
+	s.weapons = WeaponSet.new()
+	return s
+
+
+func test_a_stray_shot_hits_a_walker_behind_the_player_and_they_go_down() -> void:
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var peds: PedestrianManager = auto_free(PedestrianManager.new())
+	add_child(peds)
+	var s := _strays(pm)
+	s.peds = peds
+	var a := Pedestrian.new()
+	a.state = Pedestrian.State.WALKING
+	peds.agents.append(a)
+	var downed := [0]
+	peds.downed.connect(func(_a: Pedestrian) -> void: downed[0] += 1)
+	var behind := pm.player.global_position + Vector3(-6, 0, 0)
+	a.transform = Transform3D(Basis(), behind)
+	s.grid.add_person(behind, WorldOccupancy.Kind.PEDESTRIAN, a)
+	var gun := WeaponSet.resolve(pm._officer_weapon)
+	var from := pm.player.global_position + Vector3(10, 1.4, 0)
+	s.fire(null, StrayShots.Side.POLICE, gun, from, pm.player.global_position + Vector3(0, 1.0, 0.3))
+	assert_str(s.last_hit).is_equal("pedestrian")
+	assert_int(downed[0]).is_equal(1)
+
+
+class DamageCar:
+	extends VehicleBody3D
+	var damage: VehicleDamage
+
+
+func test_a_stray_shot_damages_a_car_behind_the_player() -> void:
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var s := _strays(pm)
+	var car: DamageCar = auto_free(DamageCar.new())
+	car.damage = VehicleDamage.new()
+	car.add_child(car.damage)
+	pm.holder.add_child(car)
+	car.global_position = pm.player.global_position + Vector3(-8, 0, 0)
+	var f := WorldOccupancy.ObstacleFootprint.new()
+	f.centre = car.global_position
+	f.half_size = Vector2(0.9, 2.2)
+	f.height = Vector2(car.global_position.y, car.global_position.y + 1.5)
+	f.kind = WorldOccupancy.Kind.TRAFFIC
+	f.source = car
+	s.grid.add(f)
+	var before := car.damage.health
+	var gun := WeaponSet.resolve(pm._officer_weapon)
+	s.fire(null, StrayShots.Side.POLICE, gun, pm.player.global_position + Vector3(10, 1.2, 0), pm.player.global_position + Vector3(0, 1.0, 0.2))
+	assert_str(s.last_hit).is_equal("vehicle")
+	assert_float(car.damage.health).is_less(before)
+
+
+func test_a_gang_stray_that_hits_an_officer_turns_the_police_on_the_shooter() -> void:
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var s := _strays(pm)
+	var o := pm._make_officer(pm.player.global_position + Vector3(-7, 0, 0))
+	pm.officers.append(o)
+	s.grid.add_body(o, WorldOccupancy.Kind.OFFICER)
+	var shooter: GangMember = auto_free(GangMember.new())
+	pm.holder.add_child(shooter)
+	shooter.global_position = pm.player.global_position + Vector3(10, 0, 0)
+	var gun := WeaponSet.resolve(pm._officer_weapon)
+	s.fire(shooter, StrayShots.Side.GANG, gun, shooter.global_position + Vector3.UP * 1.4, pm.player.global_position + Vector3(0, 1.0, 0.1))
+	assert_str(s.last_hit).is_equal("officer")
+	assert_object(pm.gang_target).is_same(shooter)

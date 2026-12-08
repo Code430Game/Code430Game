@@ -1035,8 +1035,18 @@ func _setup_factions() -> void:
 	_factions.wanted = _wanted
 	_factions.peds = _peds
 	_factions.effects = _combat_effects
+	# Stray shots (update-firefight-cover 3.2): misses carry on and hit what's behind the player.
+	var strays := StrayShots.new()
+	strays.grid = _occupancy
+	strays.peds = _peds
+	strays.police = _police
+	strays.factions = _factions
+	strays.effects = _combat_effects
+	strays.weapons = _shooter.weapons if _shooter != null else null
+	_factions.stray = strays
 	if _police != null:
 		_police.effects = _combat_effects
+		_police.stray = strays
 	_factions.log_turf = _turf_log
 	_factions.ground = _pack.ground_height
 	_factions.mirror = Session.is_client()

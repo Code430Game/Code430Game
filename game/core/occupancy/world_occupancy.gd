@@ -237,6 +237,76 @@ func query_circle(centre: Vector3, radius: float, kinds: int) -> PackedInt32Arra
 	return result
 
 
+## Finds footprints within `radius` of the ground segment from `a` to `b` (update-firefight-cover:
+## a stray shot's path), nearest to `a` first. Heights are not checked here.
+func query_segment(a: Vector3, b: Vector3, radius: float, kinds: int) -> PackedInt32Array:
+	var start := Time.get_ticks_usec() if measure_cost else 0
+	query_calls += 1
+	var p0 := Vector2(a.x, a.z)
+	var p1 := Vector2(b.x, b.z)
+	var low := _cell(Vector2(minf(p0.x, p1.x), minf(p0.y, p1.y)) - Vector2.ONE * radius)
+	var high := _cell(Vector2(maxf(p0.x, p1.x), maxf(p0.y, p1.y)) + Vector2.ONE * radius)
+	var found: Array[Vector2] = []  # (t along the segment, index)
+	for x in range(low.x, high.x + 1):
+		for z in range(low.y, high.y + 1):
+			var bucket: Cell = _cells.get(_cell_key(x, z))
+			if bucket == null or bucket.frame != _frame or bucket.kinds & kinds == 0:
+				continue
+			var mid := (Vector2(x, z) + Vector2.ONE * 0.5) * cell_m
+			if Geometry2D.get_closest_point_to_segment(mid, p0, p1).distance_to(mid) > radius + cell_m * 0.7072:
+				continue  # the segment passes nowhere near this cell (half a diagonal, rounded up)
+			cells_visited += 1
+			for i in range(bucket.count):
+				var index := bucket.indices[i]
+				if _seen[index] == query_calls:
+					continue
+				_seen[index] = query_calls
+				var footprint := entry(index)
+				candidates_tested += 1
+				if footprint.kind & kinds == 0:
+					continue
+				var t := _segment_hit(footprint, p0, p1, radius)
+				if t >= 0.0:
+					found.append(Vector2(t, index))
+	found.sort()
+	var result := PackedInt32Array()
+	for f in found:
+		result.append(int(f.y))
+	if measure_cost:
+		cost_usec += Time.get_ticks_usec() - start
+	return result
+
+
+## Where along the segment (0 to 1) it first comes within `radius` of the footprint, or -1.
+func _segment_hit(footprint: ObstacleFootprint, p0: Vector2, p1: Vector2, radius: float) -> float:
+	var c := Vector2(footprint.centre.x, footprint.centre.z)
+	if footprint.radius > 0.0:
+		var near := Geometry2D.get_closest_point_to_segment(c, p0, p1)
+		if near.distance_to(c) > footprint.radius + radius:
+			return -1.0
+		var length := p0.distance_to(p1)
+		return 0.0 if length < 0.001 else p0.distance_to(near) / length
+	# A box: the segment in the box's frame against the box grown by `radius` (slab test).
+	var a := Vector2((p0 - c).dot(footprint.right), (p0 - c).dot(footprint.forward))
+	var b := Vector2((p1 - c).dot(footprint.right), (p1 - c).dot(footprint.forward))
+	var half := footprint.half_size + Vector2.ONE * radius
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	for axis in range(2):
+		if absf(d[axis]) < 0.000001:
+			if absf(a[axis]) > half[axis]:
+				return -1.0
+			continue
+		var ta := (-half[axis] - a[axis]) / d[axis]
+		var tb := (half[axis] - a[axis]) / d[axis]
+		t0 = maxf(t0, minf(ta, tb))
+		t1 = minf(t1, maxf(ta, tb))
+		if t0 > t1:
+			return -1.0
+	return t0
+
+
 ## Registers a person at a simulation position.
 func add_person(centre: Vector3, kind: int, source: Object = null, velocity: Vector3 = Vector3.ZERO,
 		on_crossing: bool = false) -> void:

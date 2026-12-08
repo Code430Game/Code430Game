@@ -30,10 +30,11 @@ store: open ground with nowhere to go.
 - **Stray shots (added 2026-12-07; human: "Killer. That's awesome"):** a miss is a real shot
   that carries on past the player along the missed line to the weapon's range: it hits the
   first thing there. A pedestrian is knocked down (an ambulance comes, people nearby flee), a
-  car takes bullet damage, a wall or window takes a mark, and an officer or gang member hit by
-  the other side's stray turns that side on the shooter (crossfire). People are found through
-  the world occupancy grid, since pedestrians have no physics bodies: the grid gains a query
-  along a line, and the friend-in-the-line check moves onto it.
+  car takes bullet damage, a wall or window takes a mark, a gang member hit by a police stray
+  is hit as by any shot, and an officer hit by a gang member's stray turns the police on that
+  member (crossfire). People and cars are found through the world occupancy grid, since most
+  pedestrians have no physics bodies: the grid gains a query along a line. The
+  friend-in-the-line check stays on each side's own list (a handful of nodes).
 - **Aim settles (added 2026-12-07; human: "aiming when you're moving it's worse and gets
   better as you stand still is a good idea"):** each shooter's aim starts poor when they first
   get a line on the player and improves while the line holds; the player moving across their
