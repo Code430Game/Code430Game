@@ -73,7 +73,7 @@ The host SHALL own the one loaded interior: peers entering the same building SHA
 - **THEN** the guest's door shows it is unavailable until everyone has left the shop
 
 ### Requirement: Interiors With Levels
-An interior SHALL have at most three levels, all built when the interior loads and joined by stairs that the player, officers, gang and the people inside walk without a fade. A level SHALL be a basement, a full floor, or a part floor open to the level below. Sight and shots SHALL cross an open void between levels and SHALL stop at a floor slab. The aim camera SHALL stay below the slab above the player.
+An interior SHALL have at most three levels, all built when the interior loads and joined by stairs that the player, officers, gang and the people inside walk without a fade. A level SHALL be a basement, a full floor, or a part floor open to the level below. Sight and shots SHALL cross an open void between levels and SHALL stop at a floor slab. The aim camera SHALL stay below the slab above the player. The levels of a building taller than the interior SHALL be its lowest, counted from the basement or the ground floor upward.
 
 #### Scenario: Basement to top floor
 - **WHEN** the player enters a house with a basement and an upper floor
@@ -89,4 +89,4 @@ An interior SHALL have at most three levels, all built when the interior loads a
 
 #### Scenario: A tall building
 - **WHEN** the player enters a building of more than three storeys
-- **THEN** the interior has no more than three levels and no way up beyond the highest
+- **THEN** the interior has no more than three levels, they are the building's lowest (a basement if the kit has one, then the ground floor upward), and there is no way up beyond the highest
