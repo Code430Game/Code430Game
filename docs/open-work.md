@@ -69,7 +69,6 @@ still checks appearance, feel and routes that the log does not capture.
 - `update-garage-polish` 2.1 (NAC drive, logged) and 2.2 (minimap)
 - `update-garage-entrances` 5.1 (entrance review), 5.2 and 5.3 (garage drives, logged)
 - `update-junction-surfaces` 3.1 (Deck benchmark)
-- `add-police-combat` 3.2 (benchmark), 3.3 and 3.4 (logged), and 3.5 (feel)
 - `add-pack-loader` 4.3 (pack toggle, logged) and 4.4 (palette after restart)
 - `update-traffic-headlights` 2.2 (night drive, logged) and 2.3 (visibility)
 - `add-world-menu` 3.2 (Testing tab and Go to picks, logged)

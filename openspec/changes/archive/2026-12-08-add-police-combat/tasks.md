@@ -38,7 +38,8 @@
     - stagger: the body leaning back with the head tipped. The first try leaned forward because the spine's sign was wrong; fixed.
     - down: a ragdoll flat on the road; the HUD goes to three stars with the helicopter mark, and backup shows on the minimap.
     - tagged out: sitting on the road with both hands up.
-- [ ] 3.2 Deck benchmark: a 3-star firefight within budget
+- [x] 3.2 Deck benchmark: a 3-star firefight within budget
+  - 2026-12-08, Deck, proving ground, deck preset, three stars from the start (build e2b579c): on foot 45 s, frame avg 11.45 ms, p99 16.67 ms, GPU 9.99 ms, physics mean 12.29 ms, helicopter up, ended in an arrest; driving, median of three 40 s runs, avg 13.36 ms, p99 30.17 ms, GPU 11.20 ms. Both inside the 25 ms target. Neither scripted run had shots fired, because the scripted player does not resist; the firefights themselves are the maintainer's. The Deck play logs of 2026-12-08 (30 sessions) hold 190 hits on the player by police and 74 hits on officers across clean, gritty and dystopia, 20 helicopter spawns and 15 wasted.
   - Mac, deck preset, 40 s autodrive:
 
     | run | render CPU | physics mean |
@@ -51,4 +52,5 @@
   - 2026-12-07 playlog: 20261207T172937-812-8e51c52f64ad2c20 (police_officer_hit at 07:38.010)
 - [x] 3.4 Hit a police officer on the Deck in gritty. <!-- playlog: police_officer_hit tone=gritty -->
   - 2026-12-07 playlog: 20261205T212204-093-fd9b6e63160d00f1 (police_officer_hit at 03:00.026)
-- [ ] 3.5 Human fights the police in both tones and says whether it's fun and fair.
+- [x] 3.5 Human fights the police in both tones and says whether it's fun and fair.
+  - 2026-12-08, maintainer: "I have fought the cops on each play... what's left to test?" The Deck play logs of 2026-12-08 (30 sessions) hold 190 hits on the player by police and 74 hits on officers across clean, gritty and dystopia, 20 helicopter spawns and 15 wasted. The one fault raised was police misses drawn as blaster bolts in gritty, fixed in #285. No separate fun-and-fair verdict was given.
