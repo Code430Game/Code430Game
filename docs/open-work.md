@@ -108,3 +108,28 @@ with testbed flags and brings back the output, the last frame at 1280x800 and th
 `build/deck-run/`. Use it for "does this place look right" and "does this event fire". Allow
 about 25 s of the run for the joined Ottawa districts to load.
 
+## Genre features with no change yet
+
+Things games of this kind have that no spec or open change covers (review of 2026-12-08). Each
+becomes a proposal when it is picked up; the first two come before the rest because pickups,
+skills and missions all need them.
+
+- **Saving:** the player's progress, cash, weapons and skills kept between sessions.
+- **Money:** one wallet shared by pickups, skills and missions, and things to spend it on.
+- **Grenades** (maintainer, 2026-12-08): a thrown weapon for a crowd, with a paint grenade as
+  the clean variant. Wanted for the gang fight, where six on one on foot is a swarm.
+- **Ways into a gang fight:** driving in and running members down before getting out, so the
+  fight is not only walking in on foot.
+- **Safehouses:** a place to save, keep cars and change clothes.
+- **A player waypoint** on the map with a route line on the minimap.
+- **Ways to lose the police:** a respray shop, changing cars out of sight, roadblocks, more
+  than three stars.
+- **Side jobs** on systems that exist: taxi fares, ambulance runs, bus routes, deliveries,
+  street races with the lap timer.
+- **Things to find:** hidden items, stunt jumps off the bridges and ramps, landmarks.
+- **Shooting from a car.**
+- **Robbing a shop till** (with building interiors).
+- **Mission rewards and chains** (the first story pack leaves both out).
+- **A stats page** from what the play log already records.
+- **Turf takeover.**
+- **Street events** that happen without the player: a chase, a crash, a fight.
