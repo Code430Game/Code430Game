@@ -61,7 +61,7 @@ func fire(shooter: Node3D, side: int, w: Dictionary, from: Vector3, through: Vec
 		if effects != null and effects.is_inside_tree():
 			effects.mark(str(imp.get("decal", "")), wall["position"], wall["normal"], 0)
 	if effects != null and effects.is_inside_tree():
-		effects.tracer(from, end)
+		effects.tracer(from, end, kind)
 		effects.flash(through, Color(1.0, 0.8, 0.5))  # the miss, seen and heard beside the player
 	return end
 

@@ -687,7 +687,7 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 					skip.append((n as CollisionObject3D).get_rid())
 			stray.fire(m, StrayShots.Side.GANG, w, from, past, skip)
 		else:
-			ShotOdds.show_miss(effects, from, past)
+			ShotOdds.show_miss(effects, from, past, str(w.get("impact", "bullet")))
 		_report_crime(m, "gunfire" if lethal else "assault")  # a miss is still a shot fired
 	if peds != null and lethal:
 		peds.flee(m.global_position, 30.0, 6.0)

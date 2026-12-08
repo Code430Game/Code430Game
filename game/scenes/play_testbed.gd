@@ -14,6 +14,7 @@ const PLAYER_SCENE := preload("res://actors/player/player.tscn")
 const ON_FOOT_OFFSET_M := 2.2
 const GO_TO_STEP_M := 4.0  # "Go to": how far from the place, toward its street, the player stands
 const GO_TO_CLEAR_M := 1.0  # and at least this far outside any building on the way
+const TURF_GO_TO_OUT_M := 10.0  # "Go to" a turf: this far outside one of its corners
 const FALL_BELOW_GROUND_M := 25.0  # on foot this far under the terrain: fell out of the world
 const FOOT_RESET_REACH_M := 150.0  # on-foot reset: the nearest street within this, else the start
 const FOOT_RESET_DY_M := 12.0  # prefer a street about level with the player (not a bridge overhead)
@@ -709,14 +710,18 @@ func _go_to_place(place: Services.Place) -> void:
 		_overview.legend.show_note("Lose the police first")
 		return
 	var at := place.at
-	if place.kind == "turf" and _factions != null:
-		# A turf's centre is often inside a block's building: go to where its crew gathers.
-		for t: Turf in _factions.turfs:
-			if "turf:%s" % t.id == place.id:
-				at = _factions.home(t)
 	var toward := Vector3.ZERO
 	var street_yaw: float = NAN
 	var node: RoadGraph.RoadNode = _pack.graph.nodes.get(place.road_node) if place.road_node != "" else null
+	if place.kind == "turf" and _factions != null:
+		# Outside a corner of the turf, facing in: arriving among the crew starts the fight
+		# before the player has looked around.
+		for t: Turf in _factions.turfs:
+			if "turf:%s" % t.id == place.id:
+				var corner := turf_arrival(t.bounds(), _pack.buildings)
+				at = Vector3(corner.x, at.y, corner.y)
+				street_yaw = atan2(at.x - t.centre.x, at.z - t.centre.y)
+				node = null
 	if node != null:
 		toward = Vector3(node.position.x - at.x, 0.0, node.position.z - at.z)
 	if toward.length() > 1.0:
@@ -807,6 +812,21 @@ static func go_to_point(at: Vector3, node: Vector3, buildings: Array[BuildingBui
 			return p
 		s += 1.0
 	return Vector3(node.x, at.y, node.z)
+
+
+## Where "Go to" puts the player for a turf with `bounds`: TURF_GO_TO_OUT_M diagonally outside
+## the first corner that is clear of every building, so the player arrives at the edge with the
+## whole block ahead of them. Falls back to the first corner when all four are built over.
+static func turf_arrival(bounds: Rect2, buildings: Array[BuildingBuilder.Building]) -> Vector2:
+	var centre := bounds.get_center()
+	var first := Vector2.INF
+	for corner: Vector2 in [bounds.position, Vector2(bounds.end.x, bounds.position.y), bounds.end, Vector2(bounds.position.x, bounds.end.y)]:
+		var p := corner + (corner - centre).normalized() * TURF_GO_TO_OUT_M
+		if first == Vector2.INF:
+			first = p
+		if not _in_a_building(p, buildings, GO_TO_CLEAR_M):
+			return p
+	return first
 
 
 ## Whether `p` lies inside a building's outer ring (and not in a courtyard it holds), or within

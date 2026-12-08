@@ -42,3 +42,4 @@ Notes (2026-10-05):
 ## 3. Verification
 - [x] 3.1 Deck benchmark against main (2026-10-05, idle Deck, `--benchmark=40 --autodrive --preset=deck`, two runs each: before avg 12.64 / 12.58 ms, p99 25.0 / 23.7; after 12.63 / 12.90 ms, p99 25.0 / 25.0. Within run-to-run noise.)
 - [ ] 3.2 Human drives the 417 and walks under it on the Deck
+  - 2026-12-08: `scripts/deck-run.sh` drove 584 m of the 417 on the Deck with no bump logged and the shoulders drawn. The walk under it is not yet run.

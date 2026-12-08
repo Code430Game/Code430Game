@@ -2,9 +2,7 @@
 
 ## Purpose
 Parking lots from OSM as drivable surfaces with marked stalls, filled with parked cars that follow the lot type and the hour, the same for every peer, which the player can hit and take.
-
 ## Requirements
-
 ### Requirement: Parking Lots In Map Packs
 The import tool SHALL write `parking.v0.json` with every `amenity=parking` feature intersecting the bbox: clipped rings, kind, capacity, access, fee, operator, stall direction derived from the lot's aisles, entrances where aisles or driveways meet streets, and street-side parking bays from `parking:*` tags on street edges.
 
@@ -57,3 +55,42 @@ The pack SHALL describe underground garages built from OSM parking entrances and
 #### Scenario: Entrance without an outline
 - **WHEN** an entrance has no garage outline and no building beside it
 - **THEN** a garage sized from its capacity (or the default) is placed behind the entrance
+
+### Requirement: Surface Stall Placement
+The game SHALL seat each newly placed surface-lot car within 0.15 m of the rendered asphalt under its stall centre and SHALL keep its footprint inside a non-overlapping stall.
+
+#### Scenario: Surface lot elevation
+- **WHEN** the terrain varies across a surface lot
+- **THEN** the parked car starts at the height of the asphalt beneath its stall centre for both generated and cached chunks
+
+#### Scenario: Aisle with bends and nearby rows
+- **WHEN** candidate stalls overlap along an aisle or between aisles
+- **THEN** the game keeps a deterministic layout of non-overlapping stalls and selects vehicles that fit those stalls
+
+### Requirement: Garage Entrance Clearance
+
+Exposed garage ramps, portal mouths and aprons SHALL be clear of vegetation, including overhanging canopies, and other dressing. Surface stalls SHALL keep their full footprint outside the ramp and its mouth.
+
+#### Scenario: The NAC entrance
+
+- **WHEN** Centretown loads the NAC garage entrance at the end of a service road
+- **THEN** plants and surface stalls leave the ramp, its mouth and its apron clear
+
+### Requirement: Garage Driveways Reserved for Players
+
+Ambient traffic SHALL neither spawn on nor route into a garage's access driveway. A two-way street whose only exit is such a driveway SHALL turn traffic around instead of stopping it at the lane end.
+
+#### Scenario: A street that ends at a garage driveway
+
+- **WHEN** an ambient car reaches the end of a two-way street whose only way on is a garage driveway
+- **THEN** it turns around on its own street and drives on
+
+### Requirement: Buried Garage Ramps
+
+A garage ramp whose approach road is already underground and whose ground clears the ramp's roof SHALL stay covered, with the terrain and paths above it kept. Where a bank stands above the approach road in front of the ramp's mouth, the mouth SHALL open through it: the cut SHALL have walls up to the bank, a face wall over the mouth, the entrance portal and sign in front of that wall, full driving headroom, and no plants or stalls inside it.
+
+#### Scenario: City Hall P2 under the park
+
+- **WHEN** Centretown loads City Hall P2, whose ramp runs under the park from a street-level approach
+- **THEN** the park and its path stay over the ramp, and the street end is an open cut that a sedan drives through in both directions
+

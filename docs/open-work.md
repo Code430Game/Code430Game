@@ -70,8 +70,6 @@ still checks appearance, feel and routes that the log does not capture.
 - `update-garage-entrances` 5.1 (entrance review), 5.2 and 5.3 (garage drives, logged)
 - `update-junction-surfaces` 3.1 (Deck benchmark)
 - `add-police-combat` 3.2 (benchmark), 3.3 and 3.4 (logged), and 3.5 (feel)
-- `update-shared-deck-heights` 2.1
-- `add-hostile-gang` 4.2 and 4.3 (logged), and 4.4 (feel)
 - `add-pack-loader` 4.3 (pack toggle, logged) and 4.4 (palette after restart)
 - `update-traffic-headlights` 2.2 (night drive, logged) and 2.3 (visibility)
 - `add-world-menu` 3.2 (Testing tab and Go to picks, logged)
@@ -94,3 +92,44 @@ Ideas the maintainer wants on the list, with no OpenSpec change yet:
   the human reports more.
 - **On-screen keyboard on the Deck:** resolved 2026-10-08, the human reports Steam's keyboard now shows for the report form; no Steamworks dependency needed. Re-open only if it stops.
 - More in `docs/backlog.md`.
+
+## Maintainer feedback with no change yet
+
+- The proving ground's turf (2026-12-08, after `add-hostile-gang` was archived): six on one
+  across a huge open area is not fair. It needs more obstacles and better terrain. "Go to" now
+  lands outside a corner of the turf. The first fights were easier than they should have been:
+  a line-of-sight bug hid the player from the crew, and a recent round of combat fixes removed
+  it. The crew seeing the player is now correct, so the fairness work is cover and numbers.
+
+## Deck checks without a person
+
+`scripts/deck-run.sh --name <label> --seconds N -- <game flags>` runs the build on the Deck
+with testbed flags and brings back the output, the last frame at 1280x800 and the play log to
+`build/deck-run/`. Use it for "does this place look right" and "does this event fire". Allow
+about 25 s of the run for the joined Ottawa districts to load.
+
+## Genre features with no change yet
+
+Things games of this kind have that no spec or open change covers (review of 2026-12-08). Each
+becomes a proposal when it is picked up; the first two come before the rest because pickups,
+skills and missions all need them.
+
+- **Saving:** the player's progress, cash, weapons and skills kept between sessions.
+- **Money:** one wallet shared by pickups, skills and missions, and things to spend it on.
+- **Grenades** (maintainer, 2026-12-08): a thrown weapon for a crowd, with a paint grenade as
+  the clean variant. Wanted for the gang fight, where six on one on foot is a swarm.
+- **Ways into a gang fight:** driving in and running members down before getting out, so the
+  fight is not only walking in on foot.
+- **Safehouses:** a place to save, keep cars and change clothes.
+- **A player waypoint** on the map with a route line on the minimap.
+- **Ways to lose the police:** a respray shop, changing cars out of sight, roadblocks, more
+  than three stars.
+- **Side jobs** on systems that exist: taxi fares, ambulance runs, bus routes, deliveries,
+  street races with the lap timer.
+- **Things to find:** hidden items, stunt jumps off the bridges and ramps, landmarks.
+- **Shooting from a car.**
+- **Robbing a shop till** (with building interiors).
+- **Mission rewards and chains** (the first story pack leaves both out).
+- **A stats page** from what the play log already records.
+- **Turf takeover.**
+- **Street events** that happen without the player: a chase, a crash, a fight.

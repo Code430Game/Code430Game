@@ -2,9 +2,7 @@
 
 ## Purpose
 Police patrol the city, raise a wanted level when the player commits crimes, and chase, block and arrest the player, with the police helicopter joining at higher levels.
-
 ## Requirements
-
 ### Requirement: Wanted Level
 Witnessed crimes SHALL raise a wanted level of 0 to 3 stars shown on the HUD, and the level SHALL drop a star each time no officer has seen the player for the losing time, ending the chase at zero.
 
@@ -66,3 +64,11 @@ A player vehicle striking a pedestrian SHALL be the crime `run_down`, worth one 
 #### Scenario: Brushing a walker
 - **WHEN** the player's car knocks down a pedestrian with a walker within the witness distance and no stars
 - **THEN** the wanted level rises to one star and the play log's `wanted_level` event names `run_down`
+
+### Requirement: Officers And The Gang
+Gunfire by a faction member SHALL be reported as that member's crime so officers respond to it, and officers SHALL fight members when the faction config says so, while the player stays wanted only for the player's own crimes.
+
+#### Scenario: Officers join a gang fight
+- **WHEN** a member fires at the player in `gritty` within an officer's sight
+- **THEN** a patrol car comes to the member's position, officers engage the member, and the player's wanted level does not rise from the member's shot
+

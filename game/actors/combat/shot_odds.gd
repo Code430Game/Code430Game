@@ -113,9 +113,10 @@ static func miss_point(from: Vector3, target: Vector3, rng: RandomNumberGenerato
 	return target + off + Vector3.UP * rng.randf_range(-0.9, 0.6)
 
 
-## Shows a miss: a tracer past the target and a small flash where it lands.
-static func show_miss(effects: CombatEffects, from: Vector3, at: Vector3) -> void:
+## Shows a miss by a weapon with `impact`: a streak past the target and a small flash where it
+## lands.
+static func show_miss(effects: CombatEffects, from: Vector3, at: Vector3, impact: String = "bullet") -> void:
 	if effects == null or not effects.is_inside_tree():
 		return
-	effects.tracer(from, at)
+	effects.tracer(from, at, impact)
 	effects.flash(at, Color(1.0, 0.8, 0.5))
