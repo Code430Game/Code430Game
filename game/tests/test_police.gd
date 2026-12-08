@@ -510,6 +510,7 @@ func test_a_stray_shot_damages_the_players_empty_car_behind_them() -> void:
 	var gun := WeaponSet.resolve(pm._officer_weapon)
 	s.fire(null, StrayShots.Side.POLICE, gun, pm.player.global_position + Vector3(10, 1.2, 0), pm.player.global_position + Vector3(0, 1.0, 0.2))
 	assert_str(s.last_hit).is_equal("vehicle")
+	assert_str(s.last_effect).is_equal("damage")
 	assert_float(car.damage.health).is_less(before)
 
 
@@ -541,6 +542,8 @@ func test_a_stray_shot_stops_at_a_traffic_car_that_is_not_in_the_grid() -> void:
 	var from := pm.player.global_position + Vector3(10, 1.2, 0)
 	var end := s.fire(null, StrayShots.Side.POLICE, WeaponSet.resolve(pm._officer_weapon), from, pm.player.global_position + Vector3(0, 1.0, 0.1))
 	assert_str(s.last_hit).is_equal("vehicle")
+	assert_object(a.body).is_null()  # a bodyless agent, away from every player
+	assert_str(s.last_effect).is_equal("spark")
 	assert_float(end.x).is_between(pm.player.global_position.x - 9.0 - a.width_m, pm.player.global_position.x - 9.0 + a.width_m)
 
 

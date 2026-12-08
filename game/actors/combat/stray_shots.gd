@@ -26,12 +26,16 @@ var weapons: WeaponSet  # the impact table (decals, vehicle damage, lethal push)
 
 ## What the last stray hit: "pedestrian", "vehicle", "officer", "member", "wall" or "" (tests, logs).
 var last_hit: String = ""
+## What the last stray showed where it struck a car: "damage" (the car took it) or "spark"
+## (a car with no damage model; a decal would hang in the air once the car drove on).
+var last_effect: String = ""
 
 
 ## Fires a stray from `from` through `through` (a point the shot passed beside the player) for
 ## `shooter` on `side`, with tone-resolved weapon `w`. Returns where it ended.
 func fire(shooter: Node3D, side: int, w: Dictionary, from: Vector3, through: Vector3, exclude: Array[RID] = []) -> Vector3:
 	last_hit = ""
+	last_effect = ""
 	var dir := through - from
 	if dir.length() < 0.01:
 		return from
@@ -141,10 +145,14 @@ func _apply(hit: Dictionary, shooter: Node3D, side: int, w: Dictionary, imp: Dic
 		factions.hit_member(source as GangMember, w, at, from)
 		return
 	# Any car stops the shot; one that carries damage (a drivable car) takes it. Traffic has no
-	# damage model, so a traffic car is marked where it was struck.
+	# damage model, with a body or without one, so it sparks where it was struck: a decal would
+	# stay hanging in the air once the car drove on.
 	last_hit = "vehicle"
 	var dmg: VehicleDamage = (source as Object).get("damage") if source is Node3D and "damage" in source else null
 	if dmg != null:
+		last_effect = "damage"
 		dmg.take(float(imp.get("vehicle_damage", 0.0)), (source as Node3D).to_local(at))
-	elif effects != null and effects.is_inside_tree() and source is Node3D:
-		effects.mark(str(imp.get("decal", "")), at, ((from - at) * Vector3(1, 0, 1)).normalized(), 0)
+	else:
+		last_effect = "spark"
+		if effects != null and effects.is_inside_tree():
+			effects.flash(at, Color(1.0, 0.8, 0.45))
