@@ -69,3 +69,6 @@ packs/ottawa-centretown/
 packs/ottawa-glebe/
 packs/ottawa-hintonburg/
 packs/.fetched/
+
+# A local Gemini API key (AI Studio); workflows use the GEMINI_API_KEY secret.
+.aistudio

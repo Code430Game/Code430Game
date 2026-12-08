@@ -1,0 +1,42 @@
+# A summary card on each in-game report: Gemini Flash-Lite (the AI Studio free tier) reads the
+# report the relay filed and posts a short card as a comment (tools/issue_summary). The model
+# has no tools and only fills a fixed JSON schema; the card is built and cleaned by our code,
+# and the place, build and tone on it are copied from the report itself. A description that
+# reads like an attempt to instruct an AI is not sent to the model at all, and the issue is
+# labelled possible-prompt-injection. Needs the GEMINI_API_KEY repository secret (GEMINI_MODEL
+# repository variable to change the model). Run it by hand to summarise an older report.
+name: Issue summary
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number of an in-game report
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  summary:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.issue.user.login == 'code-430-reporter[bot]'
+        && contains(github.event.issue.labels.*.name, 'in-game-report'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: tools/issue_summary
+      - name: Summarise
+        working-directory: tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python3 -m issue_summary --repo "${{ github.repository }}" --issue "${{ github.event.issue.number || inputs.issue }}"
