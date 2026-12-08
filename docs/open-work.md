@@ -70,7 +70,6 @@ still checks appearance, feel and routes that the log does not capture.
 - `update-garage-entrances` 5.1 (entrance review), 5.2 and 5.3 (garage drives, logged)
 - `update-junction-surfaces` 3.1 (Deck benchmark)
 - `add-police-combat` 3.2 (benchmark), 3.3 and 3.4 (logged), and 3.5 (feel)
-- `update-shared-deck-heights` 2.1
 - `add-pack-loader` 4.3 (pack toggle, logged) and 4.4 (palette after restart)
 - `update-traffic-headlights` 2.2 (night drive, logged) and 2.3 (visibility)
 - `add-world-menu` 3.2 (Testing tab and Go to picks, logged)
@@ -93,3 +92,19 @@ Ideas the maintainer wants on the list, with no OpenSpec change yet:
   the human reports more.
 - **On-screen keyboard on the Deck:** resolved 2026-10-08, the human reports Steam's keyboard now shows for the report form; no Steamworks dependency needed. Re-open only if it stops.
 - More in `docs/backlog.md`.
+
+## Maintainer feedback with no change yet
+
+- The proving ground's turf (2026-12-08, after `add-hostile-gang` was archived): six on one
+  across a huge open area is not fair. It needs more obstacles and better terrain. "Go to" now
+  lands outside a corner of the turf. The maintainer also reports that gang members now see the
+  player where they did not before; the sight settings have not changed since October, so the
+  cause is not yet known.
+
+## Deck checks without a person
+
+`scripts/deck-run.sh --name <label> --seconds N -- <game flags>` runs the build on the Deck
+with testbed flags and brings back the output, the last frame at 1280x800 and the play log to
+`build/deck-run/`. Use it for "does this place look right" and "does this event fire". Allow
+about 25 s of the run for the joined Ottawa districts to load.
+

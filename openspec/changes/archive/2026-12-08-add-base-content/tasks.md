@@ -22,4 +22,5 @@
   - 2026-12-01 reviewer: `screenshots/proving-ground-and-glebe.jpg`. Proving ground: 11 boards from the 10 base ads ("SNOWCLASP LOCKS, Skip the broken window." in gritty). Glebe: 509 boards from 18 ads (base plus Centretown's); the shot catches a board from behind.
 
 ## 4. Deck
-- [ ] 4.1 **Stop: the human sees billboards in the Glebe and on the proving ground on the Deck.**
+- [x] 4.1 **Stop: the human sees billboards in the Glebe and on the proving ground on the Deck.**
+  - 2026-12-08, maintainer: "There are billboards."

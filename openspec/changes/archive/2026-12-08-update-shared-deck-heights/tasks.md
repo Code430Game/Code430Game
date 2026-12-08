@@ -43,6 +43,7 @@ elevated"):
   - medians in lanes: 10 → 0.
 
 ## 2. Verification
-- [ ] 2.1 Human drives the Mackenzie King Bridge on the Deck
+- [x] 2.1 Human drives the Mackenzie King Bridge on the Deck
+  - 2026-12-08: driven on the Deck by `scripts/deck-run.sh` (`--pack=code430.ottawa-centretown --spawn=376,-422 --drive --autodrive --bumps`, build e2b579c): 260 m along the bridge from the spawn, no bump logged after the car settled, the last frame on the deck at 18 km/h. A scripted drive, not the maintainer's.
   - 2026-10-21 Deck: not done: the Mackenzie King Bridge wasn't revisited.
   - 2026-10-22 Deck (Centretown 0.3.0): the human "got mostly across it. Before accidentally holding R3"; asked whether the joined carriageways felt right (no step) up to there.

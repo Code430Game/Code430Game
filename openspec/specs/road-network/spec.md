@@ -202,3 +202,10 @@ The game SHALL use the wider edge's speed to set its taper length. The nominal l
 - **WHEN** a 100 km/h edge at least 160 m long narrows into a continuing edge
 - **THEN** its taper spans 80 m and the markings and traffic lanes follow the narrowing ribbon
 
+### Requirement: Shared Height For Touching Carriageways
+Carriageways of one bridge whose ribbons touch SHALL share one surface height across the span, blending into their approaches, so no step shows between them.
+
+#### Scenario: The Mackenzie King Bridge
+- **WHEN** the player drives across from one carriageway of the Mackenzie King Bridge to the other
+- **THEN** there is no step or visible side face between them
+

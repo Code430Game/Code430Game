@@ -14,5 +14,7 @@
 - [x] 2.2 Drive at night on the Deck with lit traffic nearby. <!-- playlog: traffic_night_headlights driving=true speed_mps>=1 count>=1 -->
   - 2026-12-07 playlog: 20261207T222433-827-371684c890f3b900 (traffic_night_headlights at 04:55.848)
 - [ ] 2.3 Human checks whether the pools are bright enough to see from the driver's view.
+  - 2026-12-08, maintainer: "Headlights are awkward, other cars vs your own are wildly different. Also the helicopter light is also wildly different. I think they should all look closer to the same thing." Not passed; see 2.4.
+- [ ] 2.4 One look for the player's headlights, traffic headlights and the helicopter's searchlight (colour, falloff and how the pool meets the road), from shared settings; a Deck night screenshot of all three by `scripts/deck-run.sh`; tests
   - 2026-10-21 Deck: not passed: "Night is fine only you have headlights iirc", so traffic shows no headlights; to investigate.
   - 2026-10-21, checked on the Deck (main 6d84c1f, `--preset=deck --time=22`): traffic lights the road. Pools sit ahead of oncoming cars at street level and ahead of every car near the player from above; render cpu 1.48 ms, gpu 10.68 ms. Likely why it read as "only you": on the 417 most cars in view drive the player's way, so their pools are ahead of them, and the pools are faint beside the player's own beams. The human to look again at oncoming traffic, or say whether the pools should be brighter.

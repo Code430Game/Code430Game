@@ -18,3 +18,4 @@
 - [x] 4.2 Deck benchmark on Bank Street against main
   - 2026-12-05, Deck, fixed camera down Bank Street at 21:00 (all signs in view, lit), 150 s × 2 runs, medians: render CPU 1.54 → 1.64 ms, GPU 10.10 → 10.19 ms, frame avg 14.88 → 14.93 ms, p99 26.84 → 27.77 ms (main ed0326f against 81ab135).
 - [ ] 4.3 Human walks Bank Street, Elgin and Wellington West on the Deck in each tone
+  - 2026-12-08: `scripts/deck-run.sh` on the Deck at Bank Street in gritty shows named signs on the fronts. One street and one tone of the nine; Elgin, Wellington West and the other tones not yet run.
