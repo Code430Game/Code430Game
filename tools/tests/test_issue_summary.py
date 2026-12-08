@@ -157,3 +157,155 @@ def test_ask_requests_json_in_the_schema_and_rejects_anything_else():
             "m",
             lambda *_: {"candidates": [{"content": {"parts": [{"text": "Sure! Here is"}]}}]},
         )
+
+
+def test_openrouter_refuses_any_model_that_is_not_free():
+    from issue_summary.summary import ask_openrouter
+
+    called = []
+    with pytest.raises(RuntimeError, match="not a free model"):
+        ask_openrouter("p", "k", "openai/gpt-5", lambda *a: called.append(a) or {})
+    assert called == []  # nothing was sent
+
+
+def test_gemini_failing_falls_back_to_openrouters_free_models_in_order():
+    from issue_summary.summary import summarise
+
+    calls = []
+
+    def post(url, body, headers):
+        sent = json.loads(body)
+        calls.append(sent.get("model", "gemini"))
+        if "generativelanguage" in url:
+            raise RuntimeError("the free quota is used up for now")
+        if sent["model"] == "first/model:free":
+            raise RuntimeError("HTTP 503")
+        assert sent["response_format"]["json_schema"]["strict"] is True
+        props = sent["response_format"]["json_schema"]["schema"]
+        assert props["type"] == "object" and props["additionalProperties"] is False
+        return {
+            "choices": [
+                {
+                    "message": {
+                        "content": '{"summary": "s", "what_happened": "w", "suggested_area": "visuals"}'
+                    }
+                }
+            ]
+        }
+
+    env = {
+        "GEMINI_API_KEY": "g",
+        "OPENROUTER_API_KEY": "o",
+        "OPENROUTER_MODELS": "first/model:free, second/model:free, paid/model",
+    }
+    fields, model, _why = summarise("p", env, post)
+    assert fields["suggested_area"] == "visuals"
+    assert model == "second/model:free"
+    assert calls == ["gemini", "first/model:free", "second/model:free"]
+
+
+def test_with_every_model_failing_the_card_gives_the_reasons():
+    from issue_summary.summary import summarise
+
+    def post(*_a):
+        raise RuntimeError("HTTP 503")
+
+    fields, model, why = summarise(
+        "p", {"OPENROUTER_API_KEY": "o", "OPENROUTER_MODELS": "a:free"}, post
+    )
+    assert fields is None and model == ""
+    assert "a:free: HTTP 503" in why
+    assert summarise("p", {})[2] == "no GEMINI_API_KEY or OPENROUTER_API_KEY secret is set"
+
+
+class FakeGitHub:
+    """`gh` for run(): an issue with REPORT, its comments, and every write recorded."""
+
+    def __init__(self, comments):
+        self.comments = comments
+        self.writes = []
+
+    def __call__(self, *args):
+        path = next(a for a in args if a.startswith("repos/"))
+        if path.endswith("/comments") and "-f" not in args:
+            return json.dumps(self.comments)
+        if "-f" in args:
+            self.writes.append(("PATCH" if "PATCH" in args else "POST", path))
+            return "{}"
+        return json.dumps({"body": _body(REPORT)})
+
+
+def _ok_post(url, body, headers):
+    return {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {
+                            "text": '{"summary": "s", "what_happened": "w", "suggested_area": "visuals"}'
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+
+
+def test_when_no_model_answers_nothing_is_posted_and_the_run_fails(monkeypatch):
+    from issue_summary import summary
+
+    fake = FakeGitHub([])
+    monkeypatch.setattr(summary, "gh", fake)
+    monkeypatch.setattr(summary, "summarise", lambda *a, **k: (None, "", "HTTP 503"))
+    assert summary.run("o/r", 258, env={"GEMINI_API_KEY": "k"}) == 1
+    assert fake.writes == []
+
+
+def test_an_old_failure_note_is_replaced_by_the_real_card(monkeypatch):
+    from issue_summary import summary
+
+    old = {"id": 99, "body": f"{MARKER}\n### Summary\n\n_No summary: Gemini answered HTTP 503._"}
+    fake = FakeGitHub([old])
+    monkeypatch.setattr(summary, "gh", fake)
+    monkeypatch.setattr(
+        summary,
+        "summarise",
+        lambda *a, **k: (
+            {"summary": "s", "what_happened": "w", "suggested_area": "visuals"},
+            "m",
+            "",
+        ),
+    )
+    assert summary.run("o/r", 258, env={}) == 0
+    assert fake.writes == [("PATCH", "repos/o/r/issues/comments/99")]
+
+
+def test_a_real_card_is_left_alone(monkeypatch):
+    from issue_summary import summary
+
+    fake = FakeGitHub([{"id": 5, "body": f"{MARKER}\n### Summary\n\n**s**"}])
+    monkeypatch.setattr(summary, "gh", fake)
+    assert summary.run("o/r", 258, env={}) == 0
+    assert fake.writes == []
+
+
+def test_a_card_no_model_wrote_does_not_credit_one():
+    out = card(REPORT, None, "No summary: the description reads like an attempt to instruct an AI.")
+    assert "Written by" not in out
+    assert "No AI model wrote this card." in out
+
+
+def test_a_busy_gemini_is_tried_once_more_after_a_wait():
+    from issue_summary.summary import summarise
+
+    tries = []
+    waits = []
+
+    def post(url, body, headers):
+        tries.append(url)
+        if len(tries) == 1:
+            raise RuntimeError("HTTP 503")
+        return _ok_post(url, body, headers)
+
+    fields, _model, _why = summarise("p", {"GEMINI_API_KEY": "g"}, post, waits.append)
+    assert fields is not None and len(tries) == 2 and waits == [20]

@@ -18,12 +18,17 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_MODEL = "gemini-flash-lite-latest"
+# The fallback when Gemini is out of quota or busy: OpenRouter's free models, in order. Only
+# ids ending in ":free" are ever called, so the account's credits are never spent.
+OPENROUTER_API = "https://openrouter.ai/api/v1/chat/completions"
+OPENROUTER_MODELS = "nvidia/nemotron-3.5-super-vl:free,liquid/lfm-3-1.7b:free"
 MARKER = "<!-- code430-summary -->"
 INJECTION_LABEL = "possible-prompt-injection"
 TIMEOUT_S = 120
@@ -71,7 +76,14 @@ summary card for the developer.
 
 - summary: one sentence saying what is wrong.
 - what_happened: what the player saw, in plain words; fix typos; no speculation.
-- suggested_area: the area that best fits what is described (the player's pick may be wrong).
+- suggested_area: the area that best fits what is described (the player's pick may be wrong):
+  roads = road surfaces, junctions, kerbs, sidewalks, parking lots, garages;
+  traffic = other drivers, buses, traffic rules; pedestrians = people walking;
+  vehicles = driving and handling, cars, the helicopter as a vehicle the player flies;
+  world = buildings, terrain, water, trees, props; visuals = how things look: lighting,
+  shadows, effects, beams, signs, textures; performance = slowdowns, stutter;
+  controls = buttons, menus, the map; audio = sound and music; crash = a crash or freeze;
+  other = police, gangs, fights and anything else.
 - likely_cause: a hedged guess at the game system involved (for example "the police \
 helicopter's searchlight cone"), or "" if unclear. Never claim certainty.
 - to_reproduce: short steps from the place and settings given, or "" if unclear.
@@ -182,6 +194,91 @@ def ask(prompt: str, key: str, model: str, post: Callable | None = None) -> dict
     return out
 
 
+def json_schema(schema: dict) -> dict:
+    """Gemini's schema (upper-case types) as standard JSON Schema for OpenRouter's strict mode."""
+    out = {k: json_schema(v) if isinstance(v, dict) else v for k, v in schema.items()}
+    if isinstance(out.get("type"), str):
+        out["type"] = out["type"].lower()
+    if out.get("type") == "object":
+        out["additionalProperties"] = False
+        out["required"] = list(out.get("properties", {}))
+    return out
+
+
+def ask_openrouter(prompt: str, key: str, model: str, post: Callable | None = None) -> dict:
+    """The same card from an OpenRouter free model. Refuses any model that is not free."""
+    if not model.endswith(":free"):
+        raise RuntimeError(f"{model} is not a free model; refused")
+    body = json.dumps(
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.2,
+            # Reasoning models think before they answer; leave room, and ask them to keep it short.
+            "max_tokens": 4096,
+            "reasoning": {"effort": "low"},
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "card", "strict": True, "schema": json_schema(SCHEMA)},
+            },
+        }
+    ).encode()
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {key}",
+        "X-Title": "Code 430 issue summary",
+    }
+    response = (post or _post)(OPENROUTER_API, body, headers)
+    choice = (response.get("choices") or [{}])[0]
+    text = (choice.get("message") or {}).get("content") or ""
+    if not text and choice.get("finish_reason") == "length":
+        raise RuntimeError("the reply was cut off before the answer")
+    try:
+        out = json.loads(text)
+    except ValueError:
+        raise RuntimeError("the reply was not the expected JSON") from None
+    if not isinstance(out, dict):
+        raise RuntimeError("the reply was not the expected JSON")  # noqa: TRY004 (caught as a reason)
+    return out
+
+
+RETRY_WAIT_S = 20  # Gemini's free tier often answers 503 "high demand"; one wait, one retry
+
+
+def summarise(
+    prompt: str,
+    env: dict,
+    post: Callable | None = None,
+    wait: Callable[[float], None] | None = None,
+) -> tuple[dict | None, str, str]:
+    """(fields, model used, why none): Gemini first (one retry when busy), then OpenRouter's
+    free models in order."""
+    reasons: list[str] = []
+    if env.get("GEMINI_API_KEY"):
+        model = env.get("GEMINI_MODEL") or DEFAULT_MODEL
+        for attempt in range(2):
+            try:
+                return ask(prompt, env["GEMINI_API_KEY"], model, post), model, ""
+            except RuntimeError as e:
+                if attempt == 0 and "503" in str(e):
+                    (wait or time.sleep)(RETRY_WAIT_S)
+                    continue
+                reasons.append(f"{model}: {e}")
+                break
+    if env.get("OPENROUTER_API_KEY"):
+        for model in (env.get("OPENROUTER_MODELS") or OPENROUTER_MODELS).split(","):
+            model = model.strip()
+            if not model:
+                continue
+            try:
+                return ask_openrouter(prompt, env["OPENROUTER_API_KEY"], model, post), model, ""
+            except RuntimeError as e:
+                reasons.append(f"{model}: {e}")
+    if not reasons:
+        return None, "", "no GEMINI_API_KEY or OPENROUTER_API_KEY secret is set"
+    return None, "", "; ".join(reasons)
+
+
 def _post(url: str, body: bytes, headers: dict) -> dict:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
@@ -189,13 +286,13 @@ def _post(url: str, body: bytes, headers: dict) -> dict:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         if e.code == 429:
-            raise RuntimeError("the free tier's quota is used up for now") from None
-        raise RuntimeError(f"Gemini answered HTTP {e.code}") from None
+            raise RuntimeError("the free quota is used up for now") from None
+        raise RuntimeError(f"HTTP {e.code}") from None
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise RuntimeError(f"Gemini did not answer ({e.__class__.__name__})") from None
+        raise RuntimeError(f"no answer ({e.__class__.__name__})") from None
 
 
-def card(report: dict, fields: dict | None, note: str = "") -> str:
+def card(report: dict, fields: dict | None, note: str = "", model: str = "") -> str:
     """The comment. Facts come from the report; only the cleaned fields come from the model."""
     diag = report.get("diagnostics", {})
     place = diag.get("place", {})
@@ -238,10 +335,14 @@ def card(report: dict, fields: dict | None, note: str = "") -> str:
     ]
     if facts:
         lines += [" · ".join(facts), ""]
-    lines.append(
-        "<sub>Written by Gemini from the report's text and data; the report above is unchanged. "
-        "Where, build and tone are copied from the report.</sub>"
-    )
+    if fields is not None:
+        lines.append(
+            f"<sub>Written by {clean(model, 60) or 'an AI model'} from the report's text and "
+            "data; the report above is unchanged. Where, build and tone are copied from the "
+            "report.</sub>"
+        )
+    else:
+        lines.append("<sub>No AI model wrote this card.</sub>")
     return "\n".join(x for x in lines if x is not None)
 
 
@@ -252,42 +353,59 @@ def gh(*args: str) -> str:
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
 
 
-def already_summarised(repo: str, number: int) -> bool:
-    out = gh("api", "--paginate", f"repos/{repo}/issues/{number}/comments", "--jq", ".[].body")
-    return MARKER in out
+def existing_card(repo: str, number: int) -> tuple[int, str] | None:
+    """(comment id, body) of the issue's card, if it has one."""
+    out = gh("api", "--paginate", f"repos/{repo}/issues/{number}/comments")
+    for page in out.split("\n"):
+        page = page.strip()
+        for c in json.loads(page) if page.startswith("[") else []:
+            if MARKER in (c.get("body") or ""):
+                return int(c["id"]), c["body"]
+    return None
 
 
-def run(repo: str, number: int, dry_run: bool = False) -> int:
+def is_real_summary(body: str) -> bool:
+    """A card a model wrote (a failure note from an older version is not one)."""
+    return MARKER in body and "No summary:" not in body
+
+
+def run(repo: str, number: int, dry_run: bool = False, env: dict | None = None) -> int:
+    """Posts the card, or replaces an old failure note with it. When no model answers, nothing
+    is posted and the run fails, so it can be re-run from the Actions tab."""
+    env = dict(os.environ) if env is None else env
     issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
     report = report_of(issue.get("body") or "")
     if not report:
         print(f"issue-summary: #{number} carries no report data; nothing to do")
         return 0
-    if not dry_run and already_summarised(repo, number):
+    old = None if dry_run else existing_card(repo, number)
+    if old is not None and is_real_summary(old[1]):
         print(f"issue-summary: #{number} already has a summary")
         return 0
+    injected = looks_injected(report)
     fields: dict | None = None
+    model = ""
     note = ""
-    if looks_injected(report):
+    if injected:
         note = (
             "No summary: the description reads like an attempt to instruct an AI, so it was "
             "not sent to one. Please read the report yourself."
         )
-    elif not os.environ.get("GEMINI_API_KEY"):
-        note = "No summary: the GEMINI_API_KEY secret is not set."
     else:
-        model = os.environ.get("GEMINI_MODEL") or DEFAULT_MODEL
         prompt = INSTRUCTIONS + model_input(report, play_log_of(issue.get("body") or ""))
-        try:
-            fields = ask(prompt, os.environ["GEMINI_API_KEY"], model)
-        except RuntimeError as e:
-            note = f"No summary: {e}."
-    body = card(report, fields, note)
+        fields, model, why = summarise(prompt, env)
+        if fields is None:
+            print(f"issue-summary: #{number}: no model answered ({why}); nothing posted")
+            return 1
+    body = card(report, fields, note, model)
     if dry_run:
         print(body)
         return 0
-    gh("api", f"repos/{repo}/issues/{number}/comments", "-f", f"body={body}")
-    if looks_injected(report):
+    if old is not None:
+        gh("api", "-X", "PATCH", f"repos/{repo}/issues/comments/{old[0]}", "-f", f"body={body}")
+    else:
+        gh("api", f"repos/{repo}/issues/{number}/comments", "-f", f"body={body}")
+    if injected:
         gh("api", f"repos/{repo}/issues/{number}/labels", "-f", f"labels[]={INJECTION_LABEL}")
-    print(f"issue-summary: posted on #{number}")
+    print(f"issue-summary: {'replaced the card' if old else 'posted'} on #{number}")
     return 0

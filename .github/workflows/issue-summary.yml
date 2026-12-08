@@ -3,8 +3,10 @@
 # has no tools and only fills a fixed JSON schema; the card is built and cleaned by our code,
 # and the place, build and tone on it are copied from the report itself. A description that
 # reads like an attempt to instruct an AI is not sent to the model at all, and the issue is
-# labelled possible-prompt-injection. Needs the GEMINI_API_KEY repository secret (GEMINI_MODEL
-# repository variable to change the model). Run it by hand to summarise an older report.
+# labelled possible-prompt-injection. Gemini (GEMINI_API_KEY secret, GEMINI_MODEL variable) goes
+# first; when it is busy or out of quota, OpenRouter's free models (OPENROUTER_API_KEY secret,
+# OPENROUTER_MODELS variable, comma-separated; only ids ending in ":free" are ever called).
+# Run it by hand to summarise an older report.
 name: Issue summary
 
 on:
@@ -39,4 +41,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODELS: ${{ vars.OPENROUTER_MODELS }}
         run: python3 -m issue_summary --repo "${{ github.repository }}" --issue "${{ github.event.issue.number || inputs.issue }}"
