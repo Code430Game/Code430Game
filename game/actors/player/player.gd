@@ -326,6 +326,15 @@ func _apply_camera_angles() -> void:
 	_pivot.rotation = Vector3(-_pitch, _yaw + (PI if look_behind else 0.0), 0.0)
 
 
+## Points the body and the camera along `yaw` at `elevation` radians above level (scripted
+## runs and tests; a player aims with the stick).
+func aim_at(yaw: float, elevation: float) -> void:
+	_yaw = wrapf(yaw, -PI, PI)
+	_pitch = -elevation
+	_body_mesh.rotation.y = _yaw
+	_apply_camera_angles()
+
+
 ## Aligns the rig with the camera's orbit after placement, optionally setting a new local yaw.
 func reset_facing(local_yaw: float = NAN) -> void:
 	_yaw = wrapf(_yaw if is_nan(local_yaw) else local_yaw, -PI, PI)
