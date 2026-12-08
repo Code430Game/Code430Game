@@ -1,0 +1,11 @@
+# CodeRabbit runs on the free OSS plan, which limits how many reviews we get. Review each PR
+# once, when it is opened (or marked ready) as a non-draft; pushes after that do not trigger
+# another. To re-review after fixes, comment `@coderabbitai review` (only the new commits) or
+# `@coderabbitai full review`. Label a PR `skip-review` to leave it out entirely.
+reviews:
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: false
+    labels:
+      - "!skip-review"
