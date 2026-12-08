@@ -1,0 +1,53 @@
+## ADDED Requirements
+### Requirement: Entering Buildings
+Storefronts with a mapped shop or food place, apartment buildings' main doors and doors named in pack overrides SHALL show an enter prompt. Entering SHALL fade to an interior suited to the building's category and leaving SHALL return the player to the street outside that door.
+
+#### Scenario: Into a shop
+- **WHEN** the player presses enter at a convenience store's door
+- **THEN** they are inside a convenience store interior, and leaving puts them back on the street at that door
+
+### Requirement: Walk-In Buildings
+Buildings chosen by a pack override or a story pack SHALL have an open ground floor the player can walk into from the street without a fade.
+
+#### Scenario: A mission location
+- **WHEN** a mission sends the player to a walk-in building
+- **THEN** the player can walk through its doorway into the ground floor
+
+### Requirement: Hiding Indoors
+A wanted player who enters a building where no officer saw them SHALL be out of the police's sight, and officers who saw them enter SHALL follow them in.
+
+#### Scenario: Ducking into a bar
+- **WHEN** the player, wanted, enters a bar out of every officer's view
+- **THEN** the police lose sight of them
+
+### Requirement: Interiors For Missions
+Each interior SHALL have an id that a mission can name as a place to go, meet someone, search or defend.
+
+#### Scenario: Meet inside
+- **WHEN** a mission's step is to meet someone in a named interior
+- **THEN** the person is inside that interior when the player enters it
+
+### Requirement: People Inside
+An entered interior SHALL have people placed when it loads, at least a clerk or resident and up to a few customers or visitors suited to the kit, and they SHALL flee and report crimes as pedestrians outside do.
+
+#### Scenario: Robbing the shop
+- **WHEN** the player draws a weapon inside a convenience store
+- **THEN** the customers flee and the clerk reports it to the police
+
+### Requirement: Locked Doors
+Doors named locked by a pack override or a mission, and covert or after-hours doors, SHALL refuse entry until unlocked. The player SHALL be able to pick a locked door, taking a time that shortens with the lockpicking skill, or a mission SHALL unlock it.
+
+#### Scenario: Picking a door
+- **WHEN** the player picks a locked door
+- **THEN** after the picking time the door opens, and a player with a higher lockpicking skill opens it sooner
+
+#### Scenario: A mission opens the way
+- **WHEN** a mission step unlocks a named door
+- **THEN** the door opens to the player without picking
+
+### Requirement: Interiors In Co-op
+The host SHALL own the one loaded interior: peers entering the same building SHALL join it, a peer at a different building's door SHALL be refused while another interior is occupied, and lock state and the people inside SHALL be the same on every peer.
+
+#### Scenario: Two buildings at once
+- **WHEN** a guest tries to enter a bar while the host is inside a shop
+- **THEN** the guest's door shows it is unavailable until everyone has left the shop
