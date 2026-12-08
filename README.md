@@ -79,6 +79,8 @@ godot --path game -- --benchmark=60 --autodrive --preset=deck --screenshot=/tmp/
 ```
 More testbed flags: `--traffic=N` caps traffic cars (0 disables), `--spawn=x,z` starts on the nearest road to a local coordinate (`--spawn=x,y,z` puts the player on foot exactly there, such as a garage floor), `--topdown=<height>` looks straight down, `--graph` shows the road graph overlay, `--telemetry` prints the car state every second, `--junction-report` prints junctions whose surface bulges into the grass, leaves part of a road uncovered, falls back to a hull or has terrain above it, with x, z (headless: `godot --headless --path game -s res://world/build/junction_report.gd`).
 
+`--spawn-at-door` starts on foot outside the first interior door in the active map pack. `--interior=back_room` starts inside that door's back room. Try either with `--pack=code430.proving-ground`.
+
 ### Build a map pack
 Map packs are built in their own repositories (start one from
 [Code430Packs/PackTemplate](https://github.com/Code430Packs/PackTemplate)). From this

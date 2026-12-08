@@ -840,6 +840,22 @@ def build_turf_block(d: District) -> None:
     )
 
 
+def _build_vacant_shop(d: District) -> None:
+    """A single-storey shop in the gap between homes across Park Road from the turf."""
+    park_road_z = SOUTH_AVENUES[1]
+    d.area(
+        "building",
+        rect(712.0, park_road_z - 19.0, 721.0, park_road_z - 9.0),
+        building="retail",
+        shop="vacant",
+        **{"building:levels": "1", "addr:street": "Park Road"},
+    )
+    # A walk from the street to the shop's front, so the lawns' hedges leave the way in open.
+    walk_x = (712.0 + 721.0) / 2.0 + 0.95
+    # It stops at the kerb: sharing a node with Park Road would renumber the graph.
+    d.way([(walk_x, park_road_z - 5.0), (walk_x, park_road_z - 9.0)], highway="footway")
+
+
 def build_frontage(d: District) -> None:
     """Roads beside the elevated motorway: one each side of the south straight from 6 Lane to
     9 Lane, a lane east of the vertical straight from River Road to Park Road, and River Lane
@@ -1230,6 +1246,7 @@ def build(town: str = TOWN) -> District:
     build_minor_grids(d)
     build_paths(d)
     build_dressing(d)
+    _build_vacant_shop(d)  # Keep the existing dressed lots and building IDs stable.
     build_spawn(d)
     stitch(d)
     return d

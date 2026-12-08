@@ -5439,6 +5439,22 @@
    "kind": "mapped",
    "seed": 3085821520,
    "street": "Station Avenue"
+  },
+  {
+   "a": [
+    712.95,
+    389.74
+   ],
+   "b": [
+    721.96,
+    389.74
+   ],
+   "building": "w22517.0",
+   "category": "shop",
+   "id": "w22517.0/3/0",
+   "kind": "vacant",
+   "seed": 2826586101,
+   "street": "Park Road"
   }
  ],
  "schema_version": 0,

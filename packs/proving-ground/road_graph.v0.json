@@ -51303,6 +51303,27 @@
    ],
    "profile": "trench",
    "width_m": 1.5
+  },
+  {
+   "class": "footway",
+   "covered": false,
+   "id": "p1368",
+   "kind": "footway",
+   "name": null,
+   "osm_way_id": 1368,
+   "polyline": [
+    [
+     718.406,
+     62.994,
+     393.73
+    ],
+    [
+     718.406,
+     62.871,
+     389.742
+    ]
+   ],
+   "width_m": 1.5
   }
  ]
 }

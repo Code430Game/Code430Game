@@ -1,4 +1,24 @@
 ## ADDED Requirements
+### Requirement: Back Rooms Behind For Lease Fronts
+A seeded share of each pack's vacant storefront bays, and at least one when the pack has any, SHALL have a door on the bay's street face that shows an enter prompt to a player on foot. Entering SHALL fade to a back room interior loaded out of sight of the street, only one interior SHALL be loaded at a time, and leaving by the room's exit SHALL return the player to the street outside that door. The same pack SHALL give the same doors on every load.
+
+#### Scenario: In and out
+- **WHEN** the player presses enter at the For Lease door on the proving ground and then presses leave at the room's exit
+- **THEN** they stand inside the back room after the first fade and on the street outside that door after the second
+
+#### Scenario: Visible door and indoor HUD
+- **WHEN** the player approaches a For Lease front with a back room, enters, and then returns to the street
+- **THEN** a framed door is visible below the sign, with a matching exit inside
+- **AND** the minimap and position readout are hidden while inside and return on the street
+
+#### Scenario: Not from a car
+- **WHEN** the player drives up to the door
+- **THEN** no enter prompt shows until they are on foot
+
+#### Scenario: A pack with no empty shops
+- **WHEN** a pack has no vacant bay
+- **THEN** it has no back room door
+
 ### Requirement: Entering Buildings
 Storefronts with a mapped shop or food place, apartment buildings' main doors and doors named in pack overrides SHALL show an enter prompt. Entering SHALL fade to an interior suited to the building's category and leaving SHALL return the player to the street outside that door.
 

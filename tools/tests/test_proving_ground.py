@@ -334,3 +334,21 @@ def test_the_turf_block_is_built_up_with_alleys_fast_food_a_lot_and_a_park():
     assert len(trees) >= 4
     homes = [a for a in d.buildings if inside(centre(a.ring))]
     assert len(homes) >= 6
+
+
+def test_vacant_shop_is_across_park_road_from_the_turf_block() -> None:
+    """The district provides a street-level For Lease shop beside the turf block."""
+    d = build()
+    turf_west, turf_north, turf_east, _ = dressing._bbox(d.turf)
+    vacant_shops = [
+        a
+        for a in d.buildings
+        if a.tags.get("shop") == "vacant" and a.tags.get("addr:street") == "Park Road"
+    ]
+    assert vacant_shops
+    shop = vacant_shops[0]
+    west, _, east, south = dressing._bbox(shop.ring)
+    assert shop.tags["building"] == "retail"
+    assert shop.tags["building:levels"] == "1"
+    assert turf_west <= west < east <= turf_east
+    assert 0.0 < turf_north - south <= 15.0

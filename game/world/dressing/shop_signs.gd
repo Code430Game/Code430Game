@@ -11,6 +11,12 @@ const CONFIG_PATH := "res://world/dressing/shop_signs_config.json"
 const LABEL_FONT_PX := 48
 const SLOGAN_FONT_PX := 32
 
+## The storefront face at the building's ground height, with basis Z toward the street.
+class BayFace:
+	extends RefCounted
+	var transform: Transform3D
+	var width_m: float
+
 ## One placed sign: where its panels, icon and text go, and what it shows.
 class Sign:
 	extends RefCounted
@@ -198,9 +204,16 @@ func _dress(l: Label3D, s: Sign, slogan: bool) -> void:
 	l.visible = true
 
 
-## A `form` sign's centre above the ground on a building `height_m` tall.
-func _centre_height(form: String, height_m: float) -> float:
-	return minf(float(_cfg.get("sign_height_m", 3.4)), height_m - float(_cfg.get("clear_below_roof_m", 0.2)) - _top_above_centre(form))
+## Returns the fascia's bottom above ground, or INF if the building is too low for one.
+static func fascia_bottom_m(height_m: float, cfg: Dictionary) -> float:
+	var half_height := _fascia_half_height(cfg)
+	var centre := _centre_height(height_m, half_height, cfg)
+	return centre - half_height if centre >= float(cfg.get("min_sign_height_m", 2.2)) else INF
+
+
+static func _centre_height(height_m: float, top_above_centre: float, cfg: Dictionary) -> float:
+	return minf(float(cfg.get("sign_height_m", 3.4)),
+		height_m - float(cfg.get("clear_below_roof_m", 0.2)) - top_above_centre)
 
 
 ## How far a sign of `form` reaches above its centre.
@@ -211,7 +224,11 @@ func _top_above_centre(form: String) -> float:
 		"blade":
 			return float(_cfg.get("blade", {}).get("height_m", 1.1)) * 0.5 + 0.08
 		_:
-			return float(_cfg.get("fascia", {}).get("height_m", 0.9)) * 0.5
+			return _fascia_half_height(_cfg)
+
+
+static func _fascia_half_height(cfg: Dictionary) -> float:
+	return float(cfg.get("fascia", {}).get("height_m", 0.9)) * 0.5
 
 
 ## A blade's name stacked to fit its narrow panel: one word a line, at most three lines (the
@@ -228,32 +245,46 @@ static func stack_words(name: String) -> String:
 	return "\n".join(PackedStringArray(lines))
 
 
-## The sign for a pick, or null when its building is unknown or the bay is degenerate.
-func _place(pick: Dictionary, buildings_by_id: Dictionary) -> Sign:
-	var bay: Dictionary = pick["bay"]
-	var bld: Variant = buildings_by_id.get(str(bay.get("building", "")))
+## Returns the face shared by signs and doors, or null when the bay has no usable wall.
+static func bay_face(bay: Dictionary, building: BuildingBuilder.Building) -> BayFace:
+	if building == null:
+		return null
 	var a2 := Vector2(float(bay["a"][0]), float(bay["a"][1]))
 	var b2 := Vector2(float(bay["b"][0]), float(bay["b"][1]))
 	var length := a2.distance_to(b2)
-	if bld == null or length < 0.5:
+	if is_zero_approx(length):
 		return null
 	var d := (b2 - a2) / length
+	var mid := (a2 + b2) * 0.5
+	var face_basis := Basis(Vector3(d.x, 0.0, d.y), Vector3.UP, Vector3(-d.y, 0.0, d.x))
+	var face := BayFace.new()
+	face.transform = Transform3D(face_basis, Vector3(mid.x, building.ground_y, mid.y))
+	face.width_m = length
+	return face
+
+
+## The sign for a pick, or null when its building is unknown or its bay is too narrow.
+func _place(pick: Dictionary, buildings_by_id: Dictionary) -> Sign:
+	var bay: Dictionary = pick["bay"]
+	var bld: BuildingBuilder.Building = buildings_by_id.get(str(bay.get("building", "")))
+	var geometry := bay_face(bay, bld)
+	if geometry == null or geometry.width_m < 0.5:
+		return null
+	var length := geometry.width_m
 	var s := Sign.new()
 	s.pick = pick
-	s.basis = Basis(Vector3(d.x, 0.0, d.y), Vector3.UP, Vector3(-d.y, 0.0, d.x))
-	var ground := float(bld.ground_y)
+	s.basis = geometry.transform.basis
 	# The sign's top stays clear_below_roof_m under the roof. An awning or blade that would then
 	# hang lower than min_sign_height_m becomes a fascia; a fascia that still would is left off.
-	var h := _centre_height(str(pick["form"]), float(bld.height_m))
+	var h := _centre_height(bld.height_m, _top_above_centre(str(pick["form"])), _cfg)
 	if h < float(_cfg.get("min_sign_height_m", 2.2)) and str(pick["form"]) != "fascia":
 		pick["form"] = "fascia"
-		h = _centre_height("fascia", float(bld.height_m))
+		h = _centre_height(bld.height_m, _fascia_half_height(_cfg), _cfg)
 	if h < float(_cfg.get("min_sign_height_m", 2.2)):
 		return null
 	s.form = str(pick["form"])
-	var mid := (a2 + b2) * 0.5
-	s.origin = Vector3(mid.x, ground + h, mid.y)
-	s.chunk = Vector2i(floori(mid.x / RoadGeometry.CHUNK_SIZE_M), floori(mid.y / RoadGeometry.CHUNK_SIZE_M))
+	s.origin = geometry.transform.origin + Vector3.UP * h
+	s.chunk = RoadGeometry.chunk_of(s.origin)
 	match s.form:
 		"awning":
 			var aw: Dictionary = _cfg.get("awning", {})

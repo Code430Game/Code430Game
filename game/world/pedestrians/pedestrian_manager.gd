@@ -552,7 +552,14 @@ func _despawn_far() -> void:
 
 func _spawn_one() -> void:
 	var anchor := anchors[rng.randi_range(0, anchors.size() - 1)]
-	var candidates := walk.paths_near(anchor, float(config["spawn_radius_m"]))
+	# A short path that joins nothing is a trap: walkers placed on it can only pace it, and
+	# they pile up while the others walk off and despawn. Nobody starts on one.
+	var shortest_alone := float(config["min_isolated_path_m"])
+	var candidates: Array[WalkGraph.WalkPath] = []
+	for path in walk.paths_near(anchor, float(config["spawn_radius_m"])):
+		var alone := walk.connections(path, false).is_empty() and walk.connections(path, true).is_empty()
+		if not (alone and path.length < shortest_alone):
+			candidates.append(path)
 	if candidates.is_empty():
 		return
 	var weights: Dictionary = config["kind_weights"]

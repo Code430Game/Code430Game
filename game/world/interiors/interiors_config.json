@@ -1,0 +1,55 @@
+{
+  "vacant_share": 0.2,
+  "door_reach_m": 2.0,
+  "standing_offset_m": 1.0,
+  "fade_half_s": 0.2,
+  "door": {
+    "leaf_size_m": [0.95, 2.1, 0.035],
+    "leaf_color": "#333a37",
+    "frame_width_m": 0.045,
+    "frame_depth_m": 0.055,
+    "frame_color": "#76716a",
+    "handle_size_m": [0.11, 0.032, 0.035],
+    "handle_inset_m": 0.12,
+    "handle_height_m": 1.0,
+    "handle_color": "#b7b0a2",
+    "wall_gap_m": 0.015,
+    "sign_gap_m": 0.04,
+    "visibility_range_m": 70.0
+  },
+  "room": {
+    "size_m": [6.0, 2.8, 8.0],
+    "depth_below_ground_m": 30.0,
+    "shell_thickness_m": 0.16,
+    "blind_margin_m": 6.0,
+    "detail_range_m": 16.0,
+    "spawn_offset_m": 1.0,
+    "materials": {
+      "floor": "#57524b",
+      "wall": "#9b9687",
+      "ceiling": "#b0aea3",
+      "counter": "#7b644e",
+      "shelf": "#626765",
+      "crate": "#8a7052"
+    },
+    "furnishings": [
+      {"name": "Counter", "center_m": [-1.8, 0.55, -2.4], "size_m": [1.7, 1.1, 0.65], "material": "counter"},
+      {"name": "ShelfEndLeft", "center_m": [2.69, 0.92, -0.31], "size_m": [0.55, 1.84, 0.08], "material": "shelf"},
+      {"name": "ShelfEndRight", "center_m": [2.69, 0.92, 1.91], "size_m": [0.55, 1.84, 0.08], "material": "shelf"},
+      {"name": "ShelfBottom", "center_m": [2.69, 0.2, 0.8], "size_m": [0.55, 0.08, 2.3], "material": "shelf"},
+      {"name": "ShelfMiddle", "center_m": [2.69, 0.85, 0.8], "size_m": [0.55, 0.08, 2.3], "material": "shelf"},
+      {"name": "ShelfTop", "center_m": [2.69, 1.52, 0.8], "size_m": [0.55, 0.08, 2.3], "material": "shelf"},
+      {"name": "CrateA", "center_m": [0.4, 0.3, -3.45], "size_m": [0.85, 0.6, 0.8], "material": "crate"},
+      {"name": "CrateB", "center_m": [1.4, 0.23, -3.35], "size_m": [0.7, 0.46, 0.65], "material": "crate"},
+      {"name": "CrateC", "center_m": [0.4, 0.8, -3.45], "size_m": [0.55, 0.4, 0.5], "material": "crate"}
+    ],
+    "light": {
+      "color": "#fff3dc",
+      "strip_size_m": [0.24, 0.06, 2.2],
+      "strip_emission": 2.0,
+      "offset_below_strip_m": 0.12,
+      "deck": {"energy": 1.8, "range_m": 9.0, "shadows": false},
+      "high": {"energy": 1.8, "range_m": 9.0, "shadows": true}
+    }
+  }
+}

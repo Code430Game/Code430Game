@@ -60,6 +60,15 @@ def test_arrest_play_log_fields(kind):
     assert not entry.is_valid(row)
 
 
+def test_interior_play_log_fields():
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))["$defs"]["playLogEntry"]
+    entry = Draft202012Validator(schema)
+    row = {"kind": "interior_entered", "time_ms": 500, "fields": {"kit": "back_room"}}
+    assert entry.is_valid(row)
+    row["fields"]["bay"] = "w22517.0/3/0"
+    assert not entry.is_valid(row)
+
+
 def test_build_stamp_matches_the_schema(tmp_path: Path):
     out = tmp_path / "build_info.json"
     subprocess.run(

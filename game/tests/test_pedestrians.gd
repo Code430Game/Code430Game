@@ -190,6 +190,27 @@ func test_spawning_respects_cap_and_distances() -> void:
 		assert_float(d).is_greater_equal(float(m.config["min_spawn_distance_m"]) - 2.5)
 
 
+func test_nobody_spawns_on_a_short_path_that_joins_nothing() -> void:
+	# A long sidewalk and, beside it, a 4 m walk to a shop door that touches no other path.
+	var m := _manager(_ways([
+		{"id": "long", "pl": [[-200, 0, 0], [200, 0, 0]]},
+		{"id": "stub", "kind": "footway", "pl": [[60, 0, 6], [60, 0, 10]]},
+	]))
+	var stub_id := -1
+	for path in m.walk.paths:
+		if path.length < 10.0:
+			stub_id = path.id
+	assert_int(stub_id).is_greater_equal(0)
+	m.enabled = true
+	m.max_agents = 40
+	m.anchors = PackedVector3Array([Vector3(0, 0, 0)])
+	for i in range(600):
+		m._physics_process(1.0 / 60.0)
+	assert_int(m.active_count()).is_greater(0)
+	for a in m.agents:
+		assert_int(a.path_id).is_not_equal(stub_id)
+
+
 func _cross_with_signals() -> Dictionary:
 	# An east-west road through a signalised node at the origin, and a crossing path over it.
 	var nodes := {}

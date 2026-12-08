@@ -2,12 +2,35 @@
 
 **Status: proposed 2026-12-07 (human: "We need to have interiors. I think we would be fine with a press something to enter but I think for missions we will want to be able to go inside places").**
 
+**Stage 1 (tasks 0.1 to 0.8) approved 2026-12-08 (human: "Ya. That sounds good"). The later stages are still proposed.**
+
 ## Why
 Every building is a solid shell. Missions need places to go into: a shop to rob, an
 apartment to meet someone, a warehouse to search, a bar to hide in. Garages and underpasses
 are the only enterable spaces today.
 
 ## What Changes
+- **Stage 1, the mechanism on one empty shop (added 2026-12-08; human: "it almost sounds like
+  we're just using this as a method to build the buildings"):** the door, the fade, the one
+  loaded interior and the exit are built and tested first on a single plain kit, a back room
+  behind a "For Lease" front, before any other kit or rule. It needs no importer change and no
+  Ottawa re-export:
+  - the proving ground gets one building beside the turf block tagged `shop=vacant` (it has no
+    vacant bay today) and is regenerated; the Ottawa packs already carry vacant bays;
+  - a seeded share of each pack's vacant bays (a configured share, never fewer than one when
+    the pack has any) get a door at the middle of the bay's face (`a` to `b` in
+    `storefronts.v0.json`), facing the street. A framed door mesh sits at ground level under
+    the For Lease sign, with a distance cutoff shared by `deck` and `high`;
+  - the back room (about 6 by 8 m) is built in code from boxes like the garages: floor, walls,
+    ceiling, a counter, empty shelving, and crates, with collision on the shell and furnishings.
+    The exit uses the street door mesh against the solid wall. `deck` has one shadowless light,
+    `high` one that casts shadows;
+  - `--interior=back_room` starts the testbed inside and `--spawn-at-door` on the street at the
+    pack's first door; the play log gets `interior_entered`;
+  - the prompt shows only in a session with no other peer until the co-op task lands.
+    The minimap and position readout hide while the player is inside.
+  What the room is for comes later: `add-pickups` turns some of these back rooms into the
+  covert gun shop (its task 3.2) once reserve ammo, armour, health and cash exist to sell.
 - **Two kinds of interior:**
   - **Entered:** a door on a building's street face with a prompt ("Y enter"); pressing it
     fades to a small interior placed out of sight (below the map), with an exit door that
@@ -48,7 +71,7 @@ are the only enterable spaces today.
   is host-owned like the others.
 
 ## Impact
-- Affected specs: `building-interiors` (new); `map-buildings` (doors and walk-in shells),
+- Affected specs: `building-interiors` (new); `proving-ground` (a For Lease bay); `map-buildings` (doors and walk-in shells),
   `police` (losing sight indoors).
 - Affected code: `game/world/interiors/` (new: interior loader, kits, doors), the building
   builder (doorway cuts for walk-in), the storefront data (door positions), the base pack's

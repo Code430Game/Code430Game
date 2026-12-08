@@ -155,7 +155,7 @@ SCHEMA_JSON = r"""
           "person_hit", "police_officer_hit", "wanted_level",
           "police_helicopter_spawned", "police_helicopter_sight_lost",
           "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "weather_changed",
-          "vehicle_entered", "garage_entered", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
+          "vehicle_entered", "garage_entered", "interior_entered", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
           "tester_weather_picked", "tester_hour_picked", "tester_day_length_picked", "traffic_night_headlights"
         ]},
         "time_ms": {"type": "integer", "minimum": 0},
@@ -189,6 +189,7 @@ SCHEMA_JSON = r"""
             "target_kind": {"enum": ["officer", "gang", "pedestrian"]},
             "impact": {"enum": ["paint", "bullet", "energy", "blade", "fist", "net"]},
             "outcome": {"enum": ["stagger", "down", "tagged", "shove", "painted"]},
+            "kit": {"enum": ["back_room"]},
             "auto": {"type": "boolean"},
             "driving": {"type": "boolean"},
             "enabled": {"type": "boolean"},
