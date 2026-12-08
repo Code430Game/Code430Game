@@ -176,3 +176,26 @@ func test_ip_and_email_addresses_are_scrubbed_and_times_and_versions_kept() -> v
 func test_the_description_is_scrubbed_too() -> void:
 	var report := ReportStore.build({"description": "Hosting on 10.0.0.5, I'm me@example.org"}, {"place": Diagnostics.empty_place()}, [], false)
 	assert_str(report["description"]).is_equal("Hosting on <ip>, I'm <email>")
+
+
+## update-report-state: what was going on when the form opened.
+func test_state_gives_stars_speed_height_above_ground_road_level_and_garage() -> void:
+	var g := _graph()
+	var edge: RoadGraph.RoadEdge = g.edges["w1.0"]
+	var state := Diagnostics.state_for(3, true, Vector3(10.0, -2.0, 0.0), "sedan", 64.0, 52.0, 58.2, edge, "g19")
+	assert_int(state["wanted_stars"]).is_equal(3)
+	assert_bool(state["seen"]).is_true()
+	assert_float(state["speed_kph"]).is_equal(36.0)  # 10 m/s across the ground; the drop doesn't count
+	assert_str(state["vehicle"]).is_equal("sedan")
+	assert_float(state["above_ground_m"]).is_equal_approx(-6.2, 0.001)  # a garage level below the street
+	assert_str(state["road_level"]).is_equal("street")
+	assert_str(state["garage"]).is_equal("g19")
+	edge.tunnel = true
+	assert_str(Diagnostics.state_for(0, false, Vector3.ZERO, "", 100.0, 0.0, 0.0, edge, "")["road_level"]).is_equal("tunnel")
+
+
+func test_state_without_terrain_or_a_road_leaves_them_empty() -> void:
+	var state := Diagnostics.state_for(9, false, Vector3.ZERO, "", 100.0, 10.0, NAN, null, "")
+	assert_int(state["wanted_stars"]).is_equal(5)  # clamped
+	assert_object(state["above_ground_m"]).is_null()
+	assert_str(state["road_level"]).is_equal("")

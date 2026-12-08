@@ -705,3 +705,53 @@ def test_the_filed_issue_has_the_hash_and_no_addresses():
     assert f"reporter:{h}" in relay.gh_fake.issues[0]["labels"]
     relay.post(report_with_id(9))
     assert not any(x.startswith("reporter:") for x in relay.gh_fake.issues[1]["labels"])
+
+
+STATE = {
+    "wanted_stars": 3,
+    "seen": True,
+    "speed_kph": 42.5,
+    "vehicle": "sedan",
+    "health": 64.0,
+    "above_ground_m": -6.2,
+    "road_level": "street",
+    "garage": "g19",
+}
+
+
+def test_a_report_with_the_players_state_is_valid_and_shows_a_state_row():
+    report = copy.deepcopy(EXAMPLE)
+    report["diagnostics"]["state"] = dict(STATE)
+    assert validate.errors(report) == []
+    assert list(Draft202012Validator(validate.load_schema()).iter_errors(report)) == []
+    row = next(line for line in render._table(report) if line.startswith("| State |"))
+    assert "3★, seen" in row and "42.5 km/h sedan" in row
+    assert "-6.2 m above ground" in row and "garage g19" in row
+
+
+def test_a_null_height_is_valid_and_an_older_report_without_state_still_files():
+    report = copy.deepcopy(EXAMPLE)
+    report["diagnostics"]["state"] = {**STATE, "above_ground_m": None, "vehicle": "", "garage": ""}
+    assert validate.errors(report) == []
+    row = next(line for line in render._table(report) if line.startswith("| State |"))
+    assert "above ground" not in row and "on foot" in row
+    assert "state" not in EXAMPLE["diagnostics"]
+    assert validate.errors(EXAMPLE) == []
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("wanted_stars", 6),
+        ("seen", "yes"),
+        ("above_ground_m", "deep"),
+        ("road_level", "sky"),
+        ("garage", "g19 <script>"),
+        ("vehicle", "Sedan!"),
+    ],
+)
+def test_a_bad_state_value_is_refused_by_both_validators(key, value):
+    report = copy.deepcopy(EXAMPLE)
+    report["diagnostics"]["state"] = {**STATE, key: value}
+    assert list(Draft202012Validator(validate.load_schema()).iter_errors(report))
+    assert validate.errors(report), f"relay accepted state.{key}={value!r}"

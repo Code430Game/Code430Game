@@ -39,6 +39,18 @@ func test_built_report_fits_the_schema() -> void:
 	assert_bool(RegEx.create_from_string("^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$").search(report["id"]) != null).is_true()
 
 
+## update-report-state: a report with the player's state, and one with no terrain under them.
+func test_a_report_with_the_players_state_fits_the_schema() -> void:
+	var state := Diagnostics.state_for(3, true, Vector3(10, 0, 0), "sedan", 64.0, 52.0, 58.2, null, "g19")
+	var diag := Diagnostics.collect(_place(), [], {"avg_ms": 9.7, "p99_ms": 15.1, "seconds": 30.0}, null, state)
+	var report := ReportStore.build({"area": "roads", "severity": "annoying"}, diag, [], false, T0)
+	assert_array(ReportSchema.check(report, ReportSchema.schema())).is_empty()
+	assert_float(report["diagnostics"]["state"]["above_ground_m"]).is_equal_approx(-6.2, 0.001)
+	var bare := ReportStore.build({"area": "roads", "severity": "annoying"}, Diagnostics.collect(_place(), [], {"avg_ms": 0.0, "p99_ms": 0.0, "seconds": 0.0}), [], false, T0)
+	assert_object(bare["diagnostics"]["state"]["above_ground_m"]).is_null()
+	assert_array(ReportSchema.check(bare, ReportSchema.schema())).is_empty()
+
+
 func test_title_is_generated_from_area_severity_and_place() -> void:
 	assert_str(_report()["title"]).is_equal("Report: Roads and junctions · Annoying · Elgin Street (x 237, z 18)")
 	var off_road := _place()

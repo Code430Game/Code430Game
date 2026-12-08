@@ -37,6 +37,11 @@ def errors(value: Any, node: dict = SCHEMA, at: str = "$") -> list[str]:
     if "enum" in node and value not in node["enum"]:
         out.append(f"{at}: must be one of {node['enum']}")
     kind = node.get("type")
+    if isinstance(kind, list):  # ["number", "null"]: null passes, anything else checks as the rest
+        if value is None and "null" in kind:
+            return out
+        rest = [k for k in kind if k != "null"]
+        kind = rest[0] if len(rest) == 1 else None
     if kind is None:
         return out
     if kind == "integer":

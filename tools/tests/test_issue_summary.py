@@ -123,13 +123,22 @@ def test_the_model_sees_the_report_as_data_with_no_identifiers():
     data = json.loads(model_input(report, ['{"kind": "wanted_level"}']))
     assert data["description"] == REPORT["description"]
     assert data["machine"] == "Steam Deck"
+    assert data["state"] is None  # an older report; newer ones carry their state
+    with_state = {
+        **REPORT,
+        "diagnostics": {
+            **REPORT["diagnostics"],
+            "state": {"above_ground_m": -6.2, "garage": "g19"},
+        },
+    }
+    assert json.loads(model_input(with_state, []))["state"]["above_ground_m"] == -6.2
     assert "reporter_id" not in json.dumps(data) and "d0692bf0ac71" not in json.dumps(data)
 
 
 def test_ask_requests_json_in_the_schema_and_rejects_anything_else():
     seen = {}
 
-    def post(url, body, headers):
+    def post(url, body, headers, *_timeout):
         seen["body"] = json.loads(body)
         return {
             "candidates": [
@@ -173,7 +182,7 @@ def test_gemini_failing_falls_back_to_openrouters_free_models_in_order():
 
     calls = []
 
-    def post(url, body, headers):
+    def post(url, body, headers, *_timeout):
         sent = json.loads(body)
         calls.append(sent.get("model", "gemini"))
         if "generativelanguage" in url:
@@ -195,6 +204,7 @@ def test_gemini_failing_falls_back_to_openrouters_free_models_in_order():
 
     env = {
         "GEMINI_API_KEY": "g",
+        "GEMINI_MODEL": "gemini-flash-lite-latest",
         "OPENROUTER_API_KEY": "o",
         "OPENROUTER_MODELS": "first/model:free, second/model:free, paid/model",
     }
@@ -235,7 +245,7 @@ class FakeGitHub:
         return json.dumps({"body": _body(REPORT)})
 
 
-def _ok_post(url, body, headers):
+def _ok_post(url, body, headers, *_timeout):
     return {
         "candidates": [
             {
@@ -301,11 +311,69 @@ def test_a_busy_gemini_is_tried_once_more_after_a_wait():
     tries = []
     waits = []
 
-    def post(url, body, headers):
+    def post(url, body, headers, *_timeout):
         tries.append(url)
-        if len(tries) == 1:
+        if len(tries) <= 2:
             raise RuntimeError("HTTP 503")
         return _ok_post(url, body, headers)
 
-    fields, _model, _why = summarise("p", {"GEMINI_API_KEY": "g"}, post, waits.append)
-    assert fields is not None and len(tries) == 2 and waits == [20]
+    fields, model, _why = summarise("p", {"GEMINI_API_KEY": "g"}, post, waits.append)
+    # Flash (busy) gets no wait; Flash-Lite, the last Gemini model, gets one wait and a retry.
+    assert fields is not None and model == "gemini-flash-lite-latest"
+    assert len(tries) == 3 and waits == [20]
+
+
+def test_the_screenshot_goes_to_gemini_and_to_vision_models_only():
+    from issue_summary.summary import ask, ask_openrouter
+
+    sent = {}
+
+    def post(url, body, headers, *_t):
+        sent[url] = json.loads(body)
+        if "generativelanguage" in url:
+            return _ok_post(url, body, headers)
+        return {
+            "choices": [
+                {
+                    "message": {
+                        "content": '{"summary": "s", "what_happened": "w", "suggested_area": "visuals"}'
+                    }
+                }
+            ]
+        }
+
+    jpg = b"\xff\xd8\xff\xe0fake"
+    ask("p", "k", "gemini-flash-latest", post, jpg)
+    parts = next(v for k, v in sent.items() if "generativelanguage" in k)["contents"][0]["parts"]
+    assert parts[1]["inline_data"]["mime_type"] == "image/jpeg"
+    ask_openrouter("p", "k", "nvidia/nemotron-3.5-super-vl:free", post, jpg)
+    content = sent["https://openrouter.ai/api/v1/chat/completions"]["messages"][0]["content"]
+    assert content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+    ask_openrouter("p", "k", "liquid/lfm-3-1.7b:free", post, jpg)
+    assert sent["https://openrouter.ai/api/v1/chat/completions"]["messages"][0]["content"] == "p"
+
+
+def test_the_screenshot_is_only_read_by_report_id_from_this_repo(monkeypatch):
+    from issue_summary import summary
+
+    asked = []
+    monkeypatch.setattr(
+        summary.subprocess,
+        "run",
+        lambda args, **k: asked.append(args) or type("R", (), {"stdout": b"\xff\xd8\xffjpg"})(),
+    )
+    assert (
+        summary.screenshot_of("o/r", {"id": "20261207T223413Z-10d0b1ab", "has_screenshot": True})
+        == b"\xff\xd8\xffjpg"
+    )
+    assert (
+        asked[-1][-1]
+        == "repos/o/r/contents/reports/20261207T223413Z-10d0b1ab.jpg?ref=issue-attachments"
+    )
+    asked.clear()
+    assert summary.screenshot_of("o/r", {"id": "../../secrets", "has_screenshot": True}) is None
+    assert (
+        summary.screenshot_of("o/r", {"id": "20261207T223413Z-10d0b1ab", "has_screenshot": False})
+        is None
+    )
+    assert asked == []

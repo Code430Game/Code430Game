@@ -107,6 +107,22 @@
             "time_of_day": {"type": "string", "maxLength": 8}
           }
         },
+        "state": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Optional (update-report-state): what was going on when the report form opened.",
+          "required": ["wanted_stars", "seen", "speed_kph", "vehicle", "health", "above_ground_m", "road_level", "garage"],
+          "properties": {
+            "wanted_stars": {"type": "integer", "minimum": 0, "maximum": 5},
+            "seen": {"type": "boolean"},
+            "speed_kph": {"type": "number", "minimum": 0, "maximum": 1000},
+            "vehicle": {"type": "string", "maxLength": 40, "pattern": "^[a-z0-9_]*$"},
+            "health": {"type": "number", "minimum": 0, "maximum": 10000},
+            "above_ground_m": {"type": ["number", "null"], "minimum": -500, "maximum": 2000},
+            "road_level": {"enum": ["", "street", "bridge", "tunnel"]},
+            "garage": {"type": "string", "maxLength": 40, "pattern": "^[A-Za-z0-9_.-]*$"}
+          }
+        },
         "frame_time": {
           "type": "object",
           "additionalProperties": false,

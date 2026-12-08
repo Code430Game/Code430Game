@@ -90,7 +90,8 @@ static func local_redactor() -> Redactor:
 
 ## Full diagnostics. `place` comes from `place_for`, `packs` is a list of {"id", "version"}, and
 ## `frame_time` is a `FrameTimes.stats()` snapshot taken when the report was captured.
-static func collect(place: Dictionary, packs: Array, frame_time: Dictionary, redactor: Redactor = null) -> Dictionary:
+static func collect(place: Dictionary, packs: Array, frame_time: Dictionary, redactor: Redactor = null,
+		state: Dictionary = {}) -> Dictionary:
 	var r := redactor if redactor != null else local_redactor()
 	var mem: Dictionary = OS.get_memory_info()
 	var size := DisplayServer.window_get_size()
@@ -125,12 +126,37 @@ static func collect(place: Dictionary, packs: Array, frame_time: Dictionary, red
 		"packs": pack_rows,
 		"session": {"role": role, "peers": peers},
 		"place": place if not place.is_empty() else empty_place(),
+		"state": state if not state.is_empty() else empty_state(),
 		"frame_time": frame_time,
 	}
 	return r.redact_value(diag)
 
 
 ## A place with nothing known, for menus and loading screens.
+static func empty_state() -> Dictionary:
+	return {"wanted_stars": 0, "seen": false, "speed_kph": 0.0, "vehicle": "", "health": 0.0,
+		"above_ground_m": null, "road_level": "", "garage": ""}
+
+
+## What was going on when the report form opened (update-report-state): the wanted stars, whether
+## an officer could see the player, their speed and vehicle, their health, their height above
+## the terrain under them (`ground_y` NAN where the map has none: null), the nearest road's
+## level and the garage they were in.
+static func state_for(stars: int, seen: bool, velocity: Vector3, vehicle: String, health: float,
+		y: float, ground_y: float, edge: RoadGraph.RoadEdge, garage: String) -> Dictionary:
+	var state := empty_state()
+	state["wanted_stars"] = clampi(stars, 0, 5)
+	state["seen"] = seen
+	state["speed_kph"] = snappedf(Vector2(velocity.x, velocity.z).length() * 3.6, 0.1)
+	state["vehicle"] = vehicle
+	state["health"] = snappedf(health, 0.1)
+	state["above_ground_m"] = snappedf(y - ground_y, 0.1) if is_finite(ground_y) else null
+	if edge != null:
+		state["road_level"] = "tunnel" if edge.tunnel else ("bridge" if edge.bridge else "street")
+	state["garage"] = garage
+	return state
+
+
 static func empty_place() -> Dictionary:
 	return {"x": 0.0, "y": 0.0, "z": 0.0, "heading_deg": 0.0, "mode": "none", "road": "", "edge_id": "", "node_id": "", "time_of_day": ""}
 
