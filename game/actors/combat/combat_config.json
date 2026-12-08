@@ -25,10 +25,14 @@
   "earshot_m": 30.0,
   "paint_colors": [[0.95, 0.25, 0.55], [0.2, 0.75, 0.95], [0.98, 0.82, 0.15], [0.45, 0.9, 0.3]],
   "shots": {
-    "_comment": "update-firefight-cover: a police or gang shot at the player hits with a chance from near [m, chance] to far [m, chance], divided by 1 + speed_falloff_per_mps x the player's speed across the shooter's view, never under min. Misses flash and sound but do no damage.",
+    "_comment": "update-firefight-cover: a police or gang shot at the player hits with a chance from near [m, chance] to far [m, chance], scaled from unsettled up to 1 as the shooter's aim settles (settle_s of a held line, set back crossing_setback_per_mps for each m/s the player crosses their view) and by the shooter's skill, never under min. A miss carries on as a stray shot (StrayShots).",
     "near": [7.0, 0.7],
     "far": [24.0, 0.25],
-    "speed_falloff_per_mps": 0.12,
+    "unsettled": 0.4,
+    "settle_s": 1.5,
+    "crossing_setback_per_mps": 0.12,
+    "skill": {"officer": 1.0, "member": 0.85, "leader": 1.0},
+    "player": {"move_spread_deg": 4.0, "settle_s": 0.5, "still_mps": 0.5, "setback_per_mps": 0.6, "reticle_grow": 1.2},
     "min": 0.05
   }
 }

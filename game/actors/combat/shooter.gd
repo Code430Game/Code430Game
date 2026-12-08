@@ -42,6 +42,9 @@ var hit_hud: PlayerHitHUD
 var weapons: WeaponSet
 var hud: Label
 var reticle: Control
+## How settled the player's own aim is, 0 to 1 (update-firefight-cover 3.4): it settles while
+## they stand still and loosens as they move; settled, shots go where the reticle points.
+var aim_settle: float = 1.0
 ## The weapon in the player's hand (2.6), made once the body's rig exists.
 var held: HeldWeapon
 ## Aim as if the aim control were held (testbed screenshots).
@@ -122,6 +125,8 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("weapon_slot_%d" % (i + 1)):
 			pick_position(i)
 	_sync_slot()
+	# Before the wheel's early return: time and movement keep settling or loosening the aim.
+	update_aim(delta, Vector2(player.velocity.x, player.velocity.z).length())
 	var choosing := wheel != null and wheel.is_open()
 	player.look_locked = choosing
 	if choosing or (wheel != null and wheel.just_closed()):
@@ -345,6 +350,23 @@ func _drop_fists() -> void:
 		held.chamber = false
 
 
+## Settles the player's aim while they stand still (`speed` under `still_mps`) and sets it
+## back in proportion to their speed otherwise.
+func update_aim(delta: float, speed: float) -> void:
+	var c: Dictionary = (ShotOdds.config().get("player", {}) as Dictionary)
+	if speed < float(c.get("still_mps", 0.5)):
+		aim_settle += delta / maxf(0.01, float(c.get("settle_s", 0.5)))
+	else:
+		aim_settle -= speed * float(c.get("setback_per_mps", 0.6)) * delta
+	aim_settle = clampf(aim_settle, 0.0, 1.0)
+
+
+## The spread for weapon `w` now: its own, plus the movement spread an unsettled aim adds.
+func aim_spread(w: Dictionary) -> float:
+	var c: Dictionary = (ShotOdds.config().get("player", {}) as Dictionary)
+	return float(w.get("spread_deg", 0.0)) + float(c.get("move_spread_deg", 4.0)) * (1.0 - aim_settle)
+
+
 func _aim_ray(range_m: float, spread_deg: float) -> Array:
 	var aim: Transform3D = player.aim_transform()
 	var from: Vector3 = aim.origin
@@ -376,7 +398,7 @@ func _effect_muzzle(fallback: Vector3) -> Vector3:
 
 
 func _shoot(w: Dictionary) -> void:
-	var ray := _aim_ray(float(w.get("range_m", DEFAULT_GUN_RANGE_M)), float(w.get("spread_deg", 0.0)))
+	var ray := _aim_ray(float(w.get("range_m", DEFAULT_GUN_RANGE_M)), aim_spread(w))
 	var res := _aim_contact(ray)
 	var end: Vector3 = res["position"] if not res.is_empty() else ray[1]
 	var muzzle := _muzzle()
@@ -434,7 +456,7 @@ func _launch(w: Dictionary) -> void:
 			ball = _balls[0]
 		else:
 			ball = _make_ball()
-	var ray := _aim_ray(float(w.get("range_m", 45.0)), float(w.get("spread_deg", 0.0)))
+	var ray := _aim_ray(float(w.get("range_m", 45.0)), aim_spread(w))
 	var muzzle := _muzzle()
 	ball.set_meta("weapon", w)
 	ball.freeze = false
@@ -719,7 +741,18 @@ func _update_confirmation() -> void:
 
 func _update_reticle() -> void:
 	var ray: Array = _aim_ray(RETICLE_PROJECT_M, 0.0)
-	reticle.global_position = player.camera().unproject_position(ray[1]) - reticle.size * 0.5
+	# An unsettled aim opens the reticle up (update-firefight-cover 3.4); scaled about its centre,
+	# set before placing it so its drawn centre lands on the aim point at any scale.
+	var grow := float((ShotOdds.config().get("player", {}) as Dictionary).get("reticle_grow", 1.2))
+	reticle.pivot_offset = reticle.size * 0.5
+	reticle.scale = Vector2.ONE * (1.0 + grow * (1.0 - aim_settle))
+	var aim: Vector2 = player.camera().unproject_position(ray[1])
+	reticle.global_position += aim - reticle_centre()
+
+
+## Where the reticle's middle is drawn, with its scale (tests and centring).
+func reticle_centre() -> Vector2:
+	return reticle.get_global_transform() * (reticle.size * 0.5)
 
 
 func _update_hud() -> void:

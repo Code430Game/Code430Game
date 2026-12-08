@@ -44,6 +44,8 @@ var walk: WalkGraph
 var police: PoliceManager
 var wanted: Wanted
 var peds: PedestrianManager
+## Where misses go (update-firefight-cover 3.2); null: a miss is only an effect.
+var stray: StrayShots
 var effects: CombatEffects
 var mirror: bool = false  # guest: members come from snapshots, nothing is simulated
 var on_guest_hit: Callable = Callable()  # guest: forwards a hit to the host (turf, seed, weapon, pos, from)
@@ -597,8 +599,11 @@ func _attack(m: GangMember, target: Node3D, f: Dictionary, delta: float) -> void
 			_face(m, target.global_position)
 			m.rig.advance(delta, 0.0)
 		m.held.aiming = d <= float(config.get("fire_range_m", 24.0))
-		if m.cooldown <= 0.0 and d <= float(config.get("fire_range_m", 24.0)) and _sees(m, target) and not _friend_in_line(m, target):
-			_fire(m, target, f, w)
+		if m.cooldown <= 0.0 and d <= float(config.get("fire_range_m", 24.0)):
+			if _sees(m, target) and not _friend_in_line(m, target):
+				_fire(m, target, f, w)
+			else:
+				ShotOdds.settled(m, _clock, false, 0.0)  # the line is lost: aim starts over
 		return
 	# Melee: close in and swing.
 	var reach := float(config.get("melee_range_m", 1.6))
@@ -645,10 +650,20 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 		effects.sound(str(_weapon_set.impact(str(w.get("impact", ""))).get("sound", "")))
 	var from := m.held.muzzle() if m.held != null and m.held.muzzle() != Vector3.INF else m.global_position + Vector3.UP * 1.4
 	var d := from.distance_to(target.global_position)
-	if _shot_rng.randf() < ShotOdds.hit_chance(d, ShotOdds.crossing_speed(from, target)):
+	var skill := ShotOdds.skill_of("leader" if m.leader else "member")
+	var settled := ShotOdds.settled(m, _clock, true, ShotOdds.crossing_speed(from, target), skill)
+	if _shot_rng.randf() < ShotOdds.hit_chance(d, settled, skill):
 		_land_hit(m, target, w, lethal, float(config.get("fire_damage", 7.0)), "gunfire" if lethal else "assault")
 	else:
-		ShotOdds.show_miss(effects, from, ShotOdds.miss_point(from, target.global_position + Vector3.UP * 1.0, _shot_rng))
+		var past := ShotOdds.miss_point(from, target.global_position + Vector3.UP * 1.0, _shot_rng)
+		if stray != null:
+			var skip: Array[RID] = []
+			for n: Variant in [m.body, target]:
+				if n is CollisionObject3D:
+					skip.append((n as CollisionObject3D).get_rid())
+			stray.fire(m, StrayShots.Side.GANG, w, from, past, skip)
+		else:
+			ShotOdds.show_miss(effects, from, past)
 		_report_crime(m, "gunfire" if lethal else "assault")  # a miss is still a shot fired
 	if peds != null and lethal:
 		peds.flee(m.global_position, 30.0, 6.0)

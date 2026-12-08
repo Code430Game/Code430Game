@@ -17,7 +17,7 @@ static func set_config(c: Dictionary) -> void:
 
 
 ## Tests: every shot hits.
-const ALWAYS_HIT := {"near": [0.0, 1.0], "far": [1000.0, 1.0], "min": 1.0, "speed_falloff_per_mps": 0.0}
+const ALWAYS_HIT := {"near": [0.0, 1.0], "far": [1000.0, 1.0], "min": 1.0, "unsettled": 1.0}
 
 
 static func config() -> Dictionary:
@@ -27,16 +27,38 @@ static func config() -> Dictionary:
 	return _config
 
 
-## The chance a shot from `distance` metres hits a target crossing the shooter's view at
-## `crossing_mps`: from `near` (distance, chance) to `far`, divided down by speed.
-static func hit_chance(distance: float, crossing_mps: float, cfg: Dictionary = {}) -> float:
+## The chance a shot from `distance` metres hits: from `near` (distance, chance) to `far`, scaled
+## from `unsettled` up to 1 by how settled the shooter's aim is (0 to 1), and by their skill.
+static func hit_chance(distance: float, settled: float = 1.0, skill: float = 1.0, cfg: Dictionary = {}) -> float:
 	var c := cfg if not cfg.is_empty() else config()
 	var near: Array = c.get("near", [7.0, 0.7])
 	var far: Array = c.get("far", [24.0, 0.25])
 	var t := clampf(inverse_lerp(float(near[0]), float(far[0]), distance), 0.0, 1.0)
 	var p := lerpf(float(near[1]), float(far[1]), t)
-	p /= 1.0 + absf(crossing_mps) * float(c.get("speed_falloff_per_mps", 0.12))
+	p *= lerpf(float(c.get("unsettled", 0.4)), 1.0, clampf(settled, 0.0, 1.0)) * skill
 	return clampf(p, float(c.get("min", 0.05)), 1.0)
+
+
+## A shooter's skill from the config's `skill` table ("officer", "member", "leader").
+static func skill_of(kind: String) -> float:
+	return float((config().get("skill", {}) as Dictionary).get(kind, 1.0))
+
+
+## How settled `shooter`'s aim is at `now` (update-firefight-cover 3.3): the line has held since
+## `line_since` (seconds on the same clock; it starts at the first shot with a line and resets
+## when a shot finds none), it takes `settle_s` divided by `skill` to settle fully, and the
+## target crossing the view at `crossing_mps` sets it back by `crossing_setback_per_mps` each.
+static func settled(shooter: Object, now: float, has_line: bool, crossing_mps: float, skill: float = 1.0) -> float:
+	if not has_line:
+		shooter.set_meta(&"line_since", -1.0)
+		return 0.0
+	var since := float(shooter.get_meta(&"line_since", -1.0))
+	if since < 0.0:
+		shooter.set_meta(&"line_since", now)
+		since = now
+	var c := config()
+	var held := minf((now - since) * skill / maxf(0.01, float(c.get("settle_s", 1.5))), 1.0)
+	return maxf(held - absf(crossing_mps) * float(c.get("crossing_setback_per_mps", 0.12)), 0.0)
 
 
 ## How fast `target` moves across the line from `from`: its velocity with the part along the

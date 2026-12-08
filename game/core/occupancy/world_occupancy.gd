@@ -237,6 +237,151 @@ func query_circle(centre: Vector3, radius: float, kinds: int) -> PackedInt32Arra
 	return result
 
 
+## Finds footprints within `radius` of the ground segment from `a` to `b` (update-firefight-cover:
+## a stray shot's path), nearest to `a` first. Heights are not checked here.
+func query_segment(a: Vector3, b: Vector3, radius: float, kinds: int) -> PackedInt32Array:
+	var result := PackedInt32Array()
+	for hit in query_segment_hits(a, b, radius, kinds):
+		result.append(int(hit.y))
+	return result
+
+
+## As `query_segment`, with where each is first touched: (t from 0 at `a` to 1 at `b`, index).
+func query_segment_hits(a: Vector3, b: Vector3, radius: float, kinds: int) -> Array[Vector2]:
+	var start := Time.get_ticks_usec() if measure_cost else 0
+	query_calls += 1
+	var p0 := Vector2(a.x, a.z)
+	var p1 := Vector2(b.x, b.z)
+	var low := _cell(Vector2(minf(p0.x, p1.x), minf(p0.y, p1.y)) - Vector2.ONE * radius)
+	var high := _cell(Vector2(maxf(p0.x, p1.x), maxf(p0.y, p1.y)) + Vector2.ONE * radius)
+	var found: Array[Vector2] = []
+	for x in range(low.x, high.x + 1):
+		for z in range(low.y, high.y + 1):
+			var bucket: Cell = _cells.get(_cell_key(x, z))
+			if bucket == null or bucket.frame != _frame or bucket.kinds & kinds == 0:
+				continue
+			var mid := (Vector2(x, z) + Vector2.ONE * 0.5) * cell_m
+			if Geometry2D.get_closest_point_to_segment(mid, p0, p1).distance_to(mid) > radius + cell_m * 0.7072:
+				continue  # the segment passes nowhere near this cell (half a diagonal, rounded up)
+			cells_visited += 1
+			for i in range(bucket.count):
+				var index := bucket.indices[i]
+				if _seen[index] == query_calls:
+					continue
+				_seen[index] = query_calls
+				var footprint := entry(index)
+				candidates_tested += 1
+				if footprint.kind & kinds == 0:
+					continue
+				var t := -1.0
+				var c := Vector2(footprint.centre.x, footprint.centre.z)
+				if footprint.radius > 0.0:
+					t = segment_circle_t(p0, p1, c, footprint.radius + radius)
+				else:
+					t = segment_box_t(p0, p1, c, footprint.right, footprint.forward, footprint.half_size, radius)
+				if t >= 0.0:
+					found.append(Vector2(t, index))
+	found.sort()
+	if measure_cost:
+		cost_usec += Time.get_ticks_usec() - start
+	return found
+
+
+## The part of the segment (t from 0 to 1) within `r` of `c`: (entry, exit), or (-1, -1).
+static func segment_circle_interval(p0: Vector2, p1: Vector2, c: Vector2, r: float) -> Vector2:
+	var d := p1 - p0
+	var f := p0 - c
+	var aa := d.length_squared()
+	if aa < 0.000001:
+		return Vector2(0, 0) if f.length_squared() <= r * r else Vector2(-1, -1)
+	var bb := 2.0 * f.dot(d)
+	var cc := f.length_squared() - r * r
+	var disc := bb * bb - 4.0 * aa * cc
+	if disc < 0.0:
+		return Vector2(-1, -1)
+	var t0 := maxf((-bb - sqrt(disc)) / (2.0 * aa), 0.0)
+	var t1 := minf((-bb + sqrt(disc)) / (2.0 * aa), 1.0)
+	return Vector2(t0, t1) if t0 <= t1 else Vector2(-1, -1)
+
+
+## The part of the segment within `r` of a box (as `segment_box_t`): (entry, exit), or (-1, -1).
+static func segment_box_interval(p0: Vector2, p1: Vector2, c: Vector2, right: Vector2, forward: Vector2,
+		half: Vector2, r: float) -> Vector2:
+	var t0 := segment_box_t(p0, p1, c, right, forward, half, r)
+	if t0 < 0.0:
+		return Vector2(-1, -1)
+	var t1 := segment_box_t(p1, p0, c, right, forward, half, r)  # the exit, from the far end
+	return Vector2(t0, 1.0 - t1 if t1 >= 0.0 else 1.0)
+
+
+## Where the segment from `p0` to `p1` first comes within `r` of `c` (0 to 1), or -1.
+static func segment_circle_t(p0: Vector2, p1: Vector2, c: Vector2, r: float) -> float:
+	var d := p1 - p0
+	var f := p0 - c
+	if f.length_squared() <= r * r:
+		return 0.0  # starts inside
+	var aa := d.length_squared()
+	if aa < 0.000001:
+		return -1.0
+	var bb := 2.0 * f.dot(d)
+	var cc := f.length_squared() - r * r
+	var disc := bb * bb - 4.0 * aa * cc
+	if disc < 0.0:
+		return -1.0
+	var t := (-bb - sqrt(disc)) / (2.0 * aa)
+	return t if t >= 0.0 and t <= 1.0 else -1.0
+
+
+## Where the segment first comes within `r` of a box (centre `c`, axes `right` and `forward`,
+## half sizes `half`), 0 to 1, or -1. A slab test on the box grown by `r` finds the entry; a
+## contact past a corner farther than `r` from the box itself is rejected.
+static func segment_box_t(p0: Vector2, p1: Vector2, c: Vector2, right: Vector2, forward: Vector2,
+		half: Vector2, r: float) -> float:
+	var a := Vector2((p0 - c).dot(right), (p0 - c).dot(forward))
+	var b := Vector2((p1 - c).dot(right), (p1 - c).dot(forward))
+	var grown := half + Vector2.ONE * r
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	for axis in range(2):
+		if absf(d[axis]) < 0.000001:
+			if absf(a[axis]) > grown[axis]:
+				return -1.0
+			continue
+		var ta := (-grown[axis] - a[axis]) / d[axis]
+		var tb := (grown[axis] - a[axis]) / d[axis]
+		t0 = maxf(t0, minf(ta, tb))
+		t1 = minf(t1, maxf(ta, tb))
+		if t0 > t1:
+			return -1.0
+	# Corner check: the true distance from the segment to the box, not to the grown box.
+	if _segment_box_distance(a, b, half) > r + 0.0001:
+		return -1.0
+	var p := a.lerp(b, t0)
+	var outside := (p.abs() - half).max(Vector2.ZERO)
+	if outside.length() <= r + 0.0001:
+		return t0
+	# Entered the grown box at a rounded corner: step to where the corner circle is reached.
+	var corner := Vector2(signf(p.x) * half.x, signf(p.y) * half.y)
+	return segment_circle_t(a, b, corner, r)
+
+
+static func _segment_box_distance(a: Vector2, b: Vector2, half: Vector2) -> float:
+	var rect := Rect2(-half, half * 2.0)
+	if rect.has_point(a) or rect.has_point(b):
+		return 0.0
+	var corners := [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]
+	for i in range(4):
+		if Geometry2D.segment_intersects_segment(a, b, corners[i], corners[(i + 1) % 4]) != null:
+			return 0.0
+	var best := INF
+	for q: Vector2 in [a, b]:
+		best = minf(best, q.distance_to(q.clamp(-half, half)))
+	for k: Vector2 in corners:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(k, a, b).distance_to(k))
+	return best
+
+
 ## Registers a person at a simulation position.
 func add_person(centre: Vector3, kind: int, source: Object = null, velocity: Vector3 = Vector3.ZERO,
 		on_crossing: bool = false) -> void:

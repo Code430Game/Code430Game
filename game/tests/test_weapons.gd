@@ -153,3 +153,25 @@ func test_a_shot_damages_a_car_and_paint_does_not() -> void:
 	s.weapons.slot = 2
 	s.hit(s.weapons.current(), car, Vector3(9.1, 0.8, 0), Vector3.LEFT, Vector3(0, 1, 0))
 	assert_float(car.damage.health).is_equal(VehicleDamage.MAX_HEALTH)
+
+
+## update-firefight-cover 3.4: the player's aim spreads while they move and settles while they
+## stand still; settled, a shot goes exactly where the reticle points, as before.
+func test_the_players_aim_spreads_on_the_move_and_settles_when_still() -> void:
+	var s: Shooter = auto_free(Shooter.new())
+	s.weapons = WeaponSet.new()
+	var gun: Dictionary = {}
+	for d: Dictionary in s.weapons.defs:
+		if str(d.get("id", "")) == "gun":
+			gun = d
+	assert_float(s.aim_spread(gun)).is_equal(float(gun.get("spread_deg", 0.0)))  # settled at the start
+	for i in range(30):
+		s.update_aim(1.0 / 60.0, 6.0)  # half a second's sprint
+	var moving := s.aim_spread(gun)
+	assert_float(moving).is_greater(float(gun.get("spread_deg", 0.0)))
+	for i in range(15):
+		s.update_aim(1.0 / 60.0, 0.0)  # a quarter second still: partly settled
+	assert_float(s.aim_spread(gun)).is_less(moving)
+	for i in range(60):
+		s.update_aim(1.0 / 60.0, 0.0)
+	assert_float(s.aim_spread(gun)).is_equal(float(gun.get("spread_deg", 0.0)))
