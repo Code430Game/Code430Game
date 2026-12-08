@@ -9,6 +9,9 @@ const MARK_SIZE := {"splat": 0.55, "hole": 0.12, "scorch": 0.4, "blood": 0.9, "b
 const MARK_COLOR := {"hole": Color(0.08, 0.08, 0.08), "scorch": Color(0.1, 0.07, 0.05), "blood": Color(0.32, 0.02, 0.02), "blast": Color(0.06, 0.05, 0.04)}
 const VOICE_S := {"boom": 1.6, "confirm": 0.12}  # how long a voice lasts; the rest are short (0.3 s)
 const TRACER_COLOR := Color(0.4, 0.9, 1.0)
+## A bullet or paintball in flight: thin, pale and not glowing.
+const TRAIL_COLOR := Color(1.0, 0.95, 0.8, 0.45)
+const TRAIL_WIDTH_M := 0.015
 
 var cap: int = 48
 var palette: Array = []
@@ -171,22 +174,29 @@ func blast(at: Vector3, color: Color = Color(1.0, 0.6, 0.25)) -> void:
 	sound("boom")
 
 
-## A glowing bolt from `a` to `b` that fades out (energy weapons).
-func tracer(a: Vector3, b: Vector3) -> void:
+## A streak from `a` to `b` that fades out: a glowing bolt for an `energy` impact, a thin pale
+## trail for any other (a bullet or a paintball), so only energy weapons look like blasters.
+func tracer(a: Vector3, b: Vector3, impact: String = "energy") -> void:
 	var len := a.distance_to(b)
 	if len < 0.1:
 		return
 	var mi := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(0.05, 0.05, len)
+	var bolt := impact == "energy"
+	var width := 0.05 if bolt else TRAIL_WIDTH_M
+	box.size = Vector3(width, width, len)
 	mi.mesh = box
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = TRACER_COLOR
-	mat.emission_enabled = true
-	mat.emission = TRACER_COLOR
-	mat.emission_energy_multiplier = 3.0
+	mat.albedo_color = TRACER_COLOR if bolt else TRAIL_COLOR
+	if bolt:
+		mat.emission_enabled = true
+		mat.emission = TRACER_COLOR
+		mat.emission_energy_multiplier = 3.0
+	else:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mi.material_override = mat
+	mi.name = "Bolt" if bolt else "Trail"
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	var mid := (a + b) * 0.5

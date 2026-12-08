@@ -651,7 +651,7 @@ func _step_officer(o: Node3D, delta: float) -> void:
 			if stray != null:
 				stray.fire(o, StrayShots.Side.POLICE, w, origin, past, _ray_exclude(o))
 			else:
-				ShotOdds.show_miss(effects, origin, past)
+				ShotOdds.show_miss(effects, origin, past, str(w.get("impact", "bullet")))
 		elif lethal:
 			var hit := PlayerHit.new("police", str(w.get("impact", "bullet")), origin, float(cfg("officer_damage", 9.0)), 0.0, 0, o)
 			shot_at.emit(hit.damage)

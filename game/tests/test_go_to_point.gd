@@ -45,3 +45,14 @@ func test_when_the_whole_way_is_built_over_it_goes_to_the_street() -> void:
 func test_a_place_already_at_its_street_stays_put() -> void:
 	var empty: Array[BuildingBuilder.Building] = []
 	assert_vector(PlayTestbed.go_to_point(Vector3(3, 1, 3), Vector3(3.5, 0, 3), empty)).is_equal(Vector3(3, 1, 3))
+
+
+func test_go_to_a_turf_arrives_outside_a_corner_not_in_the_middle() -> void:
+	# The maintainer landed among the crew and was in a fight at once.
+	var empty: Array[BuildingBuilder.Building] = []
+	var bounds := Rect2(100.0, 200.0, 180.0, 170.0)
+	var at := PlayTestbed.turf_arrival(bounds, empty)
+	assert_bool(bounds.has_point(at)).is_false()
+	assert_float(at.distance_to(bounds.get_center())).is_greater(120.0)
+	assert_float(at.distance_to(bounds.position)).is_equal_approx(PlayTestbed.TURF_GO_TO_OUT_M, 0.01)
+

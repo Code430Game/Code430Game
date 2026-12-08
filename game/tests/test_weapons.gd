@@ -175,3 +175,19 @@ func test_the_players_aim_spreads_on_the_move_and_settles_when_still() -> void:
 	for i in range(60):
 		s.update_aim(1.0 / 60.0, 0.0)
 	assert_float(s.aim_spread(gun)).is_equal(float(gun.get("spread_deg", 0.0)))
+
+
+func test_only_an_energy_shot_draws_a_glowing_bolt() -> void:
+	# A pistol's miss used to draw the blaster's bolt, so gritty police looked armed with blasters.
+	var fx: CombatEffects = auto_free(CombatEffects.new())
+	add_child(fx)
+	fx.tracer(Vector3.ZERO, Vector3(0.0, 0.0, -10.0), "bullet")
+	ShotOdds.show_miss(fx, Vector3.ZERO, Vector3(4.0, 0.0, -10.0), "bullet")
+	assert_object(fx.get_node_or_null("Bolt")).is_null()
+	var trail := fx.get_node("Trail") as MeshInstance3D
+	var mat := trail.material_override as StandardMaterial3D
+	assert_bool(mat.emission_enabled).is_false()
+	assert_float((trail.mesh as BoxMesh).size.x).is_less(0.03)
+	fx.tracer(Vector3.ZERO, Vector3(0.0, 0.0, -10.0), "energy")
+	var bolt := fx.get_node("Bolt") as MeshInstance3D
+	assert_bool((bolt.material_override as StandardMaterial3D).emission_enabled).is_true()
