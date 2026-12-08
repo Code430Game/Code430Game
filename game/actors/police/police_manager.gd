@@ -898,7 +898,7 @@ func engage_gang(m: GangMember) -> void:
 func _walk_exclude(o: Node3D) -> Array[RID]:
 	var out: Array[RID] = []
 	for n: Variant in [player, player.vehicle if player.is_driving() else null, o.get_meta("car") if o.has_meta("car") else null]:
-		if n is CollisionObject3D:
+		if is_instance_valid(n) and n is CollisionObject3D:  # a despawned patrol car is freed
 			out.append((n as CollisionObject3D).get_rid())
 	return out
 

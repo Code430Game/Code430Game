@@ -61,3 +61,37 @@ func test_a_walker_stuck_inside_a_block_may_walk_out() -> void:
 	_box(w, Vector3(0, 1.5, 0), Vector3(3, 3, 3))
 	await get_tree().physics_frame
 	assert_float(FootBlock.clip(_space(w), Vector3.ZERO, Vector3(0.1, 0, 0), R).x).is_equal_approx(0.1, 0.001)
+
+
+func test_a_short_step_at_an_angle_keeps_the_body_clear_of_the_wall() -> void:
+	var w := _world()
+	_box(w, Vector3(2, 2, 0), Vector3(0.4, 4, 10))  # face at x = 1.8
+	await get_tree().physics_frame
+	var at := Vector3(1.8 - R, 0, 0)
+	var step := FootBlock.clip(_space(w), at, Vector3(0.04, 0, 0.04), R)
+	assert_float(at.x + step.x).override_failure_message("the body's edge went into the wall").is_less_equal(1.8 - R + 0.001)
+	assert_float(step.z).is_greater(0.03)
+
+
+## A building's collision is a two-sided mesh: its walls block a walker coming from outside.
+func test_a_two_sided_building_blocks_a_walker_from_outside() -> void:
+	var w := _world()
+	var faces := PackedVector3Array()
+	var c := [Vector3(-2, 0, -2), Vector3(2, 0, -2), Vector3(2, 0, 2), Vector3(-2, 0, 2)]
+	for k in range(4):
+		var a: Vector3 = c[k]
+		var b: Vector3 = c[(k + 1) % 4]
+		var up := Vector3.UP * 4.0
+		# Wound so the front faces outward, as the building meshes are.
+		faces.append_array([a, a + up, b, b, a + up, b + up])
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	shape.backface_collision = true
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	w.add_child(body)
+	await get_tree().physics_frame
+	var outside := FootBlock.clip(_space(w), Vector3(3, 0, 0), Vector3(-0.5, 0, 0), R)
+	assert_float(3.0 + outside.x).override_failure_message("walked into the building").is_greater_equal(2.0 + R - 0.001)

@@ -465,7 +465,7 @@ func _respawning(i: int) -> int:
 func _walk_exclude() -> Array[RID]:
 	var out: Array[RID] = []
 	for t in targets:
-		if t is CollisionObject3D and is_instance_valid(t):
+		if is_instance_valid(t) and t is CollisionObject3D:
 			out.append((t as CollisionObject3D).get_rid())
 	return out
 
@@ -475,7 +475,7 @@ func _sight_exclude(target: Node3D) -> Array[RID]:
 	var out: Array[RID] = []
 	var car: Variant = target.get("vehicle") if target.has_method("is_driving") and target.call("is_driving") else null
 	for n: Variant in [target, car]:
-		if n is CollisionObject3D and is_instance_valid(n):
+		if is_instance_valid(n) and n is CollisionObject3D:
 			out.append((n as CollisionObject3D).get_rid())
 	return out
 
