@@ -157,3 +157,62 @@ def test_ask_requests_json_in_the_schema_and_rejects_anything_else():
             "m",
             lambda *_: {"candidates": [{"content": {"parts": [{"text": "Sure! Here is"}]}}]},
         )
+
+
+def test_openrouter_refuses_any_model_that_is_not_free():
+    from issue_summary.summary import ask_openrouter
+
+    called = []
+    with pytest.raises(RuntimeError, match="not a free model"):
+        ask_openrouter("p", "k", "openai/gpt-5", lambda *a: called.append(a) or {})
+    assert called == []  # nothing was sent
+
+
+def test_gemini_failing_falls_back_to_openrouters_free_models_in_order():
+    from issue_summary.summary import summarise
+
+    calls = []
+
+    def post(url, body, headers):
+        sent = json.loads(body)
+        calls.append(sent.get("model", "gemini"))
+        if "generativelanguage" in url:
+            raise RuntimeError("the free quota is used up for now")
+        if sent["model"] == "first/model:free":
+            raise RuntimeError("HTTP 503")
+        assert sent["response_format"]["json_schema"]["strict"] is True
+        props = sent["response_format"]["json_schema"]["schema"]
+        assert props["type"] == "object" and props["additionalProperties"] is False
+        return {
+            "choices": [
+                {
+                    "message": {
+                        "content": '{"summary": "s", "what_happened": "w", "suggested_area": "visuals"}'
+                    }
+                }
+            ]
+        }
+
+    env = {
+        "GEMINI_API_KEY": "g",
+        "OPENROUTER_API_KEY": "o",
+        "OPENROUTER_MODELS": "first/model:free, second/model:free, paid/model",
+    }
+    fields, model, _why = summarise("p", env, post)
+    assert fields["suggested_area"] == "visuals"
+    assert model == "second/model:free"
+    assert calls == ["gemini", "first/model:free", "second/model:free"]
+
+
+def test_with_every_model_failing_the_card_gives_the_reasons():
+    from issue_summary.summary import summarise
+
+    def post(*_a):
+        raise RuntimeError("HTTP 503")
+
+    fields, model, why = summarise(
+        "p", {"OPENROUTER_API_KEY": "o", "OPENROUTER_MODELS": "a:free"}, post
+    )
+    assert fields is None and model == ""
+    assert "a:free: HTTP 503" in why
+    assert summarise("p", {})[2] == "no GEMINI_API_KEY or OPENROUTER_API_KEY secret is set"
