@@ -57,8 +57,8 @@ static func settled(shooter: Object, now: float, has_line: bool, crossing_mps: f
 		shooter.set_meta(&"line_since", now)
 		since = now
 	var c := config()
-	var held := (now - since) * skill / maxf(0.01, float(c.get("settle_s", 1.5)))
-	return clampf(held - absf(crossing_mps) * float(c.get("crossing_setback_per_mps", 0.12)), 0.0, 1.0)
+	var held := minf((now - since) * skill / maxf(0.01, float(c.get("settle_s", 1.5))), 1.0)
+	return maxf(held - absf(crossing_mps) * float(c.get("crossing_setback_per_mps", 0.12)), 0.0)
 
 
 ## How fast `target` moves across the line from `from`: its velocity with the part along the

@@ -477,7 +477,7 @@ func test_a_stray_shot_hits_a_walker_behind_the_player_and_they_go_down() -> voi
 	peds.downed.connect(func(_a: Pedestrian) -> void: downed[0] += 1)
 	var behind := pm.player.global_position + Vector3(-6, 0, 0)
 	a.transform = Transform3D(Basis(), behind)
-	s.grid.add_person(behind, WorldOccupancy.Kind.PEDESTRIAN, a)
+	# Not added to the grid: the stray finds walkers through the pedestrian manager.
 	var gun := WeaponSet.resolve(pm._officer_weapon)
 	var from := pm.player.global_position + Vector3(10, 1.4, 0)
 	s.fire(null, StrayShots.Side.POLICE, gun, from, pm.player.global_position + Vector3(0, 1.0, 0.3))
@@ -490,7 +490,7 @@ class DamageCar:
 	var damage: VehicleDamage
 
 
-func test_a_stray_shot_damages_a_car_behind_the_player() -> void:
+func test_a_stray_shot_damages_the_players_empty_car_behind_them() -> void:
 	var pm := _setup()
 	_gritty_three_stars(pm)
 	var s := _strays(pm)
@@ -503,7 +503,7 @@ func test_a_stray_shot_damages_a_car_behind_the_player() -> void:
 	f.centre = car.global_position
 	f.half_size = Vector2(0.9, 2.2)
 	f.height = Vector2(car.global_position.y, car.global_position.y + 1.5)
-	f.kind = WorldOccupancy.Kind.TRAFFIC
+	f.kind = WorldOccupancy.Kind.PLAYER_CAR  # the car they just got out of
 	f.source = car
 	s.grid.add(f)
 	var before := car.damage.health
@@ -527,3 +527,68 @@ func test_a_gang_stray_that_hits_an_officer_turns_the_police_on_the_shooter() ->
 	s.fire(shooter, StrayShots.Side.GANG, gun, shooter.global_position + Vector3.UP * 1.4, pm.player.global_position + Vector3(0, 1.0, 0.1))
 	assert_str(s.last_hit).is_equal("officer")
 	assert_object(pm.gang_target).is_same(shooter)
+
+
+func test_a_stray_shot_stops_at_a_traffic_car_that_is_not_in_the_grid() -> void:
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var s := _strays(pm)
+	var tm: TrafficManager = auto_free(TrafficManager.new())
+	s.traffic = tm
+	var a := TrafficAgent.new()
+	a.transform = Transform3D(Basis(), pm.player.global_position + Vector3(-9, 0, 0))
+	tm.agents.append(a)
+	var from := pm.player.global_position + Vector3(10, 1.2, 0)
+	var end := s.fire(null, StrayShots.Side.POLICE, WeaponSet.resolve(pm._officer_weapon), from, pm.player.global_position + Vector3(0, 1.0, 0.1))
+	assert_str(s.last_hit).is_equal("vehicle")
+	assert_float(end.x).is_between(pm.player.global_position.x - 9.0 - a.width_m, pm.player.global_position.x - 9.0 + a.width_m)
+
+
+func test_a_wall_stops_a_live_shooters_stray_before_the_walker_behind_it() -> void:
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var peds: PedestrianManager = auto_free(PedestrianManager.new())
+	add_child(peds)
+	var s := _strays(pm)
+	s.peds = peds
+	var shooter := pm._make_officer(pm.player.global_position + Vector3(10, 0, 0))
+	pm.officers.append(shooter)
+	_wall(pm, pm.player.global_position + Vector3(-4, 1.5, 0), Vector3(0.5, 4, 6))
+	var a := Pedestrian.new()
+	a.state = Pedestrian.State.WALKING
+	a.transform = Transform3D(Basis(), pm.player.global_position + Vector3(-8, 0, 0))
+	peds.agents.append(a)
+	var downed := [0]
+	peds.downed.connect(func(_a: Pedestrian) -> void: downed[0] += 1)
+	await get_tree().physics_frame
+	s.fire(shooter, StrayShots.Side.POLICE, WeaponSet.resolve(pm._officer_weapon), shooter.global_position + Vector3.UP * 1.4, pm.player.global_position + Vector3(0, 1.0, 0.1), pm._ray_exclude(shooter))
+	assert_str(s.last_hit).is_equal("wall")
+	assert_int(downed[0]).is_equal(0)
+
+
+func test_a_police_stray_that_hits_a_gang_member_hits_them_as_any_shot() -> void:
+	var pm := _setup()
+	_gritty_three_stars(pm)
+	var s := _strays(pm)
+	var fm: FactionManager = auto_free(FactionManager.new())
+	fm.holder = pm.holder
+	fm.targets = [pm.player]
+	add_child(fm)
+	s.factions = fm
+	var i := fm.add_turf_around(pm.player.global_position, 30.0, 1)
+	var m: GangMember = fm.members[0]
+	m.global_position = pm.player.global_position + Vector3(-7, 0, 0)
+	s.grid.add_body(m, WorldOccupancy.Kind.GANG)
+	var hp := m.hp
+	s.fire(null, StrayShots.Side.POLICE, WeaponSet.resolve(pm._officer_weapon), pm.player.global_position + Vector3(10, 1.4, 0), pm.player.global_position + Vector3(0, 1.0, 0.1))
+	assert_str(s.last_hit).is_equal("member")
+	assert_float(m.hp).is_less(hp)
+	assert_int(fm.crew_state(i)).is_equal(FactionManager.Crew.ATTACK)
+
+
+func test_a_runner_is_never_fully_settled_on_however_long_the_line_holds() -> void:
+	var shooter := RefCounted.new()
+	ShotOdds.settled(shooter, 0.0, true, 0.0)
+	assert_float(ShotOdds.settled(shooter, 3.3, true, 0.0)).is_equal(1.0)
+	assert_float(ShotOdds.settled(shooter, 3.3, true, 6.0)).is_less(1.0)
+	assert_float(ShotOdds.settled(shooter, 30.0, true, 6.0)).is_less(1.0)

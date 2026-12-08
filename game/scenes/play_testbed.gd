@@ -1041,6 +1041,7 @@ func _setup_factions() -> void:
 	strays.peds = _peds
 	strays.police = _police
 	strays.factions = _factions
+	strays.traffic = _traffic
 	strays.effects = _combat_effects
 	strays.weapons = _shooter.weapons if _shooter != null else null
 	_factions.stray = strays

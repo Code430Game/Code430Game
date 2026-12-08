@@ -110,3 +110,20 @@ func test_query_segment_finds_people_and_boxes_along_a_line_nearest_first() -> v
 	assert_array(hits).is_equal([1, 4, 0])
 	assert_array(Array(grid.query_segment(Vector3(0, 1, 0), Vector3(12, 1, 0), 0.25, WorldOccupancy.Kind.OFFICER))).is_empty()
 	assert_array(Array(grid.query_segment(Vector3(0, 1, 0), Vector3(40, 1, 0), 0.25, WorldOccupancy.Kind.OFFICER))).is_equal([3])
+
+
+## CodeRabbit on #268: circles go by where the line enters them, not by their closest approach,
+## and a line past a box corner farther than the radius is not a hit.
+func test_segment_order_is_by_entry_and_corners_are_exact() -> void:
+	var grid := WorldOccupancy.new()
+	grid.add_person(Vector3(10, 0, 0.74), WorldOccupancy.Kind.PEDESTRIAN)  # 0: entered later
+	grid.add_person(Vector3(10.2, 0, -0.5), WorldOccupancy.Kind.PEDESTRIAN)  # 1: entered first
+	var hits := grid.query_segment_hits(Vector3(0, 0, 0), Vector3(20, 0, 0), 0.25, WorldOccupancy.Kind.PEDESTRIAN)
+	assert_int(hits.size()).is_equal(2)
+	assert_int(int(hits[0].y)).is_equal(1)
+	assert_float(hits[0].x * 20.0).is_equal_approx(9.641, 0.01)
+	# A box at (10, 10), half (1, 2): this diagonal passes 0.283 m from its corner.
+	var miss := WorldOccupancy.segment_box_t(Vector2(8, 15.4), Vector2(15.4, 8), Vector2(10, 10), Vector2.RIGHT, Vector2.DOWN, Vector2(1, 2), 0.25)
+	assert_float(miss).is_equal(-1.0)
+	var near := WorldOccupancy.segment_box_t(Vector2(8, 15.4), Vector2(15.4, 8), Vector2(10, 10), Vector2.RIGHT, Vector2.DOWN, Vector2(1, 2), 0.3)
+	assert_float(near).is_greater_equal(0.0)

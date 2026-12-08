@@ -22,7 +22,7 @@ Each shot fired at the player by a police officer or gang member SHALL hit with 
 - **THEN** a smaller share of shots hit than when they stand still at the same distance
 
 ### Requirement: Stray Shots
-A shot fired at the player that misses SHALL carry on past them along its line to the weapon's range and hit the first person, vehicle or wall in its path: a pedestrian is knocked down, a vehicle takes bullet damage, a wall is marked, a gang member hit by a police stray is hit as by any shot, and a police officer hit by a gang member's stray turns the police on that member.
+A shot fired at the player that misses SHALL carry on past them along its line to the weapon's range and hit the first person, vehicle or wall in its path: a pedestrian is knocked down, a vehicle stops it and takes bullet damage when it carries damage (a drivable car), a wall is marked, a gang member hit by a police stray is hit as by any shot, and a police officer hit by a gang member's stray turns the police on that member.
 
 #### Scenario: A crowd behind the player
 - **WHEN** an officer's shot misses a player standing in front of pedestrians

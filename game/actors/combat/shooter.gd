@@ -125,6 +125,8 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("weapon_slot_%d" % (i + 1)):
 			pick_position(i)
 	_sync_slot()
+	# Before the wheel's early return: time and movement keep settling or loosening the aim.
+	update_aim(delta, Vector2(player.velocity.x, player.velocity.z).length())
 	var choosing := wheel != null and wheel.is_open()
 	player.look_locked = choosing
 	if choosing or (wheel != null and wheel.just_closed()):
@@ -138,7 +140,6 @@ func _physics_process(delta: float) -> void:
 		_update_hud()
 		return
 	var w := weapons.current()
-	update_aim(delta, Vector2(player.velocity.x, player.velocity.z).length())
 	player.aiming = not w.is_empty() and (Input.is_action_pressed("aim") or hold_aim)
 	_show_reticle(player.aiming and w.get("mechanic", "") != "melee")
 	if held != null:

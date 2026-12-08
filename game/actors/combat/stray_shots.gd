@@ -3,7 +3,7 @@ extends RefCounted
 ## Stray shots (update-firefight-cover 3.2): a police or gang shot that misses the player carries
 ## on along its line to the weapon's range and hits the first thing there: a walker is knocked
 ## down (an ambulance answers the `downed` signal) or painted in a non-lethal tone, a car takes
-## the impact's vehicle damage, a member of the other side is hit and turns on the shooter, and
+## the impact's vehicle damage (any car stops it), a member of the other side is hit and turns on the shooter, and
 ## a wall takes a mark. People are found through the world occupancy grid, since most walkers
 ## have no physics body; walls through a physics ray on the world layer.
 
@@ -20,6 +20,7 @@ var grid: WorldOccupancy
 var peds: PedestrianManager
 var police: PoliceManager
 var factions: FactionManager
+var traffic: TrafficManager
 var effects: CombatEffects
 var weapons: WeaponSet  # the impact table (decals, vehicle damage, lethal push)
 
@@ -45,7 +46,7 @@ func fire(shooter: Node3D, side: int, w: Dictionary, from: Vector3, through: Vec
 		wall = shooter.get_world_3d().direct_space_state.intersect_ray(q)
 		if not wall.is_empty():
 			end = wall["position"]
-	var hit := _first_in_grid(shooter, side, from, end)
+	var hit := _first_along(shooter, side, from, end)
 	var kind := str(w.get("impact", "bullet"))
 	var imp: Dictionary = weapons.impact(kind) if weapons != null else {}
 	if not hit.is_empty():
@@ -60,26 +61,55 @@ func fire(shooter: Node3D, side: int, w: Dictionary, from: Vector3, through: Vec
 	return end
 
 
-## The nearest person or car along the path that isn't the shooter, their own side, or a player.
-func _first_in_grid(shooter: Node3D, side: int, from: Vector3, end: Vector3) -> Dictionary:
-	if grid == null:
-		return {}
-	var kinds := WorldOccupancy.Kind.PEDESTRIAN | WorldOccupancy.Kind.TRAFFIC | WorldOccupancy.Kind.TRAFFIC_LOOSE \
-		| WorldOccupancy.Kind.EMERGENCY
-	kinds |= WorldOccupancy.Kind.GANG | WorldOccupancy.Kind.GANG_CAR if side == Side.POLICE else WorldOccupancy.Kind.OFFICER | WorldOccupancy.Kind.POLICE_CAR
+## The nearest person or car along the path that isn't the shooter, their own side, or a player:
+## walkers from the pedestrian manager and cars from the traffic manager (the grid holds only
+## those near a player or knocked loose), officers, gang members and their cars from the grid.
+func _first_along(shooter: Node3D, side: int, from: Vector3, end: Vector3) -> Dictionary:
 	var p0 := Vector2(from.x, from.z)
 	var p1 := Vector2(end.x, end.z)
-	for index in grid.query_segment(from, end, PATH_RADIUS_M, kinds):
-		var f := grid.entry(index)
-		if f.source == shooter or f.source == null:
-			continue
-		var near := Geometry2D.get_closest_point_to_segment(Vector2(f.centre.x, f.centre.z), p0, p1)
-		var t := 0.0 if p0.distance_to(p1) < 0.001 else p0.distance_to(near) / p0.distance_to(p1)
-		var at := from.lerp(end, t)
-		if at.y < f.height.x - 0.2 or at.y > f.height.y + 0.2:
-			continue  # over their head or under the car
-		return {"kind": f.kind, "source": f.source, "at": at}
-	return {}
+	var best := {}
+	var best_t := INF
+	if peds != null:
+		var r := PATH_RADIUS_M + (grid.person_radius_m if grid != null else 0.5)
+		var top := grid.person_height_m if grid != null else 1.8
+		for a in peds.agents:
+			if a.state != Pedestrian.State.WALKING:
+				continue
+			var c := a.position()
+			var t := WorldOccupancy.segment_circle_t(p0, p1, Vector2(c.x, c.z), r)
+			if t >= 0.0 and t < best_t and _at_height(from.lerp(end, t).y, c.y, c.y + top):
+				best_t = t
+				best = {"kind": WorldOccupancy.Kind.PEDESTRIAN, "source": a, "at": from.lerp(end, t)}
+	if traffic != null:
+		for a in traffic.agents:
+			var tr: Transform3D = a.body.global_transform if a.body != null and a.body.is_inside_tree() else a.transform
+			var c := tr.origin
+			var right := Vector2(tr.basis.x.x, tr.basis.x.z).normalized()
+			var fwd := Vector2(tr.basis.z.x, tr.basis.z.z).normalized()
+			var t := WorldOccupancy.segment_box_t(p0, p1, Vector2(c.x, c.z), right, fwd, Vector2(a.width_m, a.length_m) * 0.5, PATH_RADIUS_M)
+			if t >= 0.0 and t < best_t and _at_height(from.lerp(end, t).y, c.y, c.y + a.height_m):
+				best_t = t
+				best = {"kind": WorldOccupancy.Kind.TRAFFIC, "source": a.body if a.body != null else a, "at": from.lerp(end, t)}
+	if grid != null:
+		# The player's car left standing and knocked-loose traffic are only in the grid.
+		var kinds := WorldOccupancy.Kind.EMERGENCY | WorldOccupancy.Kind.PLAYER_CAR | WorldOccupancy.Kind.TRAFFIC_LOOSE
+		kinds |= WorldOccupancy.Kind.GANG | WorldOccupancy.Kind.GANG_CAR if side == Side.POLICE else WorldOccupancy.Kind.OFFICER | WorldOccupancy.Kind.POLICE_CAR
+		for hit in grid.query_segment_hits(from, end, PATH_RADIUS_M, kinds):
+			if hit.x >= best_t:
+				break  # sorted: nothing after this is nearer
+			var f := grid.entry(int(hit.y))
+			if f.source == shooter or f.source == null:
+				continue
+			var at := from.lerp(end, hit.x)
+			if not _at_height(at.y, f.height.x, f.height.y):
+				continue  # over their head or under the car
+			best = {"kind": f.kind, "source": f.source, "at": at}
+			break
+	return best
+
+
+static func _at_height(y: float, bottom: float, top: float) -> bool:
+	return y >= bottom - 0.2 and y <= top + 0.2
 
 
 func _apply(hit: Dictionary, shooter: Node3D, side: int, w: Dictionary, imp: Dictionary, from: Vector3, at: Vector3) -> void:
@@ -110,8 +140,11 @@ func _apply(hit: Dictionary, shooter: Node3D, side: int, w: Dictionary, imp: Dic
 		last_hit = "member"
 		factions.hit_member(source as GangMember, w, at, from)
 		return
-	if source is VehicleBody3D and "damage" in source:
-		var dmg: VehicleDamage = (source as Object).get("damage")
-		if dmg != null:
-			last_hit = "vehicle"
-			dmg.take(float(imp.get("vehicle_damage", 0.0)), (source as Node3D).to_local(at))
+	# Any car stops the shot; one that carries damage (a drivable car) takes it. Traffic has no
+	# damage model, so a traffic car is marked where it was struck.
+	last_hit = "vehicle"
+	var dmg: VehicleDamage = (source as Object).get("damage") if source is Node3D and "damage" in source else null
+	if dmg != null:
+		dmg.take(float(imp.get("vehicle_damage", 0.0)), (source as Node3D).to_local(at))
+	elif effects != null and effects.is_inside_tree() and source is Node3D:
+		effects.mark(str(imp.get("decal", "")), at, ((from - at) * Vector3(1, 0, 1)).normalized(), 0)

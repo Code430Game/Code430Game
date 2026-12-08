@@ -240,13 +240,21 @@ func query_circle(centre: Vector3, radius: float, kinds: int) -> PackedInt32Arra
 ## Finds footprints within `radius` of the ground segment from `a` to `b` (update-firefight-cover:
 ## a stray shot's path), nearest to `a` first. Heights are not checked here.
 func query_segment(a: Vector3, b: Vector3, radius: float, kinds: int) -> PackedInt32Array:
+	var result := PackedInt32Array()
+	for hit in query_segment_hits(a, b, radius, kinds):
+		result.append(int(hit.y))
+	return result
+
+
+## As `query_segment`, with where each is first touched: (t from 0 at `a` to 1 at `b`, index).
+func query_segment_hits(a: Vector3, b: Vector3, radius: float, kinds: int) -> Array[Vector2]:
 	var start := Time.get_ticks_usec() if measure_cost else 0
 	query_calls += 1
 	var p0 := Vector2(a.x, a.z)
 	var p1 := Vector2(b.x, b.z)
 	var low := _cell(Vector2(minf(p0.x, p1.x), minf(p0.y, p1.y)) - Vector2.ONE * radius)
 	var high := _cell(Vector2(maxf(p0.x, p1.x), maxf(p0.y, p1.y)) + Vector2.ONE * radius)
-	var found: Array[Vector2] = []  # (t along the segment, index)
+	var found: Array[Vector2] = []
 	for x in range(low.x, high.x + 1):
 		for z in range(low.y, high.y + 1):
 			var bucket: Cell = _cells.get(_cell_key(x, z))
@@ -265,46 +273,86 @@ func query_segment(a: Vector3, b: Vector3, radius: float, kinds: int) -> PackedI
 				candidates_tested += 1
 				if footprint.kind & kinds == 0:
 					continue
-				var t := _segment_hit(footprint, p0, p1, radius)
+				var t := -1.0
+				var c := Vector2(footprint.centre.x, footprint.centre.z)
+				if footprint.radius > 0.0:
+					t = segment_circle_t(p0, p1, c, footprint.radius + radius)
+				else:
+					t = segment_box_t(p0, p1, c, footprint.right, footprint.forward, footprint.half_size, radius)
 				if t >= 0.0:
 					found.append(Vector2(t, index))
 	found.sort()
-	var result := PackedInt32Array()
-	for f in found:
-		result.append(int(f.y))
 	if measure_cost:
 		cost_usec += Time.get_ticks_usec() - start
-	return result
+	return found
 
 
-## Where along the segment (0 to 1) it first comes within `radius` of the footprint, or -1.
-func _segment_hit(footprint: ObstacleFootprint, p0: Vector2, p1: Vector2, radius: float) -> float:
-	var c := Vector2(footprint.centre.x, footprint.centre.z)
-	if footprint.radius > 0.0:
-		var near := Geometry2D.get_closest_point_to_segment(c, p0, p1)
-		if near.distance_to(c) > footprint.radius + radius:
-			return -1.0
-		var length := p0.distance_to(p1)
-		return 0.0 if length < 0.001 else p0.distance_to(near) / length
-	# A box: the segment in the box's frame against the box grown by `radius` (slab test).
-	var a := Vector2((p0 - c).dot(footprint.right), (p0 - c).dot(footprint.forward))
-	var b := Vector2((p1 - c).dot(footprint.right), (p1 - c).dot(footprint.forward))
-	var half := footprint.half_size + Vector2.ONE * radius
+## Where the segment from `p0` to `p1` first comes within `r` of `c` (0 to 1), or -1.
+static func segment_circle_t(p0: Vector2, p1: Vector2, c: Vector2, r: float) -> float:
+	var d := p1 - p0
+	var f := p0 - c
+	if f.length_squared() <= r * r:
+		return 0.0  # starts inside
+	var aa := d.length_squared()
+	if aa < 0.000001:
+		return -1.0
+	var bb := 2.0 * f.dot(d)
+	var cc := f.length_squared() - r * r
+	var disc := bb * bb - 4.0 * aa * cc
+	if disc < 0.0:
+		return -1.0
+	var t := (-bb - sqrt(disc)) / (2.0 * aa)
+	return t if t >= 0.0 and t <= 1.0 else -1.0
+
+
+## Where the segment first comes within `r` of a box (centre `c`, axes `right` and `forward`,
+## half sizes `half`), 0 to 1, or -1. A slab test on the box grown by `r` finds the entry; a
+## contact past a corner farther than `r` from the box itself is rejected.
+static func segment_box_t(p0: Vector2, p1: Vector2, c: Vector2, right: Vector2, forward: Vector2,
+		half: Vector2, r: float) -> float:
+	var a := Vector2((p0 - c).dot(right), (p0 - c).dot(forward))
+	var b := Vector2((p1 - c).dot(right), (p1 - c).dot(forward))
+	var grown := half + Vector2.ONE * r
 	var t0 := 0.0
 	var t1 := 1.0
 	var d := b - a
 	for axis in range(2):
 		if absf(d[axis]) < 0.000001:
-			if absf(a[axis]) > half[axis]:
+			if absf(a[axis]) > grown[axis]:
 				return -1.0
 			continue
-		var ta := (-half[axis] - a[axis]) / d[axis]
-		var tb := (half[axis] - a[axis]) / d[axis]
+		var ta := (-grown[axis] - a[axis]) / d[axis]
+		var tb := (grown[axis] - a[axis]) / d[axis]
 		t0 = maxf(t0, minf(ta, tb))
 		t1 = minf(t1, maxf(ta, tb))
 		if t0 > t1:
 			return -1.0
-	return t0
+	# Corner check: the true distance from the segment to the box, not to the grown box.
+	if _segment_box_distance(a, b, half) > r + 0.0001:
+		return -1.0
+	var p := a.lerp(b, t0)
+	var outside := (p.abs() - half).max(Vector2.ZERO)
+	if outside.length() <= r + 0.0001:
+		return t0
+	# Entered the grown box at a rounded corner: step to where the corner circle is reached.
+	var corner := Vector2(signf(p.x) * half.x, signf(p.y) * half.y)
+	return segment_circle_t(a, b, corner, r)
+
+
+static func _segment_box_distance(a: Vector2, b: Vector2, half: Vector2) -> float:
+	var rect := Rect2(-half, half * 2.0)
+	if rect.has_point(a) or rect.has_point(b):
+		return 0.0
+	var corners := [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]
+	for i in range(4):
+		if Geometry2D.segment_intersects_segment(a, b, corners[i], corners[(i + 1) % 4]) != null:
+			return 0.0
+	var best := INF
+	for q: Vector2 in [a, b]:
+		best = minf(best, q.distance_to(q.clamp(-half, half)))
+	for k: Vector2 in corners:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(k, a, b).distance_to(k))
+	return best
 
 
 ## Registers a person at a simulation position.
