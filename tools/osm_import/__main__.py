@@ -109,7 +109,8 @@ def _carry_extras(previous: Path, out: Path, paths: dict[str, Path], required: s
     generated.update(
         Path(name)
         for name, _, _ in GENERATED
-        if name not in {"lap.v0.json", "turf.v0.json"} and Path(name) not in required
+        if name not in {"lap.v0.json", "turf.v0.json", "pickups.v0.json"}
+        and Path(name) not in required
     )
     for source in sorted(previous.rglob("*")):
         rel = source.relative_to(previous)

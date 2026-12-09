@@ -341,7 +341,10 @@ func _load_and_start(dir: String) -> void:
 	_setup_net()
 	_setup_billboards()
 	_setup_shop_signs()
-	ContentMode.mode_changed.connect(func(_id: String) -> void: _refresh_session_status())
+	ContentMode.mode_changed.connect(func(_id: String) -> void:
+		_refresh_session_status()
+		if _stars_label != null and _player != null and _wanted != null:
+			_update_stars())  # the armour glyph follows the tone
 	if _open_creator_at_start:
 		get_tree().create_timer(1.5).timeout.connect(_open_creator)
 	if _wanted_at_start > 0 and _wanted != null:

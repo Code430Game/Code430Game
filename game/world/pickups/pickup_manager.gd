@@ -43,8 +43,12 @@ static func load_spots(pack_dir: String) -> Array:
 
 
 func place_all(spots: Array) -> void:
-	for s: Dictionary in spots:
-		var at: Array = s.get("at", [])
+	for s: Variant in spots:
+		if not (s is Dictionary) or not (s.get("at") is Array) or not ((s["at"] as Array).size() in [2, 3]) \
+				or (s["at"] as Array).any(func(v: Variant) -> bool: return not (v is float or v is int)):
+			push_warning("PickupManager: skipping a pickup with no usable position: %s" % [s])
+			continue
+		var at: Array = s["at"]
 		var pos := Vector3(float(at[0]), 0.0, float(at[1])) if at.size() == 2 else Vector3(float(at[0]), float(at[1]), float(at[2]))
 		if at.size() == 2:
 			pos.y = _ground_at(pos)
@@ -70,7 +74,7 @@ func drop(kind: String, at: Vector3) -> Pickup:
 	var cfg: Dictionary = data.get("drops", {})
 	while drops.size() >= int(cfg.get("max", 6)):
 		_remove_drop(drops[0])
-	at.y = _ground_at(at)
+	at.y = _floor_at(at)
 	var p := _make(kind, at)
 	p.expire_left_s = float(cfg.get("despawn_s", 45.0))
 	drops.append(p)
@@ -182,6 +186,17 @@ func _remove_drop(p: Pickup) -> void:
 func _on_tone_changed(_id: String) -> void:
 	for p in placed + drops:
 		p.set_model(str(_variant(p.kind).get("model", "")))
+
+
+## The floor under `at` (a road deck, a garage level, the ground), found by a short ray down
+## from just above it; the terrain or `at.y` when nothing is hit.
+func _floor_at(at: Vector3) -> float:
+	if is_inside_tree() and at.is_finite():
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.0, at + Vector3.DOWN * 3.0, 1)  # the world layer
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and (hit["normal"] as Vector3).y >= 0.7:
+			return (hit["position"] as Vector3).y
+	return _ground_at(at) if not at.is_finite() or is_nan(at.y) else at.y
 
 
 func _ground_at(at: Vector3) -> float:

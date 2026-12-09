@@ -16,7 +16,7 @@ const REPORT_PLAY_LOG_MAX_BYTES := 16 * 1024
 ## identifiers stay in the local file. The relay validates the same vocabulary against its schema.
 const REPORT_IDS := {
 	"kind": ["auto", "clear", "overcast", "rain", "snow", "fog",
-		"map", "character", "story", "system", "helicopter"],
+		"map", "character", "story", "system", "helicopter", "health", "armour"],
 	"tone": ["clean", "gritty", "dystopia"],
 	"target_kind": ["officer", "gang", "pedestrian"],
 	"impact": ["paint", "bullet", "energy", "blade", "fist", "net"],

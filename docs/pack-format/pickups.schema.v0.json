@@ -23,7 +23,7 @@
             "maxItems": 3,
             "items": {"type": "number"}
           },
-          "respawn_s": {"type": "number", "minimum": 0}
+          "respawn_s": {"type": "number", "exclusiveMinimum": 0}
         }
       }
     }

@@ -170,3 +170,28 @@ func test_the_minimap_lists_close_ready_pickups_only() -> void:
 	assert_bool(list[0]["dropped"]).is_true()
 	ContentMode.set_mode("clean", false)
 	assert_array(m.nearby(player.global_position)).is_empty()
+
+
+func test_a_bad_spot_is_skipped_and_the_rest_load() -> void:
+	var r := _rig()
+	var m: PickupManager = r[0]
+	m.place_all([{"id": "bad", "kind": "health", "at": []}, "junk", {"id": "ok", "kind": "armour", "at": [5, 2, 5]}])
+	assert_int(m.placed.size()).is_equal(1)
+	assert_vector(m.placed[0].global_position).is_equal(Vector3(5, 2, 5))
+
+
+func test_a_drop_lands_on_the_deck_it_fell_on() -> void:
+	var r := _rig()
+	var m: PickupManager = r[0]
+	m.ground = func(_x: float, _z: float) -> float: return 0.0  # the terrain far below
+	var deck := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(10, 0.5, 10)
+	shape.shape = box
+	deck.add_child(shape)
+	m.get_parent().add_child(deck)
+	deck.global_position = Vector3(40, 7.75, 0)  # top at y = 8
+	await get_tree().physics_frame
+	var p := m.drop("health", Vector3(40, 8.1, 0))
+	assert_float(p.global_position.y).is_equal_approx(8.0, 0.01)

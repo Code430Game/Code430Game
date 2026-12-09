@@ -19,7 +19,7 @@
 - [ ] 2.2 `pickups.v0.json` schema and validator; placed pickups with respawn; the proving ground's (turf block and alleys) and a handful per Ottawa pack; tests
 - [ ] 2.3 Drops from downed officers and gang members (weapon, some ammo, sometimes health, gang cash); despawn and per-area cap; tests
 - [ ] 2.4 Tone variants: what each pickup is per tone; no lethal item when `lethal_weapons` is off; tests
-- [ ] 2.5 Co-op: host-owned pickups, first taker gets it; tests
+- [ ] 2.5 Co-op: host-owned pickups (placed and dropped, so a guest sees the drops of downs the host adjudicates), first taker gets it; tests
 
 ## 3. Covert gun shops
 - [ ] 3.1 A few vacant storefront bays per district chosen by seed (plus overrides) as covert shops: For Lease front, papered windows, a side or back door; importer and pack data; tests

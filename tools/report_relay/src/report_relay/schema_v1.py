@@ -196,7 +196,7 @@ SCHEMA_JSON = r"""
             "driving": {"type": "boolean"},
             "enabled": {"type": "boolean"},
             "helicopter": {"type": "boolean"},
-            "kind": {"enum": ["auto", "clear", "overcast", "rain", "snow", "fog", "map", "character", "story", "system", "helicopter"]},
+            "kind": {"enum": ["auto", "clear", "overcast", "rain", "snow", "fog", "map", "character", "story", "system", "helicopter", "health", "armour"]},
             "tone": {"enum": ["clean", "gritty", "dystopia"]}
           }
         }
