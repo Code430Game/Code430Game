@@ -1,7 +1,7 @@
 ## 0. Answer key
-- [ ] 0.1 Label the last 40 in-game reports with the area they really were (from their fixes);
-      a table in this change for the human to skim
-- [ ] 0.2 The new area list (police; fights and gangs with weapons and pickups; HUD with
+- [x] 0.1 Label the last 39 in-game reports with the area they really were (from their fixes);
+      a table in this change for the human to skim (`answer-key.md`)
+- [x] 0.2 The new area list (police; fights and gangs with weapons and pickups; HUD with
       controls and menus) checked against the key: every report has a fitting area
 - [ ] 0.3 Replay the key through the summary step with free models (`--dry-run`); record how
       often its area matches; the threshold for letting it set labels agreed with the human

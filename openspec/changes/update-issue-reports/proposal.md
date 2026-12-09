@@ -16,11 +16,11 @@ toggles instead of drop-downs, more icons and less text, after some design work.
 - **The issue page leads with the wrong things.** It opens with the player's raw text and a
   table of machine details; the screenshot and the AI's clearer summary come later or in a
   comment.
-- **The areas are wrong and the AI's corrections go nowhere.** Of the last 40 reports, 31 were
+- **The areas are wrong and the AI's corrections go nowhere.** Of the last 39 reports, 28 were
   filed as "Roads and junctions" (police, gang, pickup and ambulance reports among them). The
   AI suggested a different area on 13, but 7 of those were "Other", because the list has no
   place for police, fights, gangs, pickups or the HUD; and a suggestion is only a line in a
-  comment, never a label. `needs-triage` is on all 40, closed ones included, so it means
+  comment, never a label. `needs-triage` is on all of them, closed ones included, so it means
   nothing.
 - **The form is a wall of drop-downs and words**, slow on a controller.
 
@@ -43,7 +43,7 @@ toggles instead of drop-downs, more icons and less text, after some design work.
   weapons and pickups), and the HUD (with controls and menus) join the list. The AI's area
   becomes the `area:` label; the player's pick is kept in the summary as "filed as".
   `needs-triage` is dropped: an issue being open is the triage state.
-- **An answer key first:** the last 40 reports get the area they really were (most are fixed,
+- **An answer key first:** the last 39 reports get the area they really were (most are fixed,
   so the fix says which), the human skims the list, and the AI's area pick is measured against
   it, with free models only, before it is allowed to set labels.
 
