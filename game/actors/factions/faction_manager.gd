@@ -785,11 +785,16 @@ static func outcome() -> String:
 	return o if o == "tag_out" or ContentMode.flag("violence") else "tag_out"
 
 
+## A hit rocks member `m` back from `from`, stopping at a wall or vehicle like a step does: an
+## unchecked push near a wall put them inside it, and a walker already inside may walk out the
+## far side (#290).
 func _stagger(m: GangMember, from: Vector3) -> void:
 	var away := m.global_position - from
 	away.y = 0.0
 	if away.length() > 0.01:
-		m.global_position += away.normalized() * float(config.get("stagger_push_m", 0.5))
+		var push := away.normalized() * float(config.get("stagger_push_m", 0.5))
+		var space := m.get_world_3d().direct_space_state if m.is_inside_tree() else null
+		m.global_position += FootBlock.clip(space, m.global_position, push, float(config.get("body_radius_m", 0.32)), _walk_exclude())
 	m.stagger_t = float(config.get("stagger_s", 0.5))
 	_hold_pose(m, PoliceManager.stagger_pose(), {})
 
