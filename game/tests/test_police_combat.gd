@@ -612,7 +612,7 @@ func test_a_car_closing_on_the_sensor_reports_a_strike() -> void:
 	add_child(s)
 	s.global_position = Vector3.ZERO
 	var got: Array = []
-	s.struck.connect(func(v: Node3D, vel: Vector3) -> void: got.append(vel))
+	s.struck.connect(func(v: Node3D, vel: Vector3, closing: float) -> void: got.append(vel))
 	var car: VehicleBody3D = auto_free(VehicleBody3D.new())
 	add_child(car)
 	car.global_position = Vector3(0, 0, 3)
@@ -626,3 +626,51 @@ func test_a_car_closing_on_the_sensor_reports_a_strike() -> void:
 	add_child(wall)
 	s._on_body_entered(wall)
 	assert_int(got.size()).override_failure_message("a wall is no vehicle").is_equal(1)
+
+
+func test_a_slow_car_that_speeds_up_inside_the_sensor_still_strikes_once() -> void:
+	var s: VehicleSensor = auto_free(VehicleSensor.new())
+	add_child(s)
+	s.global_position = Vector3.ZERO
+	var got: Array = []
+	s.struck.connect(func(v: Node3D, vel: Vector3, closing: float) -> void: got.append(closing))
+	var car: VehicleBody3D = auto_free(VehicleBody3D.new())
+	add_child(car)
+	car.global_position = Vector3(0, 0, 1)
+	car.linear_velocity = Vector3(0, 0, -0.5)  # creeping in: a touch
+	s._on_body_entered(car)
+	assert_int(got.size()).is_equal(0)
+	car.linear_velocity = Vector3(0, 0, -9)  # then floors it without leaving
+	s._physics_process(1.0 / 60.0)
+	assert_int(got.size()).is_equal(1)
+	s._physics_process(1.0 / 60.0)
+	assert_int(got.size()).override_failure_message("one contact strikes once").is_equal(1)
+
+
+func test_an_officers_stagger_stops_at_their_own_patrol_car() -> void:
+	_use_mode("gritty")
+	var pm := _setup()
+	pm.set_physics_process(false)
+	pm.set_process(false)
+	var o := pm.place_officer(Vector3(3.2, 0, 0))
+	var car := StaticBody3D.new()  # stands in for the patrol car: what matters is it is theirs
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 4, 6)
+	shape.shape = box
+	car.add_child(shape)
+	pm.holder.add_child(car)
+	car.global_position = Vector3(4, 2, 0)
+	o.set_meta("car", car)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	pm._stagger(o, Vector3(0, 0, 0))
+	assert_float(o.global_position.x).override_failure_message("pushed into their own car: x %.2f" % o.global_position.x).is_less_equal(3.75 - 0.3)
+	o.remove_meta("car")
+
+
+func test_a_glancing_car_only_staggers_an_officer() -> void:
+	_use_mode("gritty")
+	var pm := _setup()
+	var o := pm.place_officer(Vector3(0, 0, -6))
+	assert_str(pm.strike_officer(o, null, Vector3(8, 0, -2), 2.0)).is_equal("stagger")

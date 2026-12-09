@@ -215,18 +215,33 @@ func _report_member_hit(_turf: int, seed: int, weapon_id: String, pos: Vector3, 
 	factions.hit_member(m, factions.weapon(weapon_id) if weapon_id != "fist" else {"id": "fist", "impact": "fist", "lethal": false}, pos, from)
 
 
+## The host's answer to this guest's car strike (add-car-strikes-on-foot): "stagger", "down" or
+## "tagged" at `at`, so the guest bumps their own car and their own police count it.
+signal member_strike_result(result: String, velocity: Vector3, at: Vector3)
+
+
 ## A guest's car struck a gang member (add-car-strikes-on-foot): the host decides it.
-func report_member_strike(seed: int, velocity: Vector3) -> void:
-	_report_member_strike.rpc_id(1, seed, velocity)
+func report_member_strike(seed: int, velocity: Vector3, closing: float) -> void:
+	_report_member_strike.rpc_id(1, seed, velocity, closing)
 
 
 @rpc("any_peer", "reliable")
-func _report_member_strike(seed: int, velocity: Vector3) -> void:
+func _report_member_strike(seed: int, velocity: Vector3, closing: float) -> void:
 	if not Session.is_host() or factions == null:
 		return
+	var sender := multiplayer.get_remote_sender_id()
 	var m := factions.member_by_seed(seed)
-	if m != null:
-		factions.strike_member(m, null, velocity, true)
+	if m == null:
+		return
+	var at := m.global_position
+	var result := factions.strike_member(m, null, velocity, closing, true)
+	if result != "" and sender > 0:
+		_member_strike_result.rpc_id(sender, result, velocity, at)
+
+
+@rpc("authority", "reliable")
+func _member_strike_result(result: String, velocity: Vector3, at: Vector3) -> void:
+	member_strike_result.emit(result, velocity, at)
 
 
 @rpc("authority", "reliable")

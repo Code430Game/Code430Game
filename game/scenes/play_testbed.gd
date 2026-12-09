@@ -1235,8 +1235,17 @@ func _setup_net() -> void:
 	if _factions != null:
 		_factions.on_guest_hit = func(turf: int, seed: int, weapon_id: String, pos: Vector3, from: Vector3) -> void:
 			_world_sync.report_member_hit(turf, seed, weapon_id, pos, from)
-		_factions.on_guest_strike = func(seed: int, velocity: Vector3) -> void:
-			_world_sync.report_member_strike(seed, velocity)
+		_factions.on_guest_strike = func(seed: int, velocity: Vector3, closing: float) -> void:
+			_world_sync.report_member_strike(seed, velocity, closing)
+		# The host accepted this guest's strike: bump their own car and let their own police
+		# count a run-down (each peer keeps its own police for now, add-coop-multiplayer 6.1).
+		_world_sync.member_strike_result.connect(func(result: String, velocity: Vector3, at: Vector3) -> void:
+			if result in ["down", "tagged"]:
+				var car := _driven_car()
+				if car != null and velocity.length() > 0.01:
+					car.apply_central_impulse(-velocity.normalized() * float(_factions.config.get("strike_car_impulse_ns", 2000.0)))
+				if _wanted != null:
+					_wanted.report("run_down", at))
 	_world_sync.helicopter_granted.connect(_on_helicopter_granted)
 	if _traffic != null:
 		_traffic.mirror_hit.connect(func(p: Vector3, v: Vector3) -> void: _world_sync.report_hit(p, v))

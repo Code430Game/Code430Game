@@ -19,8 +19,8 @@ A vehicle closing on a gang member on foot faster than a configured strike speed
 - **THEN** the wanted level rises for `run_down`
 
 ### Requirement: Strikes In Co-op
-In co-op the host SHALL decide every vehicle strike on a gang member or officer: a guest's strike SHALL be forwarded to the host, which applies the outcome, and every peer SHALL see the host's result.
+In co-op the host SHALL decide every vehicle strike on a gang member: a guest's strike SHALL be forwarded to the host, which applies the outcome, every peer SHALL see the host's result, and the host SHALL answer the guest so the guest's car is bumped and the guest's own police count a run-down. Officers are not shared between peers yet (each peer runs its own police, add-coop-multiplayer 6.1), so each peer SHALL decide strikes on its own officers until they are.
 
 #### Scenario: A guest drives into a gang member
 - **WHEN** a guest drives into a gang member at 40 km/h in gritty
-- **THEN** the host knocks the member down and every peer sees them thrown and out of the fight
+- **THEN** the host knocks the member down, every peer sees them thrown and out of the fight, and the guest's car is bumped back

@@ -51,7 +51,7 @@ var stray: StrayShots
 var effects: CombatEffects
 var mirror: bool = false  # guest: members come from snapshots, nothing is simulated
 var on_guest_hit: Callable = Callable()  # guest: forwards a hit to the host (turf, seed, weapon, pos, from)
-var on_guest_strike: Callable = Callable()  # guest: forwards their car's strike to the host (seed, velocity)
+var on_guest_strike: Callable = Callable()  # guest: forwards their car's strike to the host (seed, velocity, closing)
 var log_turf: bool = false
 var ground: Callable = Callable()  # (x, z) -> terrain height or NAN; used before a turf's chunk has collision
 var members: Array[GangMember] = []
@@ -242,7 +242,7 @@ func _make_member(f: Dictionary, turf_i: int, leader: bool, at: Vector3, seed: i
 	m.body.member = m
 	m.add_child(m.body)
 	m.body.sensor.min_speed = float(config.get("strike_min_mps", 1.0))
-	m.body.sensor.struck.connect(func(v: Node3D, vel: Vector3) -> void: strike_member(m, v, vel))
+	m.body.sensor.struck.connect(func(v: Node3D, vel: Vector3, closing: float) -> void: strike_member(m, v, vel, closing))
 	if mirror:
 		m.body.disable(true)  # a guest's replica: the host adjudicates hits; its car sensor reports
 	holder.add_child(m)
@@ -783,27 +783,34 @@ func hit_member(m: GangMember, w: Dictionary, pos: Vector3, from: Vector3, cue: 
 	return result
 
 
-## A vehicle closing at `velocity` struck member `m` (add-car-strikes-on-foot): thrown as a
-## pedestrian is (or tagged out where the tone has no violence) above `strike_mps`, a stagger
-## below it. The car is bumped back; a target's car sets the crew on them. A guest forwards their
-## own car's strike to the host, which applies it with `by_guest` (the guest's car is not here). Returns "stagger", "down", "tagged", "sent" or "".
-func strike_member(m: GangMember, vehicle: Node3D, velocity: Vector3, by_guest: bool = false) -> String:
-	if not is_instance_valid(m):
+## A vehicle moving at `velocity`, closing on member `m` at `closing` m/s (its full speed when
+## < 0), struck them (add-car-strikes-on-foot): thrown as a pedestrian is (or tagged out where the
+## tone has no violence) when it closes faster than `strike_mps`, a stagger below it; the throw
+## carries the full velocity. The car is bumped back; a target's car sets the crew on them. A
+## guest forwards their own car's strike to the host, which applies it with `by_guest` (the
+## guest's car is not here) and answers the guest with the result (WorldSync). A member riding
+## the faction car is never struck. Returns "stagger", "down", "tagged", "sent" or "".
+func strike_member(m: GangMember, vehicle: Node3D, velocity: Vector3, closing: float = -1.0, by_guest: bool = false) -> String:
+	if not is_instance_valid(m) or m.in_car:
 		return ""
+	if closing < 0.0:
+		closing = velocity.length()
 	if mirror:
 		if on_guest_strike.is_valid() and _driven_by_target(vehicle):
-			on_guest_strike.call(m.seed, velocity)
+			on_guest_strike.call(m.seed, velocity, closing)
 			return "sent"
 		return ""
 	if not in_fight(m):
 		return ""
-	var by_target := by_guest or _driven_by_target(vehicle)
+	# The crew turns on a driver it can fight: one of its targets. A guest is not one yet (the
+	# crews fight only the host's player in co-op, add-coop-multiplayer 6.9), so a guest's
+	# strike (`by_guest`) does not send them at the host.
 	var crew := _crews[m.turf_index]
-	if by_target and int(crew["state"]) != Crew.FLEE and int(crew["state"]) != Crew.REGROUP:
+	if _driven_by_target(vehicle) and int(crew["state"]) != Crew.FLEE and int(crew["state"]) != Crew.REGROUP:
 		_set_crew(m.turf_index, Crew.ATTACK)
 	var result := ""
 	var at := m.global_position
-	if velocity.length() < float(config.get("strike_mps", 5.0)):
+	if closing < float(config.get("strike_mps", 5.0)):
 		_stagger(m, at - velocity.normalized())
 		result = "stagger"
 	else:
