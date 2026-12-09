@@ -26,7 +26,7 @@ Each peer SHALL be authoritative over its own character and the vehicle it drive
 - **THEN** authority over that vehicle transfers to that client and its movement is driven by that client's input
 
 ### Requirement: Host-Owned World
-The host SHALL be authoritative over traffic, pedestrians, mission state, world time, weather, and the session tone mode.
+The host SHALL be authoritative over traffic, pedestrians, gangs, the police (officers, cars, helicopters and each player's wanted level), emergency services, pickups, mission state, world time, weather, and the session tone mode, and every peer SHALL see the host's state of each.
 
 #### Scenario: Tone mode on join
 - **WHEN** a client joins a session whose host selected the `clean` tone mode
@@ -52,3 +52,15 @@ When a Steam Deck hosts, the game SHALL scale per-player simulation bubbles so t
 #### Scenario: Deck hosting two players
 - **WHEN** a Steam Deck hosts a session with two clients driving in different districts
 - **THEN** host frame time stays at or under 33.3 ms
+
+### Requirement: Feature Parity
+Co-op SHALL keep the single-player game: every gameplay feature SHALL work for every peer in a session, and what one player sees of the shared world (police, gangs, pickups, emergency services, damage) every other player near it SHALL see too. A feature that does not yet work in co-op SHALL be listed as a co-op gap with a task to close it.
+
+#### Scenario: Police chase a guest
+- **WHEN** a guest commits a witnessed crime in a session
+- **THEN** the guest gets the wanted level, and the officers and cars that chase them are seen by every peer near them
+
+#### Scenario: A guest runs down an officer
+- **WHEN** a guest drives into an officer on foot at 40 km/h in gritty
+- **THEN** the officer is thrown on every peer's screen and the guest's wanted level rises for assaulting an officer
+
