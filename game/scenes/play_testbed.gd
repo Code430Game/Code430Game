@@ -620,6 +620,7 @@ func _start_holdout() -> void:
 	at.y = _pack.ground_height(at.x, at.z)
 	var holdout := HoldoutRange.new()
 	holdout.name = "HoldoutRange"
+	holdout.process_mode = Node.PROCESS_MODE_PAUSABLE  # the testbed itself always runs; the range stops with the game
 	add_child(holdout)
 	var stand := holdout.build(at, _player._yaw)
 	_player.global_position = stand + Vector3.UP * 0.2

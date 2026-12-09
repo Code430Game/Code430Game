@@ -14,6 +14,10 @@ const CORRIDOR_M := 24.0
 const WALL_HEIGHT_M := 4.0
 const WALL_THICK_M := 0.4
 const FIRE_EVERY_S := 0.6
+## Aim this far above an officer's feet. Chest height (1.1) is hidden by the dock's edge when
+## the officer stands against the dock; this clears it.
+const AIM_HEIGHT_M := 1.5
+const EYE_HEIGHT_M := 1.6
 
 var player: Player
 var shooter: Shooter
@@ -79,13 +83,13 @@ static func aim_angles(from: Vector3, to: Vector3) -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
-	if player == null or shooter == null or player.is_driving():
-		return
+	if player == null or shooter == null or player.is_driving() or player.stuck_s > 0.0:
+		return  # a netted player cannot shoot
 	_next_shot_s -= delta
 	var target := nearest_officer(player.global_position)
 	if target == null:
 		return
-	var aim := aim_angles(player.aim_transform().origin, target.global_position + Vector3.UP * 1.1)
+	var aim := aim_angles(player.aim_transform().origin, target.global_position + Vector3.UP * AIM_HEIGHT_M)
 	player.aiming = true
 	shooter.hold_aim = true
 	player.aim_at(aim.x, aim.y)

@@ -37,3 +37,13 @@ func test_the_scripted_aim_points_at_a_target_ahead_and_below() -> void:
 	assert_float(aim.x).is_equal_approx(0.0, 0.001)
 	assert_float(aim.y).is_less(0.0)
 	assert_float(HoldoutRange.aim_angles(Vector3.ZERO, Vector3(-5.0, 0.0, 0.0)).x).is_equal_approx(PI * 0.5, 0.001)
+
+
+func test_the_aim_clears_the_dock_edge_for_an_officer_against_the_dock() -> void:
+	# In the dock's own frame: the player's eye, the dock's front edge, an officer touching it.
+	var eye := Vector3(0.0, HoldoutRange.DOCK_HEIGHT_M + HoldoutRange.EYE_HEIGHT_M, -HoldoutRange.DOCK_HALF_DEPTH_M + HoldoutRange.STAND_BACK_M)
+	var edge_z := -HoldoutRange.DOCK_HALF_DEPTH_M
+	var target := Vector3(0.0, HoldoutRange.AIM_HEIGHT_M, edge_z - 0.32)
+	var t := (edge_z - eye.z) / (target.z - eye.z)
+	assert_float(lerpf(eye.y, target.y, t)).is_greater(HoldoutRange.DOCK_HEIGHT_M + 0.05)
+
