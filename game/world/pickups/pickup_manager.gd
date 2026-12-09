@@ -97,6 +97,16 @@ func step(delta: float) -> void:
 	_try_take()
 
 
+## Pickups ready to take within `minimap_m` of `at`, for the minimap: [{"at", "kind", "dropped"}].
+func nearby(at: Vector3) -> Array:
+	var out: Array = []
+	var r := float(data.get("minimap_m", 90.0))
+	for p in placed + drops:
+		if p.available() and Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() <= r:
+			out.append({"at": p.global_position, "kind": p.kind, "dropped": drops.has(p)})
+	return out
+
+
 ## What taking `kind` would give the player now (0 when it would give nothing).
 func would_give(kind: String) -> float:
 	if player == null or not kinds.has(kind):

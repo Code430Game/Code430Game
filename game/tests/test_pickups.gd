@@ -153,3 +153,20 @@ func test_the_proving_ground_places_health_and_armour() -> void:
 	for s: Dictionary in spots:
 		kinds[s["kind"]] = true
 	assert_bool(kinds.has("health") and kinds.has("armour")).override_failure_message("spots %s" % [spots]).is_true()
+
+
+func test_the_minimap_lists_close_ready_pickups_only() -> void:
+	var r := _rig()
+	var m: PickupManager = r[0]
+	var player: Player = r[1]
+	var near := m.place("health", Vector3(20, 0, 0))
+	m.place("armour", Vector3(float(m.data["minimap_m"]) + 10.0, 0, 0))
+	m.drop("health", Vector3(0, 0, 30))
+	var list := m.nearby(player.global_position)
+	assert_int(list.size()).is_equal(2)
+	near.take(60.0)
+	list = m.nearby(player.global_position)
+	assert_int(list.size()).is_equal(1)
+	assert_bool(list[0]["dropped"]).is_true()
+	ContentMode.set_mode("clean", false)
+	assert_array(m.nearby(player.global_position)).is_empty()

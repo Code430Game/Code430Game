@@ -30,6 +30,7 @@
     "despawn_s": 45.0,
     "max": 6
   },
+  "minimap_m": 90.0,
   "take_radius_m": 1.1,
   "take_height_m": 1.8,
   "max_armour": 100.0

@@ -4,6 +4,8 @@
 - [x] 0.3 `PickupManager`: walk over to take; health and armour applied up to their max, a pickup that would give nothing stays; respawn after its time; the tone switch rebuilds or hides them; no pickups while driving; tests
 - [x] 0.4 `pickups.v0.json` schema (`docs/pack-format/pickups.schema.v0.json`) and `validate.py`; the proving ground's (`tools/proving_ground`, turf block and alleys) regenerated; the loader reads it; tests
 - [x] 0.5 Drops: a downed officer or gang member drops health at a configured chance; drops despawn after a time and are capped; tests
+- [x] 0.5a Minimap markers for close pickups (within `minimap_m`): a pulsing diamond in the tone's accent, a cross for health, a bar for armour; tests
+  - 2026-12-08 human: "We should put a mini map marker for close items, thats very cyberpunk."
 - [ ] 0.6 Play-log event `pickup_taken`; `--pickups-near` testbed flag that places one of each beside the spawn for screenshots; `scripts/ci-local.sh --quiet`; Mac screenshots in gritty and dystopia; Deck benchmark on the proving ground against main
   - 2026-12-08: `scripts/ci-local.sh --quiet` passes on the Mac (all seven steps; it also needed main's openspec fixes: the factions Purpose and the add-underpass-interiors delta). Mac screenshots `screenshots/pickups-gritty.png` and `screenshots/pickups-dystopia.png` (`--pickups-near`). Deck benchmark still to run.
 - [ ] 0.7 **Stop: the human takes health and armour on the proving ground and a dropped health pack on Ottawa on the Deck**

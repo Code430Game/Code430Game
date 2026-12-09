@@ -2060,6 +2060,9 @@ func _process(delta: float) -> void:
 		if _police != null:
 			for m: Dictionary in _police.markers():
 				blips.append({"at": m["at"], "shape": "helicopter" if m["kind"] == "helicopter" else "dot", "flash": m["kind"] != "officer", "seen": m["sees"], "searching": m["searching"]})
+		if _pickups != null and _player != null:
+			for pk: Dictionary in _pickups.nearby(_player.global_position):
+				blips.append({"at": pk["at"], "shape": "pickup", "kind": pk["kind"], "color": ContentMode.hud_accent()})
 		_minimap.blips = blips
 	if _seen_badge != null and _wanted != null:
 		_seen_badge.show_wanted(_wanted.stars, _wanted.helicopter_sees, _wanted.ground_sees, _wanted.hidden_progress())

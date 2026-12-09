@@ -34,7 +34,8 @@ var heading_source: Callable = Callable()
 ## `flash` is set; a police marker off the edge is pinned to the edge so the chase reads.
 ## `seen` (default true): a police dot is solid while that unit sees the player and hollow
 ## otherwise; `searching`: the helicopter's ring is dashed while it circles where it lost them
-## (update-police-pursuit 1.3).
+## (update-police-pursuit 1.3). "pickup" (add-pickups): a pulsing diamond in the tone's
+## accent with a cross for health or a bar for armour; never pinned to the edge.
 var blips: Array = []
 ## Fixed places (Services.Place: services and garages), drawn with PlaceIcons, upright, only
 ## while inside the map (add-map-legend).
@@ -102,6 +103,10 @@ func _draw() -> void:
 		var px := centre + off.rotated(rot)
 		var shape := str(b.get("shape", "cross"))
 		var inner := Rect2(Vector2.ZERO, size).grow(-BLIP_EDGE_PX)
+		if shape == "pickup":
+			if inner.has_point(px):
+				_draw_pickup(px, str(b.get("kind", "")), b.get("color", Color.WHITE))
+			continue
 		if shape == "cross":
 			if not inner.has_point(px):
 				continue
@@ -139,6 +144,21 @@ func _draw() -> void:
 ## `px` if it lies inside `inner`, else the point where the line from `centre` towards it
 ## leaves `inner`, so a marker beyond the map's edge sits on the edge in its direction.
 ## A ring of DASHES short arcs around `c`.
+func _draw_pickup(px: Vector2, kind: String, accent: Color) -> void:
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 0.8)
+	var r := 5.5
+	var diamond := PackedVector2Array([px + Vector2(0, -r), px + Vector2(r, 0), px + Vector2(0, r), px + Vector2(-r, 0), px + Vector2(0, -r)])
+	var halo := r + 2.0 + 3.0 * pulse
+	draw_polyline(PackedVector2Array([px + Vector2(0, -halo), px + Vector2(halo, 0), px + Vector2(0, halo), px + Vector2(-halo, 0), px + Vector2(0, -halo)]), Color(accent, 0.6 * (1.0 - pulse)), 1.5)
+	draw_colored_polygon(diamond.slice(0, 4), Color(0.05, 0.06, 0.08, 0.85))
+	draw_polyline(diamond, accent, 1.5)
+	if kind == "health":
+		draw_rect(Rect2(px - Vector2(1, 3), Vector2(2, 6)), accent)
+		draw_rect(Rect2(px - Vector2(3, 1), Vector2(6, 2)), accent)
+	else:
+		draw_rect(Rect2(px - Vector2(2.5, 1), Vector2(5, 2)), accent)
+
+
 func _draw_dashed_ring(c: Vector2, radius: float, colour: Color) -> void:
 	for i in range(DASHES):
 		var a0 := TAU * float(i) / DASHES
