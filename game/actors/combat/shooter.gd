@@ -40,7 +40,6 @@ var effects: CombatEffects
 var impacts: CharacterImpactEffects
 var hit_hud: PlayerHitHUD
 var weapons: WeaponSet
-var hud: Label
 var reticle: Control
 ## How settled the player's own aim is, 0 to 1 (update-firefight-cover 3.4): it settles while
 ## they stand still and loosens as they move; settled, shots go where the reticle points.
@@ -755,16 +754,17 @@ func reticle_centre() -> Vector2:
 	return reticle.get_global_transform() * (reticle.size * 0.5)
 
 
+## The tile's ammo ring (update-player-hud): the magazine left, refilling over a reload; none
+## for a weapon without a magazine. The tile is the only weapon readout.
 func _update_hud() -> void:
-	if hud == null:
+	if tile == null:
 		return
 	var w := weapons.current()
-	if w.is_empty():
-		hud.text = ""
-		return
-	var text := str(w.get("name", ""))
-	if int(w.get("magazine", 0)) > 0:
-		text += "   %d / %d" % [weapons.rounds(), int(w.get("magazine", 0))]
-		if _reload_left > 0.0:
-			text += "   reloading"
-	hud.text = text
+	var mag := int(w.get("magazine", 0))
+	tile.show_rounds(weapons.rounds() if mag > 0 and not w.is_empty() else -1, -1)  # reserve: add-pickups stage 2
+	if w.is_empty() or mag <= 0:
+		tile.show_ammo(-1.0, false)
+	elif _reload_left > 0.0:
+		tile.show_ammo(1.0 - _reload_left / maxf(float(w.get("reload_s", 1.0)), 0.001), true)
+	else:
+		tile.show_ammo(float(weapons.rounds()) / float(mag), false)

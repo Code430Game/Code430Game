@@ -15,8 +15,13 @@ var respawn_s: float = 0.0  # 0: never comes back (a drop)
 var taken_left_s: float = 0.0  # > 0 while waiting to come back
 var expire_left_s: float = INF  # a drop's time left before it despawns
 var spot_id: String = ""
+var dimmed: bool = false  # the player is on it and it would give them nothing (update-player-hud)
+const DIM := 0.35  # albedo and glow kept while dimmed
 var _glow: Array[StandardMaterial3D] = []
+var _mats: Array[StandardMaterial3D] = []
+var _base: Array[Color] = []
 var _t: float = 0.0
+var _spin: float = 0.0  # the model's turn, advanced per frame so dimming slows it without a jump
 var _model_root: Node3D
 
 
@@ -40,6 +45,8 @@ func set_model(variant_model: String) -> void:
 		c.queue_free()
 		_model_root.remove_child(c)
 	_glow.clear()
+	_mats.clear()
+	_base.clear()
 	match model:
 		"first_aid":
 			_box(Vector3(0.42, 0.28, 0.16), Color(0.95, 0.95, 0.93))
@@ -60,7 +67,22 @@ func set_model(variant_model: String) -> void:
 			_box(Vector3(0.26, 0.04, 0.26), Color(0.15, 0.17, 0.2), Vector3(0, 0.19, 0))
 			_box(Vector3(0.26, 0.04, 0.26), Color(0.15, 0.17, 0.2), Vector3(0, -0.19, 0))
 	_model_root.position.y = FLOAT_M
+	_apply_dim()
 	_refresh_visible()
+
+
+## Dims the model (darker, no glow pulse, turning slowly) while it would give the player nothing.
+func set_dimmed(on: bool) -> void:
+	if on == dimmed:
+		return
+	dimmed = on
+	_apply_dim()
+
+
+func _apply_dim() -> void:
+	for i in _mats.size():
+		var c := _base[i]
+		_mats[i].albedo_color = Color(c.r * DIM, c.g * DIM, c.b * DIM, c.a) if dimmed else c
 
 
 func take(respawn_after_s: float) -> void:
@@ -80,9 +102,10 @@ func step(delta: float) -> bool:
 			_refresh_visible()
 	if visible:
 		_t += delta
-		_model_root.rotation.y = fmod(_t * TURN_RAD_S, TAU)
+		_spin = fmod(_spin + delta * TURN_RAD_S * (0.3 if dimmed else 1.0), TAU)
+		_model_root.rotation.y = _spin
 		_model_root.position.y = FLOAT_M + sin(_t * 2.2) * BOB_M
-		var pulse := 1.2 + 1.0 * (0.5 + 0.5 * sin(_t * 4.0))
+		var pulse := 0.15 if dimmed else 1.2 + 1.0 * (0.5 + 0.5 * sin(_t * 4.0))
 		for m in _glow:
 			m.emission_energy_multiplier = pulse
 	return true
@@ -96,6 +119,8 @@ func _material(color: Color, glow: bool) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = 0.6
+	_mats.append(m)
+	_base.append(color)
 	if glow:
 		m.emission_enabled = true
 		m.emission = color

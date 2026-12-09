@@ -1,5 +1,5 @@
 {
-  "_doc": "HUD tunables (add-weapon-selector). Pixel sizes are at 1280x800 and scale with the window height.",
+  "_doc": "HUD tunables (add-weapon-selector). Pixel sizes are at 1280x800 and scale with the window height. The round badges (tile, vitals, seen eye, heat) share one outer size and ring width.",
   "wheel": {
     "hold_s": 0.2,
     "deadzone": 0.45,
@@ -13,9 +13,12 @@
     "selected_scale": 1.15
   },
   "tile": {
-    "size_px": 40.0,
+    "size_px": 44.0,
     "opacity": 0.7,
-    "flash_s": 0.6
+    "flash_s": 0.6,
+    "ring_px": 3.0,
+    "low_ammo": 0.25,
+    "rounds_font_px": 13
   },
   "heat_glyph": {
     "_doc": "add-hostile-gang: the gang heat mark beside the seen badge. outside_alpha dims it while the heat drains outside turf.",
@@ -30,5 +33,14 @@
     "blink_s": 0.45,
     "hidden_alpha": 0.35,
     "ring_px": 3.0
+  },
+  "vitals": {
+    "_doc": "update-player-hud: the health and armour badge beside the weapon tile, a nested donut inside the same outer size as the other badges: armour the outer ring, health the ring just inside it. pulse_* while standing on a pickup that would give nothing; flash_s after taking one.",
+    "size_px": 44.0,
+    "ring_px": 3.0,
+    "pulse_grow": 0.14,
+    "pulse_hz": 3.0,
+    "flash_s": 0.6,
+    "low_health": 0.35
   }
 }

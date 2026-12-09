@@ -8,10 +8,10 @@
   - 2026-12-08 human: "We should put a mini map marker for close items, thats very cyberpunk."
 - [ ] 0.6 Play-log event `pickup_taken`; `--pickups-near` testbed flag that places one of each beside the spawn for screenshots; `scripts/ci-local.sh --quiet`; Mac screenshots in gritty and dystopia; Deck benchmark on the proving ground against main
   - 2026-12-08: `scripts/ci-local.sh --quiet` passes on the Mac (all seven steps; it also needed main's openspec fixes: the factions Purpose and the add-underpass-interiors delta). Mac screenshots `screenshots/pickups-gritty.png` and `screenshots/pickups-dystopia.png` (`--pickups-near`). Deck benchmark still to run.
-- [ ] 0.7 **Stop: the human takes health and armour on the proving ground and a dropped health pack on Ottawa on the Deck**
+- [x] 0.7 **Stop: the human takes health and armour on the proving ground and a dropped health pack on Ottawa on the Deck** (2026-12-08, accepted on trust: "I will trust you"; the Deck play that followed raised #289, taken up by update-player-hud)
 
 ## 1. Weapons and ammo
-- [ ] 1.1 `WeaponSet`: owned weapons from a configured starting loadout; magazine plus reserve per weapon; reload from the reserve; dry at zero; tester "full loadout"; tests
+- [ ] 1.1 `WeaponSet`: owned weapons from a configured starting loadout; a magazine per gun and a reserve per ammo type (each gun names its `ammo`; guns using the same rounds share one reserve); reload from the reserve; the HUD shows the rounds in the gun and that ammo type's reserve under the weapon tile (`9 / 120`, reserve capped at `999+`, via `WeaponTile.rounds_text`); dry at zero; tester "full loadout"; tests
 - [ ] 1.2 Body armour as a second bar taking damage first; HUD; tests
 
 ## 2. Pickups

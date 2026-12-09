@@ -375,3 +375,68 @@ func test_the_tile_follows_a_tone_change_without_flashing() -> void:
 	_use_mode("clean")
 	assert_object(s.tile.icon).is_same(WeaponIcons.texture(PackedStringArray(["brush"])))
 	assert_bool(s.tile.flashing()).is_false()
+
+
+# --- update-player-hud: the tile's ammo ring ---
+
+
+func test_the_tile_ring_shows_the_magazine_left() -> void:
+	_use_mode("gritty")
+	var s := _shooter()
+	s.weapons.slot = 2
+	s.weapons.refill()
+	for i in range(3):
+		s.weapons.use_round()
+	s._update_hud()
+	assert_float(s.tile.ammo).is_equal_approx(0.75, 0.001)
+	assert_bool(s.tile.reloading).is_false()
+
+
+func test_the_tile_ring_refills_over_a_reload() -> void:
+	_use_mode("gritty")
+	var s := _shooter()
+	s.weapons.slot = 2
+	s.weapons.use_round()
+	assert_bool(s.start_reload()).is_true()
+	s._update_hud()
+	assert_bool(s.tile.reloading).is_true()
+	var at_start := s.tile.ammo
+	var reload := float(s.weapons.current().get("reload_s", 1.0))
+	s._reload_left = reload * 0.5
+	s._update_hud()
+	assert_float(s.tile.ammo).is_greater(at_start)
+	assert_float(s.tile.ammo).is_equal_approx(0.5, 0.001)
+
+
+func test_no_ring_without_a_magazine() -> void:
+	_use_mode("gritty")
+	var s := _shooter()
+	s.weapons.slot = 1
+	s._update_hud()
+	assert_float(s.tile.ammo).is_less(0.0)
+	s.weapons.slot = 0
+	s._update_hud()
+	assert_float(s.tile.ammo).is_less(0.0)
+
+
+func test_rounds_under_the_tile_cap_the_reserve() -> void:
+	assert_str(WeaponTile.rounds_text(9, -1)).is_equal("9")
+	assert_str(WeaponTile.rounds_text(9, 120)).is_equal("9 / 120")
+	assert_str(WeaponTile.rounds_text(9, 1500)).is_equal("9 / 999+")
+	assert_str(WeaponTile.rounds_text(9, 999)).is_equal("9 / 999")
+	assert_str(WeaponTile.rounds_text(-1, 50)).is_equal("")
+
+
+func test_the_tile_shows_the_rounds_in_the_gun_and_none_for_melee() -> void:
+	_use_mode("gritty")
+	var s := _shooter()
+	s.weapons.slot = 2
+	s.weapons.refill()
+	s.weapons.use_round()
+	s.weapons.use_round()
+	s.weapons.use_round()
+	s._update_hud()
+	assert_str(s.tile.rounds_line).is_equal("9")
+	s.weapons.slot = 1
+	s._update_hud()
+	assert_str(s.tile.rounds_line).is_equal("")
