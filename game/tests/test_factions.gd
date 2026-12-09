@@ -127,6 +127,42 @@ func test_a_gang_member_rushing_the_player_stops_at_a_wall() -> void:
 	assert_float(furthest).is_greater(3.0)
 
 
+## #290: a stagger near a wall pushed a member into it, and from inside a walker may walk out
+## the far side.
+func test_a_stagger_stops_at_a_wall_behind_the_member() -> void:
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	r.player.set_physics_process(false)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 10.0)
+	var member := r.factions._crew_members(index)[0]
+	member.global_position = Vector3(3.2, 0, 0)  # a body (0.32 m) plus 0.23 m of room before the wall's face at 3.75
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 4, 60)
+	shape.shape = box
+	wall.add_child(shape)
+	r.holder.add_child(wall)
+	wall.global_position = Vector3(4, 2, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	r.factions._stagger(member, Vector3(0, 0, 0))  # hit from the open side, pushed toward the wall
+	assert_float(member.global_position.x).override_failure_message("the stagger pushed the member into the wall: x %.2f" % member.global_position.x).is_less_equal(3.75 - 0.3)
+	assert_float(member.global_position.x).override_failure_message("no rock back at all").is_greater(3.2)
+	assert_float(member.stagger_t).is_greater(0.0)
+
+
+func test_a_stagger_in_the_open_still_rocks_the_member_back() -> void:
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 10.0)
+	var member := r.factions._crew_members(index)[0]
+	member.global_position = Vector3(2, 0, 0)
+	await get_tree().physics_frame
+	r.factions._stagger(member, Vector3(0, 0, 0))
+	assert_float(member.global_position.x).is_equal_approx(2.0 + float(r.factions.config.get("stagger_push_m", 0.5)), 0.01)
+
+
 func test_a_member_sees_a_player_in_the_open_but_not_behind_a_wall() -> void:
 	var r := _setup(false)
 	r.factions.set_physics_process(false)
