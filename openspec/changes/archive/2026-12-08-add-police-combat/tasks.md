@@ -54,4 +54,4 @@
 - [x] 3.4 Hit a police officer on the Deck in gritty. <!-- playlog: police_officer_hit tone=gritty -->
   - 2026-12-07 playlog: 20261205T212204-093-fd9b6e63160d00f1 (police_officer_hit at 03:00.026)
 - [x] 3.5 Human fights the police in both tones and says whether it's fun and fair.
-  - 2026-12-08, maintainer: "I have fought the cops on each play... what's left to test?" The Deck play logs of 2026-12-08 (30 sessions) hold 190 hits on the player by police and 74 hits on officers across clean, gritty and dystopia, 20 helicopter spawns and 15 wasted. The one fault raised was police misses drawn as blaster bolts in gritty, fixed in #285. No separate fun-and-fair verdict was given.
+  - 2026-12-08, maintainer: "I have fought the cops on each play... what's left to test?" The Deck play logs of 2026-12-08 (30 sessions) hold 190 hits on the player by police and 74 hits on officers across clean, gritty and dystopia, 20 helicopter spawns and 15 wasted. The one fault raised was police misses drawn as blaster bolts in gritty, fixed in #285. Verdict, the same day: "the cops are fun and fair."
