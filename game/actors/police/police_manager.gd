@@ -35,6 +35,8 @@ signal shot_at(damage: float)
 signal taken(car: VehicleBody3D)
 ## An officer went out of the fight at `at` (knocked down or tagged out).
 signal officer_down(at: Vector3)
+## A vehicle struck officer `o` (add-car-strikes-on-foot): "stagger", "down" or "tagged".
+signal officer_struck(o: Node3D, vehicle: Node3D, result: String)
 ## Someone got into the police helicopter parked on its pad (add-flyable-helicopter).
 signal aircraft_taken(heli: FlyableHelicopter)
 
@@ -586,6 +588,9 @@ func _make_officer(at: Vector3) -> Node3D:
 	body.officer = o
 	o.add_child(body)
 	o.set_meta("body", body)
+	body.sensor.min_speed = float(combat("strike_min_mps", 1.0))
+	body.sensor.ignore = func(v: Node3D) -> bool: return cars.has(v)  # their own cars never strike them
+	body.sensor.struck.connect(func(v: Node3D, vel: Vector3, closing: float) -> void: strike_officer(o, v, vel, closing))
 	return o
 
 
@@ -895,6 +900,15 @@ func engage_gang(m: GangMember) -> void:
 
 ## No tone weapon for officers: a jab at a player on foot within reach, hands alternating.
 ## The officer's and the player's bodies, left out of a line-of-fire ray.
+## Never a wall to a staggering officer: only the player's own body. Cars, the officer's own
+## patrol car and the player's included, stop the push, which `_walk_exclude` would let through.
+func _stagger_exclude() -> Array[RID]:
+	var out: Array[RID] = []
+	if is_instance_valid(player):
+		out.append(player.get_rid())
+	return out
+
+
 ## Never a wall to a walking officer: the player they close on, the car the player sits in and
 ## the officer's own patrol car (they step out of its door).
 func _walk_exclude(o: Node3D) -> Array[RID]:
@@ -1308,12 +1322,51 @@ func hit_officer(o: Node3D, w: Dictionary, pos: Vector3, from: Vector3, cue: Per
 	return result
 
 
-## A hit that doesn't finish them: they reel back a little, then go to cover by their car.
+## A vehicle moving at `velocity`, closing on officer `o` at `closing` m/s (its full speed when
+## < 0), struck them (add-car-strikes-on-foot): thrown (or tagged out where the tone has no
+## violence) when it closes faster than `strike_mps`, a stagger below it; the car is
+## bumped back. Police cars never strike their own (the sensor ignores them). The player's car
+## is `assault_officer`, always known. Returns "stagger", "down", "tagged" or "".
+func strike_officer(o: Node3D, vehicle: Node3D, velocity: Vector3, closing: float = -1.0) -> String:
+	if not is_instance_valid(o) or not in_fight(o):
+		return ""
+	if closing < 0.0:
+		closing = velocity.length()
+	var by_player: bool = player != null and vehicle != null and player.vehicle == vehicle and player.is_driving()
+	var at := o.global_position
+	if by_player and wanted != null:
+		wanted.report("assault_officer", at, true)
+	var result := ""
+	if closing < float(combat("strike_mps", 5.0)):
+		_stagger(o, at - velocity.normalized())
+		result = "stagger"
+	else:
+		if outcome() == "tag_out":
+			_tag_out(o)
+			result = "tagged"
+		else:
+			var throw := velocity * float(combat("strike_transfer", 0.9)) + Vector3.UP * float(combat("strike_lift_mps", 1.5))
+			_knock_down(o, throw * float(combat("strike_mass_kg", 75.0)), at + Vector3.UP * 0.9)
+			result = "down"
+		if vehicle is VehicleBody3D:
+			(vehicle as VehicleBody3D).apply_central_impulse(-velocity.normalized() * float(combat("strike_car_impulse_ns", 2000.0)))
+		if by_player and wanted != null:
+			wanted.report("officer_down", at, true)
+		_call_backup(at)
+		officer_down.emit(at)
+	officer_struck.emit(o, vehicle, result)
+	return result
+
+
+## A hit that doesn't finish them: they reel back a little, then go to cover by their car. The
+## push stops at a wall or vehicle like a step does, so it never puts them inside one.
 func _stagger(o: Node3D, from: Vector3) -> void:
 	var away := o.global_position - from
 	away.y = 0.0
 	if away.length() > 0.01:
-		o.global_position += away.normalized() * float(combat("stagger_push_m", 0.5))
+		var push := away.normalized() * float(combat("stagger_push_m", 0.5))
+		var space := o.get_world_3d().direct_space_state if o.is_inside_tree() else null
+		o.global_position += FootBlock.clip(space, o.global_position, push, float(combat("body_radius_m", 0.32)), _stagger_exclude())
 	o.set_meta("stagger_t", float(combat("stagger_s", 0.5)))
 	o.set_meta("cover_until", _clock + float(combat("stagger_s", 0.5)) + float(combat("cover_s", 3.0)))
 	_hold_pose(o, stagger_pose(), {})

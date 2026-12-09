@@ -1,14 +1,34 @@
 {
   "_comment": "add-police. Stars added per witnessed crime (run_down: a player vehicle knocking a walker down, update-pedestrian-dodging); distances in metres, times in seconds.",
-  "crimes": {"assault": 1, "assault_down": 2, "gunfire": 1, "theft": 1, "hit_police": 1, "assault_officer": 1, "officer_down": 1, "aircraft_theft": 2, "run_down": 1},
+  "crimes": {
+    "assault": 1,
+    "assault_down": 2,
+    "gunfire": 1,
+    "theft": 1,
+    "hit_police": 1,
+    "assault_officer": 1,
+    "officer_down": 1,
+    "aircraft_theft": 2,
+    "run_down": 1
+  },
   "max_stars": 3,
   "witness_m": 30.0,
   "police_sight_m": 55.0,
   "police_sight_los": true,
   "aircraft_sight_m": 150.0,
   "air_return_s": 240.0,
-  "lose_s": [0.0, 12.0, 18.0, 25.0],
-  "police_per_star": [0, 1, 2, 4],
+  "lose_s": [
+    0.0,
+    12.0,
+    18.0,
+    25.0
+  ],
+  "police_per_star": [
+    0,
+    1,
+    2,
+    4
+  ],
   "max_police": 4,
   "spawn_min_m": 90.0,
   "spawn_max_m": 160.0,
@@ -23,7 +43,7 @@
   "officer_ground_ray_down_m": 4.0,
   "officer_ground_blend_per_s": 6.0,
   "officer_jump_height_m": 1.25,
-  "officer_jump_step_min_m": 0.30,
+  "officer_jump_step_min_m": 0.3,
   "officer_jump_step_max_m": 1.0,
   "officer_jump_look_ahead_m": 1.0,
   "officer_jump_clearance_m": 0.03,
@@ -65,7 +85,14 @@
   "officer_combat": {
     "_comment": "add-police-combat. A hit spends toughness by impact (kick: the fists' kick); it comes back after recover_s without hits. Spent, the officer is knocked down or tagged out as the mode data says (outcomes.officer). Seconds and metres.",
     "toughness": 100.0,
-    "damage": {"bullet": 40.0, "energy": 50.0, "blade": 50.0, "paint": 25.0, "fist": 34.0, "kick": 100.0},
+    "damage": {
+      "bullet": 40.0,
+      "energy": 50.0,
+      "blade": 50.0,
+      "paint": 25.0,
+      "fist": 34.0,
+      "kick": 100.0
+    },
     "default_damage": 34.0,
     "recover_s": 3.0,
     "stagger_s": 0.5,
@@ -81,7 +108,14 @@
     "backup_extra": 1,
     "backup_arrive_m": 15.0,
     "body_radius_m": 0.32,
-    "body_height_m": 1.8
+    "body_height_m": 1.8,
+    "_strike": "add-car-strikes-on-foot: a vehicle closing faster than strike_mps throws (or tags out) someone on foot; between strike_min_mps and strike_mps it only staggers them. The throw and the bump on the car match the pedestrians'.",
+    "strike_min_mps": 1.0,
+    "strike_mps": 5.0,
+    "strike_mass_kg": 75.0,
+    "strike_transfer": 0.9,
+    "strike_lift_mps": 1.5,
+    "strike_car_impulse_ns": 2000.0
   },
   "helicopter": {
     "_comment": "update-police-pursuit: slower than a fast car (35 m/s is about 126 km/h; fast cars top out at 150-190), so it can be outrun in the open as well as lost under cover. shadow_*: a soft blob on the ground below it by day (no real-time shadow reaches 55 m up on the deck preset); it fades out with height between fade_from and fade_to, and by night_off it is gone (the searchlight shows where it is).",

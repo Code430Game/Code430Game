@@ -21,6 +21,8 @@ signal hurt(damage: float)  ## a member landed a lethal hit on the local player
 signal tagged(count: int)  ## a non-lethal hit (paint, water) marked the local player; the running count
 signal warned(text: String, at: Vector3)  ## the crew's shout at the start of a warning
 signal member_down(at: Vector3)
+## A vehicle struck member `m` (add-car-strikes-on-foot): "stagger", "down" or "tagged".
+signal member_struck(m: GangMember, vehicle: Node3D, result: String)
 signal car_sent(car: VehicleBody3D)
 
 const CONFIG_PATH := "res://actors/factions/faction_config.json"
@@ -49,6 +51,7 @@ var stray: StrayShots
 var effects: CombatEffects
 var mirror: bool = false  # guest: members come from snapshots, nothing is simulated
 var on_guest_hit: Callable = Callable()  # guest: forwards a hit to the host (turf, seed, weapon, pos, from)
+var on_guest_strike: Callable = Callable()  # guest: forwards their car's strike to the host (seed, velocity, closing)
 var log_turf: bool = false
 var ground: Callable = Callable()  # (x, z) -> terrain height or NAN; used before a turf's chunk has collision
 var members: Array[GangMember] = []
@@ -238,8 +241,10 @@ func _make_member(f: Dictionary, turf_i: int, leader: bool, at: Vector3, seed: i
 	m.body = FactionBody.new(float(config.get("body_radius_m", 0.32)), float(config.get("body_height_m", 1.8)))
 	m.body.member = m
 	m.add_child(m.body)
+	m.body.sensor.min_speed = float(config.get("strike_min_mps", 1.0))
+	m.body.sensor.struck.connect(func(v: Node3D, vel: Vector3, closing: float) -> void: strike_member(m, v, vel, closing))
 	if mirror:
-		m.body.disable()  # a guest's replica: the host adjudicates hits
+		m.body.disable(true)  # a guest's replica: the host adjudicates hits; its car sensor reports
 	holder.add_child(m)
 	m.global_position = at
 	m.foot_ground = FootGround.new(posmod(seed, maxi(1, int(config.get("ground_ticks", 4)))))
@@ -776,6 +781,59 @@ func hit_member(m: GangMember, w: Dictionary, pos: Vector3, from: Vector3, cue: 
 		result = "down"
 	member_down.emit(at)
 	return result
+
+
+## A vehicle moving at `velocity`, closing on member `m` at `closing` m/s (its full speed when
+## < 0), struck them (add-car-strikes-on-foot): thrown as a pedestrian is (or tagged out where the
+## tone has no violence) when it closes faster than `strike_mps`, a stagger below it; the throw
+## carries the full velocity. The car is bumped back; a target's car sets the crew on them. A
+## guest forwards their own car's strike to the host, which applies it with `by_guest` (the
+## guest's car is not here) and answers the guest with the result (WorldSync). A member riding
+## the faction car is never struck. Returns "stagger", "down", "tagged", "sent" or "".
+func strike_member(m: GangMember, vehicle: Node3D, velocity: Vector3, closing: float = -1.0, by_guest: bool = false) -> String:
+	if not is_instance_valid(m) or m.in_car:
+		return ""
+	if closing < 0.0:
+		closing = velocity.length()
+	if mirror:
+		if on_guest_strike.is_valid() and _driven_by_target(vehicle):
+			on_guest_strike.call(m.seed, velocity, closing)
+			return "sent"
+		return ""
+	if not in_fight(m):
+		return ""
+	# The crew turns on a driver it can fight: one of its targets. A guest is not one yet (the
+	# crews fight only the host's player in co-op, add-coop-multiplayer 6.9), so a guest's
+	# strike (`by_guest`) does not send them at the host.
+	var crew := _crews[m.turf_index]
+	if _driven_by_target(vehicle) and int(crew["state"]) != Crew.FLEE and int(crew["state"]) != Crew.REGROUP:
+		_set_crew(m.turf_index, Crew.ATTACK)
+	var result := ""
+	var at := m.global_position
+	if closing < float(config.get("strike_mps", 5.0)):
+		_stagger(m, at - velocity.normalized())
+		result = "stagger"
+	else:
+		if outcome() == "tag_out":
+			_tag_out(m)
+			result = "tagged"
+		else:
+			var throw := velocity * float(config.get("strike_transfer", 0.9)) + Vector3.UP * float(config.get("strike_lift_mps", 1.5))
+			_knock_down(m, throw * float(config.get("strike_mass_kg", 75.0)), at + Vector3.UP * 0.9)
+			result = "down"
+		if vehicle is VehicleBody3D:
+			(vehicle as VehicleBody3D).apply_central_impulse(-velocity.normalized() * float(config.get("strike_car_impulse_ns", 2000.0)))
+		member_down.emit(at)
+	member_struck.emit(m, vehicle, result)
+	return result
+
+
+## True when `vehicle` is driven by one of the targets (the players).
+func _driven_by_target(vehicle: Node3D) -> bool:
+	for t in targets:
+		if is_instance_valid(t) and t.get("vehicle") == vehicle and t.has_method("is_driving") and t.is_driving():
+			return true
+	return false
 
 
 ## What happens to a beaten member, from the mode data (`outcomes.gang`); a tone without

@@ -8,7 +8,10 @@
   "ground_ray_down_m": 4.0,
   "ground_blend_per_s": 6.0,
   "waypoint_reach_m": 1.5,
-  "patrol_pause_s": [1.0, 4.0],
+  "patrol_pause_s": [
+    1.0,
+    4.0
+  ],
   "sight_m": 28.0,
   "sight_los": true,
   "warning_s": 2.0,
@@ -17,7 +20,10 @@
   "melee_rate_s": 0.9,
   "melee_damage": 8.0,
   "melee_count": 2,
-  "hold_range_m": [7.0, 14.0],
+  "hold_range_m": [
+    7.0,
+    14.0
+  ],
   "fire_range_m": 24.0,
   "fire_rate_s": 1.4,
   "fire_damage": 7.0,
@@ -27,7 +33,14 @@
   "regroup_s": 4.0,
   "respawn_s": 45.0,
   "toughness": 100.0,
-  "damage": {"bullet": 40.0, "energy": 50.0, "blade": 50.0, "paint": 25.0, "fist": 34.0, "kick": 100.0},
+  "damage": {
+    "bullet": 40.0,
+    "energy": 50.0,
+    "blade": 50.0,
+    "paint": 25.0,
+    "fist": 34.0,
+    "kick": 100.0
+  },
   "default_damage": 34.0,
   "recover_s": 3.0,
   "stagger_s": 0.5,
@@ -39,9 +52,21 @@
   "sit_drop_m": 0.72,
   "body_radius_m": 0.32,
   "body_height_m": 1.8,
-  "heat": {"rise_per_s": 0.12, "fall_per_s": 0.08, "out_of_turf_s": 12.0, "car_at": 1.0},
+  "heat": {
+    "rise_per_s": 0.12,
+    "fall_per_s": 0.08,
+    "out_of_turf_s": 12.0,
+    "car_at": 1.0
+  },
   "car_arrive_m": 9.0,
   "car_despawn_m": 220.0,
   "officers_fight_gang": true,
-  "turf_margin_m": 6.0
+  "turf_margin_m": 6.0,
+  "_strike": "add-car-strikes-on-foot: a vehicle closing faster than strike_mps throws (or tags out) someone on foot; between strike_min_mps and strike_mps it only staggers them. The throw and the bump on the car match the pedestrians'.",
+  "strike_min_mps": 1.0,
+  "strike_mps": 5.0,
+  "strike_mass_kg": 75.0,
+  "strike_transfer": 0.9,
+  "strike_lift_mps": 1.5,
+  "strike_car_impulse_ns": 2000.0
 }
