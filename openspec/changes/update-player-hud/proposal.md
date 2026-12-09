@@ -34,6 +34,9 @@ already read well at a glance on the Deck; the rest should match them.
   the ring strobes while the player stays on it, pointing the player at the meter that is
   full (in #289 the player read the armour number as health). Stepping off ends both. A usable pickup is
   still taken at once, and the ring it filled flashes once.
+- **One layout for the top right.** With the text line gone, the stars sit at a standard
+  padding from the top and right edges and the round badges (heat, eye, vitals, weapon) form
+  one row under them, all the same size and ring width, centred on one line with an even gap.
 - **The minimap's pickup diamond dims** while its kind would give the player nothing.
 
 ## Impact
@@ -45,3 +48,9 @@ already read well at a glance on the Deck; the rest should match them.
   (dim and "would give nothing" signal), `game/ui/map/minimap.gd` (dim diamond).
 - Fixes the confusion in #289. Builds on add-pickups stage 1; stage 2 (reserve ammo) reuses
   the tile's number slot.
+
+## Not in this change
+- The wanted stars are still a text label; the font's space above the glyphs makes the top
+  padding read larger than 20 px. Drawing the stars (like the badges) so they sit exactly on
+  the padding is a follow-up (human, on review: the stars "might be causing the feeling like
+  it's far away").

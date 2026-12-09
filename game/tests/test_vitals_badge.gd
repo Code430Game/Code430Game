@@ -49,7 +49,7 @@ func test_hidden_in_clean() -> void:
 func test_a_pulse_grows_the_badge_and_strobes_the_ring_until_stopped() -> void:
 	var b := _badge()
 	b.show_vitals(100.0, 100.0, 77.0, 100.0)
-	b.pulse("health")
+	b.pulse(["health"])
 	var grew := false
 	var dark := false
 	for i in range(30):
@@ -59,7 +59,7 @@ func test_a_pulse_grows_the_badge_and_strobes_the_ring_until_stopped() -> void:
 	assert_bool(grew).override_failure_message("the badge never grew").is_true()
 	assert_bool(dark).override_failure_message("the ring never strobed").is_true()
 	assert_float(b._ring_alpha("armour")).is_equal(1.0)
-	b.pulse("")
+	b.pulse([])
 	assert_object(b.scale).is_equal(Vector2.ONE)
 	assert_bool(b.strobe_on()).is_true()
 
@@ -67,6 +67,31 @@ func test_a_pulse_grows_the_badge_and_strobes_the_ring_until_stopped() -> void:
 func test_a_flash_lights_the_filled_ring_once() -> void:
 	var b := _badge()
 	b.flash("armour")
-	assert_str(b.flashing).is_equal("armour")
+	assert_bool(b.flashing("armour")).is_true()
 	b._process(1.0)
-	assert_str(b.flashing).is_equal("")
+	assert_bool(b.flashing("armour")).is_false()
+
+
+func test_both_rings_keep_their_flash_when_taken_together() -> void:
+	var b := _badge()
+	b.flash("armour")
+	b.flash("health")
+	assert_bool(b.flashing("armour")).is_true()
+	assert_bool(b.flashing("health")).is_true()
+
+
+func test_the_glyph_follows_the_tone_data_not_the_mode_id() -> void:
+	ContentMode.set_mode("gritty", false)
+	assert_str(VitalsBadge.glyph()).is_equal("first_aid")
+	ContentMode.set_mode("dystopia", false)
+	assert_str(VitalsBadge.glyph()).is_equal("ration")
+
+
+func test_the_round_badges_share_one_size_and_ring_width() -> void:
+	var b := _badge()
+	var tile: WeaponTile = auto_free(WeaponTile.new())
+	var cfg := WeaponWheel.config()
+	assert_object(b.size).is_equal(tile.size)
+	assert_float(b.size.x).is_equal(float(cfg["seen_badge"]["size_px"]))
+	assert_float(float(cfg["vitals"]["ring_px"])).is_equal(float(cfg["tile"]["ring_px"]))
+	assert_float(float(cfg["tile"]["ring_px"])).is_equal(float(cfg["seen_badge"]["ring_px"]))

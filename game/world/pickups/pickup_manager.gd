@@ -6,9 +6,9 @@ extends Node3D
 ## what each one is follows the tone, and a kind the tone has no use for is hidden.
 
 signal taken(kind: String, name: String, amount: float, at: Vector3, dropped: bool)
-## The player stepped onto (or off) a pickup that would give them nothing (update-player-hud):
-## `gives` is the meter that is full ("health", "armour"), "" once they step off.
-signal standing_full(gives: String)
+## The pickups in reach that would give the player nothing changed (update-player-hud):
+## `meters` are the full meters they would fill ("health", "armour"), [] once the player is off.
+signal standing_full(meters: Array)
 
 const KINDS_PATH := "res://world/pickups/pickup_kinds.v0.json"
 const FILE_NAME := "pickups.v0.json"
@@ -20,7 +20,7 @@ var ground: Callable  # (x, z) -> y; Callable() keeps the y given
 var placed: Array[Pickup] = []
 var drops: Array[Pickup] = []
 var rng := RandomNumberGenerator.new()
-var standing_on: Pickup = null  # the pickup under the player that would give nothing
+var standing_on: Array[Pickup] = []  # pickups in reach that would give nothing, dimmed
 
 
 func _init(kinds_path: String = KINDS_PATH) -> void:
@@ -130,7 +130,7 @@ func would_give(kind: String) -> float:
 
 
 func _try_take() -> void:
-	var full: Pickup = null
+	var full: Array[Pickup] = []
 	if player != null and player.is_inside_tree() and not (player.has_method("is_driving") and player.is_driving()):
 		var radius := float(data.get("take_radius_m", 1.1))
 		var height := float(data.get("take_height_m", 1.8))
@@ -143,8 +143,7 @@ func _try_take() -> void:
 				continue
 			var amount := would_give(p.kind)
 			if amount <= 0.0:
-				if full == null:
-					full = p  # full: it stays for later, dimmed while the player is on it
+				full.append(p)  # full: it stays for later, dimmed while the player is on it
 				continue
 			_apply(p.kind, amount)
 			var dropped := drops.has(p)
@@ -156,15 +155,30 @@ func _try_take() -> void:
 	_set_standing_on(full)
 
 
-func _set_standing_on(p: Pickup) -> void:
-	if p == standing_on:
+func _set_standing_on(now: Array[Pickup]) -> void:
+	if now == standing_on:
 		return
-	if is_instance_valid(standing_on):
-		standing_on.set_dimmed(false)
-	standing_on = p
-	if p != null:
+	for p in standing_on:
+		if is_instance_valid(p) and not now.has(p):
+			p.set_dimmed(false)
+	var meters_before := _meters(standing_on)
+	standing_on = now
+	for p in now:
 		p.set_dimmed(true)
-	standing_full.emit(gives_of(p.kind) if p != null else "")
+	var meters := _meters(now)
+	if meters != meters_before:
+		standing_full.emit(meters)
+
+
+## The meters `pickups` fill, each once, health first.
+func _meters(pickups: Array[Pickup]) -> Array:
+	var out: Array = []
+	for m in ["health", "armour"]:
+		for p in pickups:
+			if is_instance_valid(p) and gives_of(p.kind) == m:
+				out.append(m)
+				break
+	return out
 
 
 ## The meter `kind` fills ("health", "armour").
@@ -203,8 +217,10 @@ func _make(kind: String, at: Vector3) -> Pickup:
 
 func _remove_drop(p: Pickup) -> void:
 	drops.erase(p)
-	if p == standing_on:
-		_set_standing_on(null)
+	if standing_on.has(p):
+		var rest := standing_on.duplicate()
+		rest.erase(p)
+		_set_standing_on(rest)
 	if is_instance_valid(p):
 		p.queue_free()
 
@@ -239,4 +255,4 @@ func clear() -> void:
 			p.queue_free()
 	placed.clear()
 	drops.clear()
-	_set_standing_on(null)
+	_set_standing_on([] as Array[Pickup])

@@ -21,6 +21,7 @@ var _glow: Array[StandardMaterial3D] = []
 var _mats: Array[StandardMaterial3D] = []
 var _base: Array[Color] = []
 var _t: float = 0.0
+var _spin: float = 0.0  # the model's turn, advanced per frame so dimming slows it without a jump
 var _model_root: Node3D
 
 
@@ -101,7 +102,8 @@ func step(delta: float) -> bool:
 			_refresh_visible()
 	if visible:
 		_t += delta
-		_model_root.rotation.y = fmod(_t * TURN_RAD_S * (0.3 if dimmed else 1.0), TAU)
+		_spin = fmod(_spin + delta * TURN_RAD_S * (0.3 if dimmed else 1.0), TAU)
+		_model_root.rotation.y = _spin
 		_model_root.position.y = FLOAT_M + sin(_t * 2.2) * BOB_M
 		var pulse := 0.15 if dimmed else 1.2 + 1.0 * (0.5 + 0.5 * sin(_t * 4.0))
 		for m in _glow:

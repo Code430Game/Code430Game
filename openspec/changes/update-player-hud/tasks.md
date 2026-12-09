@@ -12,6 +12,9 @@
 - [x] 2.2 The stars line shows only stars
 - [x] 2.3 Tests: rings follow health and armour, hidden in clean, follows a tone change
 
+- [x] 2.4 One badge size and ring width (44 px, 3 px); the stars at a standard padding from
+      the top and right, the badge row under them on one centre line with an even gap
+
 ## 3. Pickups you can't use
 - [x] 3.1 Standing on a pickup that would give nothing dims it in the world and pulses
       (grows and strobes) its ring on the vitals badge; stepping off ends both

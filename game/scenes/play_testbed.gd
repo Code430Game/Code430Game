@@ -72,6 +72,12 @@ var _shooter: Shooter
 var _combat_effects: CombatEffects
 var _wanted: Wanted
 var _stars_label: Label
+## The top-right HUD (update-player-hud): the stars at one padding from the top and right
+## edges, the round badges in a row under them, centred on one line, HUD_GAP apart.
+const HUD_PAD := 20.0
+const HUD_GAP := 8.0
+const HUD_STARS_H := 36.0
+const HUD_BADGE_PX := 44.0
 var _seen_badge: SeenBadge
 var _vitals: VitalsBadge
 var _police: PoliceManager
@@ -658,6 +664,11 @@ func _demo_fire() -> void:
 
 ## Weapons on foot (add-weapons-and-combat): the shooter, its marks and sounds, and the HUD
 ## line and reticle.
+## The top of a badge `h` tall in the badge row, so every badge centres on one line.
+static func _badge_row_y(h: float) -> float:
+	return HUD_PAD + HUD_STARS_H + HUD_GAP + (HUD_BADGE_PX - h) * 0.5
+
+
 func _update_stars() -> void:
 	var text := _wanted.stars_text()  # health and armour are on the vitals badge (update-player-hud)
 	_stars_label.text = text
@@ -954,7 +965,7 @@ func _setup_combat() -> void:
 	_shooter.tile = WeaponTile.new()
 	_shooter.tile.name = "WeaponTile"
 	_shooter.tile.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_shooter.tile.position = Vector2(-20.0 - _shooter.tile.size.x, 86.0)
+	_shooter.tile.position = Vector2(-HUD_PAD - _shooter.tile.size.x, _badge_row_y(_shooter.tile.size.y))
 	$HUD.add_child(_shooter.tile)
 	add_child(_shooter)
 	var hit_hud := PlayerHitHUD.new()
@@ -1013,8 +1024,8 @@ func _setup_wanted() -> void:
 	_stars_label = Label.new()
 	_stars_label.name = "Stars"
 	_stars_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_stars_label.position = Vector2(-320.0, 44.0)
-	_stars_label.size = Vector2(300.0, 36.0)
+	_stars_label.position = Vector2(-HUD_PAD - 300.0, HUD_PAD)
+	_stars_label.size = Vector2(300.0, HUD_STARS_H)
 	_stars_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_stars_label.add_theme_font_size_override("font_size", 28)
 	_stars_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
@@ -1025,7 +1036,7 @@ func _setup_wanted() -> void:
 	_vitals.name = "VitalsBadge"
 	_vitals.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	var tile_w := _shooter.tile.size.x if _shooter != null and _shooter.tile != null else 40.0
-	_vitals.position = Vector2(-20.0 - tile_w - 8.0 - _vitals.size.x, 106.0 - _vitals.size.y * 0.5)
+	_vitals.position = Vector2(-HUD_PAD - tile_w - HUD_GAP - _vitals.size.x, _badge_row_y(_vitals.size.y))
 	_vitals.visible = VitalsBadge.shown_in_tone()
 	$HUD.add_child(_vitals)
 	# Whether the police can see the player, left of the vitals badge under the stars
@@ -1033,7 +1044,7 @@ func _setup_wanted() -> void:
 	_seen_badge = SeenBadge.new()
 	_seen_badge.name = "SeenBadge"
 	_seen_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_seen_badge.position = Vector2(_vitals.offset_left - 8.0 - _seen_badge.size.x, 84.0)
+	_seen_badge.position = Vector2(_vitals.offset_left - HUD_GAP - _seen_badge.size.x, _badge_row_y(_seen_badge.size.y))
 	_seen_badge.visible = false
 	$HUD.add_child(_seen_badge)
 	_wanted.stars_changed.connect(func(_n: int) -> void: _update_stars())
@@ -1137,13 +1148,13 @@ func _setup_factions() -> void:
 	_heat_glyph.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	# Left of the seen badge: offsets from the right edge, like the badge's own (its `position`
 	# reads back as a screen x once anchored).
-	_heat_glyph.position = Vector2(_seen_badge.offset_left - 10.0 - _heat_glyph.size.x, 84.0)
+	_heat_glyph.position = Vector2(_seen_badge.offset_left - HUD_GAP - _heat_glyph.size.x, _badge_row_y(_heat_glyph.size.y))
 	_heat_glyph.visible = false
 	$HUD.add_child(_heat_glyph)
 	_shout_label = Label.new()
 	_shout_label.name = "Shout"
 	_shout_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_shout_label.position = Vector2(-420.0, 136.0)
+	_shout_label.position = Vector2(-HUD_PAD - 400.0, _badge_row_y(HUD_BADGE_PX) + HUD_BADGE_PX + HUD_GAP + 18.0)  # under the rounds line
 	_shout_label.size = Vector2(400.0, 30.0)
 	_shout_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_shout_label.add_theme_font_size_override("font_size", 20)
@@ -1170,23 +1181,24 @@ func _setup_pickups() -> void:
 	_pickups.ground = _pack.ground_height
 	_world.add_child(_pickups)
 	_pickups.place_all(PickupManager.load_spots(_pack.pack_dir))
+	if _vitals_at_start.x >= 0.0:  # --vitals, with or without --pickups-near
+		get_tree().create_timer(1.5).timeout.connect(func() -> void:
+			_player.health = _vitals_at_start.x
+			_player.armour = _vitals_at_start.y)
 	if _pickups_near:  # once the player stands at the start, as --gang does
 		get_tree().create_timer(1.5).timeout.connect(func() -> void:
 			var start := _player.global_position
 			var side := _player.global_basis.x
 			var ahead := -_player.global_basis.z
-			if _vitals_at_start.x >= 0.0:
-				_player.health = _vitals_at_start.x
-				_player.armour = _vitals_at_start.y
 			var kit_at := start if _pickups_under else start + ahead * 4.0 - side * 1.2
 			_pickups.place("health", kit_at, 10.0, "near-health")
 			_pickups.place("armour", start + ahead * 4.0 + side * 1.2, 10.0, "near-armour"))
 	if _police != null:
 		_police.officer_down.connect(_pickups.on_downed)
 	_factions.member_down.connect(_pickups.on_downed)
-	_pickups.standing_full.connect(func(gives: String) -> void:
+	_pickups.standing_full.connect(func(meters: Array) -> void:
 		if _vitals != null:
-			_vitals.pulse(gives))
+			_vitals.pulse(meters))
 	_pickups.taken.connect(func(kind: String, _name: String, amount: float, at: Vector3, dropped: bool) -> void:
 		if _vitals != null:
 			_vitals.flash(_pickups.gives_of(kind))
