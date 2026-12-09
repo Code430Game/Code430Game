@@ -78,6 +78,7 @@ openspec/             specs and changes
 - Do not write gameplay code that assumes exactly one player. No global "the player" singleton; look players up by peer id or slot.
 - Physics is not deterministic across machines. Design for host-authoritative world simulation with peer-owned player bodies, not lockstep.
 - Networking itself lands in its own change. Until then, single-player is the only tested path; the rules above keep the retrofit small.
+- **Parity:** co-op players get the same game as a single player. A gameplay change works for every peer in a session (each sees and can act on the same police, gangs, pickups and so on), or its proposal lists the co-op gap and a task in `add-coop-multiplayer` section 6 to close it.
 
 ## Tone modes and content tagging
 - Every authored content item (billboard ads, dialogue, NPC archetypes, radio, missions, vehicle liveries) carries **content descriptors** from the shared list in `docs/pack-format/` (for example `violence`, `drugs`, `sex_work`, `profanity`, `gore`).

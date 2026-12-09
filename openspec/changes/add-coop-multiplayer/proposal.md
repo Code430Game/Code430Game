@@ -14,6 +14,13 @@ The human wants to play the city with a few friends. VISION.md originally said "
 - Session-wide tone mode is chosen by the host (see `add-content-modes`).
 - **Not in this change:** internet relay or NAT punchthrough, voice chat, PvP rules, dedicated servers, saves for multiplayer sessions.
 
+## Parity (2026-12-09)
+Human: co-op items go on a list of things to fix, and co-op keeps close to parity with the
+single-player game. Systems built since co-op started (police combat, the gangs' fights,
+pickups, ambulances, damage) were made for one player; section 6 of the tasks lists where a
+guest's game differs, and AGENTS.md now asks each new gameplay change to work for every peer
+or add its gap there.
+
 ## Impact
 - Affected specs: `coop-session` (new). Later proposals for player, vehicles, traffic, pedestrians, and missions must state their authority model (AGENTS.md rule).
 - Affected code: `game/core/net/` (new), `game/actors/` (players and vehicles become peer-owned), `game/world/` (streaming must keep chunks loaded around every player on the host), `game/ui/` (lobby).

@@ -30,3 +30,24 @@
 ## 5. Verification
 - [ ] 5.1 Profile: Deck hosting two clients, record frame time in the PR
 - [ ] 5.2 **Stop: human plays a four-player session (three Deck or PC clients) and reports**
+
+## 6. Parity gaps (2026-12-09; each closes with tests and a two-instance check)
+Found while building add-car-strikes-on-foot: each peer runs its own police. What a guest's
+game lacks or keeps to itself today, by system:
+- [ ] 6.1 **Police:** officers, police cars, the chasing helicopter and arrests are each peer's
+      own and unseen by others (only the parked helicopter is shared). Host-owned police with a
+      wanted level per player, replicated like the gangs
+- [ ] 6.2 **Officers struck by a guest's car** (add-car-strikes-on-foot): forwarded to the host
+      like gang strikes, once 6.1 shares the officers
+- [ ] 6.3 **Ambulances and paramedics:** each peer runs its own
+- [ ] 6.4 **Pickups:** placed pickups and drops are each peer's own; host-owned, taken once
+      (add-pickups 2.5)
+- [ ] 6.5 **Other players' weapons:** the weapon in hand, shots, tracers and marks are not sent,
+      so a guest's fight looks empty to others (hits on gang members are forwarded)
+- [ ] 6.6 **Other players' health, armour and state:** downed, busted and wasted are not shown
+- [ ] 6.7 **Vehicle damage, fire and wrecks:** not shared
+- [ ] 6.8 **Interiors:** a player inside a building is hidden from the others; check what each
+      sees
+- [ ] 6.9 **Gangs fight only the host's player:** a crew's targets are the host's own player,
+      so crews warn, attack and chase only the host; a guest walking into a turf or striking a
+      member is not fought (found in CodeRabbit's review of #298)
