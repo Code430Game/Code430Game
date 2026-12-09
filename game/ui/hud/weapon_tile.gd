@@ -2,9 +2,12 @@ class_name WeaponTile
 extends Control
 ## The idle tile (add-weapon-selector): a small round tile with the icon of what is in hand,
 ## always shown on foot so empty hands are visible too. A slot change flashes it in the tone's
-## accent for `flash_s`.
+## accent for `flash_s`. A weapon with a magazine has a ring round it for the rounds left
+## (update-player-hud), refilling over a reload.
 
 var icon: Texture2D
+var ammo: float = -1.0  # 0..1 of the magazine left; < 0 for no ring
+var reloading: bool = false
 var _flash_left: float = 0.0
 
 
@@ -27,6 +30,16 @@ static func _size_px() -> float:
 ## Shows `tex` (what is in hand now) without a flash.
 func show_icon(tex: Texture2D) -> void:
 	icon = tex
+	queue_redraw()
+
+
+## The ammo ring: `fraction` of the magazine (< 0 hides it), drawn dimmer while reloading.
+func show_ammo(fraction: float, is_reloading: bool) -> void:
+	var f := clampf(fraction, 0.0, 1.0) if fraction >= 0.0 else -1.0
+	if is_equal_approx(f, ammo) and is_reloading == reloading:
+		return
+	ammo = f
+	reloading = is_reloading
 	queue_redraw()
 
 
@@ -53,6 +66,15 @@ func _draw() -> void:
 	var accent := ContentMode.hud_accent()
 	var alpha := lerpf(float(_tun().get("opacity", 0.7)), 1.0, t)
 	draw_circle(c, px * 0.5, Color(0.05, 0.06, 0.08, 0.75 * alpha))
+	if ammo >= 0.0:
+		var ring := float(_tun().get("ring_px", 3.0))
+		var r := px * 0.5 - ring * 0.5
+		draw_arc(c, r, 0.0, TAU, 40, Color(1, 1, 1, 0.18), ring, true)
+		if ammo > 0.0:
+			var col := Color(accent, 0.55) if reloading else Color(0.96, 0.96, 0.98)
+			if not reloading and ammo <= float(_tun().get("low_ammo", 0.25)):
+				col = Color(1.0, 0.35, 0.3)
+			draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ammo, 40, col, ring, true)
 	if t > 0.0:
 		draw_arc(c, px * 0.5 - 1.5, 0.0, TAU, 40, Color(accent, t), 2.5, true)
 	if icon != null:

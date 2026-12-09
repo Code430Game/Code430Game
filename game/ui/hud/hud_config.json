@@ -15,7 +15,9 @@
   "tile": {
     "size_px": 40.0,
     "opacity": 0.7,
-    "flash_s": 0.6
+    "flash_s": 0.6,
+    "ring_px": 3.0,
+    "low_ammo": 0.25
   },
   "heat_glyph": {
     "_doc": "add-hostile-gang: the gang heat mark beside the seen badge. outside_alpha dims it while the heat drains outside turf.",
@@ -30,5 +32,15 @@
     "blink_s": 0.45,
     "hidden_alpha": 0.35,
     "ring_px": 3.0
+  },
+  "vitals": {
+    "_doc": "update-player-hud: the health and armour badge beside the weapon tile, a nested donut: health the inner ring, armour the ring touching it outside. pulse_* while standing on a pickup that would give nothing; flash_s after taking one.",
+    "size_px": 44.0,
+    "ring_px": 4.0,
+    "armour_gap_px": 0.0,
+    "pulse_grow": 0.14,
+    "pulse_hz": 3.0,
+    "flash_s": 0.6,
+    "low_health": 0.35
   }
 }

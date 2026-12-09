@@ -6,6 +6,9 @@ extends Node3D
 ## what each one is follows the tone, and a kind the tone has no use for is hidden.
 
 signal taken(kind: String, name: String, amount: float, at: Vector3, dropped: bool)
+## The player stepped onto (or off) a pickup that would give them nothing (update-player-hud):
+## `gives` is the meter that is full ("health", "armour"), "" once they step off.
+signal standing_full(gives: String)
 
 const KINDS_PATH := "res://world/pickups/pickup_kinds.v0.json"
 const FILE_NAME := "pickups.v0.json"
@@ -17,6 +20,7 @@ var ground: Callable  # (x, z) -> y; Callable() keeps the y given
 var placed: Array[Pickup] = []
 var drops: Array[Pickup] = []
 var rng := RandomNumberGenerator.new()
+var standing_on: Pickup = null  # the pickup under the player that would give nothing
 
 
 func _init(kinds_path: String = KINDS_PATH) -> void:
@@ -101,13 +105,14 @@ func step(delta: float) -> void:
 	_try_take()
 
 
-## Pickups ready to take within `minimap_m` of `at`, for the minimap: [{"at", "kind", "dropped"}].
+## Pickups ready to take within `minimap_m` of `at`, for the minimap:
+## [{"at", "kind", "dropped", "useful"}]; `useful` is false while it would give nothing.
 func nearby(at: Vector3) -> Array:
 	var out: Array = []
 	var r := float(data.get("minimap_m", 90.0))
 	for p in placed + drops:
 		if p.available() and Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() <= r:
-			out.append({"at": p.global_position, "kind": p.kind, "dropped": drops.has(p)})
+			out.append({"at": p.global_position, "kind": p.kind, "dropped": drops.has(p), "useful": would_give(p.kind) > 0.0})
 	return out
 
 
@@ -125,27 +130,46 @@ func would_give(kind: String) -> float:
 
 
 func _try_take() -> void:
-	if player == null or not player.is_inside_tree() or (player.has_method("is_driving") and player.is_driving()):
+	var full: Pickup = null
+	if player != null and player.is_inside_tree() and not (player.has_method("is_driving") and player.is_driving()):
+		var radius := float(data.get("take_radius_m", 1.1))
+		var height := float(data.get("take_height_m", 1.8))
+		var at := player.global_position
+		for p in placed + drops:
+			if not p.available():
+				continue
+			var d := p.global_position - at
+			if Vector2(d.x, d.z).length() > radius or absf(d.y) > height:
+				continue
+			var amount := would_give(p.kind)
+			if amount <= 0.0:
+				if full == null:
+					full = p  # full: it stays for later, dimmed while the player is on it
+				continue
+			_apply(p.kind, amount)
+			var dropped := drops.has(p)
+			taken.emit(p.kind, str(_variant(p.kind).get("name", p.kind)), amount, p.global_position, dropped)
+			if dropped:
+				_remove_drop(p)
+			else:
+				p.take(p.respawn_s)
+	_set_standing_on(full)
+
+
+func _set_standing_on(p: Pickup) -> void:
+	if p == standing_on:
 		return
-	var radius := float(data.get("take_radius_m", 1.1))
-	var height := float(data.get("take_height_m", 1.8))
-	var at := player.global_position
-	for p in placed + drops:
-		if not p.available():
-			continue
-		var d := p.global_position - at
-		if Vector2(d.x, d.z).length() > radius or absf(d.y) > height:
-			continue
-		var amount := would_give(p.kind)
-		if amount <= 0.0:
-			continue  # full: it stays for later
-		_apply(p.kind, amount)
-		var dropped := drops.has(p)
-		taken.emit(p.kind, str(_variant(p.kind).get("name", p.kind)), amount, p.global_position, dropped)
-		if dropped:
-			_remove_drop(p)
-		else:
-			p.take(p.respawn_s)
+	if is_instance_valid(standing_on):
+		standing_on.set_dimmed(false)
+	standing_on = p
+	if p != null:
+		p.set_dimmed(true)
+	standing_full.emit(gives_of(p.kind) if p != null else "")
+
+
+## The meter `kind` fills ("health", "armour").
+func gives_of(kind: String) -> String:
+	return str((kinds.get(kind, {}) as Dictionary).get("gives", kind))
 
 
 func _apply(kind: String, amount: float) -> void:
@@ -179,6 +203,8 @@ func _make(kind: String, at: Vector3) -> Pickup:
 
 func _remove_drop(p: Pickup) -> void:
 	drops.erase(p)
+	if p == standing_on:
+		_set_standing_on(null)
 	if is_instance_valid(p):
 		p.queue_free()
 
@@ -213,3 +239,4 @@ func clear() -> void:
 			p.queue_free()
 	placed.clear()
 	drops.clear()
+	_set_standing_on(null)

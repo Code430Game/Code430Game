@@ -73,6 +73,7 @@ var _combat_effects: CombatEffects
 var _wanted: Wanted
 var _stars_label: Label
 var _seen_badge: SeenBadge
+var _vitals: VitalsBadge
 var _police: PoliceManager
 var _ambulances: AmbulanceManager
 var _ambulance_log: bool = false  # --ambulance-log: print calls and ambulances each second
@@ -119,6 +120,8 @@ var _officer_at_start: String = ""  # --officer=stagger|down|tagged: an officer 
 var _factions: FactionManager  # hostile crews on their turf (add-hostile-gang)
 var _pickups: PickupManager  # health and armour lying about (add-pickups)
 var _pickups_near: bool = false  # --pickups-near: one of each kind beside the start (screenshots)
+var _pickups_under: bool = false  # --pickups-near=under: the health kit at the player's feet
+var _vitals_at_start := Vector2(-1.0, -1.0)  # --vitals=H,A: health and armour at the start (screenshots)
 var _heat_glyph: HeatGlyph
 var _shout_label: Label
 var _gang_at_start: int = -1  # --gang=N: a turf of N members and a leader around the player at start
@@ -343,8 +346,8 @@ func _load_and_start(dir: String) -> void:
 	_setup_shop_signs()
 	ContentMode.mode_changed.connect(func(_id: String) -> void:
 		_refresh_session_status()
-		if _stars_label != null and _player != null and _wanted != null:
-			_update_stars())  # the armour glyph follows the tone
+		if _vitals != null:
+			_vitals.queue_redraw())  # the health glyph and accent follow the tone
 	if _open_creator_at_start:
 		get_tree().create_timer(1.5).timeout.connect(_open_creator)
 	if _wanted_at_start > 0 and _wanted != null:
@@ -656,11 +659,7 @@ func _demo_fire() -> void:
 ## Weapons on foot (add-weapons-and-combat): the shooter, its marks and sounds, and the HUD
 ## line and reticle.
 func _update_stars() -> void:
-	var text := _wanted.stars_text()
-	if ContentMode.flag("lethal_weapons") and _player.health < _player.max_health:
-		text += "   ♥ %d" % int(ceil(_player.health))
-	if ContentMode.flag("lethal_weapons") and _player.armour > 0.0:
-		text += "   %s %d" % ["◈" if ContentMode.current == "dystopia" else "⛨", int(ceil(_player.armour))]
+	var text := _wanted.stars_text()  # health and armour are on the vitals badge (update-player-hud)
 	_stars_label.text = text
 
 
@@ -927,15 +926,6 @@ func _setup_combat() -> void:
 	impacts.name = "CharacterImpactEffects"
 	impacts.combat = _combat_effects
 	_combat_effects.add_child(impacts)
-	var label := Label.new()
-	label.name = "Weapon"
-	label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	label.position = Vector2(-320.0, 16.0)
-	label.size = Vector2(300.0, 30.0)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	label.add_theme_font_size_override("font_size", 20)
-	label.add_theme_color_override("font_shadow_color", Color.BLACK)
-	$HUD.add_child(label)
 	var reticle := ColorRect.new()
 	reticle.name = "Reticle"
 	reticle.color = Color(1, 1, 1, 0.9)
@@ -951,7 +941,6 @@ func _setup_combat() -> void:
 	_shooter.peds = _peds
 	_shooter.effects = _combat_effects
 	_shooter.impacts = impacts
-	_shooter.hud = label
 	_shooter.reticle = reticle
 	# The weapon wheel on its own layer after the pause menu, so B / Esc close it first; the
 	# idle tile under the wanted stars (add-weapon-selector).
@@ -1031,12 +1020,20 @@ func _setup_wanted() -> void:
 	_stars_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	_stars_label.add_theme_color_override("font_shadow_color", Color.BLACK)
 	$HUD.add_child(_stars_label)
-	# Whether the police can see the player, beside the weapon tile under the stars
+	# Health and armour, beside the weapon tile, centred on its row (update-player-hud).
+	_vitals = VitalsBadge.new()
+	_vitals.name = "VitalsBadge"
+	_vitals.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	var tile_w := _shooter.tile.size.x if _shooter != null and _shooter.tile != null else 40.0
+	_vitals.position = Vector2(-20.0 - tile_w - 8.0 - _vitals.size.x, 106.0 - _vitals.size.y * 0.5)
+	_vitals.visible = VitalsBadge.shown_in_tone()
+	$HUD.add_child(_vitals)
+	# Whether the police can see the player, left of the vitals badge under the stars
 	# (update-police-pursuit).
 	_seen_badge = SeenBadge.new()
 	_seen_badge.name = "SeenBadge"
 	_seen_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_seen_badge.position = Vector2(-20.0 - 40.0 - 10.0 - _seen_badge.size.x, 84.0)
+	_seen_badge.position = Vector2(_vitals.offset_left - 8.0 - _seen_badge.size.x, 84.0)
 	_seen_badge.visible = false
 	$HUD.add_child(_seen_badge)
 	_wanted.stars_changed.connect(func(_n: int) -> void: _update_stars())
@@ -1178,13 +1175,21 @@ func _setup_pickups() -> void:
 			var start := _player.global_position
 			var side := _player.global_basis.x
 			var ahead := -_player.global_basis.z
-			_pickups.place("health", start + ahead * 4.0 - side * 1.2, 10.0, "near-health")
+			if _vitals_at_start.x >= 0.0:
+				_player.health = _vitals_at_start.x
+				_player.armour = _vitals_at_start.y
+			var kit_at := start if _pickups_under else start + ahead * 4.0 - side * 1.2
+			_pickups.place("health", kit_at, 10.0, "near-health")
 			_pickups.place("armour", start + ahead * 4.0 + side * 1.2, 10.0, "near-armour"))
 	if _police != null:
 		_police.officer_down.connect(_pickups.on_downed)
 	_factions.member_down.connect(_pickups.on_downed)
+	_pickups.standing_full.connect(func(gives: String) -> void:
+		if _vitals != null:
+			_vitals.pulse(gives))
 	_pickups.taken.connect(func(kind: String, _name: String, amount: float, at: Vector3, dropped: bool) -> void:
-		_update_stars()
+		if _vitals != null:
+			_vitals.flash(_pickups.gives_of(kind))
 		PlayLog.event("pickup_taken", {"kind": kind, "tone": ContentMode.current, "amount": amount, "dropped": dropped}, at))
 
 
@@ -1615,8 +1620,12 @@ func _parse_args(args: PackedStringArray) -> void:
 			_bench_seconds = float(arg.get_slice("=", 1))
 		elif arg == "--autodrive":
 			_autodrive = true
-		elif arg == "--pickups-near":
+		elif arg == "--pickups-near" or arg == "--pickups-near=under":
 			_pickups_near = true
+			_pickups_under = arg.ends_with("=under")
+		elif arg.begins_with("--vitals="):
+			var hp_ar := arg.get_slice("=", 1).split(",")
+			_vitals_at_start = Vector2(float(hp_ar[0]), float(hp_ar[1]) if hp_ar.size() > 1 else 0.0)
 		elif arg.begins_with("--weather="):
 			_weather_pin = arg.get_slice("=", 1)
 		elif arg.begins_with("--weather-start="):
@@ -2065,8 +2074,10 @@ func _process(delta: float) -> void:
 				blips.append({"at": m["at"], "shape": "helicopter" if m["kind"] == "helicopter" else "dot", "flash": m["kind"] != "officer", "seen": m["sees"], "searching": m["searching"]})
 		if _pickups != null and _player != null:
 			for pk: Dictionary in _pickups.nearby(_player.global_position):
-				blips.append({"at": pk["at"], "shape": "pickup", "kind": pk["kind"], "color": ContentMode.hud_accent()})
+				blips.append({"at": pk["at"], "shape": "pickup", "kind": pk["kind"], "color": ContentMode.hud_accent(), "useful": pk["useful"]})
 		_minimap.blips = blips
+	if _vitals != null and _player != null:
+		_vitals.show_vitals(_player.health, _player.max_health, _player.armour, _player.max_armour)
 	if _seen_badge != null and _wanted != null:
 		_seen_badge.show_wanted(_wanted.stars, _wanted.helicopter_sees, _wanted.ground_sees, _wanted.hidden_progress())
 	if _heat_glyph != null and _factions != null and _player != null:

@@ -195,3 +195,49 @@ func test_a_drop_lands_on_the_deck_it_fell_on() -> void:
 	await get_tree().physics_frame
 	var p := m.drop("health", Vector3(40, 8.1, 0))
 	assert_float(p.global_position.y).is_equal_approx(8.0, 0.01)
+
+
+# --- update-player-hud: a pickup the player can't use says so ---
+
+
+func test_standing_on_a_kit_at_full_health_dims_it_and_names_the_full_meter() -> void:
+	var r := _rig()
+	var m: PickupManager = r[0]
+	var player: Player = r[1]
+	player.armour = 77.0
+	var said: Array[String] = []
+	m.standing_full.connect(func(g: String) -> void: said.append(g))
+	var kit := m.place("health", Vector3(0.5, 0, 0))
+	m.step(0.016)
+	assert_bool(kit.dimmed).is_true()
+	assert_array(said).is_equal(["health"])
+	player.global_position = Vector3(10, 0, 0)  # steps off
+	m.step(0.016)
+	assert_bool(kit.dimmed).is_false()
+	assert_array(said).is_equal(["health", ""])
+
+
+func test_full_armour_names_armour_and_a_hurt_player_takes_the_kit_beside_it() -> void:
+	var r := _rig()
+	var m: PickupManager = r[0]
+	var player: Player = r[1]
+	player.armour = player.max_armour
+	player.health = 50.0
+	var vest := m.place("armour", Vector3(0.4, 0, 0))
+	var kit := m.place("health", Vector3(-0.4, 0, 0))
+	m.step(0.016)
+	assert_bool(kit.available()).override_failure_message("the kit should be taken when hurt").is_false()
+	assert_bool(vest.dimmed).is_true()
+	assert_object(m.standing_on).is_same(vest)
+
+
+func test_the_minimap_marks_what_would_give_nothing() -> void:
+	var r := _rig()
+	var m: PickupManager = r[0]
+	m.place("health", Vector3(20, 0, 0))
+	m.place("armour", Vector3(25, 0, 0))
+	var by_kind := {}
+	for pk: Dictionary in m.nearby(Vector3.ZERO):
+		by_kind[pk["kind"]] = pk["useful"]
+	assert_bool(by_kind["health"]).is_false()
+	assert_bool(by_kind["armour"]).is_true()

@@ -105,7 +105,7 @@ func _draw() -> void:
 		var inner := Rect2(Vector2.ZERO, size).grow(-BLIP_EDGE_PX)
 		if shape == "pickup":
 			if inner.has_point(px):
-				_draw_pickup(px, str(b.get("kind", "")), b.get("color", Color.WHITE))
+				_draw_pickup(px, str(b.get("kind", "")), b.get("color", Color.WHITE), bool(b.get("useful", true)))
 			continue
 		if shape == "cross":
 			if not inner.has_point(px):
@@ -144,8 +144,11 @@ func _draw() -> void:
 ## `px` if it lies inside `inner`, else the point where the line from `centre` towards it
 ## leaves `inner`, so a marker beyond the map's edge sits on the edge in its direction.
 ## A ring of DASHES short arcs around `c`.
-func _draw_pickup(px: Vector2, kind: String, accent: Color) -> void:
-	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 0.8)
+## A pickup that would give the player nothing now (update-player-hud) is dim and still.
+func _draw_pickup(px: Vector2, kind: String, accent: Color, useful: bool = true) -> void:
+	if not useful:
+		accent = Color(accent, 0.35)
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 0.8) if useful else 1.0
 	var r := 5.5
 	var diamond := PackedVector2Array([px + Vector2(0, -r), px + Vector2(r, 0), px + Vector2(0, r), px + Vector2(-r, 0), px + Vector2(0, -r)])
 	var halo := r + 2.0 + 3.0 * pulse
