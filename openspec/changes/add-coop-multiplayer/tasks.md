@@ -48,4 +48,6 @@ game lacks or keeps to itself today, by system:
 - [ ] 6.7 **Vehicle damage, fire and wrecks:** not shared
 - [ ] 6.8 **Interiors:** a player inside a building is hidden from the others; check what each
       sees
-
+- [ ] 6.9 **Gangs fight only the host's player:** a crew's targets are the host's own player,
+      so crews warn, attack and chase only the host; a guest walking into a turf or striking a
+      member is not fought (found in CodeRabbit's review of #298)
