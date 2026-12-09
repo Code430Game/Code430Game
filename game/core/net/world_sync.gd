@@ -215,6 +215,20 @@ func _report_member_hit(_turf: int, seed: int, weapon_id: String, pos: Vector3, 
 	factions.hit_member(m, factions.weapon(weapon_id) if weapon_id != "fist" else {"id": "fist", "impact": "fist", "lethal": false}, pos, from)
 
 
+## A guest's car struck a gang member (add-car-strikes-on-foot): the host decides it.
+func report_member_strike(seed: int, velocity: Vector3) -> void:
+	_report_member_strike.rpc_id(1, seed, velocity)
+
+
+@rpc("any_peer", "reliable")
+func _report_member_strike(seed: int, velocity: Vector3) -> void:
+	if not Session.is_host() or factions == null:
+		return
+	var m := factions.member_by_seed(seed)
+	if m != null:
+		factions.strike_member(m, null, velocity, true)
+
+
 @rpc("authority", "reliable")
 func _signal_time(t: float, hour: float, sky: PackedFloat32Array = PackedFloat32Array()) -> void:
 	if traffic != null:

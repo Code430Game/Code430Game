@@ -163,6 +163,65 @@ func test_a_stagger_in_the_open_still_rocks_the_member_back() -> void:
 	assert_float(member.global_position.x).is_equal_approx(2.0 + float(r.factions.config.get("stagger_push_m", 0.5)), 0.01)
 
 
+# --- add-car-strikes-on-foot ---
+
+
+func test_a_car_throws_a_gang_member_in_gritty_and_the_crew_attacks() -> void:
+	ContentMode.set_mode("gritty", false)
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 10.0)
+	var member := r.factions._crew_members(index)[0]
+	var downs: Array = []
+	r.factions.member_down.connect(func(at: Vector3) -> void: downs.append(at))
+	var result := r.factions.strike_member(member, null, Vector3(11, 0, 0), true)
+	assert_str(result).is_equal("down")
+	assert_bool(r.factions.in_fight(member)).is_false()
+	assert_object(member.ragdoll).is_not_null()
+	assert_int(downs.size()).override_failure_message("a struck member can drop health like any downed one").is_equal(1)
+	assert_int(int(r.factions._crews[index]["state"])).is_equal(FactionManager.Crew.ATTACK)
+
+
+func test_clean_a_car_tags_a_gang_member_out_and_never_throws() -> void:
+	ContentMode.set_mode("clean", false)
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 10.0)
+	var member := r.factions._crew_members(index)[0]
+	assert_str(r.factions.strike_member(member, null, Vector3(11, 0, 0))).is_equal("tagged")
+	assert_object(member.ragdoll).is_null()
+	ContentMode.set_mode("gritty", false)
+
+
+func test_a_slow_car_only_staggers_a_gang_member() -> void:
+	ContentMode.set_mode("gritty", false)
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 10.0)
+	var member := r.factions._crew_members(index)[0]
+	assert_str(r.factions.strike_member(member, null, Vector3(2, 0, 0))).is_equal("stagger")
+	assert_bool(r.factions.in_fight(member)).is_true()
+
+
+func test_a_guest_forwards_its_own_cars_strike() -> void:
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 10.0)
+	var member := r.factions._crew_members(index)[0]
+	var car: VehicleBody3D = auto_free(VehicleBody3D.new())
+	r.holder.add_child(car)
+	r.player.vehicle = car
+	r.factions.mirror = true
+	var sent: Array = []
+	r.factions.on_guest_strike = func(seed: int, vel: Vector3) -> void: sent.append(seed)
+	assert_str(r.factions.strike_member(member, car, Vector3(11, 0, 0))).is_equal("sent")
+	assert_array(sent).is_equal([member.seed])
+	assert_bool(r.factions.in_fight(member)).override_failure_message("a guest decides nothing").is_true()
+	assert_str(r.factions.strike_member(member, null, Vector3(11, 0, 0))).override_failure_message("someone else's car is not the guest's to report").is_equal("")
+	r.factions.mirror = false
+	r.player.vehicle = null
+
+
 func test_a_member_sees_a_player_in_the_open_but_not_behind_a_wall() -> void:
 	var r := _setup(false)
 	r.factions.set_physics_process(false)

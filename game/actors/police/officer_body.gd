@@ -8,6 +8,7 @@ extends AnimatableBody3D
 
 const LAYER := 8  # physics layer 4, "police"
 
+var sensor: VehicleSensor
 var officer: Node3D
 
 
@@ -23,8 +24,13 @@ func _init(radius: float = 0.32, height: float = 1.8) -> void:
 	shape.shape = capsule
 	shape.position = Vector3.UP * capsule.height * 0.5
 	add_child(shape)
+	# Cars strike people on foot (add-car-strikes-on-foot): the manager connects `struck`.
+	sensor = VehicleSensor.new(radius, height)
+	add_child(sensor)
 
 
 ## Takes the body out of the way (a downed or tagged-out officer can't be hit again).
 func disable() -> void:
 	collision_layer = 0
+	if sensor != null:
+		sensor.watch(false)

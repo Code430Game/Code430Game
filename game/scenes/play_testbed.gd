@@ -1142,6 +1142,11 @@ func _setup_factions() -> void:
 	_shooter.factions = _factions
 	_police.factions = _factions
 	_factions.player_hit.connect(_receive_player_hit)
+	# A gang member run down by the player's car is `run_down` where someone sees it
+	# (add-car-strikes-on-foot); a stagger from a slow nudge is no crime.
+	_factions.member_struck.connect(func(m: GangMember, vehicle: Node3D, result: String) -> void:
+		if result in ["down", "tagged"] and vehicle != null and vehicle == _driven_car() and _player.is_driving():
+			_wanted.report("run_down", m.global_position))
 	_setup_pickups()
 	_heat_glyph = HeatGlyph.new()
 	_heat_glyph.name = "HeatGlyph"
@@ -1230,6 +1235,8 @@ func _setup_net() -> void:
 	if _factions != null:
 		_factions.on_guest_hit = func(turf: int, seed: int, weapon_id: String, pos: Vector3, from: Vector3) -> void:
 			_world_sync.report_member_hit(turf, seed, weapon_id, pos, from)
+		_factions.on_guest_strike = func(seed: int, velocity: Vector3) -> void:
+			_world_sync.report_member_strike(seed, velocity)
 	_world_sync.helicopter_granted.connect(_on_helicopter_granted)
 	if _traffic != null:
 		_traffic.mirror_hit.connect(func(p: Vector3, v: Vector3) -> void: _world_sync.report_hit(p, v))
