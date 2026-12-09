@@ -2,6 +2,8 @@
 
 **Status: proposed 2026-12-07 (human: "We should also add picking up items too, guns that are placed and items that are dropped including adding ammo to existing weapons. We could add a couple for lease stores as gun shops with interiors — its canada so they would need to be covert somehow").**
 
+**Stage 1 (tasks 0.1 to 0.7) started 2026-12-08 (human: "We should do a health pack / rations, body armour (shield on dystopian? Idk), and weapons with ammo. The weapons and ammo are stretch, but health would be good").** Health and armour come first; owned weapons, reserve ammo, cash and the covert shops follow.
+
 ## Why
 The player always has every weapon (the melee weapon and a 12-round gun) and reloads never
 run out, so weapons are never something to find, earn or lose. Downed officers and gang
@@ -9,6 +11,17 @@ members leave nothing behind. Picking things up, and running low, gives fights a
 an after and gives the city places worth knowing.
 
 ## What Changes
+- **Stage 1, health and armour first:** the pickup itself (a small floating, turning item
+  with a glint, taken by walking over it) and the two kinds that matter before any weapon
+  change: health and armour. Health is a first aid kit in gritty and a ration pack in
+  dystopia, and gives back part of the player's health. Armour is a body armour vest in gritty
+  and a shield cell in dystopia; it fills a second bar that takes damage before health, shown on
+  the HUD beside health (a shield mark for the vest, a diamond for the shield cell).
+  Clean has no damage, so it places none of either. A pickup the player cannot use (full
+  health, full armour) stays where it is. They come from pack data (`pickups.v0.json`) on the
+  proving ground, around the turf block and the alleys, and respawn; a downed officer or gang
+  member sometimes drops health. The Ottawa packs get theirs with the weapons stage (an
+  importer change and re-export), so on Ottawa stage 1 shows only drops.
 - **Owned weapons and reserve ammo:** the player starts with empty hands and the melee weapon
   (a configured loadout); other weapons are owned once picked up. Each owned weapon keeps a
   magazine and a reserve; reloading draws from the reserve, and at zero it is dry. Tester

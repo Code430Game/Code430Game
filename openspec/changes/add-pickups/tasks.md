@@ -1,3 +1,13 @@
+## 0. Stage 1: health and armour (one PR)
+- [x] 0.1 `game/world/pickups/pickup_kinds.v0.json`: health and armour kinds with tone variants (gritty first aid kit and vest, dystopia ration pack and shield cell, none in clean), amounts and respawn defaults; `Pickup` node (float, turn, glint) built in code per variant; tests
+- [x] 0.2 Player armour: `armour` and `max_armour` on the player, damage taken from armour first in `_receive_player_hit`, cleared when caught; HUD shows armour beside health; tests
+- [x] 0.3 `PickupManager`: walk over to take; health and armour applied up to their max, a pickup that would give nothing stays; respawn after its time; the tone switch rebuilds or hides them; no pickups while driving; tests
+- [x] 0.4 `pickups.v0.json` schema (`docs/pack-format/pickups.schema.v0.json`) and `validate.py`; the proving ground's (`tools/proving_ground`, turf block and alleys) regenerated; the loader reads it; tests
+- [x] 0.5 Drops: a downed officer or gang member drops health at a configured chance; drops despawn after a time and are capped; tests
+- [ ] 0.6 Play-log event `pickup_taken`; `--pickups-near` testbed flag that places one of each beside the spawn for screenshots; `scripts/ci-local.sh --quiet`; Mac screenshots in gritty and dystopia; Deck benchmark on the proving ground against main
+  - 2026-12-08: `scripts/ci-local.sh --quiet` passes on the Mac (all seven steps; it also needed main's openspec fixes: the factions Purpose and the add-underpass-interiors delta). Mac screenshots `screenshots/pickups-gritty.png` and `screenshots/pickups-dystopia.png` (`--pickups-near`). Deck benchmark still to run.
+- [ ] 0.7 **Stop: the human takes health and armour on the proving ground and a dropped health pack on Ottawa on the Deck**
+
 ## 1. Weapons and ammo
 - [ ] 1.1 `WeaponSet`: owned weapons from a configured starting loadout; magazine plus reserve per weapon; reload from the reserve; dry at zero; tester "full loadout"; tests
 - [ ] 1.2 Body armour as a second bar taking damage first; HUD; tests
