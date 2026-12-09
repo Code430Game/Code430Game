@@ -1,10 +1,14 @@
 ## ADDED Requirements
 ### Requirement: Owned Weapons And Ammo
-The player SHALL start with a configured loadout and own other weapons only once picked up or bought. Each owned weapon SHALL keep a magazine and a reserve; reloading SHALL draw from the reserve, and a weapon with neither SHALL be dry.
+The player SHALL start with a configured loadout and own other weapons only once picked up or bought. Each owned gun SHALL keep a magazine, and the player SHALL keep a reserve per ammo type that every gun using that ammo shares; reloading SHALL draw from the reserve, and a gun with neither SHALL be dry. The HUD SHALL show the rounds in the gun and its ammo type's reserve under the weapon tile.
 
 #### Scenario: Running dry
 - **WHEN** the player fires a gun until its magazine and reserve are empty
 - **THEN** it no longer fires until they pick up or buy ammo for it
+
+#### Scenario: Two guns share one reserve
+- **WHEN** the player owns two guns that use pistol rounds and picks up 30 pistol rounds
+- **THEN** both guns reload from the same reserve, which grew by 30
 
 ### Requirement: Health And Armour
 Health and armour pickups SHALL follow the tone: a first aid kit and a body armour vest in gritty, a ration pack and a shield cell in dystopia, and none in clean, where nothing takes damage. Health SHALL restore part of the player's health up to the maximum. Armour SHALL fill a second bar that takes damage before health and is emptied when the player is caught. A pickup that would give the player nothing SHALL stay in place.

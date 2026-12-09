@@ -19,8 +19,10 @@ already read well at a glance on the Deck; the rest should match them.
   shows what is in hand; the name shows in the wheel.
 - **Ammo is a ring round the weapon tile.** The ring is the magazine: full when loaded, drawn
   down a notch per shot, drained to empty and refilled over the reload time while reloading.
-  A weapon with no magazine (fists, melee, paint brush) has no ring. When owned weapons and
-  reserve ammo land (add-pickups stage 2), the reserve is a small number under the tile.
+  A weapon with no magazine (fists, melee, paint brush) has no ring. Under the tile a small
+  number line gives the exact count: the rounds in the gun, then the reserve for its ammo
+  type ("9 / 120"), with the reserve capped at "999+". Until add-pickups stage 2 gives ammo a
+  reserve it shows only the rounds in the gun ("9").
 - **A vitals badge, always shown when the tone has damage.** A round badge the size of the
   others, beside the weapon tile, with the tone's health glyph in the middle (a cross in
   gritty, the ration mark in dystopia), an inner ring for health and an outer ring for armour

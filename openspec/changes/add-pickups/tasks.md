@@ -11,7 +11,7 @@
 - [x] 0.7 **Stop: the human takes health and armour on the proving ground and a dropped health pack on Ottawa on the Deck** (2026-12-08, accepted on trust: "I will trust you"; the Deck play that followed raised #289, taken up by update-player-hud)
 
 ## 1. Weapons and ammo
-- [ ] 1.1 `WeaponSet`: owned weapons from a configured starting loadout; magazine plus reserve per weapon; reload from the reserve; dry at zero; tester "full loadout"; tests
+- [ ] 1.1 `WeaponSet`: owned weapons from a configured starting loadout; a magazine per gun and a reserve per ammo type (each gun names its `ammo`; guns using the same rounds share one reserve); reload from the reserve; the HUD shows the rounds in the gun and that ammo type's reserve under the weapon tile (`9 / 120`, reserve capped at `999+`, via `WeaponTile.rounds_text`); dry at zero; tester "full loadout"; tests
 - [ ] 1.2 Body armour as a second bar taking damage first; HUD; tests
 
 ## 2. Pickups

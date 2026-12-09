@@ -761,6 +761,7 @@ func _update_hud() -> void:
 		return
 	var w := weapons.current()
 	var mag := int(w.get("magazine", 0))
+	tile.show_rounds(weapons.rounds() if mag > 0 and not w.is_empty() else -1, -1)  # reserve: add-pickups stage 2
 	if w.is_empty() or mag <= 0:
 		tile.show_ammo(-1.0, false)
 	elif _reload_left > 0.0:

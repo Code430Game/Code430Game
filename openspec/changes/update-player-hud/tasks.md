@@ -2,6 +2,8 @@
 - [x] 1.1 Remove the weapon text line (`Weapon` label); `Shooter._update_hud` drives the tile
 - [x] 1.2 Ammo ring on the tile: magazine fraction, drains and refills over the reload; none
       for weapons without a magazine; tunables in `hud_config.json`
+- [x] 1.2a Rounds under the tile: "9" now, "9 / 999+" once add-pickups stage 2 gives a reserve
+      per ammo type (`WeaponTile.rounds_text`)
 - [x] 1.3 Tests: ring fraction after shots, during and after a reload, no ring on melee
 
 ## 2. Vitals badge

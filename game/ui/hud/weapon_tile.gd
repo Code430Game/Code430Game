@@ -8,6 +8,7 @@ extends Control
 var icon: Texture2D
 var ammo: float = -1.0  # 0..1 of the magazine left; < 0 for no ring
 var reloading: bool = false
+var rounds_line: String = ""  # under the tile: "9" or "9 / 999+" (rounds_text); "" for none
 var _flash_left: float = 0.0
 
 
@@ -41,6 +42,24 @@ func show_ammo(fraction: float, is_reloading: bool) -> void:
 	ammo = f
 	reloading = is_reloading
 	queue_redraw()
+
+
+## The rounds in the magazine and, once ammo is owned (add-pickups stage 2), the reserve for
+## the weapon's ammo type: "9 / 120", capped at "999+". `reserve` < 0 (unlimited, today) shows
+## only the magazine; `magazine` < 0 shows nothing (no magazine).
+static func rounds_text(magazine: int, reserve: int) -> String:
+	if magazine < 0:
+		return ""
+	if reserve < 0:
+		return str(magazine)
+	return "%d / %s" % [magazine, "999+" if reserve > 999 else str(reserve)]
+
+
+func show_rounds(magazine: int, reserve: int) -> void:
+	var t := rounds_text(magazine, reserve)
+	if t != rounds_line:
+		rounds_line = t
+		queue_redraw()
 
 
 ## Lights the tile in the accent for `flash_s`.
@@ -77,5 +96,12 @@ func _draw() -> void:
 			draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * ammo, 40, col, ring, true)
 	if t > 0.0:
 		draw_arc(c, px * 0.5 - 1.5, 0.0, TAU, 40, Color(accent, t), 2.5, true)
+	if rounds_line != "":
+		var font := ThemeDB.fallback_font
+		var fs := int(_tun().get("rounds_font_px", 13))
+		var w := font.get_string_size(rounds_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var at := Vector2(c.x - w * 0.5, px + 4.0 + fs)
+		draw_string(font, at + Vector2(1, 1), rounds_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.8))
+		draw_string(font, at, rounds_line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.96, 0.96, 0.98, alpha))
 	if icon != null:
 		draw_texture_rect(icon, Rect2(c - Vector2.ONE * px * 0.32, Vector2.ONE * px * 0.64), false, Color(Color.WHITE.lerp(accent, t), alpha))

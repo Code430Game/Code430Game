@@ -17,7 +17,8 @@
     "opacity": 0.7,
     "flash_s": 0.6,
     "ring_px": 3.0,
-    "low_ammo": 0.25
+    "low_ammo": 0.25,
+    "rounds_font_px": 13
   },
   "heat_glyph": {
     "_doc": "add-hostile-gang: the gang heat mark beside the seen badge. outside_alpha dims it while the heat drains outside turf.",

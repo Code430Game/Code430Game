@@ -417,3 +417,26 @@ func test_no_ring_without_a_magazine() -> void:
 	s.weapons.slot = 0
 	s._update_hud()
 	assert_float(s.tile.ammo).is_less(0.0)
+
+
+func test_rounds_under_the_tile_cap_the_reserve() -> void:
+	assert_str(WeaponTile.rounds_text(9, -1)).is_equal("9")
+	assert_str(WeaponTile.rounds_text(9, 120)).is_equal("9 / 120")
+	assert_str(WeaponTile.rounds_text(9, 1500)).is_equal("9 / 999+")
+	assert_str(WeaponTile.rounds_text(9, 999)).is_equal("9 / 999")
+	assert_str(WeaponTile.rounds_text(-1, 50)).is_equal("")
+
+
+func test_the_tile_shows_the_rounds_in_the_gun_and_none_for_melee() -> void:
+	_use_mode("gritty")
+	var s := _shooter()
+	s.weapons.slot = 2
+	s.weapons.refill()
+	s.weapons.use_round()
+	s.weapons.use_round()
+	s.weapons.use_round()
+	s._update_hud()
+	assert_str(s.tile.rounds_line).is_equal("9")
+	s.weapons.slot = 1
+	s._update_hud()
+	assert_str(s.tile.rounds_line).is_equal("")
