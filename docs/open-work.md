@@ -111,9 +111,6 @@ For a police firefight with nobody playing, add `--wanted=3 --holdout`: the game
 walled corridor with a raised dock where the player stands, officers come up the corridor and
 shoot, and the player returns fire on a timer.
 
-Still to script: losing the police on foot down an alley (`update-firefight-cover` 4.2, archived
-with the car escape confirmed by the maintainer and the alley escape not reported).
-
 ## Genre features with no change yet
 
 Things games of this kind have that no spec or open change covers (review of 2026-12-08). Each
