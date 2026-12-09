@@ -60,6 +60,9 @@ var _net_taps: int = 0
 ## Health in modes with lethal weapons (add-police); the scene handles reaching zero.
 var health: float = 100.0
 var max_health: float = 100.0
+## A second bar that takes damage before health (add-pickups); emptied when caught.
+var armour: float = 0.0
+var max_armour: float = 100.0
 var _low_health: bool = false
 var _kick_axis: Vector3 = Vector3.RIGHT
 var _kick_time_left: float = 0.0
@@ -156,6 +159,13 @@ func clear_hit_feedback() -> void:
 	_update_hit_camera()
 	_update_hit_pose()
 	hit_feedback_cleared.emit()
+
+
+## Takes `damage` off the armour first (add-pickups) and returns what is left for health.
+func absorb_with_armour(damage: float) -> float:
+	var absorbed := clampf(armour, 0.0, maxf(damage, 0.0))
+	armour -= absorbed
+	return damage - absorbed
 
 
 ## True below the injury threshold while alive, on foot and in a lethal tone.

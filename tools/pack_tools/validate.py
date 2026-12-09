@@ -52,6 +52,7 @@ FACTIONS_SCHEMA_PATH = FORMAT_DIR / "factions.schema.v0.json"
 FACTIONS_NAME = "factions.v0.json"
 TURF_SCHEMA_PATH = FORMAT_DIR / "turf.schema.v0.json"
 LAP_SCHEMA_PATH = FORMAT_DIR / "lap.schema.v0.json"
+PICKUPS_SCHEMA_PATH = FORMAT_DIR / "pickups.schema.v0.json"
 RADIO_SCHEMA_PATH = FORMAT_DIR / "radio.schema.v0.json"
 MUSIC_SCHEMA_PATH = FORMAT_DIR / "music.schema.v0.json"
 PALETTES_SCHEMA_PATH = FORMAT_DIR / "character-palettes.schema.v1.json"
@@ -119,6 +120,7 @@ GENERATED = [
     # Pack extras a district's author writes by hand or by generator (add-proving-ground).
     ("lap.v0.json", LAP_SCHEMA_PATH, [("laps", "id")]),
     ("turf.v0.json", TURF_SCHEMA_PATH, [("turfs", "id")]),
+    ("pickups.v0.json", PICKUPS_SCHEMA_PATH, [("pickups", "id")]),
 ]
 MAX_ERRORS_PER_FILE = 20
 LEVELS = ["none", "mild", "strong"]

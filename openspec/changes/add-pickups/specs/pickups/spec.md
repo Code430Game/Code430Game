@@ -6,6 +6,25 @@ The player SHALL start with a configured loadout and own other weapons only once
 - **WHEN** the player fires a gun until its magazine and reserve are empty
 - **THEN** it no longer fires until they pick up or buy ammo for it
 
+### Requirement: Health And Armour
+Health and armour pickups SHALL follow the tone: a first aid kit and a body armour vest in gritty, a ration pack and a shield cell in dystopia, and none in clean, where nothing takes damage. Health SHALL restore part of the player's health up to the maximum. Armour SHALL fill a second bar that takes damage before health and is emptied when the player is caught. A pickup that would give the player nothing SHALL stay in place.
+
+#### Scenario: Armour takes the hit first
+- **WHEN** a player with 30 armour and full health takes a 20 damage hit in gritty
+- **THEN** their armour drops to 10 and their health stays full
+
+#### Scenario: Full health leaves the kit
+- **WHEN** a player at full health walks over a first aid kit
+- **THEN** the kit stays where it is
+
+#### Scenario: Dystopia
+- **WHEN** the tone is dystopia
+- **THEN** the health pickups are ration packs and the armour pickups are shield cells
+
+#### Scenario: Clean
+- **WHEN** the tone changes from gritty to clean
+- **THEN** no health or armour pickup is shown
+
 ### Requirement: Pickups
 Pickups SHALL be visible items in the world, taken by walking over them or with the interact button. A weapon, ammo, health or armour pickup SHALL give that item, and a weapon the player already owns SHALL add its ammo to that weapon's reserve up to a cap. Placed pickups SHALL come from pack data and respawn after their time.
 

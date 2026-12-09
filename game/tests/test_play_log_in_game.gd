@@ -122,6 +122,7 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	_assert_fields(rows, "player_hit", {"tone": "gritty", "source_kind": "police", "impact": "bullet",
 		"direction": "front", "severity": "light", "damage": 1.0})
 	_assert_fields(rows, "player_low_health", {"tone": "gritty", "entered": true, "health_fraction": 0.29})
+	_assert_fields(rows, "pickup_taken", {"kind": "health", "tone": "gritty", "amount": 40.0, "dropped": false})
 	_assert_fields(rows, "vehicle_entered", {"kind": "helicopter", "helicopter": true})
 	_assert_fields(rows, "traffic_night_headlights", {"count": 1.0, "driving": true})
 	_assert_fields(rows, "pack_toggled", {"id": CHARACTERS, "kind": "character", "enabled": false})
@@ -224,6 +225,10 @@ func _exercise_map_and_catches(at: Vector3) -> void:
 	player.health = player.max_health * player.config.low_health_fraction
 	var attacker: Vector3 = player.global_position - player.aim_transform().basis.z * 5.0
 	police.player_hit.emit(PlayerHit.new("police", "bullet", attacker, 1.0))
+	var pickups: PickupManager = _bed.get("_pickups")
+	assert_int(pickups.placed.size()).override_failure_message("the proving ground's pickups did not load").is_greater_equal(4)
+	pickups.place("health", player.global_position, 60.0, "test-kit")
+	pickups.step(0.016)
 	var heli := FlyableHelicopter.new()
 	_bed.add_child(heli)
 	heli.global_position = at

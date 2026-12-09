@@ -29,7 +29,8 @@
   },
   "extras": [
     "proving-ground/lap.v0.json",
-    "proving-ground/turf.v0.json"
+    "proving-ground/turf.v0.json",
+    "proving-ground/pickups.v0.json"
   ],
   "description": "The Double Cross proving ground: a generated test district with one of everything (tools/proving_ground).",
   "license": "CC-BY-SA-4.0",

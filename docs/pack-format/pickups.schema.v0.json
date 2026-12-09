@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://code430.dev/pack-format/pickups.schema.v0.json",
+  "title": "Code 430 pickups v0",
+  "description": "Items placed in a map pack for the player to take (add-pickups). Local metres, x east, z south; a point of two numbers sits on the ground, three give its height. A kind is an id from the game's pickup kinds (health, armour); what it looks like follows the tone. A taken pickup comes back after respawn_s, or the kind's default when absent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "pickups"],
+  "properties": {
+    "schema_version": {"const": 0},
+    "pickups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "at"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "kind": {"enum": ["health", "armour"]},
+          "at": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "items": {"type": "number"}
+          },
+          "respawn_s": {"type": "number", "exclusiveMinimum": 0}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 0,
+  "_comment": "Pickup kinds (add-pickups stage 1). `amount` is what one gives; `respawn_s` the default for placed pickups. `needs_flag`: the kind is shown only where the active tone has that mechanic flag (clean has no damage, so no health or armour). Each variant is what the tone shows; `fallback` is gritty. Generic names only.",
+  "kinds": [
+    {
+      "id": "health",
+      "gives": "health",
+      "amount": 40.0,
+      "respawn_s": 60.0,
+      "needs_flag": "lethal_weapons",
+      "variants": {
+        "fallback": {"name": "First aid kit", "model": "first_aid"},
+        "dystopia": {"name": "Ration pack", "model": "ration", "descriptors": {"dystopia_tech": "mild"}}
+      }
+    },
+    {
+      "id": "armour",
+      "gives": "armour",
+      "amount": 50.0,
+      "respawn_s": 90.0,
+      "needs_flag": "lethal_weapons",
+      "variants": {
+        "fallback": {"name": "Body armour", "model": "vest"},
+        "dystopia": {"name": "Shield cell", "model": "shield_cell", "descriptors": {"dystopia_tech": "mild"}}
+      }
+    }
+  ],
+  "drops": {
+    "health_chance": 0.35,
+    "despawn_s": 45.0,
+    "max": 6
+  },
+  "minimap_m": 90.0,
+  "take_radius_m": 1.1,
+  "take_height_m": 1.8,
+  "max_armour": 100.0
+}

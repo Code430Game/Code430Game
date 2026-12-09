@@ -155,7 +155,7 @@ SCHEMA_JSON = r"""
           "person_hit", "police_officer_hit", "wanted_level",
           "police_helicopter_spawned", "police_helicopter_sight_lost",
           "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "weather_changed",
-          "vehicle_entered", "garage_entered", "interior_entered", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
+          "vehicle_entered", "garage_entered", "interior_entered", "pickup_taken", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
           "tester_weather_picked", "tester_hour_picked", "tester_day_length_picked", "traffic_night_headlights"
         ]},
         "time_ms": {"type": "integer", "minimum": 0},
@@ -175,6 +175,8 @@ SCHEMA_JSON = r"""
             "minutes": {"type": "number"},
             "damage": {"type": "number"},
             "health_fraction": {"type": "number"},
+            "amount": {"type": "number", "minimum": 0, "description": "What a pickup gave (add-pickups)."},
+            "dropped": {"type": "boolean", "description": "The pickup was dropped by a downed person, not placed."},
             "net_s": {"type": "number"},
             "officers_near": {"type": "number", "description": "Active on-foot officers within twice the arrest radius at net landing."},
             "officers_in_cover": {"type": "number", "description": "Active on-foot officers whose cover timer is running at net landing."},
@@ -194,7 +196,7 @@ SCHEMA_JSON = r"""
             "driving": {"type": "boolean"},
             "enabled": {"type": "boolean"},
             "helicopter": {"type": "boolean"},
-            "kind": {"enum": ["auto", "clear", "overcast", "rain", "snow", "fog", "map", "character", "story", "system", "helicopter"]},
+            "kind": {"enum": ["auto", "clear", "overcast", "rain", "snow", "fog", "map", "character", "story", "system", "helicopter", "health", "armour"]},
             "tone": {"enum": ["clean", "gritty", "dystopia"]}
           }
         }

@@ -1,7 +1,7 @@
 # factions Specification
 
 ## Purpose
-TBD - created by archiving change add-hostile-gang. Update Purpose after archive.
+Hostile crews that hold turf and come for the player on it: factions as tagged data with a variant per tone, a crew that warns then fights, heat that rises and drains, and downed members who return.
 ## Requirements
 ### Requirement: Factions As Tagged Data
 Hostile factions SHALL be defined in data with content descriptors and per-mode variants, loaded from the base game and from packs, and the validator SHALL refuse a variant whose weapons the keyed mode does not allow.

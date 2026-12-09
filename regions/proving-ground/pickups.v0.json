@@ -1,0 +1,37 @@
+{
+ "schema_version": 0,
+ "pickups": [
+  {
+   "id": "back-alley-north-health",
+   "kind": "health",
+   "at": [
+    651.5,
+    435.0
+   ]
+  },
+  {
+   "id": "back-alley-south-armour",
+   "kind": "armour",
+   "at": [
+    648.5,
+    515.0
+   ]
+  },
+  {
+   "id": "cross-alley-west-armour",
+   "kind": "armour",
+   "at": [
+    595.0,
+    476.5
+   ]
+  },
+  {
+   "id": "cross-alley-east-health",
+   "kind": "health",
+   "at": [
+    705.0,
+    473.5
+   ]
+  }
+ ]
+}

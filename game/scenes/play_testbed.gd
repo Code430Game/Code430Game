@@ -117,6 +117,8 @@ var _holdout: bool = false  # --holdout: a code-built firing range and scripted 
 var _fists_at_start: String = ""  # --fists=punch|kick: hold a punch or kick mid-move (screenshots)
 var _officer_at_start: String = ""  # --officer=stagger|down|tagged: an officer in front, hit into that state (screenshots)
 var _factions: FactionManager  # hostile crews on their turf (add-hostile-gang)
+var _pickups: PickupManager  # health and armour lying about (add-pickups)
+var _pickups_near: bool = false  # --pickups-near: one of each kind beside the start (screenshots)
 var _heat_glyph: HeatGlyph
 var _shout_label: Label
 var _gang_at_start: int = -1  # --gang=N: a turf of N members and a leader around the player at start
@@ -339,7 +341,10 @@ func _load_and_start(dir: String) -> void:
 	_setup_net()
 	_setup_billboards()
 	_setup_shop_signs()
-	ContentMode.mode_changed.connect(func(_id: String) -> void: _refresh_session_status())
+	ContentMode.mode_changed.connect(func(_id: String) -> void:
+		_refresh_session_status()
+		if _stars_label != null and _player != null and _wanted != null:
+			_update_stars())  # the armour glyph follows the tone
 	if _open_creator_at_start:
 		get_tree().create_timer(1.5).timeout.connect(_open_creator)
 	if _wanted_at_start > 0 and _wanted != null:
@@ -654,6 +659,8 @@ func _update_stars() -> void:
 	var text := _wanted.stars_text()
 	if ContentMode.flag("lethal_weapons") and _player.health < _player.max_health:
 		text += "   ♥ %d" % int(ceil(_player.health))
+	if ContentMode.flag("lethal_weapons") and _player.armour > 0.0:
+		text += "   %s %d" % ["◈" if ContentMode.current == "dystopia" else "⛨", int(ceil(_player.armour))]
 	_stars_label.text = text
 
 
@@ -674,7 +681,7 @@ func _receive_player_hit(hit: PlayerHit) -> void:
 	var severity: String = _hit_feedback.severity(hit, applied_damage)
 	var terminal: bool = false
 	if applied_damage > 0.0:
-		_player.health -= applied_damage
+		_player.health -= _player.absorb_with_armour(applied_damage)  # armour first (add-pickups)
 		_update_stars()
 		terminal = _player.health <= 0.0
 	PlayLog.event("player_hit", {
@@ -721,6 +728,7 @@ func _caught(how: String) -> void:
 	_wanted.clear()
 	_place_player(arrive_at)
 	_player.health = _player.max_health
+	_player.armour = 0.0
 	_player.exit_vehicle()
 	_player.refresh_low_health()
 	_shooter.reset()
@@ -1126,6 +1134,7 @@ func _setup_factions() -> void:
 	_shooter.factions = _factions
 	_police.factions = _factions
 	_factions.player_hit.connect(_receive_player_hit)
+	_setup_pickups()
 	_heat_glyph = HeatGlyph.new()
 	_heat_glyph.name = "HeatGlyph"
 	_heat_glyph.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -1152,6 +1161,31 @@ func _setup_factions() -> void:
 	if _gang_at_start >= 0:
 		get_tree().create_timer(1.5).timeout.connect(func() -> void:
 			_factions.add_turf_around(_player.global_position, 45.0, _gang_at_start))
+
+
+## Pickups (add-pickups stage 1): the pack's placed health and armour, and health a downed
+## officer or gang member sometimes drops. Each peer keeps its own until co-op lands (task 2.5).
+func _setup_pickups() -> void:
+	_pickups = PickupManager.new()
+	_pickups.name = "Pickups"
+	_pickups.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_pickups.player = _player
+	_pickups.ground = _pack.ground_height
+	_world.add_child(_pickups)
+	_pickups.place_all(PickupManager.load_spots(_pack.pack_dir))
+	if _pickups_near:  # once the player stands at the start, as --gang does
+		get_tree().create_timer(1.5).timeout.connect(func() -> void:
+			var start := _player.global_position
+			var side := _player.global_basis.x
+			var ahead := -_player.global_basis.z
+			_pickups.place("health", start + ahead * 4.0 - side * 1.2, 10.0, "near-health")
+			_pickups.place("armour", start + ahead * 4.0 + side * 1.2, 10.0, "near-armour"))
+	if _police != null:
+		_police.officer_down.connect(_pickups.on_downed)
+	_factions.member_down.connect(_pickups.on_downed)
+	_pickups.taken.connect(func(kind: String, _name: String, amount: float, at: Vector3, dropped: bool) -> void:
+		_update_stars()
+		PlayLog.event("pickup_taken", {"kind": kind, "tone": ContentMode.current, "amount": amount, "dropped": dropped}, at))
 
 
 func _setup_net() -> void:
@@ -1581,6 +1615,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			_bench_seconds = float(arg.get_slice("=", 1))
 		elif arg == "--autodrive":
 			_autodrive = true
+		elif arg == "--pickups-near":
+			_pickups_near = true
 		elif arg.begins_with("--weather="):
 			_weather_pin = arg.get_slice("=", 1)
 		elif arg.begins_with("--weather-start="):
@@ -2027,6 +2063,9 @@ func _process(delta: float) -> void:
 		if _police != null:
 			for m: Dictionary in _police.markers():
 				blips.append({"at": m["at"], "shape": "helicopter" if m["kind"] == "helicopter" else "dot", "flash": m["kind"] != "officer", "seen": m["sees"], "searching": m["searching"]})
+		if _pickups != null and _player != null:
+			for pk: Dictionary in _pickups.nearby(_player.global_position):
+				blips.append({"at": pk["at"], "shape": "pickup", "kind": pk["kind"], "color": ContentMode.hud_accent()})
 		_minimap.blips = blips
 	if _seen_badge != null and _wanted != null:
 		_seen_badge.show_wanted(_wanted.stars, _wanted.helicopter_sees, _wanted.ground_sees, _wanted.hidden_progress())
