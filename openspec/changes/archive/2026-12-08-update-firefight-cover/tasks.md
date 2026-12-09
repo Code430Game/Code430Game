@@ -24,5 +24,7 @@
   - 2026-12-07 `Shooter.aim_settle`: settles over 0.5 s while under 0.5 m/s, set back 0.6 per m/s moving; up to 4 degrees of extra spread unsettled, none settled; the reticle opens up to 2.2 times its size. `test_the_players_aim_spreads_on_the_move_and_settles_when_still`.
 
 ## 4. Verification
-- [ ] 4.1 `scripts/ci-local.sh` passes; Deck benchmark in the turf against main
-- [ ] 4.2 **Stop: the human fights the gang and the police on the Deck, escapes down an alley and by car, and says whether it plays right**
+- [x] 4.1 `scripts/ci-local.sh` passes; Deck benchmark in the turf against main
+  - `scripts/ci-local.sh` passed on main's tree 2026-12-08. Deck, the turf in gritty with the gang fight under way (`scripts/deck-run.sh --go-to=turf`, build e2b579c, 10 s): frame avg 10.51 ms, p99 25.00 ms, GPU 8.75 ms. The change merged in #266, so there is no earlier main on the Deck to compare with; this is the figure against the 25 ms target.
+- [x] 4.2 **Stop: the human fights the gang and the police on the Deck, escapes down an alley and by car, and says whether it plays right**
+  - 2026-12-08, maintainer: fought the gang and the police on the Deck in every session (see add-police-combat 3.5 for the log counts). Verdict on the gang: "it's fine", but six on one across the open turf is not fair and the turf needs more cover; recorded in docs/open-work.md. Escaping by car, the same day: "I have escaped by cars many many many many many times." On the alley: "The police now no longer shoot through buildings so the whole alley way thing was fixed" (the fix is #276).

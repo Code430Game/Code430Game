@@ -2,9 +2,7 @@
 
 ## Purpose
 Double Cross, a small fictional district generated from code into its own map pack, byte-identical on every run. It has one of every road and place feature the game handles, plus a figure-eight loop with a lap timer, so a change can be proved and benchmarked in minutes, away from the drift of live OpenStreetMap data.
-
 ## Requirements
-
 ### Requirement: Generated Test District
 The repository SHALL contain a generator that produces a small fictional district as OpenStreetMap-shaped data, and the normal import pipeline with a synthetic elevation source SHALL turn it into the map pack `code430.proving-ground`, byte-identical on every run, with the generated pack committed and CI failing when a regeneration differs.
 
@@ -60,3 +58,11 @@ The testbed SHALL start on the pack named by `--pack=<id>`, else by the `map_pac
 #### Scenario: Missing pack
 - **WHEN** `--pack` names a pack that is not installed
 - **THEN** the HUD says which pack was not found and where it looked
+
+### Requirement: A Built-Up Gang Turf
+The proving ground's gang turf SHALL be a built-up block, not open ground: buildings around its edges, at least two service alleys through it, a strip mall of fast-food style buildings facing a parking lot, and a pocket park with trees.
+
+#### Scenario: Cover in the turf
+- **WHEN** the player is attacked in the turf
+- **THEN** an alley or a building is within a short run in any direction
+
