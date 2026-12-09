@@ -113,6 +113,7 @@ var _police_log: bool = false  # --police-log: print the chase each second
 var _wanted_at_start: int = 0  # --wanted=N: start with N stars (screenshots, chases on demand)
 var _weapon_at_start: int = 0  # --weapon=1|2: hold the melee weapon or the gun from the start (screenshots)
 var _shots_at_start: int = 0  # --shoot=N: aim and fire N times once the world is up (screenshots)
+var _holdout: bool = false  # --holdout: a code-built firing range and scripted return fire (police firefight benchmarks)
 var _fists_at_start: String = ""  # --fists=punch|kick: hold a punch or kick mid-move (screenshots)
 var _officer_at_start: String = ""  # --officer=stagger|down|tagged: an officer in front, hit into that state (screenshots)
 var _factions: FactionManager  # hostile crews on their turf (add-hostile-gang)
@@ -345,6 +346,8 @@ func _load_and_start(dir: String) -> void:
 		get_tree().create_timer(1.0).timeout.connect(func() -> void: _wanted.set_stars(_wanted_at_start))
 	if _weapon_at_start > 0 and _shooter != null:
 		get_tree().create_timer(1.2).timeout.connect(_demo_fire)
+	if _holdout and _shooter != null and _police != null:
+		get_tree().create_timer(0.5).timeout.connect(_start_holdout)
 	if _wheel_at_start > -2 and _shooter != null:
 		get_tree().create_timer(1.2).timeout.connect(func() -> void:
 			_shooter.wheel.open_wheel()
@@ -606,6 +609,28 @@ func _setup_audio() -> void:
 	add_child(_ambience)
 	if _weather != null:
 		_weather.ambience = _ambience
+
+
+## --holdout: builds the firing range where the player stands, puts them on its dock with the
+## gun out and lets the range return fire for them (see HoldoutRange).
+func _start_holdout() -> void:
+	if _player.is_driving():
+		_player.try_exit_vehicle()
+	var at := _player.global_position
+	at.y = _pack.ground_height(at.x, at.z)
+	var holdout := HoldoutRange.new()
+	holdout.name = "HoldoutRange"
+	holdout.process_mode = Node.PROCESS_MODE_PAUSABLE  # the testbed itself always runs; the range stops with the game
+	add_child(holdout)
+	var stand := holdout.build(at, _player._yaw)
+	_player.global_position = stand + Vector3.UP * 0.2
+	_player.velocity = Vector3.ZERO
+	_shooter.weapons.slot = 2
+	_shooter.weapons.refill()
+	holdout.player = _player
+	holdout.shooter = _shooter
+	holdout.police = _police
+	print("holdout: range built at (%.0f, %.1f, %.0f), tone %s" % [stand.x, stand.y, stand.z, ContentMode.current])
 
 
 ## --weapon / --shoot: holds a weapon, aims and fires a few times for screenshots.
@@ -1580,6 +1605,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			_wanted_at_start = int(arg.get_slice("=", 1))
 		elif arg.begins_with("--weapon="):
 			_weapon_at_start = int(arg.get_slice("=", 1))
+		elif arg == "--holdout":
+			_holdout = true
 		elif arg.begins_with("--shoot="):
 			_shots_at_start = int(arg.get_slice("=", 1))
 		elif arg.begins_with("--fists="):
