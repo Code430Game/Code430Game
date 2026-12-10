@@ -24,3 +24,18 @@ An officer returning to their car SHALL open its door, get in and close it befor
 #### Scenario: No blinking
 - **WHEN** an officer's way to their door is blocked while the player can see them
 - **THEN** the officer stays on foot (going around or waiting) and is not removed
+
+### Requirement: Police Driving Follows The Tone
+A police car closing on a player on foot SHALL, in `clean` and `gritty`, slow with distance and stop short of the player, beside them rather than on them, and let its officers out; in `dystopia` it SHALL keep driving at the player. A police car chasing a player who is driving SHALL ram and box them in in every tone.
+
+#### Scenario: Gritty stop short
+- **WHEN** a police car closes on a player on foot in `gritty`
+- **THEN** it slows and stops several metres from the player, beside them, and an officer gets out
+
+#### Scenario: Dystopia runs you down
+- **WHEN** a police car closes on a player on foot in `dystopia`
+- **THEN** it drives at the player without slowing to stop short
+
+#### Scenario: Boxing in a driver
+- **WHEN** a police car closes on a player who is driving, in any tone
+- **THEN** it drives at the player's car to ram and box it in

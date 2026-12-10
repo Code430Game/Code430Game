@@ -38,6 +38,12 @@ kick and hit poses), so the doors and the moves both have to be built.
   them, an officer runs to its driver's door and pulls the player out, which starts the arrest
   countdown (the net in clean). Driving away before the pull finishes escapes it. They head back
   to their own car only once the player has driven out of range.
+- **Police driving follows the tone.** Today a police car within direct range aims straight at
+  the player and, at two stars or more, drives at up to 70 km/h to ram and box in, braking only
+  within 7 m: against a player on foot it can't stop and runs them down. In clean and gritty a
+  car closing on a player on foot slows with distance and stops short of them, beside rather than
+  on them, and the officers get out. In dystopia it keeps driving at them (the human likes it
+  there). Ramming and boxing in a driving player stay in every tone.
 - **Officers get in through the door.** An officer returning to their car opens the door, gets
   in and closes it before the car drives off. Being removed on the spot stays only as a last
   resort when no player can see them (off-screen and farther than a configured distance).
@@ -59,7 +65,8 @@ kick and hit poses), so the doors and the moves both have to be built.
   - vehicles: ADDED Car Doors.
   - player-character: MODIFIED Vehicle Entry And Exit; ADDED Pulling A Driver Out.
   - traffic: MODIFIED Taking A Traffic Car; ADDED Visible Drivers.
-  - police: ADDED Officers Pull The Player Out; ADDED Officers Return Through The Door.
+  - police: ADDED Officers Pull The Player Out; ADDED Officers Return Through The Door; ADDED
+    Police Driving Follows The Tone.
 - Affected code: the car body builder and the catalogue models (doors as parts), `CharacterRig`
   (door and seated poses), `player.gd` (entry, exit, pull-out),
   `game/world/traffic/` (drivers, occupied takes), `police_manager.gd` (chasing a driving player,
