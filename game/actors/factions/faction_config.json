@@ -31,7 +31,23 @@
   "flee_group_share": 0.5,
   "flee_officers_m": 40.0,
   "regroup_s": 4.0,
-  "respawn_s": 45.0,
+  "respawn_s": 20.0,
+  "_backup": "update-gang-backup: a downed member calls one replacement from the crew's reserve after respawn_s; it arrives out of every player's sight and at least min_player_m from them, from a building entrance within door_m of the turf, else riding the crew's car in from a road out of sight (car_start_min_m..car_start_max_m from the players), else walking in from the turf's edge. The reserve refills one per refill_s while the crew patrols with nobody in the turf. Everyone down with the reserve empty clears the turf for cleared_s. Bodies go once nobody sees them after body_clear_s, or at body_limit_s.",
+  "backup": {
+    "reserve": 6,
+    "refill_s": 60.0,
+    "min_player_m": 25.0,
+    "door_m": 30.0,
+    "car_riders": 3,
+    "car_start_min_m": 90.0,
+    "car_start_max_m": 320.0,
+    "cleared_s": 300.0,
+    "body_clear_s": 12.0,
+    "body_limit_s": 180.0,
+    "sight_far_m": 220.0,
+    "retry_s": 2.0,
+    "edge_band_m": 8.0
+  },
   "toughness": 100.0,
   "damage": {
     "bullet": 40.0,
@@ -59,6 +75,8 @@
     "car_at": 1.0
   },
   "car_arrive_m": 9.0,
+  "car_ram_m": 3.5,
+  "car_stop_side_m": 3.0,
   "car_despawn_m": 220.0,
   "officers_fight_gang": true,
   "turf_margin_m": 6.0,

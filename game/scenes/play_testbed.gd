@@ -1118,6 +1118,9 @@ func _setup_factions() -> void:
 	_factions.graph = _pack.graph
 	_factions.walk = _peds.walk if _peds != null else null
 	_factions.police = _police
+	# Backup comes out of the same street entrances the interiors use (update-gang-backup).
+	for door in _interior_doors.doors:
+		_factions.doors.append(door.standing_point)
 	_factions.wanted = _wanted
 	_factions.peds = _peds
 	_factions.effects = _combat_effects
@@ -1215,6 +1218,8 @@ func _setup_net() -> void:
 	Session.local_packs = PackLoader.manifest_summary()
 	_player_sync = PlayerSync.new()
 	_player_sync.name = "PlayerSync"
+	# Backup and bodies check co-op guests' sight too (update-gang-backup).
+	PlayerSight.remote_source = func() -> Array: return _player_sync.remotes.values() if is_instance_valid(_player_sync) else []
 	_player_sync.player = _player
 	_player_sync.remote_parent = _world
 	_player_sync.remote_horn.connect(func(at: Vector3) -> void: if _peds != null and Session.is_host(): _peds.startle(at, HORN_STARTLE_M))
@@ -1479,6 +1484,7 @@ func _sample_play_log() -> void:
 
 
 func _exit_tree() -> void:
+	PlayerSight.remote_source = Callable()  # the co-op replicas go with this scene
 	if _day_night != null:
 		PlayLog.end()
 

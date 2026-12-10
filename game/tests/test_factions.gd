@@ -537,3 +537,232 @@ func test_after_a_fight_and_regroup_the_crew_attacks_on_sight_again() -> void:
 			attacks += 1
 		last = s
 	assert_int(last).override_failure_message("crew ended in state %d with the player standing in its turf" % last).is_equal(FactionManager.Crew.ATTACK)
+
+
+## ---- update-gang-backup ----
+
+
+func _down(r: Rig, m: GangMember) -> void:
+	var gun := r.factions.weapon("gun")
+	for k in range(8):
+		if r.factions.in_fight(m):
+			r.factions.hit_member(m, gun, m.global_position + Vector3.UP, m.global_position + Vector3(0, 1, 10))
+
+
+func _backup_tune(r: Rig, key: String, value: Variant) -> void:
+	(r.factions.config["backup"] as Dictionary)[key] = value
+
+
+## A camera at the player's eyes looking down -Z, so +Z is behind them.
+func _camera(r: Rig) -> Camera3D:
+	var cam: Camera3D = auto_free(Camera3D.new())
+	r.holder.add_child(cam)
+	cam.global_position = Vector3(0, 1.6, 0)
+	cam.look_at(Vector3(0, 1.6, -10), Vector3.UP)
+	cam.make_current()
+	return cam
+
+
+func test_backup_runs_out_with_the_reserve() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 0.1)
+	(r.factions.factions[0]["crew"] as Dictionary)["reserve"] = 1
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	assert_int(r.factions.reserve(i)).is_equal(1)
+	_down(r, r.factions.members[1])
+	_down(r, r.factions.members[1])
+	assert_int(r.factions.members.size()).is_equal(4)
+	_steps(r, 30)
+	assert_int(r.factions.members.size()).is_equal(5)  # one replacement: the reserve had one
+	assert_int(r.factions.reserve(i)).is_equal(0)
+	_steps(r, 120)
+	assert_int(r.factions.members.size()).is_equal(5)
+
+
+func test_backup_comes_out_of_a_door_out_of_sight() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 0.1)
+	_camera(r)
+	r.factions.doors = [Vector3(0, 0, -40), Vector3(0, 0, 40)]  # in view ahead; behind the player
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	var before := r.factions.members.duplicate()
+	_down(r, r.factions.members[1])
+	_steps(r, 30)
+	var arrived: GangMember = null
+	for m in r.factions.members:
+		if not before.has(m):
+			arrived = m
+	assert_object(arrived).is_not_null()
+	assert_float(arrived.global_position.distance_to(Vector3(0, 0, 40))).is_less(4.0)  # out of the door behind (it may have set off)
+	assert_int(arrived.state).is_equal(FactionManager._member_state_for(r.factions.crew_state(i)))
+
+
+func test_nobody_appears_in_view_or_beside_the_player() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 0.1)
+	_camera(r)
+	r.factions.doors = [Vector3(0, 0, -40), Vector3(0, 0, 10)]  # in view; behind but too close
+	r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	var before := r.factions.members.duplicate()
+	_down(r, r.factions.members[1])
+	_steps(r, 30)
+	for m in r.factions.members:
+		if not before.has(m):
+			assert_bool(PlayerSight.sees(r.holder.get_world_3d().direct_space_state, m.global_position, r.holder.get_viewport().get_camera_3d(), [], 220.0)).is_false()
+			assert_float(m.global_position.distance_to(r.player.global_position)).is_greater_equal(25.0)
+
+
+func test_a_body_goes_only_once_nobody_sees_it() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 600.0)
+	_backup_tune(r, "body_clear_s", 0.1)
+	var cam := _camera(r)
+	r.factions.add_turf_around(Vector3(0, 0, -15), 10.0)
+	var m := r.factions.members[1]
+	m.global_position = Vector3(0, 0, -12)
+	_down(r, m)
+	_steps(r, 30)
+	assert_bool(r.factions.downed.has(m)).override_failure_message("a body in view vanished").is_true()
+	cam.look_at(Vector3(0, 1.6, 10), Vector3.UP)  # the player turns away
+	_steps(r, 5)
+	assert_bool(r.factions.downed.has(m)).is_false()
+
+
+func test_a_beaten_crew_leaves_the_turf_cleared_then_returns() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 0.1)
+	(r.factions.factions[0]["crew"] as Dictionary)["reserve"] = 0
+	_backup_tune(r, "cleared_s", 1.0)
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	for m in r.factions.members.duplicate():
+		_down(r, m)
+	_steps(r, 2)
+	assert_bool(r.factions.cleared(i)).is_true()
+	assert_float(r.factions.heat(i)).is_equal(0.0)
+	_steps(r, 30)
+	assert_int(r.factions.members.size()).is_equal(0)  # still cleared
+	_steps(r, 60)
+	assert_bool(r.factions.cleared(i)).is_false()
+	assert_int(r.factions.members.size()).is_equal(6)  # back after cleared_s, from out of sight
+	assert_int(r.factions.reserve(i)).is_equal(0)
+
+
+func test_the_reserve_refills_while_nobody_is_in_the_turf() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 600.0)
+	_backup_tune(r, "refill_s", 0.5)
+	(r.factions.factions[0]["crew"] as Dictionary)["reserve"] = 2
+	var i := r.factions.add_turf_around(Vector3(200, 0, 0), 20.0)  # the player stands outside it
+	r.factions._crews[i]["reserve"] = 0
+	_steps(r, 40)
+	assert_int(r.factions.reserve(i)).is_equal(1)
+	_steps(r, 40)
+	assert_int(r.factions.reserve(i)).is_equal(2)
+	_steps(r, 40)
+	assert_int(r.factions.reserve(i)).is_equal(2)  # never past the faction's reserve
+
+
+func test_the_car_approach_follows_the_tone() -> void:
+	_use_mode("gritty")
+	assert_bool(PursuitApproach.stops_short(false)).is_true()  # on foot: stop short
+	assert_bool(PursuitApproach.stops_short(true)).is_false()  # driving: ram
+	_use_mode("clean")
+	assert_bool(PursuitApproach.stops_short(false)).is_true()
+	_use_mode("dystopia")
+	assert_bool(PursuitApproach.stops_short(false)).is_false()  # runs them down
+	assert_bool(PursuitApproach.stops_short(true)).is_false()
+	var aim := PursuitApproach.beside(Vector3(0, 0, -50), Vector3.ZERO, 9.0, 3.0)
+	assert_float(aim.distance_to(Vector3.ZERO)).is_between(9.0, 10.0)  # short of them, to the side
+	assert_float(absf(aim.x)).is_equal_approx(3.0, 0.01)
+	assert_float(PursuitApproach.stop_short_limit(9.0, 9.0, 60.0)).is_equal(0.0)
+	assert_float(PursuitApproach.stop_short_limit(40.0, 9.0, 60.0)).is_equal(60.0)
+
+
+func _road() -> RoadGraph:
+	var nodes := {}
+	var edges := []
+	for i in range(21):
+		nodes["n%d" % i] = {"id": "n%d" % i, "position": [i * 20.0, 0.0, 0.0], "ground_y": 0.0, "junction_type": "junction", "control": "none", "osm_node_ids": [i]}
+	for i in range(20):
+		edges.append({"id": "w%d" % i, "from": "n%d" % i, "to": "n%d" % (i + 1), "class": "residential", "polyline": [[i * 20.0, 0.0, 0.0], [(i + 1) * 20.0, 0.0, 0.0]], "length_m": 20.0, "lanes_forward": 1, "lanes_backward": 1, "oneway": false, "speed_kph": 40, "width_m": 7.0, "layer": 0, "bridge": false, "tunnel": false, "name": null, "osm_way_id": i, "control_from": "none", "control_to": "none"})
+	return RoadGraph.from_dict({"nodes": nodes.values(), "edges": edges, "pedestrian_ways": [], "bus_stops": []})
+
+
+## Without a door near the turf, backup rides the crew's car in from a road out of sight (it is
+## seen arriving, not appearing); riders join a car on its way; once it has let them out the crew
+## can send the next one.
+func test_without_a_door_backup_drives_in_and_a_second_car_can_follow() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 0.1)
+	r.factions.graph = _road()
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	_down(r, r.factions.members[1])
+	_down(r, r.factions.members[1])
+	_steps(r, 12)
+	var car: VehicleBody3D = r.factions._crews[i]["car"]
+	assert_object(car).is_not_null()
+	assert_bool(bool(car.get_meta("backup", false))).is_true()
+	assert_int((car.get_meta("riders") as Array).size()).is_equal(2)
+	assert_float(car.global_position.distance_to(r.player.global_position)).is_greater_equal(89.0)
+	r.factions._car_arrives(i, car)
+	assert_object(r.factions._crews[i]["car"]).is_null()  # parked: the slot is free
+	_down(r, r.factions.members[1])
+	_steps(r, 12)
+	var next: VehicleBody3D = r.factions._crews[i]["car"]
+	assert_object(next).is_not_null()
+	assert_bool(next != car).is_true()
+
+
+## Review (#303): a co-op guest inside the turf stops the reserve refilling even when the host's
+## player is outside.
+func test_a_guest_in_the_turf_stops_the_refill() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 600.0)
+	_backup_tune(r, "refill_s", 0.2)
+	var i := r.factions.add_turf_around(Vector3(200, 0, 0), 20.0)  # the host's player is outside
+	r.factions._crews[i]["reserve"] = 0
+	var guest: Node3D = auto_free(Node3D.new())
+	r.holder.add_child(guest)
+	guest.global_position = Vector3(200, 0, 0)
+	PlayerSight.remote_source = func() -> Array: return [guest]
+	_steps(r, 40)
+	PlayerSight.remote_source = Callable()
+	assert_int(r.factions.reserve(i)).is_equal(0)
+
+
+## Review (#303): two crews' cars each follow their own route plan.
+func test_each_backup_car_keeps_its_own_route() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.graph = _road()
+	var a := r.factions.add_turf_around(Vector3(0, 0, 0), 20.0)
+	var b := r.factions.add_turf_around(Vector3(380, 0, 0), 20.0)
+	var car_a: VehicleBody3D = r.factions._send_car(a, r.player)
+	var car_b: VehicleBody3D = r.factions._send_car(b, r.player)
+	assert_object(car_a).is_not_null()
+	assert_object(car_b).is_not_null()
+	r.factions._drive(car_a, Vector3(400, 0, 0), 1.0 / 60.0)
+	r.factions._drive(car_b, Vector3(0, 0, 0), 1.0 / 60.0)
+	var plan_a: Dictionary = car_a.get_meta("plan")
+	var plan_b: Dictionary = car_b.get_meta("plan")
+	assert_bool(plan_a.has("points") and plan_b.has("points")).is_true()
+	assert_bool(plan_a["points"] == plan_b["points"]).is_false()
+
+
+## Review (#303): with nowhere out of sight and away from the players, no car start is offered
+## (it used to fall back to the road nearest the turf, unchecked).
+func test_no_car_start_when_nowhere_is_out_of_sight() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.graph = _road()
+	_backup_tune(r, "car_start_min_m", 5000.0)
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 20.0)
+	assert_bool(r.factions._car_start(i) == Vector3.INF).is_true()

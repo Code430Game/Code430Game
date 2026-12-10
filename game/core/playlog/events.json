@@ -19,6 +19,8 @@
   "police_helicopter_chase_lost": {"world": true, "fields": {}},
   "gang_spawned": {"world": true, "fields": {"turf": "id", "count": "number", "tone": "id"}},
   "gang_fight_started": {"world": true, "fields": {"turf": "id", "tone": "id"}},
+  "gang_backup": {"world": true, "fields": {"turf": "id", "via": "id", "tone": "id"}},
+  "turf_cleared": {"world": true, "fields": {"turf": "id", "tone": "id"}},
   "weather_changed": {"world": true, "fields": {"kind": "id"}},
   "vehicle_entered": {"fields": {"kind": "id", "helicopter": "bool"}},
   "garage_entered": {"fields": {"id": "id", "driving": "bool"}},
