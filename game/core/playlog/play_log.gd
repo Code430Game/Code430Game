@@ -22,6 +22,7 @@ const REPORT_IDS := {
 	"impact": ["paint", "bullet", "energy", "blade", "fist", "net"],
 	"outcome": ["stagger", "down", "tagged", "shove", "painted"],
 	"kit": ["back_room"],
+	"via": ["door", "car", "walk"],
 }
 
 var directory: String = "user://playlog"

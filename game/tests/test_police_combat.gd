@@ -677,3 +677,27 @@ func test_a_glancing_car_only_staggers_an_officer() -> void:
 	var pm := _setup()
 	var o := pm.place_officer(Vector3(0, 0, -6))
 	assert_str(pm.strike_officer(o, null, Vector3(8, 0, -2), 2.0)).is_equal("stagger")
+
+
+## Deck, 2026-12-09: police cars ran the player down on foot in every tone. Now a car closing on
+## a player on foot pulls up short of them in clean and gritty, and drives at them in dystopia
+## (PursuitApproach; add-car-doors-and-pull-outs 4.4).
+func test_a_police_car_stops_short_of_a_player_on_foot_except_in_dystopia() -> void:
+	for mode in ["gritty", "dystopia"]:
+		_use_mode(mode)
+		var pm := _setup()
+		pm.set_physics_process(false)
+		pm.wanted.set_stars(2)
+		var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+		pm.holder.add_child(car)
+		car.global_position = Vector3(0, 0.6, -8)  # 8 m from the player on foot
+		car.look_at(Vector3(0, 0.6, 0), Vector3.UP)
+		car.set_meta("police", true)
+		pm.cars.append(car)
+		pm._drive(car, pm.player, 1.0 / 60.0)
+		if mode == "gritty":
+			assert_bool(bool(car.get("override_hold"))).override_failure_message("gritty: the car should pull up short").is_true()
+			assert_float(float(car.get("override_throttle"))).is_equal(0.0)
+		else:
+			assert_bool(bool(car.get("override_hold"))).override_failure_message("dystopia: the car keeps coming").is_false()
+			assert_float(float(car.get("override_throttle"))).is_equal(1.0)

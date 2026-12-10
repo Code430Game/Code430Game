@@ -378,6 +378,12 @@ func _drive(car: VehicleBody3D, target: Node3D, delta: float) -> void:
 		_plans[car] = plan
 		if not pts.is_empty():
 			aim = pts[i]
+	# A player on foot in a tone that stops short (PursuitApproach): pull up beside them, short of
+	# them, instead of driving at them. Backup heading for a downed officer keeps its own goal.
+	var stop_short := not car.has_meta("backup_to") and PursuitApproach.stops_short(player.is_driving())
+	var stop_m := float(cfg("stop_short_m", 9.0))
+	if stop_short and d < DIRECT_M:
+		aim = PursuitApproach.beside(car.global_position, goal, stop_m, float(cfg("stop_side_m", 3.0)))
 	var local := car.to_local(aim)
 	var angle := atan2(-local.x, -local.z)
 	car.set("override_steer", clampf(angle * STEER_GAIN, -1.0, 1.0))
@@ -385,8 +391,15 @@ func _drive(car: VehicleBody3D, target: Node3D, delta: float) -> void:
 	var limit := 95.0 if d > DIRECT_M else clampf(d * 2.0, 15.0, 70.0)
 	if wanted.stars >= 2 and d < DIRECT_M:
 		limit = 70.0  # ram and box in
+	if stop_short and d < DIRECT_M:
+		limit = PursuitApproach.stop_short_limit(d, stop_m, limit)
 	var stopped_car := player.is_driving() and absf(float(target.call("speed_kph"))) <= float(cfg("officer_car_stopped_kph", 8.0))
-	if d < float(cfg("pull_up_m", 7.0)) and (not player.is_driving() or stopped_car):
+	# Where it pulls up: short of a player on foot (stop_short), at contact where it runs them down
+	# (dystopia), beside a stopped car.
+	var pull_m := float(cfg("pull_up_m", 7.0))
+	if not player.is_driving():
+		pull_m = stop_m + 1.0 if stop_short else float(cfg("run_down_pull_up_m", 3.0))
+	if d < pull_m and (not player.is_driving() or stopped_car):
 		car.set("override_throttle", 0.0)
 		car.set("override_hold", true)  # pull up beside a player on foot or a stopped car (brake alone would reverse)
 	else:

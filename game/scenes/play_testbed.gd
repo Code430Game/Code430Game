@@ -1118,6 +1118,9 @@ func _setup_factions() -> void:
 	_factions.graph = _pack.graph
 	_factions.walk = _peds.walk if _peds != null else null
 	_factions.police = _police
+	# Backup comes out of the same street entrances the interiors use (update-gang-backup).
+	for door in _interior_doors.doors:
+		_factions.doors.append(door.standing_point)
 	_factions.wanted = _wanted
 	_factions.peds = _peds
 	_factions.effects = _combat_effects

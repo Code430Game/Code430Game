@@ -24,7 +24,8 @@
       starts; driving away first escapes; tests
 - [ ] 4.3 Officers get in through the door; removal on the spot only out of sight and range;
       tests
-- [ ] 4.4 Police driving follows the tone: in clean and gritty a car closing on a player on foot
+- [x] 4.4 Police driving follows the tone (built with update-gang-backup: `PursuitApproach`,
+      `outcomes.pursuit` per tone): in clean and gritty a car closing on a player on foot
       slows with distance and stops short, beside them, and the officers get out; in dystopia it
       drives at them; ramming a driving player stays in every tone (a `run_down_on_foot` flag in
       the tone outcomes); tests

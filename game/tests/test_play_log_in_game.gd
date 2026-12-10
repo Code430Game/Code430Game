@@ -106,6 +106,8 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	_assert_fields(rows, "radio_station", {"station": Radio.OFF, "vehicle": car.vehicle_id})
 	_assert_fields(rows, "weather_changed", {"kind": "rain"})
 	_assert_fields(rows, "gang_fight_started", {"turf": "here", "tone": "gritty"})
+	_assert_fields(rows, "gang_backup", {"via": "door", "tone": "gritty"})
+	_assert_fields(rows, "turf_cleared", {"tone": "gritty"})
 	_assert_fields(rows, "police_officer_hit", {"tone": "gritty"})
 	_assert_fields(rows, "person_struck", {"tone": "gritty", "target_kind": "officer", "outcome": "stagger",
 		"closing_mps": 2.0, "by_player": true})
@@ -184,6 +186,13 @@ func _exercise_responders(at: Vector3) -> void:
 	var factions: FactionManager = _bed.get("_factions")
 	var turf := factions.add_turf_around(at, 30.0, 1)
 	factions._set_crew(turf, FactionManager.Crew.ATTACK)
+	factions._join(turf, factions._crew_members(turf, false)[0], "door")  # backup out of a door
+	var beaten := factions.add_turf_around(at + Vector3(300, 0, 0), 10.0, 0)
+	factions._crews[beaten]["reserve"] = 0
+	for m in factions._crew_members(beaten, false):
+		factions.members.erase(m)
+		m.queue_free()
+	factions._step_backup(beaten, false, 0.1)  # everyone gone, no reserve: cleared
 	var player: Player = _bed.get("_player")
 	var police: PoliceManager = _bed.get("_police")
 	var officer := police.place_officer(at + Vector3.RIGHT * 3.0)
