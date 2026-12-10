@@ -53,6 +53,7 @@ var radio_station: String = ""
 const COM_HEIGHT_FRACTION := 0.07  # of body height: 0.10 m for a sedan, 0.23 m for a box truck
 ## Length of the current body, for the chase camera's framing.
 var length_m: float = 4.6
+var driver_seat: Vector3 = Vector3.INF  # the driver's seat top in the car's frame (CarDoors), INF without a cabin
 var doors: Array[CarDoor] = []  # front doors, the driver's first (add-car-doors-and-pull-outs); none on the bus
 
 
@@ -159,9 +160,11 @@ func _fit_doors(e: Dictionary, livery: Dictionary) -> void:
 			door.queue_free()
 	doors = []
 	var parts := CarDoors.split(e, _base_mesh, "%s:%d" % [vehicle_id, str(livery).hash()])
+	driver_seat = Vector3.INF
 	if parts.is_empty():
 		return
 	_base_mesh = parts["body"]
+	driver_seat = parts["driver_seat"]
 	for side: float in [-1.0, 1.0]:
 		var door := CarDoor.new()
 		door.setup(parts["left" if side < 0.0 else "right"], parts["left_box" if side < 0.0 else "right_box"], side)

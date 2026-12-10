@@ -1,9 +1,10 @@
 extends Node3D
 ## Every catalogue vehicle side by side: LOD0 in front, LOD1 behind, each in a palette colour,
 ## for screenshots. `--night` darkens the sky and lights the lamps; `--screenshot=path` saves
-## a frame and quits; `--angle=front|side|rear` picks the camera; `--at=<id>` centres it on
+## a frame and quits; `--angle=front|side|rear|close` picks the camera; `--at=<id>` centres it on
 ## that vehicle. `--drivable` lines up the drivable cars (PlaceholderCar, frozen) instead of the
-## meshes, and `--doors-open` swings their front doors open (add-car-doors-and-pull-outs 1.2).
+## meshes, `--doors-open` swings their front doors open (add-car-doors-and-pull-outs 1.2) and
+## `--seated` puts the tallest driver in each seat (2.1).
 ##
 ## Run: Godot --path game res://scenes/vehicle_lineup.tscn -- --screenshot=/tmp/lineup.png
 
@@ -16,6 +17,7 @@ var _frames := 0
 var _at := ""
 var _drivable := false
 var _doors_open := false
+var _seated := false
 
 
 func _ready() -> void:
@@ -30,6 +32,9 @@ func _ready() -> void:
 			_at = arg.get_slice("=", 1)
 		elif arg == "--drivable":
 			_drivable = true
+		elif arg == "--seated":
+			_drivable = true
+			_seated = true
 		elif arg == "--doors-open":
 			_drivable = true
 			_doors_open = true
@@ -79,6 +84,18 @@ func _ready() -> void:
 					d.open()
 					d.amount = 1.0
 					d.step(0.0)
+			var seat: Vector3 = car.get("driver_seat")
+			if _seated and seat != Vector3.INF:
+				var rig := CharacterRig.new()
+				rig.profile = {"height": CharacterProfile.HEIGHT_MAX}
+				var person := Node3D.new()
+				car.add_child(person)
+				person.add_child(rig)
+				rig.bone_override = CarMoves.seated()
+				rig.override_weight = 1.0
+				rig.repose()
+				var hips := rig.skeleton.get_bone_rest(CharacterMesh.bone_index("hips")).origin.y
+				person.position = Vector3(seat.x, seat.y - hips, seat.z)
 			if id == _at:
 				focus_x = x0 + i * step_m
 			continue
@@ -99,6 +116,9 @@ func _ready() -> void:
 		"rear":
 			cam.position = Vector3(4, 4.5, 32)
 			cam.look_at(Vector3(0, 1.0, 7))
+		"close":  # the driver's side of the --at car, close up
+			cam.position = Vector3(-3.6, 1.5, 1.2)
+			cam.look_at(Vector3(-0.5, 0.75, -0.4))
 		_:
 			cam.position = Vector3(4, 5.0, -17)
 			cam.look_at(Vector3(0, 1.0, 4))
