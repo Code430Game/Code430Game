@@ -537,3 +537,24 @@ func test_after_a_fight_and_regroup_the_crew_attacks_on_sight_again() -> void:
 			attacks += 1
 		last = s
 	assert_int(last).override_failure_message("crew ended in state %d with the player standing in its turf" % last).is_equal(FactionManager.Crew.ATTACK)
+
+
+## Deck, 2026-12-10: the gang's own car drove through its crew at home, staggering members ten
+## times a second. Their own gang's car never strikes them, and a car leaning on a member who is
+## still reeling doesn't stack staggers.
+func test_a_gangs_own_car_never_strikes_its_members_and_staggers_do_not_stack() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	var m := r.factions.members[1]
+	var own: VehicleBody3D = auto_free(VehicleBody3D.new())
+	own.set_meta("faction", m.faction_id)
+	var rival: VehicleBody3D = auto_free(VehicleBody3D.new())
+	rival.set_meta("faction", "someone-else")
+	var plain: VehicleBody3D = auto_free(VehicleBody3D.new())
+	assert_bool(m.body.sensor.ignore.call(own)).is_true()
+	assert_bool(m.body.sensor.ignore.call(rival)).is_false()
+	assert_bool(m.body.sensor.ignore.call(plain)).is_false()
+	r.holder.add_child(plain)
+	assert_str(r.factions.strike_member(m, plain, Vector3.FORWARD * 2.0, 2.0)).is_equal("stagger")
+	assert_str(r.factions.strike_member(m, plain, Vector3.FORWARD * 2.0, 2.0)).is_equal("")

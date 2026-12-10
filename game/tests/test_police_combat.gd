@@ -677,3 +677,30 @@ func test_a_glancing_car_only_staggers_an_officer() -> void:
 	var pm := _setup()
 	var o := pm.place_officer(Vector3(0, 0, -6))
 	assert_str(pm.strike_officer(o, null, Vector3(8, 0, -2), 2.0)).is_equal("stagger")
+
+
+## Deck, 2026-12-10: officers' shots made no sound (and no muzzle flash); the gang's did. Now an
+## officer's shot queues the weapon's sound, quieter with distance.
+func test_an_officers_shot_is_heard_and_quieter_far_off() -> void:
+	var pm := _setup()
+	var fx: CombatEffects = auto_free(CombatEffects.new())
+	pm.holder.add_child(fx)
+	pm.effects = fx
+	pm._shot_effects(Vector3(0, 1.4, -5), {"impact": "bullet", "lethal": true})
+	assert_int(fx._events.size()).is_equal(1)
+	assert_str(str(fx._events[0][0])).is_equal("shot")
+	assert_float(CombatEffects.falloff(0.0)).is_equal(1.0)
+	assert_float(CombatEffects.falloff(25.0)).is_equal_approx(0.5, 0.001)
+	assert_float(CombatEffects.falloff(100.0)).is_less(0.25)
+	assert_float(CombatEffects.falloff(400.0)).is_equal(0.0)
+
+
+func test_a_car_leaning_on_an_officer_does_not_stack_staggers() -> void:
+	_use_mode("gritty")
+	var pm := _setup()
+	pm.set_physics_process(false)
+	var o := pm.place_officer(Vector3(0, 0, -6))
+	var car: VehicleBody3D = auto_free(VehicleBody3D.new())
+	pm.holder.add_child(car)
+	assert_str(pm.strike_officer(o, car, Vector3.FORWARD * 2.0, 2.0)).is_equal("stagger")
+	assert_str(pm.strike_officer(o, car, Vector3.FORWARD * 2.0, 2.0)).is_equal("")

@@ -242,6 +242,10 @@ func _make_member(f: Dictionary, turf_i: int, leader: bool, at: Vector3, seed: i
 	m.body.member = m
 	m.add_child(m.body)
 	m.body.sensor.min_speed = float(config.get("strike_min_mps", 1.0))
+	# Their own gang's car never strikes them (as police cars never strike officers): on the Deck
+	# it drove slowly through its crew at home, staggering them ten times a second.
+	var own := m.faction_id
+	m.body.sensor.ignore = func(v: Node3D) -> bool: return v.has_meta("faction") and str(v.get_meta("faction")) == own
 	m.body.sensor.struck.connect(func(v: Node3D, vel: Vector3, closing: float) -> void: strike_member(m, v, vel, closing))
 	if mirror:
 		m.body.disable(true)  # a guest's replica: the host adjudicates hits; its car sensor reports
@@ -676,7 +680,7 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 	if effects != null:
 		var muzzle := m.held.muzzle() if m.held.muzzle() != Vector3.INF else m.global_position + Vector3.UP * 1.4
 		effects.flash(muzzle, Color(0.4, 0.9, 1.0) if str(w.get("impact", "")) == "energy" else Color(1.0, 0.85, 0.5))
-		effects.sound(str(_weapon_set.impact(str(w.get("impact", ""))).get("sound", "")))
+		effects.sound(str(_weapon_set.impact(str(w.get("impact", ""))).get("sound", "")), muzzle)  # quieter farther off
 	var from := m.held.muzzle() if m.held != null and m.held.muzzle() != Vector3.INF else m.global_position + Vector3.UP * 1.4
 	var d := from.distance_to(target.global_position)
 	var skill := ShotOdds.skill_of("leader" if m.leader else "member")
@@ -811,6 +815,8 @@ func strike_member(m: GangMember, vehicle: Node3D, velocity: Vector3, closing: f
 	var result := ""
 	var at := m.global_position
 	if closing < float(config.get("strike_mps", 5.0)):
+		if m.stagger_t > 0.0:
+			return ""  # still reeling from the last nudge: a car leaning on them doesn't stack staggers
 		_stagger(m, at - velocity.normalized())
 		result = "stagger"
 	else:
