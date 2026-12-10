@@ -721,6 +721,10 @@ func _swing(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void
 func _land_hit(m: GangMember, target: Node3D, weapon: Dictionary, lethal: bool, damage: float, crime: String) -> void:
 	if targets.size() > 0 and target == targets[0]:
 		var kind: String = str(weapon.get("impact", "fist"))
+		# Where on the player it lands (add-hit-locations-and-cover), by weight and the member's skill.
+		var place := HitLocation.pick(_shot_rng, ShotOdds.skill_of("leader" if m.leader else "member"))
+		if HitLocation.scales(weapon):
+			damage *= HitLocation.multiplier(place)
 		var origin: Vector3 = m.held.muzzle() if m.held != null and weapon.get("mechanic") != "melee" else Vector3.INF
 		if not origin.is_finite():
 			origin = m.global_position
@@ -729,7 +733,9 @@ func _land_hit(m: GangMember, target: Node3D, weapon: Dictionary, lethal: bool, 
 		else:
 			tags += 1
 			tagged.emit(tags)
-		player_hit.emit(PlayerHit.new("gang", kind, origin, damage if lethal else 0.0, 0.0, 0 if lethal else tags, m))
+		var hit := PlayerHit.new("gang", kind, origin, damage if lethal else 0.0, 0.0, 0 if lethal else tags, m)
+		hit.location = place
+		player_hit.emit(hit)
 	_report_crime(m, crime)
 
 
@@ -769,7 +775,14 @@ func hit_member(m: GangMember, w: Dictionary, pos: Vector3, from: Vector3, cue: 
 	if _clock - m.last_hit > float(config.get("recover_s", 3.0)):
 		m.hp = m.toughness
 	var damage: float = float((config.get("damage", {}) as Dictionary).get(key, config.get("default_damage", 34.0)))
+	# Where it landed (add-hit-locations-and-cover): a head shot downs an ordinary member at once.
+	var tall := float(config.get("body_height_m", 1.8)) * float(m.rig.profile.get("height", 1.0)) if m.rig != null else float(config.get("body_height_m", 1.8))
+	var place := HitLocation.of(m.global_position, pos, tall)
+	if HitLocation.scales(w):
+		damage *= HitLocation.multiplier(place)
 	m.hp -= damage
+	if cue != null:
+		cue.location = place
 	if cue != null and kind != "paint" and m.toughness > 0.0:
 		cue.damage_fraction = damage / m.toughness
 	m.last_hit = _clock

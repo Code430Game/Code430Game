@@ -376,7 +376,7 @@ func test_play_log_records_hit_and_low_health_transitions_once() -> void:
 		return
 	assert_dict(rows[0]["fields"]).is_equal({
 		"tone": "dystopia", "source_kind": "police", "impact": "energy",
-		"direction": "front", "severity": "light", "damage": 2.0,
+		"direction": "front", "severity": "light", "damage": 2.0, "location": "torso",
 	})
 	assert_dict(rows[1]["fields"]).is_equal({"tone": "dystopia", "entered": true, "health_fraction": 0.29})
 	assert_str(rows[2]["fields"]["direction"]).is_equal("rear")

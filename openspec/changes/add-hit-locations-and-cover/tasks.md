@@ -1,9 +1,9 @@
 ## 1. Hit locations
-- [ ] 1.1 A shot's place on the body (head, torso, legs) from the player's hit point; NPC hits pick a
+- [x] 1.1 A shot's place on the body (head, torso, legs) from the player's hit point; NPC hits pick a
       place by configured weights and skill; tests
-- [ ] 1.2 Damage multipliers by place in config (head ×3, torso ×1, legs ×0.7) for members, officers,
+- [x] 1.2 Damage multipliers by place in config (head ×3, torso ×1, legs ×0.7) for members, officers,
       walkers and the player; clean still tags out without gore; tests
-- [ ] 1.3 Play log `location` on `player_hit` and `person_hit`
+- [x] 1.3 Play log `location` on `player_hit` and `person_hit`
 
 ## 2. Cover
 - [ ] 2.1 A landed shot rays from the muzzle to its place; anything solid in the way takes the shot

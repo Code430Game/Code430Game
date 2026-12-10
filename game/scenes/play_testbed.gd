@@ -703,7 +703,7 @@ func _receive_player_hit(hit: PlayerHit) -> void:
 		terminal = _player.health <= 0.0
 	PlayLog.event("player_hit", {
 		"tone": ContentMode.current, "source_kind": hit.source_kind, "impact": hit.impact,
-		"direction": direction, "severity": severity, "damage": applied_damage,
+		"direction": direction, "severity": severity, "damage": applied_damage, "location": hit.location,
 	}, contact)
 	if terminal:
 		_caught("wasted")

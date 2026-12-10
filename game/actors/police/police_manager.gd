@@ -675,7 +675,9 @@ func _step_officer(o: Node3D, delta: float) -> void:
 			else:
 				ShotOdds.show_miss(effects, origin, past, str(w.get("impact", "bullet")))
 		elif lethal:
-			var hit := PlayerHit.new("police", str(w.get("impact", "bullet")), origin, float(cfg("officer_damage", 9.0)), 0.0, 0, o)
+			var place := HitLocation.pick(_shot_rng, ShotOdds.skill_of("officer"))
+			var hit := PlayerHit.new("police", str(w.get("impact", "bullet")), origin, float(cfg("officer_damage", 9.0)) * HitLocation.multiplier(place), 0.0, 0, o)
+			hit.location = place
 			shot_at.emit(hit.damage)
 			player_hit.emit(hit)
 		else:
@@ -1326,6 +1328,11 @@ func hit_officer(o: Node3D, w: Dictionary, pos: Vector3, from: Vector3, cue: Per
 	if _clock - float(o.get_meta("last_hit", -INF)) > float(combat("recover_s", 3.0)):
 		hp = toughness
 	var damage: float = float((combat("damage", {}) as Dictionary).get(key, combat("default_damage", 34.0)))
+	var place := HitLocation.of(o.global_position, pos, float(combat("body_height_m", 1.8)))
+	if HitLocation.scales(w):
+		damage *= HitLocation.multiplier(place)  # add-hit-locations-and-cover
+	if cue != null:
+		cue.location = place
 	hp -= damage
 	if cue != null and kind != "paint" and toughness > 0.0:
 		cue.damage_fraction = damage / toughness

@@ -1,0 +1,7 @@
+{
+  "_about": "add-hit-locations-and-cover: where on the body a landed shot hits, and how much that scales its damage. head_from / legs_below are shares of the body's height from the feet; npc_weights is how an NPC's landed shot spreads over the body (the head share scales with the shooter's skill).",
+  "head_from": 0.82,
+  "legs_below": 0.5,
+  "multiplier": {"head": 3.0, "torso": 1.0, "legs": 0.7},
+  "npc_weights": {"head": 0.08, "torso": 0.7, "legs": 0.22}
+}

@@ -171,7 +171,7 @@ func test_hitscan_finishes_officer_on_accepted_tick_and_marks_the_wall() -> void
 	assert_float(_hud.confirm_remaining_s).is_greater(0.0)
 	assert_bool(_shooter.reticle == null).is_true() # unaimed confirmation belongs to the HUD
 	assert_array(_events()).contains_exactly([{
-		"tone": "gritty", "target_kind": "officer", "impact": "bullet", "outcome": "down", "confirmed": true,
+		"tone": "gritty", "target_kind": "officer", "impact": "bullet", "outcome": "down", "confirmed": true, "location": "torso",
 	}])
 	var marks: Array[Node3D] = _pool.active_effects("world_marks")
 	assert_int(marks.size()).is_equal(1)
