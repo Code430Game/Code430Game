@@ -214,7 +214,9 @@ func apply_entry(id: String) -> void:
 	wheel_mesh.top_radius = wr
 	wheel_mesh.bottom_radius = wr
 	wheel_mesh.height = clampf(wr * 0.68, 0.2, 0.32)
-	wheel_mesh.material = VehicleMesh.dark_material()
+	# Black tyres like traffic's: the dark body material takes its colour from vertex colours,
+	# which a CylinderMesh has none of, so the player's wheels came out light grey.
+	wheel_mesh.material = VehicleMesh.tyre_material()
 	var positions := VehicleMesh.wheel_positions(e)
 	var names := ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]
 	_base_grip = float(e["grip"])
