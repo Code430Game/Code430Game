@@ -83,6 +83,10 @@ func test_vehicle_wins_at_the_door_and_driving_cannot_enter(timeout := 15000) ->
 	_bed.call("_update_action_prompt")
 	assert_str(_prompt.text).is_equal("Y  get in")
 	await _press_interact()
+	for k in range(120):  # getting in through the door takes about a second
+		if _player.vehicle == car:
+			break
+		await get_tree().physics_frame
 	assert_object(_player.vehicle).is_same(car)
 	assert_bool(_loader.is_inside()).is_false()
 	_bed.call("_update_action_prompt")

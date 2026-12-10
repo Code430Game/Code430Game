@@ -37,6 +37,9 @@ var _rig: CharacterRig = null
 @onready var _shape: CollisionShape3D = $Shape
 
 var vehicle: VehicleBody3D = null
+var car_move: CarMove = null  # getting in or out through the door (add-car-doors-and-pull-outs 2.2)
+var _move_car: VehicleBody3D = null
+var _move_exit_at: Vector3 = Vector3.INF
 ## The camera's yaw relative to the player body.
 var _yaw: float = 0.0
 ## True while look behind is held: the camera faces back over the shoulder.
@@ -278,11 +281,14 @@ func _physics_process(delta: float) -> void:
 	if input_locked:
 		_step_police_net(delta, false)
 		return
+	if car_move != null:
+		_step_car_move(delta)
+		return
 	if is_driving():
 		_step_police_net(delta, false)
 		global_position = vehicle.global_position  # keep the body with the car for minimap and distance checks
 		if Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
-			try_exit_vehicle()
+			try_exit_vehicle(true)
 		return
 	if _kick_time_left > 0.0:
 		_kick_time_left = maxf(0.0, _kick_time_left - delta)
@@ -300,7 +306,7 @@ func _physics_process(delta: float) -> void:
 		if car != null and car.get("take_by_request") == true:
 			take_vehicle_requested.emit(car)
 		elif car != null:
-			enter_vehicle(car)
+			begin_enter(car)
 		else:
 			var traffic_body := nearest_traffic_car()
 			if traffic_body != null:
@@ -483,7 +489,9 @@ func enter_vehicle(car: VehicleBody3D) -> void:
 
 
 ## Gets out beside the driver's door if the car is slow enough and there is ground. Returns success.
-func try_exit_vehicle() -> bool:
+## `through_door` plays the move out through the door (the interact button); otherwise the player
+## is beside the car at once (respawns, scripted switches, tests).
+func try_exit_vehicle(through_door: bool = false) -> bool:
 	if vehicle == null:
 		return false
 	if vehicle.has_method("can_exit"):
@@ -495,9 +503,90 @@ func try_exit_vehicle() -> bool:
 	var spot := exit_position(vehicle)
 	if spot == Vector3.INF:
 		return false
-	global_position = spot
+	var car := vehicle
+	var door := _driver_door(car) if through_door else null
+	if door == null:
+		global_position = spot
+		exit_vehicle()
+		return true
+	# Out through the door: released at once (nobody drives it now), then the move plays from the
+	# seat to beside the door; the car is held while its door is open.
 	exit_vehicle()
+	_start_move(CarMoves.GET_OUT, car, door)
+	_move_exit_at = spot
 	return true
+
+
+## Gets in through the driver's door (add-car-doors-and-pull-outs 2.2): the door opens, the body
+## steps in and sits, the door shuts, and then the player is driving. A car without doors (the bus)
+## is entered at once. False when someone else is at the wheel.
+func begin_enter(car: VehicleBody3D) -> bool:
+	if car.get("driver_peer_id") != null and car.driver_peer_id != 0 and car.driver_peer_id != peer_id:
+		return false
+	var door := _driver_door(car)
+	if door == null:
+		enter_vehicle(car)
+		return true
+	_start_move(CarMoves.GET_IN, car, door)
+	return true
+
+
+## Getting in or out right now.
+func in_car_move() -> bool:
+	return car_move != null
+
+
+func _driver_door(car: VehicleBody3D) -> CarDoor:
+	if _rig == null or _rig.skeleton == null or not car.has_method("door"):
+		return null
+	var seat: Variant = car.get("driver_seat")
+	if not (seat is Vector3) or seat == Vector3.INF:
+		return null
+	return car.call("door", -1.0) as CarDoor
+
+
+func _start_move(kind: String, car: VehicleBody3D, door: CarDoor) -> void:
+	_move_car = car
+	_shape.disabled = true  # scripted through the doorway: the body never fights the door or the car
+	velocity = Vector3.ZERO
+	var hips := _rig.skeleton.get_bone_rest(CharacterMesh.bone_index("hips")).origin.y
+	car_move = CarMove.new(kind, self, _rig, car, door.box, car.get("driver_seat"), hips)
+	car_move.facing = _body_mesh
+	car_move.event.connect(func(name: String) -> void:
+		if name == "open_door":
+			door.open()
+		elif name == "close_door":
+			door.close())
+	car_move.step(0.0)
+
+
+func _step_car_move(delta: float) -> void:
+	if not is_instance_valid(_move_car):
+		_end_car_move()
+		return
+	if car_move.step(delta):
+		return
+	var kind := car_move.kind
+	var car := _move_car
+	_end_car_move()
+	if kind == CarMoves.GET_IN:
+		enter_vehicle(car)
+	else:
+		if _move_exit_at != Vector3.INF:
+			global_position = _move_exit_at
+		_move_exit_at = Vector3.INF
+		_shape.disabled = false
+		reset_facing(_body_mesh.rotation.y)  # walk off the way the move left the body facing
+
+
+func _end_car_move() -> void:
+	car_move = null
+	_move_car = null
+	if _rig != null:
+		_rig.override_weight = 0.0
+		_rig.repose()
+	if _body_mesh != null:
+		_body_mesh.rotation = Vector3(0.0, _body_mesh.rotation.y, 0.0)
 
 
 ## Releases the vehicle and restores on-foot controls at the player's current position.

@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 
 const IDS := ["sedan", "taxi", "police", "hatchback", "coupe", "suv", "pickup", "van", "ambulance", "box_truck"]
 const EPS := 0.002
+const OVERLAP := 0.02  # the shut door's overlap past its cut
 
 
 func _entry(id: String) -> Dictionary:
@@ -52,8 +53,9 @@ func test_each_door_lies_inside_its_box_and_has_a_skin() -> void:
 						var p: Vector3 = (v["p"] as Vector3) + hinge
 						if p == hinge:
 							continue  # an empty surface's placeholder
-						assert_float(p.z).override_failure_message("%s %s door past its box (z %.3f)" % [id, which, p.z]).is_between(float(box["z0"]) - EPS, CarDoors.rear_z(box, p.y) + EPS)
-						assert_float(p.y).is_between(float(box["y0"]) - EPS, float(box["y1"]) + EPS)
+						# A shut door overlaps its seam by about a centimetre (CarDoors.DOOR_GROW).
+						assert_float(p.z).override_failure_message("%s %s door past its box (z %.3f)" % [id, which, p.z]).is_between(float(box["z0"]) - OVERLAP, CarDoors.rear_z(box, p.y) + OVERLAP)
+						assert_float(p.y).is_between(float(box["y0"]) - OVERLAP, float(box["y1"]) + OVERLAP)
 					skin += 1
 			assert_int(skin).override_failure_message("%s %s door is empty" % [id, which]).is_greater(8)
 

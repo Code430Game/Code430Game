@@ -242,3 +242,52 @@ func test_the_players_wheels_are_black_tyres() -> void:
 		var mat := mesh.material as StandardMaterial3D
 		assert_bool(mat.vertex_color_use_as_albedo).is_false()
 		assert_float(mat.albedo_color.v).override_failure_message("%s tyre is not dark" % name).is_less(0.2)
+
+
+## add-car-doors-and-pull-outs 2.2: the player gets in and out through the door. In: the door opens,
+## the body steps in and sits, the door shuts, then they are driving. Out: released at once, the
+## move plays from the seat to beside the door, and the door shuts behind them.
+func test_the_player_gets_in_and_out_through_the_door() -> void:
+	var floor: StaticBody3D = auto_free(StaticBody3D.new())
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60, 1, 60)
+	shape.shape = box
+	floor.add_child(shape)
+	add_child(floor)
+	floor.position = Vector3(0, -0.5, 0)
+	var car := _car("sedan", Vector3(0, 0.5, 0))
+	var player: Player = auto_free(preload("res://actors/player/player.tscn").instantiate())
+	add_child(player)
+	player.global_position = Vector3(-2.0, 0.05, 0.0)
+	for k in range(20):
+		await get_tree().physics_frame
+	var door: CarDoor = car.call("door", -1.0)
+	assert_bool(player.begin_enter(car)).is_true()
+	assert_bool(player.in_car_move()).is_true()
+	assert_bool(player.is_driving()).is_false()
+	var opened := false
+	for k in range(90):
+		await get_tree().physics_frame
+		opened = opened or door.is_open()
+		if player.is_driving():
+			break
+	assert_bool(opened).override_failure_message("the door never opened").is_true()
+	assert_bool(player.is_driving()).override_failure_message("still not driving after the move").is_true()
+	for k in range(30):
+		await get_tree().physics_frame
+	assert_bool(door.is_open()).override_failure_message("the door stayed open").is_false()
+	# Out through the door.
+	assert_bool(player.try_exit_vehicle(true)).is_true()
+	assert_bool(player.is_driving()).is_false()
+	assert_bool(player.in_car_move()).is_true()
+	for k in range(90):
+		await get_tree().physics_frame
+		if not player.in_car_move():
+			break
+	assert_bool(player.in_car_move()).is_false()
+	var expected := car.global_position - car.global_basis.x * player.config.exit_side_offset_m
+	assert_float(Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(expected.x, expected.z))).is_less(0.3)
+	for k in range(30):
+		await get_tree().physics_frame
+	assert_bool(door.is_open()).is_false()

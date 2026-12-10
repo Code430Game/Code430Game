@@ -12,6 +12,7 @@ var kind: String
 var body: Node3D
 var rig: CharacterRig
 var car: Node3D
+var facing: Node3D  # what turns to face the move's way (the body itself unless set: a player turns its mesh, not its camera)
 var t: float = 0.0
 var done: bool = false
 var cancelled: bool = false
@@ -114,4 +115,5 @@ func _apply() -> void:
 	if body != null and car != null and body.is_inside_tree() and car.is_inside_tree():
 		var p := place_now()
 		body.global_position = car.to_global(p["at"])
-		body.global_basis = car.global_basis * Basis(Vector3.UP, float(p["yaw"]))
+		var turn := facing if facing != null and is_instance_valid(facing) else body
+		turn.global_basis = car.global_basis * Basis(Vector3.UP, float(p["yaw"]))
