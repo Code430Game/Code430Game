@@ -1,7 +1,7 @@
 extends Node3D
 ## Every catalogue vehicle side by side: LOD0 in front, LOD1 behind, each in a palette colour,
 ## for screenshots. `--night` darkens the sky and lights the lamps; `--screenshot=path` saves
-## a frame and quits; `--angle=front|side|rear|close` picks the camera; `--at=<id>` centres it on
+## a frame and quits; `--angle=front|side|rear|close|close_side` picks the camera; `--at=<id>` centres it on
 ## that vehicle. `--drivable` lines up the drivable cars (PlaceholderCar, frozen) instead of the
 ## meshes, `--doors-open` swings their front doors open (add-car-doors-and-pull-outs 1.2) and
 ## `--seated` puts the tallest driver in each seat (2.1).
@@ -116,6 +116,9 @@ func _ready() -> void:
 		"rear":
 			cam.position = Vector3(4, 4.5, 32)
 			cam.look_at(Vector3(0, 1.0, 7))
+		"close_side":  # straight at the driver's door of the --at car
+			cam.position = Vector3(-3.4, 0.9, -0.4)
+			cam.look_at(Vector3(0.0, 0.7, -0.4))
 		"close":  # the driver's side of the --at car, close up
 			cam.position = Vector3(-3.6, 1.5, 1.2)
 			cam.look_at(Vector3(-0.5, 0.75, -0.4))
