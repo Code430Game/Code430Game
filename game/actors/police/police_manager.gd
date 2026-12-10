@@ -589,7 +589,7 @@ func _make_officer(at: Vector3) -> Node3D:
 	o.add_child(body)
 	o.set_meta("body", body)
 	body.sensor.min_speed = float(combat("strike_min_mps", 1.0))
-	body.sensor.ignore = func(v: Node3D) -> bool: return cars.has(v)  # their own cars never strike them
+	body.sensor.ignore = func(v: Node3D) -> bool: return v is VehicleBody3D and cars.has(v)  # their own cars never strike them (the typed array rejects anything else)
 	body.sensor.struck.connect(func(v: Node3D, vel: Vector3, closing: float) -> void: strike_officer(o, v, vel, closing))
 	return o
 
@@ -1354,6 +1354,8 @@ func strike_officer(o: Node3D, vehicle: Node3D, velocity: Vector3, closing: floa
 			wanted.report("officer_down", at, true)
 		_call_backup(at)
 		officer_down.emit(at)
+	PlayLog.event("person_struck", {"tone": ContentMode.current, "target_kind": "officer", "outcome": result,
+		"closing_mps": snappedf(closing, 0.1), "by_player": by_player}, at)
 	officer_struck.emit(o, vehicle, result)
 	return result
 

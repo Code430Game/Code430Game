@@ -12,6 +12,7 @@
   "player_low_health": {"fields": {"tone": "id", "entered": "bool", "health_fraction": "number"}},
   "person_hit": {"fields": {"tone": "id", "target_kind": "id", "impact": "id", "outcome": "id", "confirmed": "bool"}},
   "police_officer_hit": {"fields": {"tone": "id"}},
+  "person_struck": {"fields": {"tone": "id", "target_kind": "id", "outcome": "id", "closing_mps": "number", "by_player": "bool"}},
   "wanted_level": {"description": "crime is the crime kind (police_config.json crimes) that raised the level, or none when it dropped, was set or was cleared.", "fields": {"stars": "number", "crime": "id"}},
   "police_helicopter_spawned": {"world": true, "fields": {}},
   "police_helicopter_sight_lost": {"world": true, "fields": {}},

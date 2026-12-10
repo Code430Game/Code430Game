@@ -145,7 +145,7 @@
         "kind": {"enum": [
           "session", "sample", "ambulance_dispatched", "ambulance_arrived", "busted", "arrest_escaped", "wasted",
           "player_hit", "player_netted", "net_escaped", "net_expired", "player_low_health",
-          "person_hit", "police_officer_hit", "wanted_level",
+          "person_hit", "person_struck", "police_officer_hit", "wanted_level",
           "police_helicopter_spawned", "police_helicopter_sight_lost",
           "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "weather_changed",
           "vehicle_entered", "garage_entered", "interior_entered", "pickup_taken", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
@@ -181,6 +181,8 @@
             "reach_s": {"type": "number", "minimum": 0, "description": "Seconds with at least one officer reaching during the arrest countdown."},
             "entered": {"type": "boolean"},
             "confirmed": {"type": "boolean"},
+            "closing_mps": {"type": "number", "minimum": 0, "description": "How fast the car closed on the person it struck (m/s)."},
+            "by_player": {"type": "boolean"},
             "target_kind": {"enum": ["officer", "gang", "pedestrian"]},
             "impact": {"enum": ["paint", "bullet", "energy", "blade", "fist", "net"]},
             "outcome": {"enum": ["stagger", "down", "tagged", "shove", "painted"]},
