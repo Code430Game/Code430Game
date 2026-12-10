@@ -1,0 +1,6 @@
+{
+  "_about": "add-car-doors-and-pull-outs: front doors on drivable cars. open_s: seconds from shut to fully open (and back); max_deg: how far a door swings; thickness_m: the open door's collision slab.",
+  "open_s": 0.35,
+  "max_deg": 65.0,
+  "thickness_m": 0.08
+}
