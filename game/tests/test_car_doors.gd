@@ -1,0 +1,102 @@
+extends GdUnitTestSuite
+## add-car-doors-and-pull-outs 1.1: front doors cut out of every drivable body. The hinge is at
+## the cabin start, behind the front arch; the door's pieces lie inside its box; no outward face
+## is left in the opening; the split stays within the triangle budget; the bus has no doors.
+
+const IDS := ["sedan", "taxi", "police", "hatchback", "coupe", "suv", "pickup", "van", "ambulance", "box_truck"]
+const EPS := 0.002
+
+
+func _entry(id: String) -> Dictionary:
+	return VehicleCatalogue.entry(id)
+
+
+func _split(id: String) -> Dictionary:
+	var e := _entry(id)
+	var mesh := VehicleMesh.build(e, VehicleMesh.Lod.LOD0, false)
+	return CarDoors.split(e, mesh, "test:%s" % id)
+
+
+func test_every_drivable_body_has_doors_and_the_bus_none() -> void:
+	for id: String in IDS:
+		assert_bool(CarDoors.has_doors(_entry(id))).override_failure_message("%s has no door_length_m" % id).is_true()
+	var bus := _entry("bus")
+	assert_bool(CarDoors.has_doors(bus)).is_false()
+	assert_bool(CarDoors.split(bus, VehicleMesh.build(bus, VehicleMesh.Lod.LOD0, false), "test:bus").is_empty()).is_true()
+
+
+func test_the_hinge_sits_at_the_cabin_start_behind_the_front_arch() -> void:
+	for id: String in IDS:
+		var e := _entry(id)
+		var d: Dictionary = e["dims"]
+		var box: Dictionary = _split(id)["left_box"]
+		var z0 := -float(d["length_m"]) * 0.5 + float(d["cabin_start_m"])
+		assert_float(float(box["z0"])).is_equal_approx(z0, 0.001)
+		var arch_rear := -float(d["length_m"]) * 0.5 + float(d["front_overhang_m"]) + float(d["wheel_radius_m"])
+		assert_float(float(box["z0"])).override_failure_message("%s: hinge in front of the arch" % id).is_greater(arch_rear - 0.05)
+		assert_float(float(box["x_out"])).is_less(0.0)  # the driver's door is on -X
+		assert_float(float(box["y1"])).override_failure_message("%s: door top under its sill" % id).is_greater(float(box["y0"]) + 0.5)
+
+
+func test_each_door_lies_inside_its_box_and_has_a_skin() -> void:
+	for id: String in IDS:
+		var parts := _split(id)
+		for which: String in ["left", "right"]:
+			var box: Dictionary = parts[which + "_box"]
+			var door: ArrayMesh = parts[which]
+			var hinge: Vector3 = box["hinge"]
+			var skin := 0
+			for s in range(door.get_surface_count()):
+				for tri: Array in CarDoors._triangles(door, s):
+					for v: Dictionary in tri:
+						var p: Vector3 = (v["p"] as Vector3) + hinge
+						if p == hinge:
+							continue  # an empty surface's placeholder
+						assert_float(p.z).override_failure_message("%s %s door past its box (z %.3f)" % [id, which, p.z]).is_between(float(box["z0"]) - EPS, float(box["z1"]) + EPS)
+						assert_float(p.y).is_between(float(box["y0"]) - EPS, float(box["y1"]) + EPS)
+					skin += 1
+			assert_int(skin).override_failure_message("%s %s door is empty" % [id, which]).is_greater(8)
+
+
+func test_no_outward_side_face_is_left_in_the_opening() -> void:
+	for id: String in IDS:
+		var parts := _split(id)
+		var body: ArrayMesh = parts["body"]
+		for which: String in ["left", "right"]:
+			var box: Dictionary = parts[which + "_box"]
+			var side := float(box["side"])
+			for s in range(body.get_surface_count()):
+				for tri: Array in CarDoors._triangles(body, s):
+					if not CarDoors._faces_out(tri, side):
+						continue
+					var c := ((tri[0]["p"] as Vector3) + (tri[1]["p"] as Vector3) + (tri[2]["p"] as Vector3)) / 3.0
+					var in_box := c.z > float(box["z0"]) + EPS and c.z < float(box["z1"]) - EPS and c.y > float(box["y0"]) + EPS and c.y < float(box["y1"]) - EPS
+					var in_band := side * c.x > side * float(box["x_in"]) + EPS
+					var liner := _is_liner(tri)
+					assert_bool(in_box and in_band and not liner).override_failure_message("%s: a body face left in the %s opening at %s" % [id, which, c]).is_false()
+
+
+func test_the_split_stays_within_budget() -> void:
+	for id: String in IDS:
+		var e := _entry(id)
+		var whole := CarDoors.triangle_count(VehicleMesh.build(e, VehicleMesh.Lod.LOD0, false))
+		var parts := _split(id)
+		var after := CarDoors.triangle_count(parts["body"]) + CarDoors.triangle_count(parts["left"]) + CarDoors.triangle_count(parts["right"])
+		# The cut adds pieces along its edges; the cards double the doors' skin; plus two liners.
+		assert_int(after).override_failure_message("%s: %d -> %d triangles" % [id, whole, after]).is_less_equal(int(whole * 1.6) + 40)
+
+
+func test_the_parametric_body_splits_too() -> void:
+	var e := _entry("sedan")
+	var far := VehicleMesh.build(e, VehicleMesh.Lod.LOD1, false)
+	var parts := CarDoors.split(e, far, "test:sedan:lod1")
+	assert_int(CarDoors.triangle_count(parts["left"])).is_greater(2)
+	assert_int(parts["body"].get_surface_count()).is_equal(4)
+	assert_int(parts["left"].get_surface_count()).is_equal(4)
+
+
+## A liner face: dark, and on the dark surface (the colours come back from the mesh slightly
+## rounded, so compare loosely).
+func _is_liner(tri: Array) -> bool:
+	var c: Color = tri[0]["c"]
+	return absf(c.r - CarDoors.LINER_COLOR.r) < 0.02 and absf(c.g - CarDoors.LINER_COLOR.g) < 0.02 and absf(c.b - CarDoors.LINER_COLOR.b) < 0.02
