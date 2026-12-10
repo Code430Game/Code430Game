@@ -45,7 +45,8 @@
     "body_clear_s": 12.0,
     "body_limit_s": 180.0,
     "sight_far_m": 220.0,
-    "retry_s": 2.0
+    "retry_s": 2.0,
+    "edge_band_m": 8.0
   },
   "toughness": 100.0,
   "damage": {

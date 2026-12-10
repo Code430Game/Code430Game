@@ -718,3 +718,51 @@ func test_without_a_door_backup_drives_in_and_a_second_car_can_follow() -> void:
 	var next: VehicleBody3D = r.factions._crews[i]["car"]
 	assert_object(next).is_not_null()
 	assert_bool(next != car).is_true()
+
+
+## Review (#303): a co-op guest inside the turf stops the reserve refilling even when the host's
+## player is outside.
+func test_a_guest_in_the_turf_stops_the_refill() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 600.0)
+	_backup_tune(r, "refill_s", 0.2)
+	var i := r.factions.add_turf_around(Vector3(200, 0, 0), 20.0)  # the host's player is outside
+	r.factions._crews[i]["reserve"] = 0
+	var guest: Node3D = auto_free(Node3D.new())
+	r.holder.add_child(guest)
+	guest.global_position = Vector3(200, 0, 0)
+	PlayerSight.remote_source = func() -> Array: return [guest]
+	_steps(r, 40)
+	PlayerSight.remote_source = Callable()
+	assert_int(r.factions.reserve(i)).is_equal(0)
+
+
+## Review (#303): two crews' cars each follow their own route plan.
+func test_each_backup_car_keeps_its_own_route() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.graph = _road()
+	var a := r.factions.add_turf_around(Vector3(0, 0, 0), 20.0)
+	var b := r.factions.add_turf_around(Vector3(380, 0, 0), 20.0)
+	var car_a: VehicleBody3D = r.factions._send_car(a, r.player)
+	var car_b: VehicleBody3D = r.factions._send_car(b, r.player)
+	assert_object(car_a).is_not_null()
+	assert_object(car_b).is_not_null()
+	r.factions._drive(car_a, Vector3(400, 0, 0), 1.0 / 60.0)
+	r.factions._drive(car_b, Vector3(0, 0, 0), 1.0 / 60.0)
+	var plan_a: Dictionary = car_a.get_meta("plan")
+	var plan_b: Dictionary = car_b.get_meta("plan")
+	assert_bool(plan_a.has("points") and plan_b.has("points")).is_true()
+	assert_bool(plan_a["points"] == plan_b["points"]).is_false()
+
+
+## Review (#303): with nowhere out of sight and away from the players, no car start is offered
+## (it used to fall back to the road nearest the turf, unchecked).
+func test_no_car_start_when_nowhere_is_out_of_sight() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.graph = _road()
+	_backup_tune(r, "car_start_min_m", 5000.0)
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 20.0)
+	assert_bool(r.factions._car_start(i) == Vector3.INF).is_true()

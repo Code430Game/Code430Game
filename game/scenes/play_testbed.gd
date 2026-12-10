@@ -1218,6 +1218,8 @@ func _setup_net() -> void:
 	Session.local_packs = PackLoader.manifest_summary()
 	_player_sync = PlayerSync.new()
 	_player_sync.name = "PlayerSync"
+	# Backup and bodies check co-op guests' sight too (update-gang-backup).
+	PlayerSight.remote_source = func() -> Array: return _player_sync.remotes.values() if is_instance_valid(_player_sync) else []
 	_player_sync.player = _player
 	_player_sync.remote_parent = _world
 	_player_sync.remote_horn.connect(func(at: Vector3) -> void: if _peds != null and Session.is_host(): _peds.startle(at, HORN_STARTLE_M))
@@ -1482,6 +1484,7 @@ func _sample_play_log() -> void:
 
 
 func _exit_tree() -> void:
+	PlayerSight.remote_source = Callable()  # the co-op replicas go with this scene
 	if _day_night != null:
 		PlayLog.end()
 

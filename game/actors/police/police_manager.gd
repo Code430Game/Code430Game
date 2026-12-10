@@ -404,6 +404,8 @@ func _drive(car: VehicleBody3D, target: Node3D, delta: float) -> void:
 		car.set("override_hold", true)  # pull up beside a player on foot or a stopped car (brake alone would reverse)
 	else:
 		car.set("override_throttle", 1.0 if speed < limit else 0.0)
+		if stop_short and d < DIRECT_M and speed > limit + float(cfg("stop_brake_margin_kph", 5.0)):
+			car.set("override_brake", 1.0)  # slow to the falling limit, don't coast past it
 
 
 ## Road-graph route from `from` to `to` (see RoadRoute.find).

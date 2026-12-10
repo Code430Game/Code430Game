@@ -65,7 +65,6 @@ var _shot_rng := RandomNumberGenerator.new()  # shot rolls apart from spawns (up
 var _weapons: Array[Dictionary] = []
 var _weapon_set: WeaponSet
 var _log_s: float = 0.0
-var _plan: Dictionary = {}  # the car's route plan
 var _next_seed: int = 1
 var _parked_cars: Array[VehicleBody3D] = []  # crew cars that have arrived, waiting to go out of sight
 
@@ -377,7 +376,7 @@ func _step_crew(i: int, target: Node3D, delta: float) -> void:
 	c["t"] = float(c["t"]) + delta
 	var crew := _crew_members(i)
 	var inside := target != null and t.contains(target.global_position, float(config.get("turf_margin_m", 6.0)))
-	_step_backup(i, inside, delta)
+	_step_backup(i, _any_player_in(t), delta)
 	var seen := false
 	if target != null and inside:
 		for m in crew:
@@ -920,7 +919,7 @@ func _step_out_of_action(m: GangMember, delta: float) -> void:
 			if m.state_t >= float(config.get("down_settle_s", 3.0)) and m.ragdoll != null and not m.ragdoll.is_settled():
 				m.ragdoll.settle()
 			# The body goes once nobody can see it (update-gang-backup), or at the long limit.
-			if (m.state_t >= float(_backup("body_clear_s", 12.0)) and not _seen(m.global_position)) or m.state_t >= float(_backup("body_limit_s", 180.0)):
+			if (m.state_t >= float(_backup("body_clear_s", 12.0)) and not _seen(_body_at(m))) or m.state_t >= float(_backup("body_limit_s", 180.0)):
 				downed.erase(m)
 				m.queue_free()
 		GangMember.State.TAGGED:
@@ -1027,6 +1026,16 @@ func _step_backup(i: int, inside: bool, delta: float) -> void:
 		c["refill_t"] = 0.0
 
 
+## Any player in the turf (the combat target is only the host's player; a co-op guest inside
+## also stops the reserve refilling).
+func _any_player_in(t: Turf) -> bool:
+	var margin := float(config.get("turf_margin_m", 6.0))
+	for v in _viewers():
+		if v is Node3D and is_instance_valid(v) and t.contains((v as Node3D).global_position, margin):
+			return true
+	return false
+
+
 func _has_leader(i: int) -> bool:
 	for m in _crew_members(i, false):
 		if m.leader:
@@ -1074,6 +1083,13 @@ func _arrive(i: int, leader: bool) -> bool:
 	return false
 
 
+## Where a downed member's body lies now: a thrown ragdoll moves away from where it was hit.
+func _body_at(m: GangMember) -> Vector3:
+	if m.ragdoll != null and m.ragdoll.active and not m.ragdoll.bones.is_empty() and is_instance_valid(m.ragdoll.bones[0]):
+		return m.ragdoll.bones[0].global_position
+	return m.global_position
+
+
 func _take_seed() -> int:
 	_next_seed += 1
 	return _next_seed - 1
@@ -1118,7 +1134,11 @@ func _edge_point(i: int) -> Vector3:
 	if walk != null:
 		for p in walk.paths_near(h, maxf(r.size.x, r.size.y) * 0.5 + float(_backup("door_m", 30.0))):
 			for q in p.points:
-				if t.contains(q, float(_backup("door_m", 30.0))):
+				# In a band along the edge: just outside it (within door_m) or just inside it
+				# (within edge_band_m), never deep in the turf near the crew's home.
+				var edge := t.distance_to_edge(Vector2(q.x, q.z))
+				var inside := t.contains(q)
+				if (inside and edge <= float(_backup("edge_band_m", 8.0))) or (not inside and edge <= float(_backup("door_m", 30.0))):
 					points.append(q)
 	if points.is_empty():
 		for k in range(8):
@@ -1183,7 +1203,9 @@ func _car_start(i: int) -> Vector3:
 	for k in range(mini(candidates.size(), 24)):
 		if not _seen(candidates[k][1]):
 			return candidates[k][1]
-	return nearest
+	# Nowhere out of sight and away from the players: no car (the backup walks in or waits). With
+	# no players at all (nobody to see it) the old start, the road nearest the turf, will do.
+	return nearest if _viewers().is_empty() else Vector3.INF
 
 
 ## ---- the faction car ----
@@ -1230,7 +1252,7 @@ func _send_car(i: int, target: Node3D, backup_riders: Array = []) -> VehicleBody
 	car.set_meta("riders", riders)
 	c["car"] = car
 	c["car_t"] = 0.0
-	_plan = {}
+	car.set_meta("plan", {})  # each car keeps its own route plan
 	car_sent.emit(car)
 	return car
 
@@ -1274,21 +1296,23 @@ func _drive(car: VehicleBody3D, goal: Vector3, delta: float, stop_short: bool = 
 	var d := car.global_position.distance_to(goal)
 	var aim := goal
 	if d > 35.0 and graph != null:
-		var age := float(_plan.get("age", REPLAN_S)) + delta
+		var plan: Dictionary = car.get_meta("plan", {})
+		var age := float(plan.get("age", REPLAN_S)) + delta
 		if age >= REPLAN_S:
 			var pts := RoadRoute.find(graph, car.global_position, goal)
 			var nearest := 0
 			for k in range(pts.size()):
 				if car.global_position.distance_to(pts[k]) < car.global_position.distance_to(pts[nearest]):
 					nearest = k
-			_plan = {"points": pts, "i": mini(nearest + 1, maxi(pts.size() - 1, 0)), "age": 0.0}
+			plan = {"points": pts, "i": mini(nearest + 1, maxi(pts.size() - 1, 0)), "age": 0.0}
 		else:
-			_plan["age"] = age
-		var pts: PackedVector3Array = _plan.get("points", PackedVector3Array())
-		var k := int(_plan.get("i", 0))
+			plan["age"] = age
+		var pts: PackedVector3Array = plan.get("points", PackedVector3Array())
+		var k := int(plan.get("i", 0))
 		while k < pts.size() - 1 and car.global_position.distance_to(pts[k]) < 8.0:
 			k += 1
-		_plan["i"] = k
+		plan["i"] = k
+		car.set_meta("plan", plan)
 		if not pts.is_empty():
 			aim = pts[k]
 	var stop_m := float(config.get("car_arrive_m", 9.0))
@@ -1307,6 +1331,8 @@ func _drive(car: VehicleBody3D, goal: Vector3, delta: float, stop_short: bool = 
 		return
 	car.set("override_throttle", 1.0 if speed < limit else 0.0)
 	car.set("override_hold", false)
+	if stop_short and d <= 35.0 and speed > limit + 5.0:
+		car.set("override_brake", 1.0)  # slow to the falling limit, don't coast past it
 
 
 func _car_arrives(i: int, car: VehicleBody3D) -> void:

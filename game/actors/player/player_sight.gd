@@ -26,13 +26,24 @@ static func sees(space: PhysicsDirectSpaceState3D, point: Vector3, camera: Camer
 	return false
 
 
-## The players other than the local one (co-op guests on the host, the host on a guest).
+## Where the other players are: the scene sets this to read its live co-op replicas
+## (`PlayerSync.remotes`, which `Players` doesn't hold); unset, there are none.
+static var remote_source: Callable = Callable()
+
+
+## The players other than the local one (co-op guests on the host, the host on a guest), each at
+## what they control: their car while driving, else their body. Peers who left are gone from the
+## source.
 static func remote_players() -> Array:
 	var out: Array = []
-	var local := Players.local()
-	for p: Node in Players.all().values():
-		if p != local and p is Node3D and is_instance_valid(p):
-			out.append(p)
+	if not remote_source.is_valid():
+		return out
+	for r: Variant in remote_source.call():
+		if not (r is Node) or not is_instance_valid(r):
+			continue
+		var at: Variant = (r as Node).call("controlled_body") if (r as Node).has_method("controlled_body") else r
+		if at is Node3D and is_instance_valid(at) and (at as Node3D).is_inside_tree():
+			out.append(at)
 	return out
 
 

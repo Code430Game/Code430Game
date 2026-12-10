@@ -40,6 +40,7 @@
   "stop_short_m": 9.0,
   "stop_side_m": 3.0,
   "run_down_pull_up_m": 3.0,
+  "stop_brake_margin_kph": 5.0,
   "officer_speed_mps": 4.2,
   "officer_ground_ticks": 4,
   "officer_ground_ray_up_m": 1.5,
