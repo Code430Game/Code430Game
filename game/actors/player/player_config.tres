@@ -6,6 +6,7 @@
 script = ExtResource("1")
 walk_speed_mps = 2.5
 run_speed_mps = 6.0
+run_stick_tilt = 0.9
 acceleration_mps2 = 24.0
 deceleration_mps2 = 30.0
 jump_height_m = 1.2
