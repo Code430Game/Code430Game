@@ -95,11 +95,15 @@ func test_the_parametric_body_splits_too() -> void:
 	assert_int(parts["left"].get_surface_count()).is_equal(4)
 
 
-## A liner face: dark, and on the dark surface (the colours come back from the mesh slightly
-## rounded, so compare loosely).
+## A face of the cabin behind the openings (its walls, seats, dashboard), not the car's skin (the
+## colours come back from the mesh slightly rounded, so compare loosely).
 func _is_liner(tri: Array) -> bool:
 	var c: Color = tri[0]["c"]
-	return absf(c.r - CarDoors.LINER_COLOR.r) < 0.02 and absf(c.g - CarDoors.LINER_COLOR.g) < 0.02 and absf(c.b - CarDoors.LINER_COLOR.b) < 0.02
+	for want: Color in [CarDoors.CABIN_COLOR, CarDoors.CABIN_TRIM_COLOR]:
+		if absf(c.r - want.r) < 0.02 and absf(c.g - want.g) < 0.02 and absf(c.b - want.b) < 0.02:
+			return true
+	return false
+
 
 
 ## The human, on the first screenshots: the door "could curl towards the back at the top". Its rear
@@ -264,3 +268,23 @@ func test_the_car_stays_put_while_a_door_is_open() -> void:
 		car.set("override_throttle", 1.0)  # floored
 		await get_tree().physics_frame
 	assert_float(car.linear_velocity.length()).override_failure_message("the car drove off with its door open").is_less(0.5)
+
+
+## 1.4: a cabin behind the openings (the kit bodies are shells), with a driver's seat on the
+## driver's side under the roof, inside the body, and short of a van's or truck's box.
+func test_a_cabin_with_a_drivers_seat_sits_inside_the_body() -> void:
+	for id: String in IDS:
+		var e := _entry(id)
+		var parts := _split(id)
+		var cabin: AABB = parts["cabin"]
+		var seat: Vector3 = parts["driver_seat"]
+		var d: Dictionary = e["dims"]
+		assert_float(seat.x).override_failure_message("%s: the driver's seat isn't on the driver's side" % id).is_less(0.0)
+		assert_bool(cabin.grow(0.001).has_point(seat)).override_failure_message("%s: the seat is outside the cabin" % id).is_true()
+		assert_float(cabin.end.y).is_less(float(d["height_m"]))
+		assert_float(cabin.end.x).is_less(float(d["width_m"]) * 0.5)
+		var mesh := VehicleMesh.build(e, VehicleMesh.Lod.LOD0, false)
+		var box: Dictionary = parts["left_box"]
+		var wall := CarDoors._cab_wall(mesh, float(box["z0"]), float(box["y1"]) - CarDoors.TOP_ABOVE_GLASS_M, float(d["width_m"]) * 0.5)
+		if wall < INF:
+			assert_float(cabin.end.z).override_failure_message("%s: the cabin runs into the box" % id).is_less(wall)

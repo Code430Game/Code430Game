@@ -18,11 +18,20 @@ const DEPTH_M := 0.45  # how far in from the body's side a face can be and still
 const FACING := 0.4  # a face is on the side when its normal points out this much
 const TOP_ABOVE_GLASS_M := 0.04
 const CARD_INSET_M := 0.05  # the door's inner card sits this far inside its outer skin
-const LINER_INSET_M := 0.03  # the liner behind an open door sits this far inside the side
-const LINER_GROW := 1.04  # and a little larger than the opening, so its edges tuck behind the body
 const CARD_COLOR := Color(0.12, 0.12, 0.13)
-const LINER_COLOR := Color(0.05, 0.05, 0.06)
 const SURFACES := 4
+const CABIN_COLOR := Color(0.07, 0.07, 0.08)
+const CABIN_TRIM_COLOR := Color(0.16, 0.16, 0.17)
+const CABIN_WALL_IN_M := 0.1  # the cabin's side walls sit this far inside the body's side
+const CABIN_DASH_M := 0.3  # the dashboard's depth behind the hinge
+const CABIN_TOP_IN_M := 0.28  # how much narrower the cabin is above the belt (the sides lean in)
+const CABIN_SCREEN_RUN_M := 0.7  # how far back the windscreen's slope reaches the roof, from the hinge
+const CABIN_BEHIND_M := 0.3  # and runs this far behind the door, past the front seats
+const SEAT_AT := 0.62  # the seat's centre, as a share of hinge-to-cabin-rear
+const SEAT_HEIGHT_M := 0.42
+const SEAT_DEPTH_M := 0.5
+const SEAT_WIDTH_M := 0.5
+const SEAT_BACK_M := 0.62
 const BELT_SHARE := 0.55  # the window's bottom (the belt line), as a share of the door's height
 const LEAN_M := 0.10  # how far the rear edge leans back from the belt to the top (dims door_lean_m)
 const BAND_M := 0.12  # how tall a band of the side glass is read for the pillar's edge
@@ -238,9 +247,12 @@ static func split(entry: Dictionary, mesh: ArrayMesh, key: String) -> Dictionary
 	for side: float in [-1.0, 1.0]:
 		var box: Dictionary = boxes[side]
 		var door: Array = doors[side]
-		_add_liner(body, door, box)
 		_add_card(door, box)
 		out["left" if side < 0.0 else "right"] = _commit(door, mesh, box["hinge"])
+	# Behind the openings, a cabin instead of a flat liner (1.4): the kit bodies are shells.
+	var cabin := _add_cabin(body, entry, boxes[-1.0], boxes[1.0], mesh)
+	out["driver_seat"] = cabin["driver_seat"]
+	out["cabin"] = cabin["bounds"]
 	out["body"] = _commit(body, mesh, Vector3.ZERO)
 	_cache[key] = out
 	return out
@@ -412,23 +424,113 @@ static func _add_card(door: Array, box: Dictionary) -> void:
 		(door[1] as _Tris).add(tri)
 
 
-## A dark panel facing out behind the opening: the door's own outer skin pushed inside the side,
-## so it fills the opening's exact shape (a sloped pillar, a curved sill) and an open door shows
-## the cabin's dark instead of through the car.
-static func _add_liner(body: Array, door: Array, box: Dictionary) -> void:
-	var side := float(box["side"])
-	var push := Vector3(side * LINER_INSET_M, 0, 0)
-	var centre := Vector3(0, (float(box["y0"]) + float(box["y1"])) * 0.5, (float(box["z0"]) + float(box["z1"])) * 0.5)
-	for s in range(SURFACES):
-		for tri: Array in (door[s] as _Tris).tris:
-			if (tri[0]["c"] as Color) == CARD_COLOR:
-				continue  # the card is the door's inside, not its skin
-			var moved: Array = []
-			for v: Dictionary in tri:
-				var p: Vector3 = v["p"]
-				var grown := Vector3(p.x, centre.y + (p.y - centre.y) * LINER_GROW, centre.z + (p.z - centre.z) * LINER_GROW)
-				moved.append({"p": grown - push, "n": v["n"], "c": LINER_COLOR, "uv": v["uv"]})
-			(body[1] as _Tris).add(moved)
+## A dark cabin behind the openings (add-car-doors-and-pull-outs 1.4): an inward-facing box (floor,
+## side walls, rear wall, headliner) from the dashboard to behind the front seats, with the back of
+## the dashboard and the two front seats in it. Inward faces only, so from outside the near wall
+## is culled and an open door shows into the cabin. Returns {driver_seat: Vector3 (the seat's
+## top, where a driver's hips go), bounds: AABB}.
+static func _add_cabin(body: Array, entry: Dictionary, left: Dictionary, right: Dictionary, mesh: ArrayMesh) -> Dictionary:
+	var d: Dictionary = entry["dims"]
+	var half_w := minf(absf(float(left["x_out"])), absf(float(right["x_out"]))) - CABIN_WALL_IN_M
+	var floor_y := float(left["y0"]) + 0.05
+	var roof_y := float(left["y1"]) - 0.02
+	var z_front := float(left["z0"]) - 0.05
+	var z_rear := maxf(float(left["z1"]), float(left["z_top"])) + CABIN_BEHIND_M
+	var wall := _cab_wall(mesh, float(left["z0"]), float(left["y1"]) - TOP_ABOVE_GLASS_M, float(d.get("width_m", 1.8)) * 0.5)
+	if wall < INF:
+		z_rear = minf(z_rear, wall - 0.05)  # a van's or truck's cab ends at the box
+	z_rear = minf(z_rear, float(d.get("length_m", 4.5)) * 0.5 - 0.3)
+	var lo := Vector3(-half_w, floor_y, z_front)
+	var hi := Vector3(half_w, roof_y, z_rear)
+	# The cabin's profile along the car: up the front to the belt, back under the windscreen to
+	# the roof, along the roof, down the rear, along the floor.
+	var belt := float(left["belt"])
+	var screen_top := minf(z_front + CABIN_SCREEN_RUN_M, z_rear - 0.2)
+	# Car sides lean in above the belt (tumblehome): the upper cabin is narrower than the lower.
+	var half_top := maxf(half_w - CABIN_TOP_IN_M, half_w * 0.6)
+	_prism(body[1], [Vector2(floor_y, z_front), Vector2(belt, z_front), Vector2(belt, z_rear), Vector2(floor_y, z_rear)], half_w, CABIN_COLOR, [1])
+	_prism(body[1], [Vector2(belt, z_front), Vector2(roof_y, screen_top), Vector2(roof_y, z_rear), Vector2(belt, z_rear)], half_top, CABIN_COLOR, [3])
+	for side: float in [-1.0, 1.0]:  # the ledge between them, at the belt
+		var a := side * half_top
+		var b := side * half_w
+		_inward_quad(body[1], [Vector3(a, belt, z_front), Vector3(b, belt, z_front), Vector3(b, belt, z_rear), Vector3(a, belt, z_rear)],
+			Vector3(0.0, belt + 1.0, (z_front + z_rear) * 0.5), CABIN_COLOR)
+	# The back of the dashboard, under the windscreen.
+	_box_faces(body[1], Vector3(-half_w, floor_y + 0.3, z_front), Vector3(half_w, belt, z_front + CABIN_DASH_M), false, CABIN_TRIM_COLOR)
+	# The front seats: a cushion and a back each, behind the hinge.
+	var seat_z := float(left["z0"]) + (z_rear - float(left["z0"])) * SEAT_AT
+	var seat_top := floor_y + SEAT_HEIGHT_M
+	var driver := Vector3.ZERO
+	for side: float in [-1.0, 1.0]:
+		var cx := side * half_w * 0.48
+		var sw := minf(SEAT_WIDTH_M, half_w * 0.8)
+		_box_faces(body[1], Vector3(cx - sw * 0.5, floor_y, seat_z - SEAT_DEPTH_M * 0.5), Vector3(cx + sw * 0.5, seat_top, seat_z + SEAT_DEPTH_M * 0.5), false, CABIN_TRIM_COLOR)
+		var back_z := seat_z + SEAT_DEPTH_M * 0.5
+		_box_faces(body[1], Vector3(cx - sw * 0.5, seat_top, back_z), Vector3(cx + sw * 0.5, minf(seat_top + SEAT_BACK_M, roof_y - 0.08), back_z + 0.12), false, CABIN_TRIM_COLOR)
+		if side < 0.0:
+			driver = Vector3(cx, seat_top, seat_z)
+	return {"driver_seat": driver, "bounds": AABB(lo, hi - lo)}
+
+
+## A room shaped by `profile` ((y, z) points around the cabin's side, in order) extruded across
+## -half_w..half_w, every face looking inward; the edges in `open_edges` get no face.
+static func _prism(into: _Tris, profile: Array, half_w: float, colour: Color, open_edges: Array = []) -> void:
+	var n := profile.size()
+	var centre := Vector2.ZERO
+	for p: Vector2 in profile:
+		centre += p
+	centre /= float(n)
+	var mid := Vector3(0.0, centre.x, centre.y)
+	# Around the profile: a quad across the width for each edge.
+	for i in range(n):
+		if open_edges.has(i):
+			continue  # left open where another part of the cabin joins on
+		var a: Vector2 = profile[i]
+		var b: Vector2 = profile[(i + 1) % n]
+		var q := [Vector3(-half_w, a.x, a.y), Vector3(half_w, a.x, a.y), Vector3(half_w, b.x, b.y), Vector3(-half_w, b.x, b.y)]
+		_inward_quad(into, q, mid, colour)
+	# The two side walls: fans of the profile at each end.
+	for x: float in [-half_w, half_w]:
+		for i in range(1, n - 1):
+			var t := [Vector3(x, profile[0].x, profile[0].y), Vector3(x, profile[i].x, profile[i].y), Vector3(x, profile[i + 1].x, profile[i + 1].y)]
+			_inward_tri(into, t, mid, colour)
+
+
+## A quad (two triangles) wound to face `inside`.
+static func _inward_quad(into: _Tris, q: Array, inside: Vector3, colour: Color) -> void:
+	_inward_tri(into, [q[0], q[1], q[2]], inside, colour)
+	_inward_tri(into, [q[0], q[2], q[3]], inside, colour)
+
+
+## A triangle whose front face looks toward `inside` (Godot draws clockwise-wound fronts: the
+## front's normal is (c - a) x (b - a)).
+static func _inward_tri(into: _Tris, t: Array, inside: Vector3, colour: Color) -> void:
+	var a: Vector3 = t[0]
+	var b: Vector3 = t[1]
+	var c: Vector3 = t[2]
+	var n := (c - a).cross(b - a)
+	if n.length_squared() < 1e-12:
+		return
+	if n.dot(inside - a) < 0.0:
+		var swap := b
+		b = c
+		c = swap
+		n = -n
+	n = n.normalized()
+	into.add([{"p": a, "n": n, "c": colour, "uv": Vector2.ZERO}, {"p": b, "n": n, "c": colour, "uv": Vector2.ZERO},
+		{"p": c, "n": n, "c": colour, "uv": Vector2.ZERO}])
+
+
+## Six faces of the box `lo`..`hi`, facing out (a solid), in `colour`.
+static func _box_faces(into: _Tris, lo: Vector3, hi: Vector3, _inward: bool, colour: Color) -> void:
+	var c := [Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(lo.x, hi.y, lo.z),
+		Vector3(lo.x, lo.y, hi.z), Vector3(hi.x, lo.y, hi.z), Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z)]
+	var centre := (lo + hi) * 0.5
+	for f: Array in [[0, 3, 2, 1], [4, 5, 6, 7], [0, 4, 7, 3], [1, 2, 6, 5], [0, 1, 5, 4], [3, 7, 6, 2]]:
+		var q := [c[f[0]], c[f[1]], c[f[2]], c[f[3]]]
+		# Facing out: wind toward a point beyond the face, away from the box's centre.
+		var face_mid: Vector3 = (q[0] + q[1] + q[2] + q[3]) * 0.25
+		_inward_quad(into, q, face_mid + (face_mid - centre), colour)
 
 
 ## ---- mesh in and out ----
