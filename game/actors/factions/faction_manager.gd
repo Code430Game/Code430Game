@@ -67,6 +67,7 @@ var _weapon_set: WeaponSet
 var _log_s: float = 0.0
 var _plan: Dictionary = {}  # the car's route plan
 var _next_seed: int = 1
+var _parked_cars: Array[VehicleBody3D] = []  # crew cars that have arrived, waiting to go out of sight
 
 
 func _ready() -> void:
@@ -267,6 +268,8 @@ func register_occupancy(grid: WorldOccupancy) -> void:
 			grid.add_body(member, WorldOccupancy.Kind.GANG)
 	for crew in _crews:
 		grid.add_body(crew.get("car") as Node3D, WorldOccupancy.Kind.GANG_CAR)
+	for car in _parked_cars:
+		grid.add_body(car, WorldOccupancy.Kind.GANG_CAR)
 
 
 func _physics_process(delta: float) -> void:
@@ -1044,20 +1047,26 @@ func _arrive(i: int, leader: bool) -> bool:
 	if door != Vector3.INF:
 		_join(i, _make_member(f, i, leader, door, _take_seed()), "door")
 		return true
-	var car: VehicleBody3D = c["car"]
-	if car != null and is_instance_valid(car) and bool(car.get_meta("backup", false)) and not car.has_meta("arrived"):
-		var riders: Array = car.get_meta("riders", [])
-		if riders.size() < int(_backup("car_riders", 3)):
-			riders.append(_board(_make_member(f, i, leader, car.global_position, _take_seed())))
-			car.set_meta("riders", riders)
-			return true
-	elif car == null and graph != null and not graph.nodes.is_empty():
+	# Without a door, the crew's car brings them: it is seen arriving, so nobody appears from
+	# nowhere. Another rider joins a car still on its way; a full car or the heat car on its way
+	# means waiting for the next one.
+	if graph != null and not graph.nodes.is_empty():
+		var car: VehicleBody3D = c["car"]
+		if car != null and is_instance_valid(car):
+			if bool(car.get_meta("backup", false)):
+				var riders: Array = car.get_meta("riders", [])
+				if riders.size() < int(_backup("car_riders", 3)):
+					riders.append(_board(_make_member(f, i, leader, car.global_position, _take_seed())))
+					car.set_meta("riders", riders)
+					return true
+			return false
 		var rider := _make_member(f, i, leader, _home_of(i), _take_seed())
 		_board(rider)
 		if _send_car(i, _nearest_target(), [rider]) != null:
 			return true
 		members.erase(rider)
 		rider.queue_free()
+	# No roads at all (a test map): walk in from the turf's edge, out of sight.
 	var edge := _edge_point(i)
 	if edge != Vector3.INF:
 		_join(i, _make_member(f, i, leader, edge, _take_seed()), "walk")
@@ -1227,6 +1236,16 @@ func _send_car(i: int, target: Node3D, backup_riders: Array = []) -> VehicleBody
 
 
 func _step_car(target: Node3D, delta: float) -> void:
+	# Cars that have let their riders out stay parked until the player is far off and nobody sees
+	# them go; the crew can send another meanwhile.
+	for car in _parked_cars.duplicate():
+		if not is_instance_valid(car):
+			_parked_cars.erase(car)
+			continue
+		var far: bool = target == null or car.global_position.distance_to(target.global_position) > float(config.get("car_despawn_m", 220.0))
+		if far and not _seen(car.global_position):
+			_parked_cars.erase(car)
+			car.queue_free()
 	for i in range(turfs.size()):
 		var c := _crews[i]
 		var car: VehicleBody3D = c["car"]
@@ -1240,12 +1259,6 @@ func _step_car(target: Node3D, delta: float) -> void:
 		# else to the crew's home.
 		var chase := target != null and (not bool(car.get_meta("backup", false)) or int(c["state"]) == Crew.ATTACK)
 		var goal := target.global_position if chase else _home_of(i)
-		if car.has_meta("arrived"):
-			var far := target == null or car.global_position.distance_to(target.global_position) > float(config.get("car_despawn_m", 220.0))
-			if far and not _seen(car.global_position):
-				car.queue_free()
-				c["car"] = null
-			continue
 		# By the tone (PursuitApproach): a player at the wheel is rammed and pinned; one on foot is
 		# stopped short of where the tone stops short, and driven at where it runs them down.
 		var stop_short := not chase or PursuitApproach.stops_short(PursuitApproach.is_driving(target))
@@ -1301,6 +1314,8 @@ func _car_arrives(i: int, car: VehicleBody3D) -> void:
 	car.set("override_steer", 0.0)
 	car.set("override_hold", true)
 	car.set_meta("arrived", true)
+	_crews[i]["car"] = null
+	_parked_cars.append(car)
 	var riders: Array = car.get_meta("riders", [])
 	var k := 0
 	for m in riders:
@@ -1447,6 +1462,10 @@ func reset() -> void:
 	for c in _crews:
 		if c["car"] != null and is_instance_valid(c["car"]):
 			(c["car"] as Node).queue_free()
+	for car in _parked_cars:
+		if is_instance_valid(car):
+			car.queue_free()
+	_parked_cars = []
 	_crews = []
 	turfs = []
 	tags = 0

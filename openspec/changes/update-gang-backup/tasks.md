@@ -5,7 +5,9 @@
       gang and, later, the police
 - [x] 1.3 Backup on foot from a building entrance in or near the turf, out of sight where one is,
       never within the configured distance of a player; walks to the fight; tests
-- [x] 1.4 Backup by car: the faction car starts from a road point out of sight and farther away,
+- [x] 1.4 Backup by car (the usual way: drawn doors are only on about a fifth of vacant Ottawa
+      shopfronts, so most turfs have none; walking in from the edge is only for a map without
+      roads; a car that has let its riders out parks and frees the crew to send the next): the faction car starts from a road point out of sight and farther away,
       brings riders, lets them out near the fight; the full-heat car uses the same start; tests
 - [x] 1.5 The faction car drives by the tone, with the police's rule (one shared check of the
       tone outcomes: `PursuitApproach`, `outcomes.pursuit`): rams a driving player in every tone; stops short beside a player on foot

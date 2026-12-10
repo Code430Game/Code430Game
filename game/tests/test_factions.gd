@@ -682,3 +682,39 @@ func test_the_car_approach_follows_the_tone() -> void:
 	assert_float(absf(aim.x)).is_equal_approx(3.0, 0.01)
 	assert_float(PursuitApproach.stop_short_limit(9.0, 9.0, 60.0)).is_equal(0.0)
 	assert_float(PursuitApproach.stop_short_limit(40.0, 9.0, 60.0)).is_equal(60.0)
+
+
+func _road() -> RoadGraph:
+	var nodes := {}
+	var edges := []
+	for i in range(21):
+		nodes["n%d" % i] = {"id": "n%d" % i, "position": [i * 20.0, 0.0, 0.0], "ground_y": 0.0, "junction_type": "junction", "control": "none", "osm_node_ids": [i]}
+	for i in range(20):
+		edges.append({"id": "w%d" % i, "from": "n%d" % i, "to": "n%d" % (i + 1), "class": "residential", "polyline": [[i * 20.0, 0.0, 0.0], [(i + 1) * 20.0, 0.0, 0.0]], "length_m": 20.0, "lanes_forward": 1, "lanes_backward": 1, "oneway": false, "speed_kph": 40, "width_m": 7.0, "layer": 0, "bridge": false, "tunnel": false, "name": null, "osm_way_id": i, "control_from": "none", "control_to": "none"})
+	return RoadGraph.from_dict({"nodes": nodes.values(), "edges": edges, "pedestrian_ways": [], "bus_stops": []})
+
+
+## Without a door near the turf, backup rides the crew's car in from a road out of sight (it is
+## seen arriving, not appearing); riders join a car on its way; once it has let them out the crew
+## can send the next one.
+func test_without_a_door_backup_drives_in_and_a_second_car_can_follow() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 0.1)
+	r.factions.graph = _road()
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	_down(r, r.factions.members[1])
+	_down(r, r.factions.members[1])
+	_steps(r, 12)
+	var car: VehicleBody3D = r.factions._crews[i]["car"]
+	assert_object(car).is_not_null()
+	assert_bool(bool(car.get_meta("backup", false))).is_true()
+	assert_int((car.get_meta("riders") as Array).size()).is_equal(2)
+	assert_float(car.global_position.distance_to(r.player.global_position)).is_greater_equal(89.0)
+	r.factions._car_arrives(i, car)
+	assert_object(r.factions._crews[i]["car"]).is_null()  # parked: the slot is free
+	_down(r, r.factions.members[1])
+	_steps(r, 12)
+	var next: VehicleBody3D = r.factions._crews[i]["car"]
+	assert_object(next).is_not_null()
+	assert_bool(next != car).is_true()
