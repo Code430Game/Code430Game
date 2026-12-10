@@ -1,0 +1,37 @@
+## 1. Doors
+- [ ] 1.1 Front doors as their own hinged parts on the procedural body and the catalogue models;
+      a door opens and closes over a configured time and is solid while open; tests
+- [ ] 1.2 Screenshots of each body class with its doors open
+
+## 2. Moves
+- [ ] 2.1 `CharacterRig` poses built in code: reach, open, step in and sit, close; the reverse to
+      get out; seated at the wheel; tests for the pose sequence and timing
+- [ ] 2.2 The player gets in and out through the door (about a second); exit is still refused
+      above 5 m/s; tests
+- [ ] 2.3 Drivers drawn seated in traffic, police and gang cars near a player (within the
+      walkers' range); traffic stays one MultiMesh farther out
+
+## 3. Pulling out
+- [ ] 3.1 Pull a driver out of a stopped or slow car; the car gets away if it speeds up first;
+      the driver's reaction follows the tone; tests
+- [ ] 3.2 Taking an occupied traffic car is a pull-out; parked cars stay empty; tests
+- [ ] 3.3 Crimes: a pull-out is a theft where seen, as taking a car is today
+
+## 4. Police
+- [ ] 4.1 Officers on foot chase a driving player within range instead of returning at 8 km/h;
+      they head back only once the player is out of range; tests
+- [ ] 4.2 An officer pulls a stopped or slow player out; the arrest countdown (the net in clean)
+      starts; driving away first escapes; tests
+- [ ] 4.3 Officers get in through the door; removal on the spot only out of sight and range;
+      tests
+- [ ] 4.4 Police driving follows the tone: in clean and gritty a car closing on a player on foot
+      slows with distance and stops short, beside them, and the officers get out; in dystopia it
+      drives at them; ramming a driving player stays in every tone (a `run_down_on_foot` flag in
+      the tone outcomes); tests
+- [ ] 4.5 Play log events (`car_entered`, `pulled_out`, `officer_boarded`) in `events.json` and
+      the report schema
+
+## 5. Check
+- [ ] 5.1 Screenshots in each tone; `scripts/ci-local.sh`; Deck build
+- [ ] 5.2 **Stop: the human steals an occupied car, gets pulled out by officers, and runs
+      officers down as they head back, on the Deck**
