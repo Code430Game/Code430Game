@@ -27,6 +27,9 @@ const CABIN_DASH_M := 0.3  # the dashboard's depth behind the hinge
 const CABIN_TOP_IN_M := 0.28  # how much narrower the cabin is above the belt (the sides lean in)
 const CABIN_SCREEN_RUN_M := 0.7  # how far back the windscreen's slope reaches the roof, from the hinge
 const CABIN_BEHIND_M := 0.3  # and runs this far behind the door, past the front seats
+const FOOTWELL_DEPTH_M := 0.45  # how far the footwell runs forward under the dashboard
+const FOOTWELL_HEIGHT_M := 0.38  # its ceiling (the dashboard's underside) above the floor
+const FOOTWELL_IN_M := 0.3  # and how much narrower it is than the cabin (clear of the wheel arches)
 const SEAT_AT := 0.62  # the seat's centre, as a share of hinge-to-cabin-rear
 const SEAT_HEIGHT_M := 0.08  # low, legs out to the pedals: the kit cars are low (a sedan is 1.28 m)
 const CABIN_FLOOR_DROP_M := 0.06  # the cabin floor sits this far below the door sill
@@ -449,13 +452,22 @@ static func _add_cabin(body: Array, entry: Dictionary, left: Dictionary, right: 
 	var screen_top := minf(z_front + CABIN_SCREEN_RUN_M, z_rear - 0.2)
 	# Car sides lean in above the belt (tumblehome): the upper cabin is narrower than the lower.
 	var half_top := maxf(half_w - CABIN_TOP_IN_M, half_w * 0.6)
-	_prism(body[1], [Vector2(floor_y, z_front), Vector2(belt, z_front), Vector2(belt, z_rear), Vector2(floor_y, z_rear)], half_w, CABIN_COLOR, [1])
+	# The footwell runs forward under the dashboard, lower and narrower, so a driver's legs reach
+	# the pedals instead of ending at the cabin's front wall (they looked cut short).
+	var well_top := floor_y + FOOTWELL_HEIGHT_M
+	var z_well := z_front - FOOTWELL_DEPTH_M
+	var half_well := maxf(half_w - FOOTWELL_IN_M, half_w * 0.5)
+	_prism(body[1], [Vector2(floor_y, z_front), Vector2(well_top, z_front), Vector2(belt, z_front), Vector2(belt, z_rear), Vector2(floor_y, z_rear)], half_w, CABIN_COLOR, [0, 2])
+	_prism(body[1], [Vector2(floor_y, z_well), Vector2(well_top, z_well), Vector2(well_top, z_front), Vector2(floor_y, z_front)], half_well, CABIN_COLOR, [2])
+	var room := Vector3(0.0, (floor_y + belt) * 0.5, (z_front + z_rear) * 0.5)
+	for sgn: float in [-1.0, 1.0]:  # the front wall beside the footwell
+		_inward_quad(body[1], [Vector3(sgn * half_well, floor_y, z_front), Vector3(sgn * half_w, floor_y, z_front), Vector3(sgn * half_w, well_top, z_front), Vector3(sgn * half_well, well_top, z_front)], room, CABIN_COLOR)
 	# Above the belt the walls lean in to the roof (no shelf at the belt: a flat one read as a bar
 	# across the cab).
 	_leaning_prism(body[1], [Vector2(belt, z_front), Vector2(roof_y, screen_top), Vector2(roof_y, z_rear), Vector2(belt, z_rear)],
 		belt, roof_y, half_w, half_top, CABIN_COLOR, [3])
 	# The back of the dashboard, under the windscreen.
-	_box_faces(body[1], Vector3(-half_w, floor_y + 0.3, z_front), Vector3(half_w, belt, z_front + CABIN_DASH_M), false, CABIN_TRIM_COLOR)
+	_box_faces(body[1], Vector3(-half_w, well_top, z_front), Vector3(half_w, maxf(belt, well_top + 0.1), z_front + CABIN_DASH_M), false, CABIN_TRIM_COLOR)
 	# The front seats: a cushion and a back each, behind the hinge.
 	var seat_z := float(left["z0"]) + (z_rear - float(left["z0"])) * SEAT_AT
 	var seat_top := floor_y + SEAT_HEIGHT_M

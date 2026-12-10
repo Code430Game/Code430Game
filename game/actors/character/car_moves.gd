@@ -58,10 +58,12 @@ static func seated() -> Dictionary:
 	return {
 		"spine": Quaternion(Vector3.RIGHT, 0.26),
 		"head": Quaternion(Vector3.RIGHT, -0.18),
-		"thigh_l": Quaternion(Vector3.RIGHT, 1.35),
-		"thigh_r": Quaternion(Vector3.RIGHT, 1.35),
-		"shin_l": Quaternion(Vector3.RIGHT, -0.35),
-		"shin_r": Quaternion(Vector3.RIGHT, -0.35),
+		# Thighs level and shins nearly straight: the seat is low, so legs angled down put the
+		# feet through the floor.
+		"thigh_l": Quaternion(Vector3.RIGHT, 1.55),
+		"thigh_r": Quaternion(Vector3.RIGHT, 1.55),
+		"shin_l": Quaternion(Vector3.RIGHT, -0.18),
+		"shin_r": Quaternion(Vector3.RIGHT, -0.18),
 		"upper_arm_l": Quaternion(Vector3.RIGHT, 1.05),
 		"upper_arm_r": Quaternion(Vector3.RIGHT, 1.05),
 		"forearm_l": Quaternion(Vector3.RIGHT, 0.45),
