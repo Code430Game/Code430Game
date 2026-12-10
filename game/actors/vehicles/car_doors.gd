@@ -28,7 +28,8 @@ const CABIN_TOP_IN_M := 0.28  # how much narrower the cabin is above the belt (t
 const CABIN_SCREEN_RUN_M := 0.7  # how far back the windscreen's slope reaches the roof, from the hinge
 const CABIN_BEHIND_M := 0.3  # and runs this far behind the door, past the front seats
 const SEAT_AT := 0.62  # the seat's centre, as a share of hinge-to-cabin-rear
-const SEAT_HEIGHT_M := 0.42
+const SEAT_HEIGHT_M := 0.08  # low, legs out to the pedals: the kit cars are low (a sedan is 1.28 m)
+const CABIN_FLOOR_DROP_M := 0.06  # the cabin floor sits this far below the door sill
 const SEAT_DEPTH_M := 0.5
 const SEAT_WIDTH_M := 0.5
 const SEAT_BACK_M := 0.62
@@ -432,7 +433,7 @@ static func _add_card(door: Array, box: Dictionary) -> void:
 static func _add_cabin(body: Array, entry: Dictionary, left: Dictionary, right: Dictionary, mesh: ArrayMesh) -> Dictionary:
 	var d: Dictionary = entry["dims"]
 	var half_w := minf(absf(float(left["x_out"])), absf(float(right["x_out"]))) - CABIN_WALL_IN_M
-	var floor_y := float(left["y0"]) + 0.05
+	var floor_y := float(left["y0"]) - CABIN_FLOOR_DROP_M  # a step down over the sill, as in a real car
 	var roof_y := float(left["y1"]) - 0.02
 	var z_front := float(left["z0"]) - 0.05
 	var z_rear := maxf(float(left["z1"]), float(left["z_top"])) + CABIN_BEHIND_M
