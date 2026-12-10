@@ -16,7 +16,7 @@
   "rows": [
     {"context": "foot", "label": "walk", "actions": ["move_forward", "move_back", "move_left", "move_right"], "pad": "left stick", "key": "W A S D"},
     {"context": "foot", "label": "look around", "actions": ["look_up", "look_down", "look_left", "look_right"], "pad": "right stick", "key": "click once, then move the mouse (Esc releases it)"},
-    {"context": "foot", "label": "run", "action": "sprint"},
+    {"context": "foot", "label": "run (or push the stick all the way)", "action": "sprint"},
     {"context": "foot", "label": "jump", "action": "jump"},
     {"context": "foot", "label": "get in a car, or take a traffic car", "action": "interact"},
     {"context": "foot", "label": "look behind", "action": "look_behind"},

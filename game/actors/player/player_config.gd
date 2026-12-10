@@ -5,6 +5,8 @@ extends Resource
 @export_group("Movement")
 @export var walk_speed_mps: float = 2.5
 @export var run_speed_mps: float = 6.0
+## Pushing the left stick past this share of its travel runs without holding sprint (update-stick-run).
+@export_range(0.5, 1.0) var run_stick_tilt: float = 0.9
 @export var acceleration_mps2: float = 24.0
 @export var deceleration_mps2: float = 30.0
 @export var jump_height_m: float = 1.2

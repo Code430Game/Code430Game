@@ -315,6 +315,21 @@ func _physics_process(delta: float) -> void:
 				interact_requested.emit()
 
 
+## Running: sprint held, or the left stick pushed past `run_tilt` (update-stick-run). Keyboard
+## movement keys always read as full tilt, so the stick rule reads the stick, not the movement.
+static func runs(sprint_held: bool, stick_tilt: float, run_tilt: float) -> bool:
+	return sprint_held or stick_tilt >= run_tilt
+
+
+## How far the left stick is pushed, 0..1, on any connected pad.
+static func left_stick_tilt() -> float:
+	var most := 0.0
+	for pad in Input.get_connected_joypads():
+		var v := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
+		most = maxf(most, minf(v.length(), 1.0))
+	return most
+
+
 func _orbit(delta: float) -> void:
 	look_behind = Input.is_action_pressed("look_behind") and not get_tree().paused
 	var look := Vector2.ZERO if look_locked else Input.get_vector("look_left", "look_right", "look_up", "look_down")
@@ -380,7 +395,7 @@ func _move(delta: float) -> void:
 	cam_forward = cam_forward.normalized()
 	var cam_right := Vector3(-cam_forward.z, 0.0, cam_forward.x)
 	var wish := (cam_right * input.x + cam_forward * -input.y)
-	var speed := config.run_speed_mps if Input.is_action_pressed("sprint") else config.walk_speed_mps
+	var speed := config.run_speed_mps if runs(Input.is_action_pressed("sprint"), left_stick_tilt(), config.run_stick_tilt) else config.walk_speed_mps
 	if is_low_health():
 		speed *= config.low_health_speed_factor
 	if wading:

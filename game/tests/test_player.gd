@@ -144,3 +144,15 @@ func test_a_wall_is_not_a_step() -> void:
 	await _walk_forward(player, 120)
 	assert_float(player.global_position.y).is_less(0.1)
 	assert_float(player.global_position.z).is_greater(-2.1)
+
+
+## update-stick-run: the left stick past the run tilt runs, below it walks; sprint still runs;
+## keyboard keys aren't the stick, so they walk unless sprint is held.
+func test_the_stick_at_full_tilt_runs() -> void:
+	var tilt := PlayerConfig.new().run_stick_tilt
+	assert_bool(Player.runs(false, 1.0, tilt)).is_true()
+	assert_bool(Player.runs(false, tilt, tilt)).is_true()
+	assert_bool(Player.runs(false, tilt - 0.05, tilt)).is_false()
+	assert_bool(Player.runs(true, 0.0, tilt)).is_true()  # sprint (L3, Shift)
+	assert_bool(Player.runs(false, 0.0, tilt)).is_false()  # keyboard keys: no stick
+	assert_float(Player.left_stick_tilt()).is_between(0.0, 1.0)
