@@ -231,3 +231,14 @@ func test_cars_take_a_full_lock_turn_at_60_without_rolling() -> void:
 		worst_all = minf(worst_all, worst[i])
 	print("hard turn, least upright:" + report)
 	assert_float(worst_all).override_failure_message("rolled:" + report).is_greater(0.8)
+
+
+## The human, 2026-12-10: the player's wheels were light grey (the dark body material takes its
+## colour from vertex colours, which a CylinderMesh has none of); traffic's are black.
+func test_the_players_wheels_are_black_tyres() -> void:
+	var car := _car("sedan")
+	for name: String in ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]:
+		var mesh := (car.get_node(name).get_child(0) as MeshInstance3D).mesh as CylinderMesh
+		var mat := mesh.material as StandardMaterial3D
+		assert_bool(mat.vertex_color_use_as_albedo).is_false()
+		assert_float(mat.albedo_color.v).override_failure_message("%s tyre is not dark" % name).is_less(0.2)

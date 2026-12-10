@@ -178,6 +178,18 @@ static func dark_material() -> StandardMaterial3D:
 	return _dark
 
 
+static var _tyre: StandardMaterial3D
+
+
+## Plain black rubber for wheels built from primitives (the player's car), matching traffic's.
+static func tyre_material() -> StandardMaterial3D:
+	if _tyre == null:
+		_tyre = StandardMaterial3D.new()
+		_tyre.albedo_color = DARK_COLOR
+		_tyre.roughness = 0.85
+	return _tyre
+
+
 static var _broken: StandardMaterial3D
 
 
