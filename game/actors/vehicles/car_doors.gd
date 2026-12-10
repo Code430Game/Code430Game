@@ -449,12 +449,10 @@ static func _add_cabin(body: Array, entry: Dictionary, left: Dictionary, right: 
 	# Car sides lean in above the belt (tumblehome): the upper cabin is narrower than the lower.
 	var half_top := maxf(half_w - CABIN_TOP_IN_M, half_w * 0.6)
 	_prism(body[1], [Vector2(floor_y, z_front), Vector2(belt, z_front), Vector2(belt, z_rear), Vector2(floor_y, z_rear)], half_w, CABIN_COLOR, [1])
-	_prism(body[1], [Vector2(belt, z_front), Vector2(roof_y, screen_top), Vector2(roof_y, z_rear), Vector2(belt, z_rear)], half_top, CABIN_COLOR, [3])
-	for side: float in [-1.0, 1.0]:  # the ledge between them, at the belt
-		var a := side * half_top
-		var b := side * half_w
-		_inward_quad(body[1], [Vector3(a, belt, z_front), Vector3(b, belt, z_front), Vector3(b, belt, z_rear), Vector3(a, belt, z_rear)],
-			Vector3(0.0, belt + 1.0, (z_front + z_rear) * 0.5), CABIN_COLOR)
+	# Above the belt the walls lean in to the roof (no shelf at the belt: a flat one read as a bar
+	# across the cab).
+	_leaning_prism(body[1], [Vector2(belt, z_front), Vector2(roof_y, screen_top), Vector2(roof_y, z_rear), Vector2(belt, z_rear)],
+		belt, roof_y, half_w, half_top, CABIN_COLOR, [3])
 	# The back of the dashboard, under the windscreen.
 	_box_faces(body[1], Vector3(-half_w, floor_y + 0.3, z_front), Vector3(half_w, belt, z_front + CABIN_DASH_M), false, CABIN_TRIM_COLOR)
 	# The front seats: a cushion and a back each, behind the hinge.
@@ -494,6 +492,33 @@ static func _prism(into: _Tris, profile: Array, half_w: float, colour: Color, op
 		for i in range(1, n - 1):
 			var t := [Vector3(x, profile[0].x, profile[0].y), Vector3(x, profile[i].x, profile[i].y), Vector3(x, profile[i + 1].x, profile[i + 1].y)]
 			_inward_tri(into, t, mid, colour)
+
+
+## Like _prism, but the width narrows with height: `half_lo` at `y_lo` to `half_hi` at `y_hi`, so the
+## side walls lean in.
+static func _leaning_prism(into: _Tris, profile: Array, y_lo: float, y_hi: float, half_lo: float, half_hi: float, colour: Color, open_edges: Array = []) -> void:
+	var width := func(y: float) -> float: return lerpf(half_lo, half_hi, clampf((y - y_lo) / maxf(y_hi - y_lo, 0.001), 0.0, 1.0))
+	var n := profile.size()
+	var centre := Vector2.ZERO
+	for p: Vector2 in profile:
+		centre += p
+	centre /= float(n)
+	var mid := Vector3(0.0, centre.x, centre.y)
+	for i in range(n):
+		if open_edges.has(i):
+			continue
+		var a: Vector2 = profile[i]
+		var b: Vector2 = profile[(i + 1) % n]
+		var wa: float = width.call(a.x)
+		var wb: float = width.call(b.x)
+		_inward_quad(into, [Vector3(-wa, a.x, a.y), Vector3(wa, a.x, a.y), Vector3(wb, b.x, b.y), Vector3(-wb, b.x, b.y)], mid, colour)
+	for sgn: float in [-1.0, 1.0]:
+		for i in range(1, n - 1):
+			var pts: Array = []
+			for k in [0, i, i + 1]:
+				var p: Vector2 = profile[k]
+				pts.append(Vector3(sgn * float(width.call(p.x)), p.x, p.y))
+			_inward_tri(into, pts, mid, colour)
 
 
 ## A quad (two triangles) wound to face `inside`.
