@@ -65,13 +65,14 @@
             "required": ["members"],
             "properties": {
               "members": { "type": "integer", "minimum": 1, "maximum": 12, "description": "members on patrol besides the leader" },
-              "leader_health": { "type": "number", "exclusiveMinimum": 0, "description": "multiplier on a member's toughness" }
+              "leader_health": { "type": "number", "exclusiveMinimum": 0, "description": "multiplier on a member's toughness" },
+              "reserve": { "type": "integer", "minimum": 0, "maximum": 50, "description": "backup the crew can call in before it runs out (update-gang-backup)" }
             }
           },
           "sight_m": { "type": "number", "exclusiveMinimum": 0 },
           "warning_s": { "type": "number", "minimum": 0 },
           "flee_health": { "type": "number", "minimum": 0, "maximum": 1 },
-          "respawn_s": { "type": "number", "minimum": 0 },
+          "respawn_s": { "type": "number", "minimum": 0, "description": "seconds after a member goes down before their backup is called" },
           "heat": {
             "type": "object",
             "additionalProperties": false,

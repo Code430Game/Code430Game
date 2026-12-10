@@ -704,3 +704,46 @@ func test_a_car_leaning_on_an_officer_does_not_stack_staggers() -> void:
 	pm.holder.add_child(car)
 	assert_str(pm.strike_officer(o, car, Vector3.FORWARD * 2.0, 2.0)).is_equal("stagger")
 	assert_str(pm.strike_officer(o, car, Vector3.FORWARD * 2.0, 2.0)).is_equal("")
+
+
+## Deck, 2026-12-09: police cars ran the player down on foot in every tone. Now a car closing on
+## a player on foot pulls up short of them in clean and gritty, and drives at them in dystopia
+## (PursuitApproach; add-car-doors-and-pull-outs 4.4).
+func test_a_police_car_stops_short_of_a_player_on_foot_except_in_dystopia() -> void:
+	for mode in ["gritty", "dystopia"]:
+		_use_mode(mode)
+		var pm := _setup()
+		pm.set_physics_process(false)
+		pm.wanted.set_stars(2)
+		var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+		pm.holder.add_child(car)
+		car.global_position = Vector3(0, 0.6, -8)  # 8 m from the player on foot
+		car.look_at(Vector3(0, 0.6, 0), Vector3.UP)
+		car.set_meta("police", true)
+		pm.cars.append(car)
+		pm._drive(car, pm.player, 1.0 / 60.0)
+		if mode == "gritty":
+			assert_bool(bool(car.get("override_hold"))).override_failure_message("gritty: the car should pull up short").is_true()
+			assert_float(float(car.get("override_throttle"))).is_equal(0.0)
+		else:
+			assert_bool(bool(car.get("override_hold"))).override_failure_message("dystopia: the car keeps coming").is_false()
+			assert_float(float(car.get("override_throttle"))).is_equal(1.0)
+
+
+## Review (#303): a police car closing fast on a player on foot brakes to the stop-short limit
+## instead of coasting.
+func test_a_police_car_brakes_toward_the_stop_in_gritty() -> void:
+	_use_mode("gritty")
+	var pm := _setup()
+	pm.set_physics_process(false)
+	pm.wanted.set_stars(2)
+	var car: VehicleBody3D = auto_free(PoliceManager.CAR_SCENE.instantiate())
+	pm.holder.add_child(car)
+	car.global_position = Vector3(0, 0.6, -20)
+	car.look_at(Vector3(0, 0.6, 0), Vector3.UP)
+	car.set_meta("police", true)
+	pm.cars.append(car)
+	car.linear_velocity = -car.global_basis.z * (50.0 / 3.6)  # 50 km/h at 20 m: the limit is 33
+	pm._drive(car, pm.player, 1.0 / 60.0)
+	assert_float(float(car.get("override_brake"))).is_equal(1.0)
+	assert_float(float(car.get("override_throttle"))).is_equal(0.0)

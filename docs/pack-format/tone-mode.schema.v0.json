@@ -71,6 +71,13 @@
       "additionalProperties": false,
       "description": "How systems resolve things in this mode, so gameplay code never branches on a mode id.",
       "properties": {
+        "pursuit": {
+          "enum": [
+            "stop_short",
+            "run_down"
+          ],
+          "description": "How a chasing car (police, a gang's car) closes on a player on foot: it slows and stops short beside them and its people get out, or it drives at them. A player at the wheel is rammed in every mode (PursuitApproach)."
+        },
         "ambulance": {
           "enum": [
             "revive",

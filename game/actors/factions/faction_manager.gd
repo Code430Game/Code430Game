@@ -54,6 +54,7 @@ var on_guest_hit: Callable = Callable()  # guest: forwards a hit to the host (tu
 var on_guest_strike: Callable = Callable()  # guest: forwards their car's strike to the host (seed, velocity, closing)
 var log_turf: bool = false
 var ground: Callable = Callable()  # (x, z) -> terrain height or NAN; used before a turf's chunk has collision
+var doors: Array[Vector3] = []  # building entrances backup can come out of (update-gang-backup)
 var members: Array[GangMember] = []
 var downed: Array[GangMember] = []
 var tags: int = 0  # non-lethal hits on the local player since the last reset
@@ -64,8 +65,8 @@ var _shot_rng := RandomNumberGenerator.new()  # shot rolls apart from spawns (up
 var _weapons: Array[Dictionary] = []
 var _weapon_set: WeaponSet
 var _log_s: float = 0.0
-var _plan: Dictionary = {}  # the car's route plan
 var _next_seed: int = 1
+var _parked_cars: Array[VehicleBody3D] = []  # crew cars that have arrived, waiting to go out of sight
 
 
 func _ready() -> void:
@@ -157,7 +158,8 @@ func setup_turfs(list: Array[Turf]) -> void:
 
 
 func _new_crew() -> Dictionary:
-	return {"state": Crew.PATROL, "t": 0.0, "alert_t": 0.0, "lost_t": 0.0, "heat": 0.0, "out_t": 0.0, "car_sent": false, "car": null, "car_t": 0.0, "respawns": []}
+	return {"state": Crew.PATROL, "t": 0.0, "alert_t": 0.0, "lost_t": 0.0, "heat": 0.0, "out_t": 0.0, "car_sent": false, "car": null, "car_t": 0.0, "respawns": [],
+		"size": 0, "reserve": 0, "refill_t": 0.0, "cleared_t": -1.0, "home": Vector3.INF}
 
 
 ## Adds a square turf of `half` metres around `at` for the first faction and raises its crew
@@ -180,6 +182,8 @@ func spawn_crew(i: int, member_count: int = -1) -> void:
 		return
 	var count := member_count if member_count >= 0 else int((f.get("crew", {}) as Dictionary).get("members", 5))
 	count = mini(count, int(config.get("cap_per_turf", 8)))
+	_crews[i]["size"] = count + 1
+	_crews[i]["reserve"] = _reserve_max(i)
 	for k in range(count + 1):
 		var leader := k == 0
 		var at := home(t) if leader else _waypoint(t)
@@ -242,10 +246,6 @@ func _make_member(f: Dictionary, turf_i: int, leader: bool, at: Vector3, seed: i
 	m.body.member = m
 	m.add_child(m.body)
 	m.body.sensor.min_speed = float(config.get("strike_min_mps", 1.0))
-	# Their own gang's car never strikes them (as police cars never strike officers): on the Deck
-	# it drove slowly through its crew at home, staggering them ten times a second.
-	var own := m.faction_id
-	m.body.sensor.ignore = func(v: Node3D) -> bool: return v.has_meta("faction") and str(v.get_meta("faction")) == own
 	m.body.sensor.struck.connect(func(v: Node3D, vel: Vector3, closing: float) -> void: strike_member(m, v, vel, closing))
 	if mirror:
 		m.body.disable(true)  # a guest's replica: the host adjudicates hits; its car sensor reports
@@ -267,6 +267,8 @@ func register_occupancy(grid: WorldOccupancy) -> void:
 			grid.add_body(member, WorldOccupancy.Kind.GANG)
 	for crew in _crews:
 		grid.add_body(crew.get("car") as Node3D, WorldOccupancy.Kind.GANG_CAR)
+	for car in _parked_cars:
+		grid.add_body(car, WorldOccupancy.Kind.GANG_CAR)
 
 
 func _physics_process(delta: float) -> void:
@@ -374,6 +376,7 @@ func _step_crew(i: int, target: Node3D, delta: float) -> void:
 	c["t"] = float(c["t"]) + delta
 	var crew := _crew_members(i)
 	var inside := target != null and t.contains(target.global_position, float(config.get("turf_margin_m", 6.0)))
+	_step_backup(i, _any_player_in(t), delta)
 	var seen := false
 	if target != null and inside:
 		for m in crew:
@@ -814,10 +817,13 @@ func strike_member(m: GangMember, vehicle: Node3D, velocity: Vector3, closing: f
 		_set_crew(m.turf_index, Crew.ATTACK)
 	var result := ""
 	var at := m.global_position
-	if closing < float(config.get("strike_mps", 5.0)):
+	# Their own gang's car only ever makes them step aside, never throws them (on the Deck it drove
+	# through its crew at home and pushed two of them down the street).
+	var own_car := vehicle != null and vehicle.has_meta("faction") and str(vehicle.get_meta("faction")) == m.faction_id
+	if own_car or closing < float(config.get("strike_mps", 5.0)):
 		if m.stagger_t > 0.0:
 			return ""  # still reeling from the last nudge: a car leaning on them doesn't stack staggers
-		_stagger(m, at - velocity.normalized())
+		_stagger(m, VehicleSensor.aside_from(at, vehicle, velocity))  # out of the car's path, not ahead of it
 		result = "stagger"
 	else:
 		if outcome() == "tag_out":
@@ -905,9 +911,7 @@ func _leave_fight(m: GangMember, state: int) -> void:
 	if m.held != null:
 		m.held.set_weapon({})
 		m.held.aiming = false
-	# A fresh member takes their place after the respawn time.
-	var f := faction(m.faction_id)
-	_crews[m.turf_index]["respawns"].append({"t": float(tun(f, "respawn_s", 45.0)), "leader": m.leader})
+	_call_backup(m.turf_index, m.leader)
 
 
 func _step_out_of_action(m: GangMember, delta: float) -> void:
@@ -919,6 +923,10 @@ func _step_out_of_action(m: GangMember, delta: float) -> void:
 		GangMember.State.DOWN:
 			if m.state_t >= float(config.get("down_settle_s", 3.0)) and m.ragdoll != null and not m.ragdoll.is_settled():
 				m.ragdoll.settle()
+			# The body goes once nobody can see it (update-gang-backup), or at the long limit.
+			if (m.state_t >= float(_backup("body_clear_s", 12.0)) and not _seen(_body_at(m))) or m.state_t >= float(_backup("body_limit_s", 180.0)):
+				downed.erase(m)
+				m.queue_free()
 		GangMember.State.TAGGED:
 			if m.state_t >= float(config.get("tag_out_s", 8.0)):
 				m.rig.position.y = 0.0
@@ -926,11 +934,12 @@ func _step_out_of_action(m: GangMember, delta: float) -> void:
 				m.state = GangMember.State.RETURNING
 				m.state_t = 0.0
 		GangMember.State.RETURNING:
-			var h := home(turfs[m.turf_index])
-			if m.global_position.distance_to(h) <= 3.0 or m.state_t > 30.0:
+			var h := _home_of(m.turf_index)
+			var back := m.global_position.distance_to(h) <= 3.0 or m.state_t > 30.0
+			if back and (not _seen(m.global_position) or m.state_t >= float(_backup("body_limit_s", 180.0))):
 				downed.erase(m)
-				m.queue_free()
-			else:
+				m.queue_free()  # home and out of sight: gone without a blink
+			elif not back:
 				_go_to(m, h, float(config.get("patrol_speed_mps", 1.4)), delta)
 
 
@@ -943,17 +952,265 @@ func _step_respawns(delta: float) -> void:
 			if float(r["t"]) <= 0.0:
 				due.append(r)
 		for r: Dictionary in due:
-			(c["respawns"] as Array).erase(r)
-			var t := turfs[i]
-			var f := faction(t.faction)
-			_make_member(f, i, bool(r["leader"]), home(t), _next_seed)
-			_next_seed += 1
-			# Whoever lay there is gone with the respawn.
-			for m in downed.duplicate():
-				if m.turf_index == i and m.state == GangMember.State.DOWN:
-					downed.erase(m)
-					m.queue_free()
-					break
+			if _arrive(i, bool(r["leader"])):
+				(c["respawns"] as Array).erase(r)
+			else:
+				r["t"] = float(_backup("retry_s", 2.0))  # nowhere out of sight yet: try again shortly
+
+
+## ---- backup (update-gang-backup) ----
+
+
+func _backup(key: String, fallback: Variant) -> Variant:
+	return (config.get("backup", {}) as Dictionary).get(key, fallback)
+
+
+func _reserve_max(i: int) -> int:
+	var f := faction(turfs[i].faction)
+	return int((f.get("crew", {}) as Dictionary).get("reserve", _backup("reserve", 6)))
+
+
+## Where the crew gathers, worked out once per turf (`home` walks the walk graph).
+func _home_of(i: int) -> Vector3:
+	var c := _crews[i]
+	if (c["home"] as Vector3) == Vector3.INF:
+		c["home"] = home(turfs[i])
+	return c["home"]
+
+
+## A downed member calls one replacement from the crew's reserve; an empty reserve sends nobody.
+func _call_backup(i: int, leader: bool) -> void:
+	var c := _crews[i]
+	if int(c["reserve"]) <= 0:
+		return
+	c["reserve"] = int(c["reserve"]) - 1
+	(c["respawns"] as Array).append({"t": float(tun(faction(turfs[i].faction), "respawn_s", 20.0)), "leader": leader})
+
+
+func reserve(i: int) -> int:
+	return int(_crews[i]["reserve"])
+
+
+func cleared(i: int) -> bool:
+	return float(_crews[i]["cleared_t"]) >= 0.0
+
+
+## The crew's reserve, its slow refill, and a cleared turf, each step.
+func _step_backup(i: int, inside: bool, delta: float) -> void:
+	var c := _crews[i]
+	if int(c["size"]) <= 0:
+		return
+	var standing := _crew_members(i, false).size()
+	var pending := (c["respawns"] as Array).size()
+	if cleared(i):
+		c["cleared_t"] = float(c["cleared_t"]) + delta
+		c["heat"] = 0.0
+		if float(c["cleared_t"]) >= float(_backup("cleared_s", 300.0)):
+			# Back after the configured time, arriving like any backup.
+			c["cleared_t"] = -1.0
+			c["reserve"] = _reserve_max(i)
+			for k in range(int(c["size"])):
+				(c["respawns"] as Array).append({"t": 0.0, "leader": k == 0})
+		return
+	if standing == 0 and pending == 0 and int(c["reserve"]) <= 0:
+		c["cleared_t"] = 0.0
+		c["heat"] = 0.0
+		c["car_sent"] = false
+		_set_crew(i, Crew.PATROL)
+		PlayLog.event("turf_cleared", {"turf": turfs[i].id, "tone": ContentMode.current}, _home_of(i))
+		return
+	if int(c["state"]) == Crew.PATROL and not inside:
+		c["refill_t"] = float(c["refill_t"]) + delta
+		if float(c["refill_t"]) >= float(_backup("refill_s", 60.0)):
+			c["refill_t"] = 0.0
+			if standing + pending < int(c["size"]):
+				(c["respawns"] as Array).append({"t": 0.0, "leader": not _has_leader(i)})
+			elif int(c["reserve"]) < _reserve_max(i):
+				c["reserve"] = int(c["reserve"]) + 1
+	else:
+		c["refill_t"] = 0.0
+
+
+## Any player in the turf (the combat target is only the host's player; a co-op guest inside
+## also stops the reserve refilling).
+func _any_player_in(t: Turf) -> bool:
+	var margin := float(config.get("turf_margin_m", 6.0))
+	for v in _viewers():
+		if v is Node3D and is_instance_valid(v) and t.contains((v as Node3D).global_position, margin):
+			return true
+	return false
+
+
+func _has_leader(i: int) -> bool:
+	for m in _crew_members(i, false):
+		if m.leader:
+			return true
+	for r: Dictionary in _crews[i]["respawns"]:
+		if bool(r["leader"]):
+			return true
+	return false
+
+
+## One replacement arrives out of every player's sight: from a building entrance near the turf,
+## else riding the crew's car in, else walking in from the turf's edge. False when nowhere is out
+## of sight yet.
+func _arrive(i: int, leader: bool) -> bool:
+	var c := _crews[i]
+	var f := faction(turfs[i].faction)
+	var door := _backup_door(i)
+	if door != Vector3.INF:
+		_join(i, _make_member(f, i, leader, door, _take_seed()), "door")
+		return true
+	# Without a door, the crew's car brings them: it is seen arriving, so nobody appears from
+	# nowhere. Another rider joins a car still on its way; a full car or the heat car on its way
+	# means waiting for the next one.
+	if graph != null and not graph.nodes.is_empty():
+		var car: VehicleBody3D = c["car"]
+		if car != null and is_instance_valid(car):
+			if bool(car.get_meta("backup", false)):
+				var riders: Array = car.get_meta("riders", [])
+				if riders.size() < int(_backup("car_riders", 3)):
+					riders.append(_board(_make_member(f, i, leader, car.global_position, _take_seed())))
+					car.set_meta("riders", riders)
+					return true
+			return false
+		var rider := _make_member(f, i, leader, _home_of(i), _take_seed())
+		_board(rider)
+		if _send_car(i, _nearest_target(), [rider]) != null:
+			return true
+		members.erase(rider)
+		rider.queue_free()
+	# No roads at all (a test map): walk in from the turf's edge, out of sight.
+	var edge := _edge_point(i)
+	if edge != Vector3.INF:
+		_join(i, _make_member(f, i, leader, edge, _take_seed()), "walk")
+		return true
+	return false
+
+
+## Where a downed member's body lies now: a thrown ragdoll moves away from where it was hit.
+func _body_at(m: GangMember) -> Vector3:
+	if m.ragdoll != null and m.ragdoll.active and not m.ragdoll.bones.is_empty() and is_instance_valid(m.ragdoll.bones[0]):
+		return m.ragdoll.bones[0].global_position
+	return m.global_position
+
+
+func _take_seed() -> int:
+	_next_seed += 1
+	return _next_seed - 1
+
+
+## A new member takes up what the crew is doing.
+func _join(i: int, m: GangMember, via: String) -> void:
+	_set_state(m, _member_state_for(int(_crews[i]["state"])))
+	PlayLog.event("gang_backup", {"turf": turfs[i].id, "via": via, "tone": ContentMode.current}, m.global_position)
+
+
+func _board(m: GangMember) -> GangMember:
+	m.in_car = true
+	m.visible = false
+	m.body.disable()
+	return m
+
+
+## A building entrance within `door_m` of the turf, out of every player's sight and at least
+## `min_player_m` from them, nearest the crew's home; INF when none.
+func _backup_door(i: int) -> Vector3:
+	var t := turfs[i]
+	var h := _home_of(i)
+	var best := Vector3.INF
+	for d in doors:
+		if not t.contains(d, float(_backup("door_m", 30.0))):
+			continue
+		if best != Vector3.INF and d.distance_to(h) >= best.distance_to(h):
+			continue
+		if _far_from_players(d) and not _seen(d):
+			best = d
+	return best
+
+
+## A point on or near the turf's edge (walk-graph points when the pack has them) out of sight and
+## away from the players, nearest the crew's home; INF when none.
+func _edge_point(i: int) -> Vector3:
+	var t := turfs[i]
+	var h := _home_of(i)
+	var points: Array[Vector3] = []
+	var r := t.bounds()
+	if walk != null:
+		for p in walk.paths_near(h, maxf(r.size.x, r.size.y) * 0.5 + float(_backup("door_m", 30.0))):
+			for q in p.points:
+				# In a band along the edge: just outside it (within door_m) or just inside it
+				# (within edge_band_m), never deep in the turf near the crew's home.
+				var edge := t.distance_to_edge(Vector2(q.x, q.z))
+				var inside := t.contains(q)
+				if (inside and edge <= float(_backup("edge_band_m", 8.0))) or (not inside and edge <= float(_backup("door_m", 30.0))):
+					points.append(q)
+	if points.is_empty():
+		for k in range(8):
+			var a := TAU * float(k) / 8.0
+			var e := Vector2(r.get_center().x + cos(a) * r.size.x * 0.5, r.get_center().y + sin(a) * r.size.y * 0.5)
+			points.append(Vector3(e.x, _ground_y(Vector3(e.x, t.ground_y, e.y), t.ground_y), e.y))
+	points.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(h) < b.distance_squared_to(h))
+	for p in points:
+		if _far_from_players(p) and not _seen(p):
+			return p
+	return Vector3.INF
+
+
+func _viewers() -> Array:
+	var out: Array = targets.duplicate()
+	for p in PlayerSight.remote_players():
+		if not out.has(p):
+			out.append(p)
+	return out
+
+
+func _nearest_player_m(p: Vector3) -> float:
+	var best := INF
+	for v in _viewers():
+		if v is Node3D and is_instance_valid(v):
+			best = minf(best, (v as Node3D).global_position.distance_to(p))
+	return best
+
+
+func _far_from_players(p: Vector3) -> bool:
+	return _nearest_player_m(p) >= float(_backup("min_player_m", 25.0))
+
+
+## Whether any player can see `p` (PlayerSight): the local camera, and remote players' eyes.
+func _seen(p: Vector3) -> bool:
+	if holder == null or not holder.is_inside_tree():
+		return false
+	var camera := holder.get_viewport().get_camera_3d()
+	return PlayerSight.sees(holder.get_world_3d().direct_space_state, p, camera, PlayerSight.remote_players(), float(_backup("sight_far_m", 220.0)))
+
+
+## Where a car starts: a road node between `car_start_min_m` and `car_start_max_m` from the nearest
+## player and out of sight, nearest the turf; else the road node nearest the turf centre (within
+## 400 m); INF without roads.
+func _car_start(i: int) -> Vector3:
+	if graph == null or graph.nodes.is_empty():
+		return Vector3.INF
+	var t := turfs[i]
+	var centre := Vector3(t.centre.x, t.ground_y, t.centre.y)
+	var lo := float(_backup("car_start_min_m", 90.0))
+	var hi := float(_backup("car_start_max_m", 320.0))
+	var candidates: Array = []
+	var nearest := Vector3.INF
+	for n: RoadGraph.RoadNode in graph.nodes.values():
+		var d := Vector2(n.position.x, n.position.z).distance_to(t.centre)
+		if d <= 400.0 and (nearest == Vector3.INF or d < Vector2(nearest.x, nearest.z).distance_to(t.centre)):
+			nearest = n.position
+		var dp := _nearest_player_m(n.position)
+		if dp >= lo and dp <= hi:
+			candidates.append([n.position.distance_squared_to(centre), n.position])
+	candidates.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for k in range(mini(candidates.size(), 24)):
+		if not _seen(candidates[k][1]):
+			return candidates[k][1]
+	# Nowhere out of sight and away from the players: no car (the backup walks in or waits). With
+	# no players at all (nobody to see it) the old start, the road nearest the turf, will do.
+	return nearest if _viewers().is_empty() else Vector3.INF
 
 
 ## ---- the faction car ----
@@ -961,96 +1218,126 @@ func _step_respawns(delta: float) -> void:
 
 ## Full heat: the leader (or the first standing member) drives the faction car at the player
 ## once; it stops near them and the riders get out and attack.
-func _send_car(i: int, target: Node3D) -> void:
+func _send_car(i: int, target: Node3D, backup_riders: Array = []) -> VehicleBody3D:
 	var c := _crews[i]
 	if c["car"] != null or graph == null or graph.nodes.is_empty():
-		return
+		return null
 	var t := turfs[i]
 	var f := faction(t.faction)
-	var best: RoadGraph.RoadNode = null
-	var best_d := INF
-	for n: RoadGraph.RoadNode in graph.nodes.values():
-		var d := Vector2(n.position.x, n.position.z).distance_to(t.centre)
-		if d < best_d:
-			best_d = d
-			best = n
-	if best == null or best_d > 400.0:
-		return
+	# It comes in from a road out of every player's sight (update-gang-backup), not the nearest
+	# node to the turf, which can be in plain view.
+	var start := _car_start(i)
+	if start == Vector3.INF:
+		return null
 	var car: VehicleBody3D = CAR_SCENE.instantiate()
 	var spec: Dictionary = f.get("car", {})
 	car.set("vehicle_id", str(spec.get("catalogue_id", "sedan")))
 	holder.add_child(car)
 	var col: Array = spec.get("colour", [0.1, 0.1, 0.12])
 	car.call("set_body_color", Color(float(col[0]), float(col[1]), float(col[2])))
-	car.global_position = best.position + Vector3.UP * 0.6
-	car.look_at(Vector3(target.global_position.x, car.global_position.y, target.global_position.z), Vector3.UP)
+	car.global_position = start + Vector3.UP * 0.6
+	var toward := target.global_position if target != null else _home_of(i)
+	if Vector2(toward.x - start.x, toward.z - start.z).length() > 0.1:
+		car.look_at(Vector3(toward.x, car.global_position.y, toward.z), Vector3.UP)
 	car.set_meta("faction", t.faction)
 	var riders: Array[GangMember] = []
-	for m in _crew_members(i):
-		if m.leader or riders.size() < 2:
-			if riders.size() < 2:
-				riders.append(m)
+	if backup_riders.is_empty():
+		for m in _crew_members(i):
+			if m.leader or riders.size() < 2:
+				if riders.size() < 2:
+					riders.append(m)
+		for m in riders:
+			_board(m)
+	else:
+		for m in backup_riders:
+			riders.append(m)
+		car.set_meta("backup", true)
 	for m in riders:
-		m.in_car = true
-		m.visible = false
-		m.body.disable()
+		m.global_position = car.global_position
 	car.set_meta("riders", riders)
 	c["car"] = car
 	c["car_t"] = 0.0
-	_plan = {}
+	car.set_meta("plan", {})  # each car keeps its own route plan
 	car_sent.emit(car)
+	return car
 
 
 func _step_car(target: Node3D, delta: float) -> void:
+	# Cars that have let their riders out stay parked until the player is far off and nobody sees
+	# them go; the crew can send another meanwhile.
+	for car in _parked_cars.duplicate():
+		if not is_instance_valid(car):
+			_parked_cars.erase(car)
+			continue
+		var far: bool = target == null or car.global_position.distance_to(target.global_position) > float(config.get("car_despawn_m", 220.0))
+		if far and not _seen(car.global_position):
+			_parked_cars.erase(car)
+			car.queue_free()
 	for i in range(turfs.size()):
 		var c := _crews[i]
 		var car: VehicleBody3D = c["car"]
 		if car == null:
 			continue
-		if not is_instance_valid(car) or target == null:
+		if not is_instance_valid(car):
 			c["car"] = null
 			continue
 		c["car_t"] = float(c["car_t"]) + delta
-		var d := car.global_position.distance_to(target.global_position)
-		if car.has_meta("arrived"):
-			if d > float(config.get("car_despawn_m", 220.0)):
-				car.queue_free()
-				c["car"] = null
-			continue
-		if d <= float(config.get("car_arrive_m", 9.0)) or float(c["car_t"]) > CAR_TIMEOUT_S:
+		# The heat car goes for the player; backup goes for the player while the crew fights them,
+		# else to the crew's home.
+		var chase := target != null and (not bool(car.get_meta("backup", false)) or int(c["state"]) == Crew.ATTACK)
+		var goal := target.global_position if chase else _home_of(i)
+		# By the tone (PursuitApproach): a player at the wheel is rammed and pinned; one on foot is
+		# stopped short of where the tone stops short, and driven at where it runs them down.
+		var stop_short := not chase or PursuitApproach.stops_short(PursuitApproach.is_driving(target))
+		var arrive_m := float(config.get("car_arrive_m", 9.0)) if stop_short else float(config.get("car_ram_m", 3.5))
+		var d := car.global_position.distance_to(goal)
+		if (d <= arrive_m + 1.0 and (not stop_short or absf(float(car.call("speed_kph"))) < 8.0)) or float(c["car_t"]) > CAR_TIMEOUT_S:
 			_car_arrives(i, car)
 			continue
-		_drive(car, target.global_position, delta)
+		_drive(car, goal, delta, stop_short)
 
 
-func _drive(car: VehicleBody3D, goal: Vector3, delta: float) -> void:
+func _drive(car: VehicleBody3D, goal: Vector3, delta: float, stop_short: bool = false) -> void:
 	var d := car.global_position.distance_to(goal)
 	var aim := goal
 	if d > 35.0 and graph != null:
-		var age := float(_plan.get("age", REPLAN_S)) + delta
+		var plan: Dictionary = car.get_meta("plan", {})
+		var age := float(plan.get("age", REPLAN_S)) + delta
 		if age >= REPLAN_S:
 			var pts := RoadRoute.find(graph, car.global_position, goal)
 			var nearest := 0
 			for k in range(pts.size()):
 				if car.global_position.distance_to(pts[k]) < car.global_position.distance_to(pts[nearest]):
 					nearest = k
-			_plan = {"points": pts, "i": mini(nearest + 1, maxi(pts.size() - 1, 0)), "age": 0.0}
+			plan = {"points": pts, "i": mini(nearest + 1, maxi(pts.size() - 1, 0)), "age": 0.0}
 		else:
-			_plan["age"] = age
-		var pts: PackedVector3Array = _plan.get("points", PackedVector3Array())
-		var k := int(_plan.get("i", 0))
+			plan["age"] = age
+		var pts: PackedVector3Array = plan.get("points", PackedVector3Array())
+		var k := int(plan.get("i", 0))
 		while k < pts.size() - 1 and car.global_position.distance_to(pts[k]) < 8.0:
 			k += 1
-		_plan["i"] = k
+		plan["i"] = k
+		car.set_meta("plan", plan)
 		if not pts.is_empty():
 			aim = pts[k]
+	var stop_m := float(config.get("car_arrive_m", 9.0))
+	if stop_short and d <= 35.0:
+		aim = PursuitApproach.beside(car.global_position, goal, stop_m, float(config.get("car_stop_side_m", 3.0)))
 	var local := car.to_local(aim)
 	var angle := atan2(-local.x, -local.z)
 	car.set("override_steer", clampf(angle * STEER_GAIN, -1.0, 1.0))
 	var speed := float(car.call("speed_kph"))
-	var limit := 80.0 if d > 35.0 else clampf(d * 2.0, 15.0, 60.0)
+	var limit := 80.0
+	if d <= 35.0:
+		limit = PursuitApproach.stop_short_limit(d, stop_m, 60.0) if stop_short else 50.0  # slowing to stop, or ramming
+	if stop_short and d <= stop_m + 1.0:
+		car.set("override_throttle", 0.0)
+		car.set("override_hold", true)
+		return
 	car.set("override_throttle", 1.0 if speed < limit else 0.0)
 	car.set("override_hold", false)
+	if stop_short and d <= 35.0 and speed > limit + 5.0:
+		car.set("override_brake", 1.0)  # slow to the falling limit, don't coast past it
 
 
 func _car_arrives(i: int, car: VehicleBody3D) -> void:
@@ -1058,6 +1345,8 @@ func _car_arrives(i: int, car: VehicleBody3D) -> void:
 	car.set("override_steer", 0.0)
 	car.set("override_hold", true)
 	car.set_meta("arrived", true)
+	_crews[i]["car"] = null
+	_parked_cars.append(car)
 	var riders: Array = car.get_meta("riders", [])
 	var k := 0
 	for m in riders:
@@ -1069,7 +1358,14 @@ func _car_arrives(i: int, car: VehicleBody3D) -> void:
 			m.body.enable()
 		m.global_position = car.global_position + car.global_basis.x * (2.2 if k % 2 == 0 else -2.2) + Vector3.DOWN * 0.6
 		k += 1
-	_set_crew(i, Crew.ATTACK)
+	if bool(car.get_meta("backup", false)):
+		# Backup joins whatever the crew is doing.
+		for m in riders:
+			if is_instance_valid(m):
+				_set_state(m, _member_state_for(int(_crews[i]["state"])))
+		PlayLog.event("gang_backup", {"turf": turfs[i].id, "via": "car", "tone": ContentMode.current}, car.global_position)
+	else:
+		_set_crew(i, Crew.ATTACK)
 
 
 ## ---- poses ----
@@ -1197,6 +1493,10 @@ func reset() -> void:
 	for c in _crews:
 		if c["car"] != null and is_instance_valid(c["car"]):
 			(c["car"] as Node).queue_free()
+	for car in _parked_cars:
+		if is_instance_valid(car):
+			car.queue_free()
+	_parked_cars = []
 	_crews = []
 	turfs = []
 	tags = 0

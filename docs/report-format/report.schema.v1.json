@@ -147,7 +147,7 @@
           "player_hit", "player_netted", "net_escaped", "net_expired", "player_low_health",
           "person_hit", "person_struck", "police_officer_hit", "wanted_level",
           "police_helicopter_spawned", "police_helicopter_sight_lost",
-          "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "weather_changed",
+          "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "gang_backup", "turf_cleared", "weather_changed",
           "vehicle_entered", "garage_entered", "interior_entered", "pickup_taken", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
           "tester_weather_picked", "tester_hour_picked", "tester_day_length_picked", "traffic_night_headlights"
         ]},
@@ -181,6 +181,7 @@
             "reach_s": {"type": "number", "minimum": 0, "description": "Seconds with at least one officer reaching during the arrest countdown."},
             "entered": {"type": "boolean"},
             "confirmed": {"type": "boolean"},
+            "via": {"enum": ["door", "car", "walk"], "description": "How gang backup arrived (update-gang-backup)."},
             "closing_mps": {"type": "number", "minimum": 0, "description": "How fast the car closed on the person it struck (m/s)."},
             "by_player": {"type": "boolean"},
             "target_kind": {"enum": ["officer", "gang", "pedestrian"]},
