@@ -377,7 +377,8 @@
     "front_overhang_m": 0.8,
     "cabin_start_m": 1.275,
     "roof_length_m": 4.0,
-    "door_length_m": 1.0
+    "door_length_m": 1.0,
+    "door_lean_m": 0.18
    },
    "mass_kg": 2400,
    "engine_force": 5000,
@@ -439,7 +440,8 @@
     "front_overhang_m": 0.9,
     "cabin_start_m": 1.433,
     "box_length_m": 5.2,
-    "door_length_m": 1.2
+    "door_length_m": 1.2,
+    "door_lean_m": 0.0
    },
    "mass_kg": 6500,
    "engine_force": 9000,

@@ -194,6 +194,7 @@
           "minimum": 0.0,
           "description": "From the front bumper to the foot of the windscreen."
         },
+        "door_lean_m": { "type": "number", "minimum": 0, "description": "how far the front door's rear edge leans back from the belt line to the top, along the window frame (default 0.10)" },
         "door_length_m": { "type": "number", "exclusiveMinimum": 0, "description": "front door length from the hinge at the cabin start (add-car-doors-and-pull-outs); no doors when absent (the bus)" },
         "roof_length_m": {
           "type": "number",

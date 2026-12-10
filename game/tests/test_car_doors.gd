@@ -52,7 +52,7 @@ func test_each_door_lies_inside_its_box_and_has_a_skin() -> void:
 						var p: Vector3 = (v["p"] as Vector3) + hinge
 						if p == hinge:
 							continue  # an empty surface's placeholder
-						assert_float(p.z).override_failure_message("%s %s door past its box (z %.3f)" % [id, which, p.z]).is_between(float(box["z0"]) - EPS, float(box["z1"]) + EPS)
+						assert_float(p.z).override_failure_message("%s %s door past its box (z %.3f)" % [id, which, p.z]).is_between(float(box["z0"]) - EPS, CarDoors.rear_z(box, p.y) + EPS)
 						assert_float(p.y).is_between(float(box["y0"]) - EPS, float(box["y1"]) + EPS)
 					skin += 1
 			assert_int(skin).override_failure_message("%s %s door is empty" % [id, which]).is_greater(8)
@@ -70,7 +70,7 @@ func test_no_outward_side_face_is_left_in_the_opening() -> void:
 					if not CarDoors._faces_out(tri, side):
 						continue
 					var c := ((tri[0]["p"] as Vector3) + (tri[1]["p"] as Vector3) + (tri[2]["p"] as Vector3)) / 3.0
-					var in_box := c.z > float(box["z0"]) + EPS and c.z < float(box["z1"]) - EPS and c.y > float(box["y0"]) + EPS and c.y < float(box["y1"]) - EPS
+					var in_box := c.z > float(box["z0"]) + EPS and c.z < CarDoors.rear_z(box, c.y) - EPS and c.y > float(box["y0"]) + EPS and c.y < float(box["y1"]) - EPS
 					var in_band := side * c.x > side * float(box["x_in"]) + EPS
 					var liner := _is_liner(tri)
 					assert_bool(in_box and in_band and not liner).override_failure_message("%s: a body face left in the %s opening at %s" % [id, which, c]).is_false()
@@ -100,3 +100,26 @@ func test_the_parametric_body_splits_too() -> void:
 func _is_liner(tri: Array) -> bool:
 	var c: Color = tri[0]["c"]
 	return absf(c.r - CarDoors.LINER_COLOR.r) < 0.02 and absf(c.g - CarDoors.LINER_COLOR.g) < 0.02 and absf(c.b - CarDoors.LINER_COLOR.b) < 0.02
+
+
+## The human, on the first screenshots: the door "could curl towards the back at the top". Its rear
+## edge is straight up to the belt line, then leans back along the window frame to the top.
+func test_the_rear_edge_leans_back_above_the_belt() -> void:
+	for id: String in IDS:
+		var parts := _split(id)
+		var box: Dictionary = parts["left_box"]
+		if float(box["z_top"]) - float(box["z1"]) < 0.01:
+			continue  # an upright window (the box truck): a straight edge
+		var hinge: Vector3 = box["hinge"]
+		var low := -INF
+		var high := -INF
+		var belt := float(box["belt"])
+		for s in range(parts["left"].get_surface_count()):
+			for tri: Array in CarDoors._triangles(parts["left"], s):
+				for v: Dictionary in tri:
+					var p: Vector3 = (v["p"] as Vector3) + hinge
+					if p.y < belt - 0.05:
+						low = maxf(low, p.z)
+					elif p.y > float(box["y1"]) - 0.25:
+						high = maxf(high, p.z)
+		assert_float(high).override_failure_message("%s: the top of the door doesn't lean back (top %.3f, below the belt %.3f)" % [id, high, low]).is_greater(low + 0.02)

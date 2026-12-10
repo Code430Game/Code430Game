@@ -22,6 +22,8 @@ const LINER_INSET_M := 0.12  # the liner behind an open door sits this far insid
 const CARD_COLOR := Color(0.12, 0.12, 0.13)
 const LINER_COLOR := Color(0.05, 0.05, 0.06)
 const SURFACES := 4
+const BELT_SHARE := 0.55  # the window's bottom (the belt line), as a share of the door's height
+const LEAN_M := 0.10  # how far the rear edge leans back from the belt to the top (dims door_lean_m)
 
 static var _cache: Dictionary = {}  # key -> split result
 
@@ -46,8 +48,21 @@ static func door_box(entry: Dictionary, mesh: ArrayMesh, side: float) -> Diction
 	if y1 <= y0:
 		y1 = float(d.get("height_m", 1.4)) * 0.9
 	var x_out := _side_extent(mesh, side, z0, z1, y0, y1, half_w)
-	return {"z0": z0, "z1": z1, "y0": y0, "y1": y1 + TOP_ABOVE_GLASS_M, "x_in": side * (absf(x_out) - DEPTH_M),
+	var top := y1 + TOP_ABOVE_GLASS_M
+	# The rear edge runs straight up to the belt line, then leans back along the window frame.
+	var belt := y0 + (top - y0) * BELT_SHARE
+	var lean := float(d.get("door_lean_m", LEAN_M))
+	return {"z0": z0, "z1": z1, "y0": y0, "y1": top, "belt": belt, "z_top": z1 + lean, "x_in": side * (absf(x_out) - DEPTH_M),
 		"x_out": x_out, "side": side, "hinge": Vector3(x_out, 0.0, z0)}
+
+
+## Where the door's rear edge is at height `y`: straight up to the belt, then leaning back.
+static func rear_z(box: Dictionary, y: float) -> float:
+	var belt := float(box["belt"])
+	if y <= belt:
+		return float(box["z1"])
+	var t := clampf((y - belt) / maxf(float(box["y1"]) - belt, 0.001), 0.0, 1.0)
+	return lerpf(float(box["z1"]), float(box["z_top"]), t)
 
 
 ## The body split into {body, left, right: ArrayMesh, left_box, right_box: Dictionary}, cached per
@@ -145,7 +160,7 @@ static func _door_side(tri: Array, boxes: Dictionary) -> float:
 			maxz = maxf(maxz, p.z)
 			miny = minf(miny, p.y)
 			maxy = maxf(maxy, p.y)
-		if touches and maxz > float(box["z0"]) and minz < float(box["z1"]) and maxy > float(box["y0"]) and miny < float(box["y1"]):
+		if touches and maxz > float(box["z0"]) and minz < maxf(float(box["z1"]), float(box["z_top"])) and maxy > float(box["y0"]) and miny < float(box["y1"]):
 			return side
 	return 0.0
 
@@ -167,21 +182,39 @@ static func _faces_out(tri: Array, side: float) -> bool:
 ## Cuts a triangle by the box's four planes: the pieces inside all four into `inside`, the rest
 ## into `outside` (each a triangle fan of its polygon).
 static func _cut(tri: Array, box: Dictionary, inside: Array, outside: Array) -> void:
-	var planes := [
+	var common := [
 		[Vector3(0, 0, 1), float(box["z0"])],  # in front of the hinge is body
-		[Vector3(0, 0, -1), -float(box["z1"])],  # behind the door's rear edge is body
 		[Vector3(0, 1, 0), float(box["y0"])],  # below the sill is body
 		[Vector3(0, -1, 0), -float(box["y1"])],  # above the glass is body
 	]
-	var keep: Array = tri.duplicate()
+	var keep := _keep(tri.duplicate(), common, outside)
+	if keep.is_empty():
+		return
+	# Below the belt the rear edge is vertical; above it, it leans back along the window frame.
+	var belt := float(box["belt"])
+	var halves := _clip(keep, Vector3(0, -1, 0), -belt)  # [below the belt, above it]
+	var z1 := float(box["z1"])
+	if not (halves[0] as Array).is_empty():
+		_fan(_keep(halves[0], [[Vector3(0, 0, -1), -z1]], outside), inside)
+	if not (halves[1] as Array).is_empty():
+		# The plane through (belt, z1) and (top, z_top), keeping what is in front of it.
+		var n := Vector3(0, float(box["z_top"]) - z1, -(float(box["y1"]) - belt)).normalized()
+		var d := n.dot(Vector3(0, belt, z1))
+		_fan(_keep(halves[1], [[n, d]], outside), inside)
+
+
+## Clips `poly` by each plane in turn, fanning what falls outside into `outside`; returns what is
+## left inside all of them ([] when nothing is).
+static func _keep(poly: Array, planes: Array, outside: Array) -> Array:
+	var keep := poly
 	for pl: Array in planes:
 		var parts := _clip(keep, pl[0], pl[1])
 		if not (parts[1] as Array).is_empty():
 			_fan(parts[1], outside)
 		keep = parts[0]
 		if keep.is_empty():
-			return
-	_fan(keep, inside)
+			return []
+	return keep
 
 
 ## Splits a polygon (vertex dictionaries) by the plane n·p = d: [the part with n·p >= d, the rest].
