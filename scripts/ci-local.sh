@@ -139,8 +139,12 @@ for entry in "${STEPS[@]}"; do
     GD_OUT="$(check_gdunit 2>&1)"
     GD_STATUS=$?
     set -e
+    # The whole output is kept, so a crash shows which suite it was in.
+    mkdir -p "$ROOT/build/ci"
+    printf "%s\n" "$GD_OUT" > "$ROOT/build/ci/gdunit.log"
     printf "%s\n" "$GD_OUT" | grep -vE "remote port number|Remote Debugger|triangulation failed|renderer_canvas_cull" \
-      | grep -E "Overall Summary|FAILED|ERROR|Executed test|orphan nodes|gdUnit failed" || true
+      | grep -E "Overall Summary|FAILED|ERROR|Executed test|orphan nodes|gdUnit failed|crashed with signal|BACKTRACE" || true
+    [ "$GD_STATUS" -eq 0 ] || echo "full gdUnit output: build/ci/gdunit.log"
     [ "$GD_STATUS" -eq 0 ] || exit "$GD_STATUS"
   else
     "$fn"

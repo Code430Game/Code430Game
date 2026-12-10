@@ -420,6 +420,13 @@ func _load_and_start(dir: String) -> void:
 func _load_pack(pack: MapPack, dirs: PackedStringArray) -> bool:
 	SurfaceDetail.preset()  # the graphics preset, read here: the thread may not reach Settings
 	VegetationBuilder.read_preset()
+	if DisplayServer.get_name() == "headless":
+		# The headless renderer isn't thread-safe (see ChunkStreamer.threaded): tests load the map
+		# on the main thread, so building materials and meshes never races the rest of the tree.
+		var started := Time.get_ticks_msec()
+		var loaded: bool = pack.load_districts(dirs)
+		print("testbed: map loaded in %d ms (main thread, headless)" % (Time.get_ticks_msec() - started))
+		return loaded
 	var thread := Thread.new()
 	thread.start(pack.load_districts.bind(dirs))
 	var t0 := Time.get_ticks_msec()
