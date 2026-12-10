@@ -68,3 +68,17 @@ func test_generator_outlives_its_freed_player() -> void:
 	await get_tree().create_timer(Synth.KEEP_AFTER_EXIT_S + 0.2).timeout
 	await get_tree().process_frame
 	assert_bool(gen.get_ref() == null).is_true()
+
+
+## The exit-134 race (2026-12-10): the stream used to go on a 0.5 s frame-time timer, which a
+## long teardown frame could run out before the mixer's last mix. Now it stays until nothing
+## but the retired list holds its playback (the audio server has let go), or the cap.
+func test_a_retired_generator_waits_for_its_playback_to_be_released() -> void:
+	var gen := AudioStreamGenerator.new()
+	var held := gen.instantiate_playback()  # stands in for the audio server still holding it
+	var entry: Array = [gen, held, 0, 1_000_000]
+	assert_bool(Synth._releasable(entry, 10)).is_false()  # past the earliest, still held elsewhere
+	assert_bool(Synth._releasable(entry, 1_000_001)).is_true()  # the cap
+	held = null  # the server let go: only the entry holds it now
+	assert_bool(Synth._releasable(entry, 10)).is_true()
+	assert_bool(Synth._releasable([gen, null, 500, 1_000_000], 10)).is_false()  # not before the earliest
