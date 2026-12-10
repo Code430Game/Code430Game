@@ -5,10 +5,12 @@
 - [x] 1.3 (The human, on the first door screenshots: "they could curl towards the back at the top")
       The door's rear edge follows the window frame, leaning back toward the top, instead of
       one straight vertical cut
-- [ ] 1.4 A cabin behind the openings (the kit models are shells): a dark floor, the driver's
-      seat, the back of the dashboard and a headliner, replacing the flat liner, with see-through
-      side glass, so a seated driver can be seen and pulled out through the open door; tests;
-      Deck check of the extra overdraw
+- [x] 1.4 A cabin behind the openings (the kit models are shells): a dark floor, the driver's
+      and passenger's seats, the back of the dashboard and a headliner, replacing the flat liner,
+      shaped under the windscreen and narrower above the belt; a driver's seat position for the
+      seated pose; tests
+- [ ] 1.5 See-through side glass (glass as its own surface on every model, so a seated driver
+      shows with the door shut); Deck check of the extra overdraw
 
 ## 2. Moves
 - [ ] 2.1 `CharacterRig` poses built in code: reach, open, step in and sit, close; the reverse to
