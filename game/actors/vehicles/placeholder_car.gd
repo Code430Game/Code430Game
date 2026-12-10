@@ -53,6 +53,7 @@ var radio_station: String = ""
 const COM_HEIGHT_FRACTION := 0.07  # of body height: 0.10 m for a sedan, 0.23 m for a box truck
 ## Length of the current body, for the chase camera's framing.
 var length_m: float = 4.6
+var doors: Array[CarDoor] = []  # front doors, the driver's first (add-car-doors-and-pull-outs); none on the bus
 
 
 ## Emitted when the car hits something at `speed_mps` (closing speed estimate).
@@ -135,12 +136,54 @@ func set_headlights(amount: float) -> void:
 		l.visible = amount > 0.02 and not out
 
 
-## Paints the body (surface 0) with `color`; glass, trim and lights keep theirs.
+## Paints the body (surface 0) with `color`; glass, trim and lights keep theirs. The doors are
+## painted with it.
 func set_body_color(color: Color) -> void:
 	body_color = color
 	var mesh_node := $Mesh as MeshInstance3D
+	var paint := VehicleMesh.body_material(_damaged_color(color))
 	if mesh_node.mesh != null and mesh_node.mesh.get_surface_count() > 0:
-		mesh_node.set_surface_override_material(0, VehicleMesh.body_material(_damaged_color(color)))
+		mesh_node.set_surface_override_material(0, paint)
+	for door in doors:
+		if is_instance_valid(door) and door.mesh != null:
+			door.mesh.set_surface_override_material(0, paint)
+
+
+## The front doors cut out of the body (CarDoors), each on its hinge with its slab: the body mesh
+## becomes the body without them. Refitted when the entry changes; none for a body without doors.
+func _fit_doors(e: Dictionary, livery: Dictionary) -> void:
+	for door in doors:
+		if is_instance_valid(door):
+			if door.shape != null and is_instance_valid(door.shape):
+				door.shape.queue_free()
+			door.queue_free()
+	doors = []
+	var parts := CarDoors.split(e, _base_mesh, "%s:%d" % [vehicle_id, str(livery).hash()])
+	if parts.is_empty():
+		return
+	_base_mesh = parts["body"]
+	for side: float in [-1.0, 1.0]:
+		var door := CarDoor.new()
+		door.setup(parts["left" if side < 0.0 else "right"], parts["left_box" if side < 0.0 else "right_box"], side)
+		add_child(door)
+		add_child(door.shape)
+		doors.append(door)
+
+
+## The door on `side` (-1 the driver's, +1 the passenger's), or null.
+func door(side: float) -> CarDoor:
+	for d in doors:
+		if is_equal_approx(d.side, side):
+			return d
+	return null
+
+
+## Any door open or still swinging: the car is held still (someone may be in the doorway).
+func doors_open() -> bool:
+	for d in doors:
+		if d.is_open() or not d.settled():
+			return true
+	return false
 
 
 ## The paint as damage shows it: dulled by stage, a burnt shell once the fire is through.
@@ -194,7 +237,9 @@ func apply_entry(id: String) -> void:
 	# 0.5 m) the grip let every class roll over at full lock and 60. Entries may set their own.
 	center_of_mass = Vector3(0.0, float(d.get("com_height_m", height * COM_HEIGHT_FRACTION)), 0.0)
 	var mesh_node := $Mesh as MeshInstance3D
-	_base_mesh = VehicleMesh.build(e, VehicleMesh.Lod.LOD0, false, VehicleCatalogue.livery(vehicle_id))
+	var livery := VehicleCatalogue.livery(vehicle_id)
+	_base_mesh = VehicleMesh.build(e, VehicleMesh.Lod.LOD0, false, livery)
+	_fit_doors(e, livery)
 	mesh_node.mesh = _base_mesh
 	_height_m = height
 	_width_m = float(d["width_m"])
@@ -351,6 +396,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 func _physics_process(delta: float) -> void:
 	_last_velocity = linear_velocity
+	for d in doors:
+		d.step(delta)
+	if doors_open():
+		override_hold = true  # nobody drives off with a door open
 	var driven := driver_peer_id == Players.LOCAL_PEER_ID
 	var accel := Input.get_action_strength("accelerate") if driven else 0.0
 	var brk := Input.get_action_strength("brake") if driven else 0.0

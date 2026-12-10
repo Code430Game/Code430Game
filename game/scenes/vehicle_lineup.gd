@@ -2,7 +2,8 @@ extends Node3D
 ## Every catalogue vehicle side by side: LOD0 in front, LOD1 behind, each in a palette colour,
 ## for screenshots. `--night` darkens the sky and lights the lamps; `--screenshot=path` saves
 ## a frame and quits; `--angle=front|side|rear` picks the camera; `--at=<id>` centres it on
-## that vehicle.
+## that vehicle. `--drivable` lines up the drivable cars (PlaceholderCar, frozen) instead of the
+## meshes, and `--doors-open` swings their front doors open (add-car-doors-and-pull-outs 1.2).
 ##
 ## Run: Godot --path game res://scenes/vehicle_lineup.tscn -- --screenshot=/tmp/lineup.png
 
@@ -13,6 +14,8 @@ var _night := false
 var _angle := "front"
 var _frames := 0
 var _at := ""
+var _drivable := false
+var _doors_open := false
 
 
 func _ready() -> void:
@@ -25,6 +28,11 @@ func _ready() -> void:
 			_angle = arg.get_slice("=", 1)
 		elif arg.begins_with("--at="):
 			_at = arg.get_slice("=", 1)
+		elif arg == "--drivable":
+			_drivable = true
+		elif arg == "--doors-open":
+			_drivable = true
+			_doors_open = true
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -51,13 +59,29 @@ func _ready() -> void:
 	var ids: PackedStringArray = VehicleCatalogue.ids()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	var x0 := -SPACING_M * (ids.size() - 1) * 0.5
+	var step_m := SPACING_M * (1.7 if _drivable else 1.0)  # room for open doors
+	var x0 := -step_m * (ids.size() - 1) * 0.5
 	var focus_x := 0.0
 	for i in range(ids.size()):
 		var id := ids[i]
 		var e: Dictionary = VehicleCatalogue.entry(id)
 		var spacing := SPACING_M * (1.6 if e["body_class"] == "bus" else 1.0)
 		var colour := VehicleCatalogue.pick_color(id, rng)
+		if _drivable:
+			var car: VehicleBody3D = TrafficManager.DRIVABLE_CAR_SCENE.instantiate()
+			car.set("vehicle_id", id)
+			car.freeze = true
+			car.position = Vector3(x0 + i * step_m, 0.0, 0.0)
+			add_child(car)
+			car.call("set_body_color", colour)
+			if _doors_open:
+				for d: CarDoor in car.get("doors"):
+					d.open()
+					d.amount = 1.0
+					d.step(0.0)
+			if id == _at:
+				focus_x = x0 + i * step_m
+			continue
 		for lod in [VehicleMesh.Lod.LOD0, VehicleMesh.Lod.LOD1]:
 			var mi := MeshInstance3D.new()
 			mi.mesh = VehicleMesh.build(e, lod, true, VehicleCatalogue.livery(id))

@@ -162,3 +162,105 @@ func test_a_cars_door_ends_at_its_pillar() -> void:
 					var edge := CarDoors.rear_z(box, p.y)
 					var eaten := p.z < edge - 0.005 and p.z > edge - 0.15
 					assert_bool(eaten).override_failure_message("%s: the pillar is inside the door at y %.2f (z %.3f, edge %.3f)" % [id, p.y, p.z, edge]).is_false()
+
+
+## ---- doors on drivable cars (1.1: hinged, timed, solid while open) ----
+
+
+func _drivable(id: String, at: Vector3 = Vector3(0, 0.4, 0)) -> VehicleBody3D:
+	var car: VehicleBody3D = auto_free(TrafficManager.DRIVABLE_CAR_SCENE.instantiate())
+	car.set("vehicle_id", id)
+	add_child(car)
+	car.global_position = at
+	return car
+
+
+func _floor() -> void:
+	var floor: StaticBody3D = auto_free(StaticBody3D.new())
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60, 1, 60)
+	shape.shape = box
+	floor.add_child(shape)
+	add_child(floor)
+	floor.position = Vector3(0, -0.5, 0)
+
+
+func test_a_drivable_car_has_its_two_doors_and_the_bus_none() -> void:
+	var car := _drivable("sedan")
+	var doors: Array = car.get("doors")
+	assert_int(doors.size()).is_equal(2)
+	assert_object(car.call("door", -1.0)).is_not_null()
+	assert_float(((car.call("door", -1.0) as CarDoor).position).x).is_less(0.0)  # the driver's hinge on -X
+	var whole := VehicleMesh.build(_entry("sedan"), VehicleMesh.Lod.LOD0, false, VehicleCatalogue.livery("sedan"))
+	var shown := (car.get_node("Mesh") as MeshInstance3D).mesh
+	assert_object(shown).override_failure_message("the body still has its doors").is_not_same(whole)
+	var bus := _drivable("bus", Vector3(20, 0.4, 0))
+	assert_int((bus.get("doors") as Array).size()).is_equal(0)
+
+
+func test_a_door_swings_open_in_its_time_and_shuts_again() -> void:
+	var car := _drivable("sedan")
+	var d: CarDoor = car.call("door", -1.0)
+	var open_s := float(CarDoor.CONFIG.data["open_s"])
+	var dt := 1.0 / 60.0
+	d.open()
+	var frames := 0
+	while d.amount < 1.0 and frames < 600:
+		d.step(dt)
+		frames += 1
+	assert_float(frames * dt).is_between(open_s - dt, open_s + 2.0 * dt)
+	assert_float(rad_to_deg(d.rotation.y)).is_equal_approx(-float(CarDoor.CONFIG.data["max_deg"]), 0.5)  # rear edge out to -X
+	d.close()
+	for k in range(int(open_s / dt) + 2):
+		d.step(dt)
+	assert_float(d.amount).is_equal(0.0)
+	assert_float(d.rotation.y).is_equal_approx(0.0, 0.001)
+
+
+func test_an_open_door_is_solid_and_a_shut_one_adds_nothing() -> void:
+	var car := _drivable("sedan")
+	car.freeze = true
+	var d: CarDoor = car.call("door", -1.0)
+	assert_bool(d.shape.disabled).is_true()
+	d.open()
+	d.amount = 1.0
+	d.step(0.0)
+	assert_bool(d.shape.disabled).is_false()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	# A ray along the car's side, outside the body, at door height: the open door is in the way.
+	var space := car.get_world_3d().direct_space_state
+	var hinge := car.to_global(d.position)
+	var y := car.global_position.y + (float(d.box["y0"]) + float(d.box["y1"])) * 0.5
+	var from := Vector3(hinge.x - 0.6, y, hinge.z + 3.0)
+	var to := Vector3(hinge.x - 0.6, y, hinge.z - 3.0)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
+	assert_bool(not hit.is_empty() and hit["collider"] == car).override_failure_message("the open door didn't stop the ray").is_true()
+	d.close()
+	d.amount = 0.0
+	d.step(0.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
+	assert_bool(hit.is_empty() or hit["collider"] != car).override_failure_message("a shut door still blocks beside the car").is_true()
+
+
+func test_the_doors_wear_the_cars_paint() -> void:
+	var car := _drivable("sedan")
+	car.call("set_body_color", Color(0.7, 0.1, 0.1))
+	var body_mat := (car.get_node("Mesh") as MeshInstance3D).get_surface_override_material(0)
+	for d: CarDoor in car.get("doors"):
+		assert_object(d.mesh.get_surface_override_material(0)).is_same(body_mat)
+
+
+func test_the_car_stays_put_while_a_door_is_open() -> void:
+	_floor()
+	var car := _drivable("sedan", Vector3(0, 0.5, 0))
+	for k in range(30):
+		await get_tree().physics_frame  # settle on the floor
+	(car.call("door", -1.0) as CarDoor).open()
+	for k in range(90):
+		car.set("override_throttle", 1.0)  # floored
+		await get_tree().physics_frame
+	assert_float(car.linear_velocity.length()).override_failure_message("the car drove off with its door open").is_less(0.5)
