@@ -791,3 +791,26 @@ func test_no_car_start_when_nowhere_is_out_of_sight() -> void:
 	_backup_tune(r, "car_start_min_m", 5000.0)
 	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 20.0)
 	assert_bool(r.factions._car_start(i) == Vector3.INF).is_true()
+
+
+## add-hit-locations-and-cover: a shot to the head downs an ordinary member at once (three body
+## shots otherwise); the leader takes two; a punch isn't scaled by where it lands.
+func test_a_headshot_downs_a_member_at_once() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	var gun := r.factions.weapon("gun")
+	var m := r.factions.members[1]
+	var head := m.global_position + Vector3.UP * 1.7
+	assert_str(r.factions.hit_member(m, gun, head, head + Vector3(0, 0, 10))).is_equal("down")
+	var leader: GangMember = r.factions.members[0]
+	assert_bool(leader.leader).is_true()
+	var lhead := leader.global_position + Vector3.UP * 1.7
+	assert_str(r.factions.hit_member(leader, gun, lhead, lhead + Vector3(0, 0, 10))).is_equal("stagger")
+	assert_str(r.factions.hit_member(leader, gun, lhead, lhead + Vector3(0, 0, 10))).is_equal("down")
+	var other := r.factions.members[1]
+	var chest := other.global_position + Vector3.UP * 1.2
+	assert_str(r.factions.hit_member(other, gun, chest, chest + Vector3(0, 0, 10))).is_equal("stagger")
+	assert_str(HitLocation.of(Vector3.ZERO, Vector3(0, 0.4, 0), 1.8)).is_equal("legs")
+	assert_bool(HitLocation.scales({"impact": "fist"})).is_false()
+	assert_bool(HitLocation.scales({"impact": "bullet", "mechanic": "hitscan"})).is_true()

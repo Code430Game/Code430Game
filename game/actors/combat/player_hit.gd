@@ -13,6 +13,7 @@ var restraint_s: float
 var tag_count: int
 var source_id: int
 var contact: Vector3 = Vector3.INF
+var location: String = "torso"  # where on the body it landed (add-hit-locations-and-cover)
 
 
 func _init(kind: String, impact_kind: String, at: Vector3 = Vector3.INF, amount: float = 0.0,

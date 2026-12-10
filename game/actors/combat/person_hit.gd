@@ -13,6 +13,7 @@ var contact: Vector3
 var toward: Vector3
 var outcome: String
 var damage_fraction: float = 0.0
+var location: String = "torso"  # where on the body it landed (add-hit-locations-and-cover)
 var surface: CharacterMark
 var fall: CharacterRagdoll
 var fall_generation: int

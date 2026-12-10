@@ -181,6 +181,7 @@
             "reach_s": {"type": "number", "minimum": 0, "description": "Seconds with at least one officer reaching during the arrest countdown."},
             "entered": {"type": "boolean"},
             "confirmed": {"type": "boolean"},
+            "location": {"enum": ["head", "torso", "legs"], "description": "Where on the body a landed hit struck (add-hit-locations-and-cover)."},
             "via": {"enum": ["door", "car", "walk"], "description": "How gang backup arrived (update-gang-backup)."},
             "closing_mps": {"type": "number", "minimum": 0, "description": "How fast the car closed on the person it struck (m/s)."},
             "by_player": {"type": "boolean"},

@@ -649,7 +649,7 @@ func _finish_person(cue: PersonHit, w: Dictionary, outcome: String, fall: Charac
 	impacts.play_person(cue, _paint_color(), confirmed)
 	if accepted:
 		PlayLog.event("person_hit", {"tone": cue.tone, "target_kind": cue.target_kind,
-			"impact": impact, "outcome": cue.outcome, "confirmed": confirmed}, cue.contact)
+			"impact": impact, "outcome": cue.outcome, "confirmed": confirmed, "location": cue.location}, cue.contact)
 	if confirmed:
 		if hit_hud != null:
 			hit_hud.show_confirm(float(impacts.data["confirm_s"]))
