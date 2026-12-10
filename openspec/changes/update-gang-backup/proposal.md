@@ -27,9 +27,14 @@ turf centre, which can be in plain view.
 - **A beaten crew stays beaten.** With everyone down and the reserve empty the turf is cleared:
   its heat drains, its glyph empties, and the crew comes back after a configured time (minutes,
   e.g. five), arriving by car or from a door like any backup.
+- **The faction car drives by the tone, like the police** (add-car-doors-and-pull-outs): it rams
+  and pins a player who is driving in every tone; closing on a player on foot it slows and stops
+  short, beside them, and the riders get out in clean and gritty, and keeps driving at them in
+  dystopia.
 - **Play log:** `gang_backup` (how it arrived: door or car) and `turf_cleared`.
 
-The tone doesn't change any of this; what the crew does in a fight still follows the tone.
+The tone doesn't change the backup; what the crew does in a fight, and how its car drives at
+the player, follow the tone.
 
 ## Not in this change
 - Gangs pulling the player out of a car (after add-car-doors-and-pull-outs).
@@ -37,7 +42,7 @@ The tone doesn't change any of this; what the crew does in a fight still follows
 
 ## Impact
 - Affected specs: factions (MODIFIED Recognition And Threat; ADDED Limited Backup, Backup
-  Arrives Out Of Sight, Cleared Turf).
+  Arrives Out Of Sight, Cleared Turf, Faction Car Driving Follows The Tone).
 - Affected code: `game/actors/factions/faction_manager.gd` (reserve, arrival, clearing bodies,
   the car's start point), `faction_config.json`, `play_testbed.gd` (the doors and a players-can-see
   check), `events.json` and the report schema.

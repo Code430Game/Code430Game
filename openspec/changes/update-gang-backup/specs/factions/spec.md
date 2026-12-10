@@ -43,3 +43,18 @@ A crew with every member down and an empty reserve SHALL leave its turf cleared:
 #### Scenario: Beaten crew
 - **WHEN** the player downs the last standing member with the reserve empty
 - **THEN** the turf is cleared, the gang glyph empties, and no member returns until the configured time has passed
+
+### Requirement: Faction Car Driving Follows The Tone
+The faction car SHALL ram and pin a player who is driving in every tone; closing on a player on foot it SHALL slow and stop short of them, beside them, and let its riders out in `clean` and `gritty`, and SHALL keep driving at them in `dystopia`, the same rule as police cars.
+
+#### Scenario: Pinned in the car
+- **WHEN** the faction car reaches a player who is driving, in any tone
+- **THEN** it drives into the player's car to pin it
+
+#### Scenario: Gritty on foot
+- **WHEN** the faction car closes on a player on foot in `gritty`
+- **THEN** it stops several metres away, beside them, and its riders get out to fight
+
+#### Scenario: Dystopia on foot
+- **WHEN** the faction car closes on a player on foot in `dystopia`
+- **THEN** it drives at the player without stopping short

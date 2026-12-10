@@ -7,7 +7,10 @@
       never within the configured distance of a player; walks to the fight; tests
 - [ ] 1.4 Backup by car: the faction car starts from a road point out of sight and farther away,
       brings riders, lets them out near the fight; the full-heat car uses the same start; tests
-- [ ] 1.5 Downed bodies cleared only out of sight (or after a long limit); tests
+- [ ] 1.5 The faction car drives by the tone, with the police's rule (one shared check of the
+      tone outcomes): rams a driving player in every tone; stops short beside a player on foot
+      in clean and gritty; drives at them in dystopia; tests
+- [ ] 1.6 Downed bodies cleared only out of sight (or after a long limit); tests
 
 ## 2. Cleared turf
 - [ ] 2.1 All down with an empty reserve clears the turf: heat drains, the glyph empties, the crew
