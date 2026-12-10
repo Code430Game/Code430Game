@@ -683,7 +683,7 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 	if effects != null:
 		var muzzle := m.held.muzzle() if m.held.muzzle() != Vector3.INF else m.global_position + Vector3.UP * 1.4
 		effects.flash(muzzle, Color(0.4, 0.9, 1.0) if str(w.get("impact", "")) == "energy" else Color(1.0, 0.85, 0.5))
-		effects.sound(str(_weapon_set.impact(str(w.get("impact", ""))).get("sound", "")))
+		effects.sound(str(_weapon_set.impact(str(w.get("impact", ""))).get("sound", "")), muzzle)  # quieter farther off
 	var from := m.held.muzzle() if m.held != null and m.held.muzzle() != Vector3.INF else m.global_position + Vector3.UP * 1.4
 	var d := from.distance_to(target.global_position)
 	var skill := ShotOdds.skill_of("leader" if m.leader else "member")
@@ -817,8 +817,13 @@ func strike_member(m: GangMember, vehicle: Node3D, velocity: Vector3, closing: f
 		_set_crew(m.turf_index, Crew.ATTACK)
 	var result := ""
 	var at := m.global_position
-	if closing < float(config.get("strike_mps", 5.0)):
-		_stagger(m, at - velocity.normalized())
+	# Their own gang's car only ever makes them step aside, never throws them (on the Deck it drove
+	# through its crew at home and pushed two of them down the street).
+	var own_car := vehicle != null and vehicle.has_meta("faction") and str(vehicle.get_meta("faction")) == m.faction_id
+	if own_car or closing < float(config.get("strike_mps", 5.0)):
+		if m.stagger_t > 0.0:
+			return ""  # still reeling from the last nudge: a car leaning on them doesn't stack staggers
+		_stagger(m, VehicleSensor.aside_from(at, vehicle, velocity))  # out of the car's path, not ahead of it
 		result = "stagger"
 	else:
 		if outcome() == "tag_out":

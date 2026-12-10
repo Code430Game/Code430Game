@@ -73,6 +73,22 @@ static func closing_speed(at: Vector3, from: Vector3, v: Vector3) -> float:
 	return v.dot(to_me.normalized()) if to_me.length() > 0.01 else v.length()
 
 
+## Where a slow car's nudge pushes someone from, so they step out of its path to whichever side
+## of it they are on (a stagger moves them away from this point). Pushing them along the car's
+## heading kept them in front of it: on the Deck a car pushed two people down a whole street.
+static func aside_from(at: Vector3, vehicle: Node3D, velocity: Vector3) -> Vector3:
+	var heading := Vector3(velocity.x, 0.0, velocity.z)
+	var car_at := vehicle.global_position if vehicle != null and is_instance_valid(vehicle) and vehicle.is_inside_tree() else at - heading
+	var rel := Vector3(at.x - car_at.x, 0.0, at.z - car_at.z)
+	if heading.length() < 0.01:
+		return at - (rel.normalized() if rel.length() > 0.01 else Vector3.FORWARD)
+	heading = heading.normalized()
+	var side := Vector3(-heading.z, 0.0, heading.x)
+	if rel.dot(side) < 0.0:
+		side = -side
+	return at - side
+
+
 ## Watching or not, without fighting the physics step.
 func watch(on: bool) -> void:
 	set_deferred("monitoring", on)

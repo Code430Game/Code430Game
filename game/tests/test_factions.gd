@@ -539,6 +539,31 @@ func test_after_a_fight_and_regroup_the_crew_attacks_on_sight_again() -> void:
 	assert_int(last).override_failure_message("crew ended in state %d with the player standing in its turf" % last).is_equal(FactionManager.Crew.ATTACK)
 
 
+## Deck, 2026-12-10: the gang's own car drove through its crew at home and pushed two members
+## down the street, staggering them ten times a second. Their own car only ever makes them step
+## aside (never a throw), a slow car's nudge pushes them out of its path rather than ahead of it,
+## and a car leaning on a member still reeling doesn't stack staggers.
+func test_a_gangs_own_car_only_nudges_its_members_aside_and_staggers_do_not_stack() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	var m := r.factions.members[1]
+	m.global_position = Vector3(0.6, 0, -2)
+	var own: VehicleBody3D = auto_free(VehicleBody3D.new())
+	own.set_meta("faction", m.faction_id)
+	r.holder.add_child(own)
+	own.global_position = Vector3(0, 0, 0)
+	var fast := Vector3.FORWARD * 12.0  # well past strike_mps: would throw anyone else
+	assert_str(r.factions.strike_member(m, own, fast, 12.0)).is_equal("stagger")
+	assert_bool(r.factions.downed.has(m)).is_false()
+	assert_float(m.global_position.x).is_greater(0.6)  # stepped aside, to its side of the car
+	assert_float(m.global_position.z).is_equal_approx(-2.0, 0.05)  # not pushed ahead
+	assert_str(r.factions.strike_member(m, own, fast, 12.0)).is_equal("")  # still reeling
+	var rival: VehicleBody3D = auto_free(VehicleBody3D.new())
+	rival.set_meta("faction", "someone-else")
+	assert_bool(m.body.sensor.ignore.is_valid() and bool(m.body.sensor.ignore.call(rival))).is_false()
+
+
 ## ---- update-gang-backup ----
 
 

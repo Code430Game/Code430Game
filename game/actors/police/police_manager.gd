@@ -94,6 +94,7 @@ var cars: Array[VehicleBody3D] = []
 var officers: Array[Node3D] = []
 ## Muzzle flashes and tracers for shots that miss (update-firefight-cover); optional.
 var effects: CombatEffects
+var _weapons: WeaponSet  # the impacts' sounds, loaded on the first shot
 ## Where misses go (update-firefight-cover 3.2); null: a miss is only an effect.
 var stray: StrayShots
 var _shot_rng := RandomNumberGenerator.new()
@@ -663,6 +664,7 @@ func _step_officer(o: Node3D, delta: float) -> void:
 			return
 		if held != null:
 			held.recoil()
+		_shot_effects(origin, w)
 		_officer_cooldown[o] = float(cfg("officer_rate_s", 1.1)) * (3.0 if not lethal else 1.0)
 		var skill := ShotOdds.skill_of("officer")
 		var settled := ShotOdds.settled(o, _clock, true, ShotOdds.crossing_speed(origin, player), skill)
@@ -878,8 +880,20 @@ func _step_officer_against_gang(o: Node3D, delta: float) -> void:
 		return
 	if held != null:
 		held.recoil()
+	_shot_effects(from, w)
 	_officer_cooldown[o] = float(cfg("officer_rate_s", 1.1))
 	factions.hit_member(m, w, goal + Vector3.UP, from)
+
+
+## An officer's shot is seen and heard like anyone's: the muzzle flash and the weapon's sound,
+## quieter with distance (the gang's shots already were; the officers' made no sound at all).
+func _shot_effects(muzzle: Vector3, w: Dictionary) -> void:
+	if effects == null or not effects.is_inside_tree():
+		return
+	effects.flash(muzzle, Color(0.4, 0.9, 1.0) if str(w.get("impact", "")) == "energy" else Color(1.0, 0.85, 0.5))
+	if _weapons == null:
+		_weapons = WeaponSet.new()
+	effects.sound(str(_weapons.impact(str(w.get("impact", "bullet"))).get("sound", "")), muzzle)
 
 
 func _nearest_member(from: Vector3) -> GangMember:
@@ -1353,7 +1367,9 @@ func strike_officer(o: Node3D, vehicle: Node3D, velocity: Vector3, closing: floa
 		wanted.report("assault_officer", at, true)
 	var result := ""
 	if closing < float(combat("strike_mps", 5.0)):
-		_stagger(o, at - velocity.normalized())
+		if float(o.get_meta("stagger_t", 0.0)) > 0.0:
+			return ""  # still reeling: a car leaning on them doesn't stack staggers
+		_stagger(o, VehicleSensor.aside_from(at, vehicle, velocity))  # out of the car's path, not ahead of it
 		result = "stagger"
 	else:
 		if outcome() == "tag_out":

@@ -7,6 +7,8 @@ extends Node3D
 
 const MARK_SIZE := {"splat": 0.55, "hole": 0.12, "scorch": 0.4, "blood": 0.9, "blast": 5.0}
 const MARK_COLOR := {"hole": Color(0.08, 0.08, 0.08), "scorch": Color(0.1, 0.07, 0.05), "blood": Color(0.32, 0.02, 0.02), "blast": Color(0.06, 0.05, 0.04)}
+const HALF_GAIN_M := 25.0  # a sound this far off plays at half volume
+const HEAR_M := 300.0  # farther than this it isn't heard
 const VOICE_S := {"boom": 1.6, "confirm": 0.12}  # how long a voice lasts; the rest are short (0.3 s)
 const TRACER_COLOR := Color(0.4, 0.9, 1.0)
 ## A bullet or paintball in flight: thin, pale and not glowing.
@@ -19,7 +21,7 @@ var _marks: Array[MeshInstance3D] = []
 var _next: int = 0
 var _materials: Dictionary = {}
 var _voice: AudioStreamPlayer
-var _events: Array = []  # [kind, seconds left]
+var _events: Array = []  # [kind, seconds played, gain]
 var _phase: float = 0.0
 var _noise: Array = [0x2545F491]
 
@@ -206,9 +208,31 @@ func tracer(a: Vector3, b: Vector3, impact: String = "energy") -> void:
 
 ## Queues a voice: "shot", "zap", "swish", "pop", "thud" (a punch or kick landing) or "boom"
 ## (a wreck exploding).
-func sound(kind: String) -> void:
-	if kind != "":
-		_events.append([kind, 0.0])
+## `at` (when given) is where it happened: farther from the camera is quieter (half at
+## HALF_GAIN_M, silent past HEAR_M), so a shot across the turf no longer sounds like one beside
+## the player.
+func sound(kind: String, at: Vector3 = Vector3.INF) -> void:
+	if kind == "":
+		return
+	var gain := 1.0
+	if at.is_finite():
+		gain = gain_at(at)
+		if gain <= 0.0:
+			return
+	_events.append([kind, 0.0, gain])
+
+
+func gain_at(at: Vector3) -> float:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera == null:
+		return 1.0
+	return falloff(camera.global_position.distance_to(at))
+
+
+static func falloff(distance_m: float) -> float:
+	if distance_m >= HEAR_M:
+		return 0.0
+	return clampf(HALF_GAIN_M / (HALF_GAIN_M + maxf(distance_m, 0.0)), 0.0, 1.0)
 
 
 func _process(_delta: float) -> void:
@@ -224,7 +248,7 @@ func _process(_delta: float) -> void:
 		for e: Array in _events:
 			var t: float = e[1]
 			e[1] = t + dt
-			s += _sample(str(e[0]), t)
+			s += _sample(str(e[0]), t) * (float(e[2]) if e.size() > 2 else 1.0)
 		buf[i] = Vector2(s, s) * 0.6
 	pb.push_buffer(buf)
 	_events = _events.filter(func(e: Array) -> bool: return float(e[1]) < float(VOICE_S.get(e[0], 0.3)))
