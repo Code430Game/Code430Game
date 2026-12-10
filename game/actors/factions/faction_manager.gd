@@ -824,6 +824,8 @@ func strike_member(m: GangMember, vehicle: Node3D, velocity: Vector3, closing: f
 		if vehicle is VehicleBody3D:
 			(vehicle as VehicleBody3D).apply_central_impulse(-velocity.normalized() * float(config.get("strike_car_impulse_ns", 2000.0)))
 		member_down.emit(at)
+	PlayLog.event("person_struck", {"tone": ContentMode.current, "target_kind": "gang", "outcome": result,
+		"closing_mps": snappedf(closing, 0.1), "by_player": not by_guest and _driven_by_target(vehicle)}, at)
 	member_struck.emit(m, vehicle, result)
 	return result
 

@@ -604,6 +604,9 @@ func test_a_police_car_never_strikes_its_own_officer() -> void:
 	assert_bool(body.sensor.ignore.call(police_car)).is_true()
 	var other: VehicleBody3D = auto_free(VehicleBody3D.new())
 	assert_bool(body.sensor.ignore.call(other)).is_false()
+	# A wall or kerb entering the sensor is no police car (and no error from the typed array).
+	var wall: StaticBody3D = auto_free(StaticBody3D.new())
+	assert_bool(body.sensor.ignore.call(wall)).is_false()
 	pm.cars.erase(police_car)
 
 
