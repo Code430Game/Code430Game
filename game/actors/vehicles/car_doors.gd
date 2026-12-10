@@ -18,12 +18,16 @@ const DEPTH_M := 0.45  # how far in from the body's side a face can be and still
 const FACING := 0.4  # a face is on the side when its normal points out this much
 const TOP_ABOVE_GLASS_M := 0.04
 const CARD_INSET_M := 0.05  # the door's inner card sits this far inside its outer skin
-const LINER_INSET_M := 0.12  # the liner behind an open door sits this far inside the side
+const LINER_INSET_M := 0.03  # the liner behind an open door sits this far inside the side
+const LINER_GROW := 1.04  # and a little larger than the opening, so its edges tuck behind the body
 const CARD_COLOR := Color(0.12, 0.12, 0.13)
 const LINER_COLOR := Color(0.05, 0.05, 0.06)
 const SURFACES := 4
 const BELT_SHARE := 0.55  # the window's bottom (the belt line), as a share of the door's height
 const LEAN_M := 0.10  # how far the rear edge leans back from the belt to the top (dims door_lean_m)
+const BAND_M := 0.12  # how tall a band of the side glass is read for the pillar's edge
+const PILLAR_GAP_M := 0.03  # a gap in the side glass at least this long is a pillar
+const PILLAR_M := 0.12  # the door's rear edge stays this far in front of a wall closing off the cab
 
 static var _cache: Dictionary = {}  # key -> split result
 
@@ -52,8 +56,146 @@ static func door_box(entry: Dictionary, mesh: ArrayMesh, side: float) -> Diction
 	# The rear edge runs straight up to the belt line, then leans back along the window frame.
 	var belt := y0 + (top - y0) * BELT_SHARE
 	var lean := float(d.get("door_lean_m", LEAN_M))
-	return {"z0": z0, "z1": z1, "y0": y0, "y1": top, "belt": belt, "z_top": z1 + lean, "x_in": side * (absf(x_out) - DEPTH_M),
+	var z_top := z1 + lean
+	# Where the model has a pillar between the front and rear side windows, the door ends at its
+	# front edge (the pillar stays on the body), low and high, and the lean follows it.
+	var glass_low := _glass_bottom(mesh, side, half_w, z0, z1, y0)
+	if glass_low < INF:
+		belt = glass_low
+		var low := _pillar_front(mesh, side, half_w, z0, z1, glass_low, glass_low + BAND_M)
+		var high := _pillar_front(mesh, side, half_w, z0, z1, y1 - BAND_M, y1)
+		if low < INF:
+			z1 = low
+			# A pillar may lean either way; a reading far off is a stray one.
+			z_top = high if high < INF and absf(high - low) < 0.25 else low
+	# A van's or truck's cab ends at the box: keep a pillar between the door and that wall.
+	var wall := _cab_wall(mesh, z0, y1, half_w)
+	if wall < INF:
+		z1 = minf(z1, wall - PILLAR_M)
+		z_top = minf(z_top, wall - PILLAR_M)
+
+	return {"z0": z0, "z1": z1, "y0": y0, "y1": top, "belt": belt, "z_top": z_top, "x_in": side * (absf(x_out) - DEPTH_M),
 		"x_out": x_out, "side": side, "hinge": Vector3(x_out, 0.0, z0)}
+
+
+## The front of a box behind the cab (a van's or truck's): a wall behind the hinge that faces
+## forward, rises above the cab's roofline and reaches the side; INF when there is none (a car's
+## cabin runs on, and a light bar is neither tall nor wide enough).
+static func _cab_wall(mesh: ArrayMesh, z0: float, top: float, half_w: float) -> float:
+	var wall := INF
+	for s in range(mini(mesh.get_surface_count(), SURFACES)):
+		for tri: Array in _triangles(mesh, s):
+			var n: Vector3 = (tri[0]["n"] as Vector3) + (tri[1]["n"] as Vector3) + (tri[2]["n"] as Vector3)
+			if n.length_squared() < 1e-6 or n.normalized().z > -0.6:
+				continue
+			for v: Dictionary in tri:
+				var p: Vector3 = v["p"]
+				if p.z > z0 + 0.3 and p.y > top + 0.3 and absf(p.x) > half_w - DEPTH_M:  # a box rises well above the cab
+					wall = minf(wall, p.z)
+	return wall
+
+
+## The bottom of the side glass over the door (the belt line): the lowest outward dark vertex
+## there well above the sill; INF without side glass.
+static func _glass_bottom(mesh: ArrayMesh, side: float, half_w: float, z0: float, z1: float, y0: float) -> float:
+	var low := INF
+	if mesh.get_surface_count() < 2:
+		return low
+	for tri: Array in _triangles(mesh, 1):
+		if not _faces_out(tri, side):
+			continue
+		for v: Dictionary in tri:
+			var p: Vector3 = v["p"]
+			if p.z > z0 + 0.1 and p.z < z1 and side * p.x > half_w - DEPTH_M and p.y > y0 + 0.35:
+				low = minf(low, p.y)
+	return low
+
+
+## The front edge of the pillar behind the front side window, between heights `lo` and `hi`: the
+## end of the first gap (at least PILLAR_GAP_M) in the outward side glass, searched from the hinge
+## to a little past the door's catalogue length; INF when the glass has no such gap there.
+static func _pillar_front(mesh: ArrayMesh, side: float, half_w: float, z0: float, z1: float, lo: float, hi: float) -> float:
+	# Each glass face's reach along the car within the band (the face clipped to it), merged: the
+	# first gap after the front of the door is the pillar.
+	var spans: Array = []
+	for tri: Array in _triangles(mesh, 1):
+		if not _faces_out(tri, side):
+			continue
+		var out_far := false
+		for v: Dictionary in tri:
+			if side * (v["p"] as Vector3).x > half_w - DEPTH_M:
+				out_far = true
+		if not out_far:
+			continue
+		var poly: Array = _clip(tri.duplicate(), Vector3(0, 1, 0), lo)[0]
+		if poly.is_empty():
+			continue
+		poly = _clip(poly, Vector3(0, -1, 0), -hi)[0]
+		if poly.is_empty():
+			continue
+		var a := INF
+		var b := -INF
+		for v: Dictionary in poly:
+			a = minf(a, (v["p"] as Vector3).z)
+			b = maxf(b, (v["p"] as Vector3).z)
+		if b > z0 and a < z1 + 0.5:
+			spans.append([a, b])
+	spans.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+	var gap_at := INF
+	var reach := -INF
+	for sp: Array in spans:
+		if reach > z0 + 0.3 and float(sp[0]) - reach >= PILLAR_GAP_M:
+			gap_at = reach
+			break
+		reach = maxf(reach, float(sp[1]))
+	# A pillar painted over unbroken glass (the kit sedans): the first body-coloured face across the
+	# window band behind the front of the door.
+	return minf(gap_at, _paint_across(mesh, side, half_w, z0, z1, lo, hi))
+
+
+## The front edge of a body-coloured pillar crossing the window band (most of its height), clipped to
+## [lo, hi]; INF when no painted face crosses the window there.
+static func _paint_across(mesh: ArrayMesh, side: float, half_w: float, z0: float, z1: float, lo: float, hi: float) -> float:
+	var first := INF
+	for tri: Array in pillar_faces(mesh, side, half_w, z0, z1):
+		var poly: Array = _clip(tri.duplicate(), Vector3(0, 1, 0), lo)[0]
+		if poly.is_empty():
+			continue
+		poly = _clip(poly, Vector3(0, -1, 0), -hi)[0]
+		for v: Dictionary in poly:
+			first = minf(first, (v["p"] as Vector3).z)
+	return first
+
+
+## Painted outward faces behind the front of the door that cross most of the side window's height:
+## the pillar between the front and rear windows.
+static func pillar_faces(mesh: ArrayMesh, side: float, half_w: float, z0: float, z1: float) -> Array:
+	var bottom := _glass_bottom(mesh, side, half_w, z0, z1, 0.0)
+	var top := _glass_top(mesh, side, half_w, z0, z1)
+	var out: Array = []
+	if bottom == INF or top <= bottom:
+		return out
+	var need := (top - bottom) * 0.35  # a kit window can be two stacked panes, so half its height
+	for tri: Array in _triangles(mesh, 0):
+		if not _faces_out(tri, side):
+			continue
+		var lo_y := INF
+		var hi_y := -INF
+		var zmin := INF
+		var zmax := -INF
+		var near_side := true
+		for v: Dictionary in tri:
+			var p: Vector3 = v["p"]
+			lo_y = minf(lo_y, p.y)
+			hi_y = maxf(hi_y, p.y)
+			zmin = minf(zmin, p.z)
+			zmax = maxf(zmax, p.z)
+			if side * p.x < half_w - DEPTH_M:
+				near_side = false
+		# A pillar is narrow along the car; long strips (the roof rail, a sill) are not pillars.
+		if near_side and zmax - zmin < 0.25 and zmin > z0 + 0.3 and zmin < z1 + 0.5 and minf(hi_y, top) - maxf(lo_y, bottom) >= need:
+			out.append(tri)
+	return out
 
 
 ## Where the door's rear edge is at height `y`: straight up to the belt, then leaning back.
@@ -118,7 +260,8 @@ static func _glass_top(mesh: ArrayMesh, side: float, half_w: float, z0: float, z
 			continue
 		for v: Dictionary in tri:
 			var p: Vector3 = v["p"]
-			if p.z >= z0 and p.z <= z1 and side * p.x > half_w - DEPTH_M:
+			# Over the door itself, short of its rear: a box's roof beacons are dark too.
+			if p.z >= z0 and p.z <= z1 - 0.1 and side * p.x > half_w - DEPTH_M:
 				top = maxf(top, p.y)
 	return top
 
@@ -275,13 +418,16 @@ static func _add_card(door: Array, box: Dictionary) -> void:
 static func _add_liner(body: Array, door: Array, box: Dictionary) -> void:
 	var side := float(box["side"])
 	var push := Vector3(side * LINER_INSET_M, 0, 0)
+	var centre := Vector3(0, (float(box["y0"]) + float(box["y1"])) * 0.5, (float(box["z0"]) + float(box["z1"])) * 0.5)
 	for s in range(SURFACES):
 		for tri: Array in (door[s] as _Tris).tris:
 			if (tri[0]["c"] as Color) == CARD_COLOR:
 				continue  # the card is the door's inside, not its skin
 			var moved: Array = []
 			for v: Dictionary in tri:
-				moved.append({"p": (v["p"] as Vector3) - push, "n": v["n"], "c": LINER_COLOR, "uv": v["uv"]})
+				var p: Vector3 = v["p"]
+				var grown := Vector3(p.x, centre.y + (p.y - centre.y) * LINER_GROW, centre.z + (p.z - centre.z) * LINER_GROW)
+				moved.append({"p": grown - push, "n": v["n"], "c": LINER_COLOR, "uv": v["uv"]})
 			(body[1] as _Tris).add(moved)
 
 

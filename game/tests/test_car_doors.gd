@@ -108,8 +108,8 @@ func test_the_rear_edge_leans_back_above_the_belt() -> void:
 	for id: String in IDS:
 		var parts := _split(id)
 		var box: Dictionary = parts["left_box"]
-		if float(box["z_top"]) - float(box["z1"]) < 0.01:
-			continue  # an upright window (the box truck): a straight edge
+		if float(box["z_top"]) - float(box["z1"]) < 0.03:
+			continue  # an upright window or pillar (the box truck, the police car): a straight edge
 		var hinge: Vector3 = box["hinge"]
 		var low := -INF
 		var high := -INF
@@ -123,3 +123,42 @@ func test_the_rear_edge_leans_back_above_the_belt() -> void:
 					elif p.y > float(box["y1"]) - 0.25:
 						high = maxf(high, p.z)
 		assert_float(high).override_failure_message("%s: the top of the door doesn't lean back (top %.3f, below the belt %.3f)" % [id, high, low]).is_greater(low + 0.02)
+
+
+## The human, on the van's lean: the door clipped a piece of the cab's rear pillar. On a van or
+## truck the door stops short of the box's front wall, leaving a pillar, lean and all.
+func test_a_cab_keeps_its_rear_pillar() -> void:
+	for id: String in ["van", "ambulance", "box_truck", "pickup"]:
+		var e := _entry(id)
+		var mesh := VehicleMesh.build(e, VehicleMesh.Lod.LOD0, false)
+		var parts := _split(id)
+		var box: Dictionary = parts["left_box"]
+		var wall := CarDoors._cab_wall(mesh, float(box["z0"]), float(box["y1"]) - CarDoors.TOP_ABOVE_GLASS_M, float(e["dims"]["width_m"]) * 0.5)
+		if wall == INF:
+			continue  # no wall closes this cab at window height (the pickup's cab has its own back)
+		assert_float(maxf(float(box["z1"]), float(box["z_top"]))).override_failure_message("%s: the door reaches the box (wall at %.2f)" % [id, wall]).is_less_equal(wall - CarDoors.PILLAR_M + 0.001)
+
+
+## A car's door ends at the front edge of its pillar (the pillar stays on the body; the human: "it
+## removes the pillar"), never far short of its catalogue length, and nothing on a car is taken for
+## a cab wall (the first wall test shrank every car's door).
+func test_a_cars_door_ends_at_its_pillar() -> void:
+	for id: String in ["sedan", "taxi", "police", "hatchback", "coupe", "suv"]:
+		var e := _entry(id)
+		var mesh := VehicleMesh.build(e, VehicleMesh.Lod.LOD0, false)
+		var box: Dictionary = _split(id)["left_box"]
+		var d: Dictionary = e["dims"]
+		var z1 := -float(d["length_m"]) * 0.5 + float(d["cabin_start_m"]) + float(d["door_length_m"])
+		assert_float(float(box["z1"]) - float(box["z0"])).override_failure_message("%s: door cut short" % id).is_greater(0.8)
+		assert_float(float(box["z1"])).is_less_equal(z1 + 0.001)
+		var half_w := float(d["width_m"]) * 0.5
+		assert_float(CarDoors._cab_wall(mesh, float(box["z0"]), float(box["y1"]) - CarDoors.TOP_ABOVE_GLASS_M, half_w)).is_equal(INF)
+		# The door eating the pillar would leave a pillar face starting a little inside its rear
+		# edge (window trim further forward belongs to the door).
+		for tri: Array in CarDoors.pillar_faces(mesh, -1.0, half_w, float(box["z0"]), z1):
+			for v: Dictionary in tri:
+				var p: Vector3 = v["p"]
+				if p.y > float(box["y0"]) and p.y < float(box["y1"]):
+					var edge := CarDoors.rear_z(box, p.y)
+					var eaten := p.z < edge - 0.005 and p.z > edge - 0.15
+					assert_bool(eaten).override_failure_message("%s: the pillar is inside the door at y %.2f (z %.3f, edge %.3f)" % [id, p.y, p.z, edge]).is_false()

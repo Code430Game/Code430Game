@@ -609,7 +609,8 @@
     "front_overhang_m": 0.91,
     "cabin_start_m": 1.53,
     "roof_length_m": 1.328,
-    "door_length_m": 1.05
+    "door_length_m": 1.05,
+    "door_lean_m": 0.0
    },
    "mass_kg": 1400,
    "engine_force": 5625,
