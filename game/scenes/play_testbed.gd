@@ -1882,7 +1882,7 @@ func _update_action_prompt() -> void:
 		_net_timer.show()
 		return
 	_net_timer.hide()
-	if _player.is_driving():
+	if _player.is_driving() or _player.in_car_move():  # nothing to offer while getting in or out
 		_prompt.text = "Land first" if _land_first_s > 0.0 else ""
 	elif _player.input_locked or _player.stuck_s > 0.0:
 		_prompt.text = ""

@@ -16,7 +16,7 @@
 - [x] 2.1 `CharacterRig` poses built in code (`CarMoves`, played by `CarMove`; the seat sits low and
       the floor a step below the sill so the tallest driver fits under every roof): reach, open, step in and sit, close; the reverse to
       get out; seated at the wheel; tests for the pose sequence and timing
-- [ ] 2.2 The player gets in and out through the door (about a second); exit is still refused
+- [x] 2.2 The player gets in and out through the door (about a second); exit is still refused
       above 5 m/s; tests
 - [ ] 2.3 Drivers drawn seated in traffic, police and gang cars near a player (within the
       walkers' range); traffic stays one MultiMesh farther out

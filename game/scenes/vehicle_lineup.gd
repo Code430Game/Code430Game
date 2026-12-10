@@ -18,6 +18,7 @@ var _at := ""
 var _drivable := false
 var _doors_open := false
 var _seated := false
+var _move_at := -1.0  # --move-at=<s>: the get-in move frozen at that moment (2.2 screenshots)
 
 
 func _ready() -> void:
@@ -32,6 +33,10 @@ func _ready() -> void:
 			_at = arg.get_slice("=", 1)
 		elif arg == "--drivable":
 			_drivable = true
+		elif arg.begins_with("--move-at="):
+			_drivable = true
+			_seated = true
+			_move_at = float(arg.get_slice("=", 1))
 		elif arg == "--seated":
 			_drivable = true
 			_seated = true
@@ -96,6 +101,17 @@ func _ready() -> void:
 				rig.repose()
 				var hips := rig.skeleton.get_bone_rest(CharacterMesh.bone_index("hips")).origin.y
 				person.position = Vector3(seat.x, seat.y - hips, seat.z)
+				var door: CarDoor = car.call("door", -1.0)
+				if _move_at >= 0.0 and door != null:
+					var move := CarMove.new(CarMoves.GET_IN, person, rig, car, door.box, seat, hips)
+					move.event.connect(func(n: String) -> void:
+						if n == "open_door":
+							door.open()
+						elif n == "close_door":
+							door.close())
+					var dt := 1.0 / 60.0
+					while move.t < _move_at - 0.0001 and move.step(minf(dt, _move_at - move.t)):
+						door.step(minf(dt, _move_at - move.t))
 			if id == _at:
 				focus_x = x0 + i * step_m
 			continue
@@ -116,6 +132,9 @@ func _ready() -> void:
 		"rear":
 			cam.position = Vector3(4, 4.5, 32)
 			cam.look_at(Vector3(0, 1.0, 7))
+		"close_top":  # straight down on the --at car's cabin
+			cam.position = Vector3(-0.3, 5.0, -0.2)
+			cam.look_at(Vector3(-0.3, 0.0, -0.25))
 		"close_side":  # straight at the driver's door of the --at car
 			cam.position = Vector3(-3.4, 0.9, -0.4)
 			cam.look_at(Vector3(0.0, 0.7, -0.4))

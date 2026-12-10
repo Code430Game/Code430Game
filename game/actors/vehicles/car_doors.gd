@@ -17,6 +17,8 @@ extends RefCounted
 const DEPTH_M := 0.45  # how far in from the body's side a face can be and still be door
 const FACING := 0.4  # a face is on the side when its normal points out this much
 const TOP_ABOVE_GLASS_M := 0.04
+const DOOR_GROW := 1.012  # a shut door covers its seam by about a centimetre
+const DOOR_PROUD_M := 0.003  # and stands this far proud, so the overlap doesn't flicker
 const CARD_INSET_M := 0.05  # the door's inner card sits this far inside its outer skin
 const CARD_COLOR := Color(0.12, 0.12, 0.13)
 const SURFACES := 4
@@ -251,6 +253,7 @@ static func split(entry: Dictionary, mesh: ArrayMesh, key: String) -> Dictionary
 	for side: float in [-1.0, 1.0]:
 		var box: Dictionary = boxes[side]
 		var door: Array = doors[side]
+		_overlap(door, box)
 		_add_card(door, box)
 		out["left" if side < 0.0 else "right"] = _commit(door, mesh, box["hinge"])
 	# Behind the openings, a cabin instead of a flat liner (1.4): the kit bodies are shells.
@@ -409,6 +412,26 @@ static func _fan(poly: Array, into: Array) -> void:
 
 
 ## ---- the inside of the door and the opening ----
+
+
+## Grows the door a little past its cut, and stands it a hair proud of the body, so a shut door
+## covers the seam: the door and the body end on the same cut line, and from a rear angle a seated
+## driver showed through the hairline between them.
+static func _overlap(door: Array, box: Dictionary) -> void:
+	var side := float(box["side"])
+	var centre := Vector3(0.0, (float(box["y0"]) + float(box["y1"])) * 0.5, (float(box["z0"]) + float(box["z1"])) * 0.5)
+	for s in range(SURFACES):
+		var tris: Array = (door[s] as _Tris).tris
+		for k in range(tris.size()):
+			# New corners for each triangle: a cut's fan shares its corners between triangles, and
+			# moving a shared corner in place moved it once per triangle.
+			var moved: Array = []
+			for v: Dictionary in tris[k]:
+				var p: Vector3 = v["p"]
+				var copy := v.duplicate()
+				copy["p"] = Vector3(p.x + side * DOOR_PROUD_M, centre.y + (p.y - centre.y) * DOOR_GROW, centre.z + (p.z - centre.z) * DOOR_GROW)
+				moved.append(copy)
+			tris[k] = moved
 
 
 ## A dark card on the door's inside: its outer skin, flipped and pushed in, so the door has an
