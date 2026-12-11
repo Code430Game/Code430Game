@@ -1,0 +1,107 @@
+name: Release
+
+# Builds a release on GitHub's runners (docs/releasing.md): pushing a tag `vX.Y.Z` on main builds
+# the Linux and Windows zips from exactly that commit, with the packs pinned in packs.lock.json,
+# and puts them on a draft release for the tag with GitHub's list of merged PRs. A draft is not
+# public: the maintainer adds the notes, checks the Linux zip on the Steam Deck, and publishes.
+# Run it by hand with a tag to rebuild the zips onto an existing draft (a failed run); it never
+# touches a published release.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to build (vX.Y.Z), already pushed
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.12.19"
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build the zips
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - name: The tag is on main
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=200 origin main
+          git merge-base --is-ancestor HEAD origin/main || { echo "$TAG is not on main" >&2; exit 1; }
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Godot and its export templates
+        run: |
+          set -euo pipefail
+          V="$(cat .godot-version)"
+          mkdir -p ~/godot
+          curl -sSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${V}_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+          curl -sSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_export_templates.tpz"
+          T=~/.local/share/godot/export_templates/"${V/-/.}"
+          mkdir -p "$T"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* "$T"/
+          rm -rf /tmp/templates /tmp/templates.tpz
+          echo "GODOT_BIN=$HOME/godot/godot" >> "$GITHUB_ENV"
+      - name: Import the project
+        run: cd game && "$GODOT_BIN" --headless --path . --import > /dev/null 2>&1 || true
+      - name: Linux zip
+        run: scripts/package.sh linux --zip
+      - name: Windows zip
+        run: scripts/package.sh windows --zip
+      - name: Name the zips by version
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          mv build/code430-linux-*.zip "dist/code430-${TAG}-linux.zip"
+          mv build/code430-windows-*.zip "dist/code430-${TAG}-windows.zip"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code430-${{ env.TAG }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: code430-${{ env.TAG }}
+          path: dist
+      - name: Create or update the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" = true ] || { echo "$TAG is already published; not touching it" >&2; exit 1; }
+            gh release upload "$TAG" dist/*.zip --clobber
+          else
+            gh release create "$TAG" dist/*.zip --draft --verify-tag --generate-notes \
+              --title "Code 430 $TAG"
+          fi
+          gh release view "$TAG" --json url,isDraft -q '"\(.url) draft=\(.isDraft)"'
