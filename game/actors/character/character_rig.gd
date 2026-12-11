@@ -19,6 +19,11 @@ var amount: float = 0.0
 ## `override_weight` (a held weapon's aim and swing poses the weapon arm).
 var bone_override: Dictionary = {}
 var override_weight: float = 0.0
+## A standing pose for the legs under everything else (a crouch), blended by its own weight.
+## Its own layer: the leg moves below set their channel every frame (a held weapon clears it),
+## and a crouch kept there was wiped, leaving the body sunk on straight legs.
+var stance_legs: Dictionary = {}
+var stance_weight: float = 0.0
 ## The same for the legs, blended by its own weight (a kick, add-unarmed-combat), so a leg
 ## move and an arm pose can run together.
 var leg_override: Dictionary = {}
@@ -102,6 +107,8 @@ func _pose() -> void:
 
 func _bone_rotation(name: String, walk: Dictionary, arms: Dictionary) -> Quaternion:
 	var q := Quaternion(Vector3.RIGHT, float(walk.get(name, 0.0)))
+	if stance_weight > 0.0 and stance_legs.has(name):
+		q = q.slerp(stance_legs[name], clampf(stance_weight, 0.0, 1.0))
 	if override_weight > 0.0 and arms.has(name):
 		q = q.slerp(arms[name], clampf(override_weight, 0.0, 1.0))
 	if leg_weight > 0.0 and leg_override.has(name):
