@@ -32,14 +32,42 @@ func test_proving_ground_door_sits_on_a_vacant_street_face() -> void:
 	assert_str(door.bay_id).is_equal(PARK_ROAD_BAY)
 	assert_str(_park_road_bay["kind"]).is_equal("vacant")
 	assert_str(door.kit_id).is_equal("back_room")
-	var a: Array = _park_road_bay["a"]
-	var b: Array = _park_road_bay["b"]
-	assert_vector(door.position).is_equal_approx(
-		Vector3((a[0] + b[0]) * 0.5, _shop.ground_y, (a[1] + b[1]) * 0.5), Vector3.ONE * EPSILON)
+	assert_object(_shop.entrance).is_not_null()
+	var point := _shop.entrance.point
+	assert_float(door.position.distance_to(Vector3(point.x, _shop.ground_y, point.y))).is_less(2.0)
 	assert_vector(door.outward).is_equal_approx(Vector3.BACK, Vector3.ONE * EPSILON)
 	assert_bool(_outside_shop(door.standing_point)).is_true()
 	assert_object(doors.nearest(door.standing_point, doors.reach_m)).is_same(door)
 	assert_object(doors.nearest(door.standing_point + door.outward * doors.reach_m, doors.reach_m)).is_null()
+
+
+func test_vacant_bay_uses_the_entrance_only_within_its_wall_span() -> void:
+	var pack := _test_pack()
+	var building := BuildingBuilder.Building.new()
+	building.id = _shop.id
+	building.height_m = _shop.height_m
+	building.ground_y = _shop.ground_y
+	pack.buildings = [building]
+	pack.storefronts = [_park_road_bay]
+	var face := ShopSigns.bay_face(_park_road_bay, building)
+	var mid := face.transform.origin
+	var doors := InteriorDoors.new()
+	doors.setup(pack)
+	assert_vector(doors.doors[0].position).is_equal(mid)
+
+	var entrance := BuildingBuilder.Entrance.new()
+	entrance.outward = _shop.entrance.outward
+	building.entrance = entrance
+	var direction := face.transform.basis.x
+	var near := mid + direction * (face.width_m * 0.25)
+	entrance.point = Vector2(near.x, near.z)
+	doors.setup(pack)
+	assert_vector(doors.doors[0].position).is_equal_approx(near, Vector3.ONE * EPSILON)
+
+	var far := mid + direction * face.width_m
+	entrance.point = Vector2(far.x, far.z)
+	doors.setup(pack)
+	assert_vector(doors.doors[0].position).is_equal(mid)
 
 
 func test_each_street_door_mesh_sits_at_ground_level_below_its_fascia() -> void:

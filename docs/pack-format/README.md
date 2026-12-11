@@ -141,7 +141,7 @@ needs 4.5:1 contrast, and names are original: never a real business name.
 | `road_graph.v0.json` | yes | Nodes and edges with polylines, plus pedestrian ways with kind and width; schema `road_graph.schema.v0.json`. |
 | `terrain.json` + `terrain/*.png` | yes | 256 m chunks of 65×65 height samples at 4 m, height in the R and G bytes, min/max per chunk. |
 | `water.v0.json` | no | Pre-triangulated water polygons with a surface height; schema `water.schema.v0.json`. |
-| `buildings.v0.json` | no | Building footprints with height and ground height, roof pre-triangulated; houses carry a `house` hint (type, front wall, door, setback, party walls); schema `buildings.schema.v0.json`. |
+| `buildings.v0.json` | no | Building footprints with height and ground height, roof pre-triangulated. Houses carry a `house` hint (type, front wall, door, setback, party walls). New exports carry `entrance` and `reserved` for facade openings. Schema `buildings.schema.v0.json`. |
 | `ads.v0.json` | no | Billboard ads with per-mode variants; schema `ads.schema.v0.json`. |
 | `parking.v0.json` | no | Parking lots (rings, kind, capacity, operator, stall direction, aisles inside, entrances, ground height) and street-side bays along edges; schema `parking.schema.v0.json`. |
 | `yards.v0.json` | no | Per house: front lawn, backyard and side-yard polygons, a path from the door, the lawn's frontage along the street; fence lines where backyards meet; schema `yards.schema.v0.json` (update-houses-and-yards). |
@@ -152,13 +152,21 @@ needs 4.5:1 contrast, and names are original: never a real business name.
 | `turf.v0.json` | no | Ground a faction holds: rings in local metres, optionally the faction id and a centre; schema `turf.schema.v0.json` (add-hostile-gang). |
 | `pickups.v0.json` | no | Items placed for the player to take: an id, a kind (`health`, `armour`), a point (`[x, z]` on the ground or `[x, y, z]`) and an optional `respawn_s`; schema `pickups.schema.v0.json` (add-pickups). What each kind looks like follows the tone. |
 | `factions.v0.json` | no | Factions merged after the base game's (`game/core/content/factions.v0.json`, same id replaces): crew size, look, car, per-mode weapon variants by weapon id, threat and heat tunables; schema `factions.schema.v0.json`. Any pack type may ship one. |
-| `overrides.json` | no | Hand fixes applied on top of the generated data. A `turf` key (the same shape as `turf.v0.json`'s `turfs`) is written out as `turf.v0.json` at export, so a city pack can place a faction's turf by hand. |
+| `overrides.json` | no | Hand fixes applied on top of generated data. A `turf` key (the same shape as `turf.v0.json`'s `turfs`) is written to `turf.v0.json` at export. `building_entrances` sets authored entrances by building id. Schema `overrides.schema.v0.json`. |
 | `chunks/*.glb` + `chunks/build.json` | no | Pre-built meshes from the Godot pack builder. `build.json` holds a hash of the inputs; the game ignores chunks whose hash no longer matches and generates meshes at load instead. |
 
 When exporting a map with `osm_import --pack-out`, authored files carry over from the matching
 pack under `packs/`. Use `--previous DIR` to choose a different source or `--no-previous` to
 start fresh. The importer reports each copied file and fails if previous indexed content is
 missing from the output.
+
+A building `entrance` carries `point` and `outward` as `[x, z]`, a zero-based `edge`, and a
+`source` of `house_hint`, `storefront`, `street` or `override`. To place one by hand, add
+`{"building_entrances": {"w123.0": {"edge": 2, "offset_m": 3.5}}}` to `overrides.json`.
+Edges run from `rings[0][edge]` to the next vertex, wrapping to the first vertex on the last edge.
+`reserved` spans are `[edge, from_m, to_m, kind]` measured along that same direction. A garage
+portal takes precedence over an entrance, and an entrance over the storefront span it occupies.
+Packs can omit `entrance` and `reserved`. The game defaults to a null entrance and an empty list.
 
 ## Validating locally
 ```

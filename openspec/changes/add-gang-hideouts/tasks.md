@@ -1,8 +1,6 @@
 ## 1. Building entrances
-- [ ] 1.1 Importer: each building's main entrance (point on the footprint edge facing the nearest
-      street, outward direction) in the pack; schema; tests on fixture footprints
-- [ ] 1.2 `BuildingBuilder.Building.entrance`; packs rebuilt; the For Lease doors use it where it
-      agrees with the bay; tests
+- [x] 1.1 Exported and validated entrances, overrides and reserved spans. Street placement prefers regular streets, searches up to 80 m for buildings that need an entrance, and can use the clear part of a mostly shared wall. The regenerated proving ground has 2,518 entrances (1,869 house hints, 210 storefronts, 439 street placements, 0 overrides) and 0 missing.
+- [x] 1.2 Loaded entrances and spans with legacy defaults and used the entrance inside its vacant bay. The rebuilt proving ground has 2,518 entrance spans, 551 storefront spans and 0 garage portal spans, with 210 overlapping storefront spans trimmed. The Park Road For Lease door uses its building entrance.
 
 ## 2. Roles and routes
 - [ ] 2.1 Crew roles in faction data (`patrol`, `guard_door`, `inside`, `driver`, with counts and

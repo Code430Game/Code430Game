@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from dataclasses import dataclass, field
@@ -51,6 +52,7 @@ SERVICES_NAME = "services.v0.json"
 FACTIONS_SCHEMA_PATH = FORMAT_DIR / "factions.schema.v0.json"
 FACTIONS_NAME = "factions.v0.json"
 TURF_SCHEMA_PATH = FORMAT_DIR / "turf.schema.v0.json"
+OVERRIDES_SCHEMA_PATH = FORMAT_DIR / "overrides.schema.v0.json"
 LAP_SCHEMA_PATH = FORMAT_DIR / "lap.schema.v0.json"
 PICKUPS_SCHEMA_PATH = FORMAT_DIR / "pickups.schema.v0.json"
 RADIO_SCHEMA_PATH = FORMAT_DIR / "radio.schema.v0.json"
@@ -91,6 +93,7 @@ V0_CONTENT_FILES: dict[str, str] = {
 # Files the importer generates: (file, schema, where the ids are). An id path is the list key
 # then the id field, or list, nested list and field for ids inside items (a bridge's decks).
 GENERATED = [
+    ("overrides.json", OVERRIDES_SCHEMA_PATH, []),
     (
         "road_graph.v0.json",
         FORMAT_DIR / "road_graph.schema.v0.json",
@@ -732,12 +735,62 @@ def validate_generated(pack_dir: Path) -> list[str]:
         except json.JSONDecodeError as exc:
             errors.append(f"{name}: invalid JSON: {exc}")
             continue
-        errors.extend(_schema_errors(name, data, load_schema(schema_path)))
+        schema_errors = _schema_errors(name, data, load_schema(schema_path))
+        errors.extend(schema_errors)
         if isinstance(data, dict):
             errors.extend(duplicate_ids(name, data, id_paths))
         if name == WALLS_NAME and isinstance(data, dict):
             errors.extend(wall_top_errors(data))
+        if name == "buildings.v0.json" and not schema_errors:
+            errors.extend(building_opening_errors(data))
     return errors
+
+
+def building_opening_errors(data: dict) -> list[str]:
+    """Check edges, placement geometry and span overlap after structural validation."""
+    errors = []
+    # House hints and the underlying footprint are rounded independently to centimetres.
+    point_slack_m = 0.02
+    normal_slack = 0.00001
+    for building in data["buildings"]:
+        entrance = building.get("entrance")
+        spans = building.get("reserved", [])
+        if entrance is None and not spans:
+            continue
+        prefix = f"buildings.v0.json: {building['id']}"
+        ring = building["rings"][0]
+        sides = list(zip(ring, ring[1:] + ring[:1]))
+        lengths = [math.dist(a, b) for a, b in sides]
+        if entrance is not None:
+            edge = int(entrance["edge"])
+            if edge >= len(sides) or lengths[edge] == 0:
+                errors.append(f"{prefix}: entrance edge {edge} does not identify a wall")
+            else:
+                (ax, az), (bx, bz) = sides[edge]
+                ux, uz = (bx - ax) / lengths[edge], (bz - az) / lengths[edge]
+                x, z = entrance["point"]
+                offset = (x - ax) * ux + (z - az) * uz
+                away = (x - ax) * uz - (z - az) * ux
+                if not (
+                    -point_slack_m <= offset <= lengths[edge] + point_slack_m
+                    and abs(away) <= point_slack_m
+                ):
+                    errors.append(f"{prefix}: entrance point is off edge {edge}")
+                area = sum(a[0] * b[1] - a[1] * b[0] for a, b in sides)
+                normal = (uz, -ux) if area > 0 else (-uz, ux)
+                if not math.dist(entrance["outward"], normal) <= normal_slack:
+                    errors.append(f"{prefix}: entrance direction is not the outward unit normal")
+        ends: dict[int, float] = {}
+        for edge, start, end, kind in sorted(spans):
+            edge = int(edge)
+            if edge >= len(sides) or not 0 <= start < end <= lengths[edge] + 1e-9:
+                errors.append(f"{prefix}: {kind} span is outside edge {edge}")
+            elif start < ends.get(edge, 0):
+                errors.append(f"{prefix}: reserved spans overlap on edge {edge}")
+            ends[edge] = max(end, ends.get(edge, 0))
+        if len(errors) >= MAX_ERRORS_PER_FILE:
+            break
+    return errors[:MAX_ERRORS_PER_FILE]
 
 
 def wall_top_errors(data: dict) -> list[str]:

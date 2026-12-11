@@ -2,6 +2,7 @@ extends GdUnitTestSuite
 ## Building extrusion: outward walls, upward roofs, chunk assignment, and the Ottawa pack file.
 
 const PACK_ID := "code430.ottawa-centretown"
+const PROVING_GROUND_ID := "code430.proving-ground"
 
 
 func _box(id: String, cx: float, cz: float, half: float, height: float, ground: float, ccw: bool = true) -> BuildingBuilder.Building:
@@ -53,6 +54,32 @@ func test_lod1_only_for_tall_or_large() -> void:
 	assert_int(result["lod0"][Vector2i(0, 0)].vertices.size() / 3).is_equal(20)
 	assert_int(result["lod1"][Vector2i(0, 0)].vertices.size() / 3).is_equal(10)
 	assert_bool(result["lod1"].has(Vector2i(1, 0))).is_true()
+
+
+func test_loads_entrance_and_reserved_wall_spans() -> void:
+	var buildings := BuildingBuilder.load_buildings(PackLocator.find_pack(PROVING_GROUND_ID))
+	for building in buildings:
+		if building.id != "w22517.0":
+			continue
+		assert_object(building.entrance).is_not_null()
+		assert_str(building.entrance.source).is_equal("storefront")
+		assert_int(building.entrance.edge).is_equal(3)
+		assert_vector(building.entrance.point).is_equal_approx(Vector2(717.455, 389.74), Vector2.ONE * 0.01)
+		assert_vector(building.entrance.outward).is_equal_approx(Vector2.DOWN, Vector2.ONE * 0.001)
+		assert_int(building.reserved.size()).is_equal(3)
+		var door := building.reserved[1]
+		assert_int(door.edge).is_equal(building.entrance.edge)
+		assert_str(door.kind).is_equal("entrance")
+		assert_float(door.to_m - door.from_m).is_equal_approx(1.2, 0.001)
+		return
+	assert_bool(false).override_failure_message("Park Road shop was not loaded").is_true()
+
+
+func test_legacy_pack_defaults_to_no_entrance_or_reserved_spans() -> void:
+	var buildings := BuildingBuilder.load_buildings("res://tests/fixtures/districts/west")
+	assert_int(buildings.size()).is_greater(0)
+	assert_object(buildings[0].entrance).is_null()
+	assert_bool(buildings[0].reserved.is_empty()).is_true()
 
 
 func test_ottawa_pack_loads_buildings() -> void:

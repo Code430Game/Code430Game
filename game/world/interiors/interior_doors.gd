@@ -3,6 +3,8 @@ extends RefCounted
 ## Door selection uses one random draw per vacant bay so other bays cannot affect the draw.
 
 const CONFIG := preload("res://world/interiors/interiors_config.json")
+# Bay endpoints and the building footprint are rounded independently in the pack.
+const BAY_POSITION_SLACK_M := 0.02
 
 ## One street entrance and the point the player returns to outside it.
 class Door:
@@ -42,6 +44,14 @@ func setup(pack: MapPack, share: float = NAN) -> void:
 		door.kit_id = BackRoom.KIT_ID
 		door.position = face.transform.origin
 		door.outward = face.transform.basis.z
+		if building.entrance != null:
+			var entrance := building.entrance
+			var position := Vector3(entrance.point.x, building.ground_y, entrance.point.y)
+			var delta := position - door.position
+			if (absf(delta.dot(door.outward)) <= BAY_POSITION_SLACK_M
+					and absf(delta.dot(face.transform.basis.x)) <= face.width_m * 0.5 + BAY_POSITION_SLACK_M):
+				door.position = position
+				door.outward = Vector3(entrance.outward.x, 0.0, entrance.outward.y)
 		door.height_scale = InteriorDoorMesh.height_scale_below(ShopSigns.fascia_bottom_m(building.height_m, signs_cfg))
 		door.standing_point = door.position + door.outward * float(cfg["standing_offset_m"])
 		var ground := pack.ground_height(door.standing_point.x, door.standing_point.z)

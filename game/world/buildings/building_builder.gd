@@ -101,6 +101,24 @@ class Opening:
 	var top: float
 
 
+## The main door position and outward direction in map x/z coordinates.
+class Entrance:
+	extends RefCounted
+	var point: Vector2
+	var edge: int
+	var outward: Vector2
+	var source: String
+
+
+## A reserved opening measured from the start of an outer-ring edge.
+class ReservedSpan:
+	extends RefCounted
+	var edge: int
+	var from_m: float
+	var to_m: float
+	var kind: String
+
+
 class Building:
 	extends RefCounted
 	var id: String
@@ -116,6 +134,8 @@ class Building:
 	var rings: Array[PackedVector2Array] = []
 	var roof_vertices: PackedVector2Array
 	var roof_triangles: PackedInt32Array
+	var entrance: Entrance
+	var reserved: Array[ReservedSpan] = []
 
 	func centroid() -> Vector2:
 		var sum := Vector2.ZERO
@@ -168,6 +188,20 @@ static func load_buildings(pack_dir: String) -> Array[Building]:
 		bld.roof_shape = str(b.get("roof_shape", ""))
 		bld.levels = float(b.get("levels", 0.0))
 		bld.shopfront = bool(b.get("shopfront", false))
+		var entrance: Variant = b.get("entrance")
+		if entrance is Dictionary:
+			bld.entrance = Entrance.new()
+			bld.entrance.point = Vector2(float(entrance["point"][0]), float(entrance["point"][1]))
+			bld.entrance.edge = int(entrance["edge"])
+			bld.entrance.outward = Vector2(float(entrance["outward"][0]), float(entrance["outward"][1]))
+			bld.entrance.source = str(entrance["source"])
+		for span: Array in b.get("reserved", []):
+			var opening := ReservedSpan.new()
+			opening.edge = int(span[0])
+			opening.from_m = float(span[1])
+			opening.to_m = float(span[2])
+			opening.kind = str(span[3])
+			bld.reserved.append(opening)
 		out.append(bld)
 	return out
 

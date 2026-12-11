@@ -19,6 +19,7 @@ from osm_import.barriers import build_barriers
 from osm_import.bridges import bridges_query, build_bridges
 from osm_import.buildings import build_buildings, buildings_query
 from osm_import.elevation import FlatSource, SyntheticSource, hrdem_source
+from osm_import.entrances import build_entrances
 from osm_import.export import pedestrian_to_list
 from osm_import.fetch import DEFAULT_CACHE_DIR, fetch_bbox, fetch_query
 from osm_import.garages import build_garages
@@ -52,7 +53,7 @@ from osm_import.vegetation import build_vegetation, vegetation_query
 from osm_import.walls import build_walls, shape_ground_at_walls
 from osm_import.water import build_water, water_query
 from osm_import.yards import build_yards
-from pack_tools.validate import ADS_NAME, GENERATED, REPO_ROOT
+from pack_tools.validate import ADS_NAME, GENERATED, OVERRIDES_SCHEMA_PATH, REPO_ROOT, load_schema
 
 
 def _previous_pack(args: argparse.Namespace) -> tuple[Path | None, dict]:
@@ -394,15 +395,41 @@ def _import(args: argparse.Namespace) -> int:
             if storefronts.narrow_faces:
                 result.report.summary["storefront_narrow_faces"] = storefronts.narrow_faces
         result.report.summary["terrain"] = tstats
+        overrides = Path("overrides.json")
+        overrides_path = _pack_file(args.pack_out, overrides)
         if previous is not None:
-            overrides = Path("overrides.json")
             source = _pack_file(previous, overrides)
             if (
                 source.is_file()
                 and json.loads(source.read_text(encoding="utf-8")) != EMPTY_OVERRIDES
             ):
-                # The writer uses overrides to generate the turf layer.
-                _copy_extra(source, _pack_file(args.pack_out, overrides))
+                _copy_extra(source, overrides_path)
+        extras = getattr(args, "extras", None) or []
+        for extra in extras:
+            if extra.name == overrides.name:
+                _copy_extra(extra, overrides_path)
+        if buildings is not None:
+            authored = {}
+            if overrides_path.is_file():
+                try:
+                    authored = json.loads(overrides_path.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as exc:
+                    parser_error(f"{overrides_path}: {exc}")
+                invalid = next(load_schema(OVERRIDES_SCHEMA_PATH).iter_errors(authored), None)
+                if invalid is not None:
+                    parser_error(f"{overrides_path}: {invalid.json_path}: {invalid.message}")
+            try:
+                result.report.summary["buildings"].update(
+                    build_entrances(
+                        buildings,
+                        result.graph,
+                        storefronts.bays if storefronts else [],
+                        parking.garages if parking else [],
+                        authored.get("building_entrances", {}),
+                    )
+                )
+            except ValueError as exc:
+                parser_error(f"{overrides_path}: {exc}")
         content = previous_manifest.get("content", [])
         required = {Path(entry["path"]) for entry in content}
         if previous is not None and (_pack_file(previous, Path(ADS_NAME))).is_file():
@@ -447,7 +474,9 @@ def _import(args: argparse.Namespace) -> int:
         if previous is not None:
             _carry_extras(previous, args.pack_out, paths, required)
         # Pack extras the importer does not produce (a lap timer, a gang's turf) ride along.
-        for extra in getattr(args, "extras", None) or []:
+        for extra in extras:
+            if extra.name == overrides.name:
+                continue
             target = _pack_file(args.pack_out, Path(extra.name))
             _copy_extra(extra, target)
             paths[extra.stem] = target

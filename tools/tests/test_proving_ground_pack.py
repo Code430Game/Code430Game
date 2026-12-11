@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 from osm_import import __main__ as importer
 from osm_import.png import read_rgb8
@@ -69,6 +69,25 @@ def test_pack_has_a_vacant_storefront_on_park_road() -> None:
     """The proving ground import preserves a For Lease bay on the turf's street."""
     bays = _load("storefronts.v0.json")["bays"]
     assert any(bay["kind"] == "vacant" and bay.get("street") == "Park Road" for bay in bays)
+
+
+def test_pack_reserves_entrances_for_houses_and_storefronts() -> None:
+    buildings = {b["id"]: b for b in _load("buildings.v0.json")["buildings"]}
+    bays = _load("storefronts.v0.json")["bays"]
+    for building in buildings.values():
+        if "house" in building:
+            assert building["entrance"]["point"] == building["house"]["door"]
+        ring = building["rings"][0]
+        ends = {}
+        for edge, lo, hi, _ in building["reserved"]:
+            assert (
+                ends.get(edge, 0) <= lo < hi <= math.dist(ring[edge], ring[(edge + 1) % len(ring)])
+            )
+            ends[edge] = hi
+    assert all(buildings[bay["building"]]["entrance"] for bay in bays)
+    vacant = next(bay for bay in bays if bay["kind"] == "vacant" and bay["street"] == "Park Road")
+    entrance = buildings[vacant["building"]]["entrance"]
+    assert LineString([vacant["a"], vacant["b"]]).distance(Point(entrance["point"])) < 0.02
 
 
 def test_committed_pack_matches_a_fresh_import(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

@@ -57,6 +57,8 @@ class Building:
     levels: float = 0.0  # building:levels, 0 when untagged
     shopfront: bool = False  # a shop or amenity at street level
     house: dict | None = None  # houses.HouseHint.to_dict(), set by houses.build_house_hints
+    entrance: dict | None = None
+    reserved: list[tuple[int, float, float, str]] = field(default_factory=list)
 
 
 SHOPFRONT_AMENITIES = {
@@ -125,6 +127,8 @@ class BuildingsResult:
                     "roof_levels": b.roof_levels,
                     "levels": b.levels,
                     "shopfront": b.shopfront,
+                    "entrance": b.entrance,
+                    "reserved": b.reserved,
                 }
                 | ({"house": b.house} if b.house is not None else {})
                 for b in sorted(self.buildings, key=lambda b: b.id)

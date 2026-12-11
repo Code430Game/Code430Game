@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://code430.dev/schemas/overrides.schema.v0.json",
+  "title": "Code 430 map pack overrides v0",
+  "type": "object",
+  "properties": {
+    "schema_version": {"const": 0},
+    "building_entrances": {
+      "description": "Authored door placements keyed by building id.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[wr][0-9]+\\.[0-9]+$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["edge", "offset_m"],
+        "additionalProperties": false,
+        "properties": {
+          "edge": {"type": "integer", "minimum": 0},
+          "offset_m": {"type": "number", "minimum": 0}
+        }
+      }
+    }
+  }
+}

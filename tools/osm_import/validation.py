@@ -419,6 +419,13 @@ def render_markdown(report: ValidationReport, title: str) -> str:
             "",
             f"- Footprints written: {b['footprints']}; height from tag/levels/default: {b['height_sources']}",
         ]
+        if "with_entrance" in b:
+            lines += [
+                f"- With an entrance: {b['with_entrance']}; by source: {b['entrance_sources']}",
+                f"- Without an entrance: {b['without_entrance']}",
+                f"- Reserved wall spans by kind: {b['reserved_spans']}",
+                f"- Overlapping spans trimmed or dropped (warning): {b['reserved_conflicts']}",
+            ]
         for sk in b["skipped"]:
             lines.append(f"  - {sk['id']}: {sk['reason']}")
     lines += ["", "## Elevation", ""]

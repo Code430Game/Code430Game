@@ -1,0 +1,194 @@
+"""Building entrances from house hints, storefront bays and nearby streets."""
+
+import math
+
+import pytest
+
+from osm_import.entrances import build_entrances
+from osm_import.garages import Entrance, Garage
+from osm_import.storefronts import Bay, Face
+from tests.test_osm_houses import STREET, _build, _house
+
+
+def test_terrace_entrances_reuse_the_house_hints_on_the_street_wall():
+    row = [_house(i, i * 6, 6, (i + 1) * 6, 18, building="terrace") for i in range(3)]
+    result, _, graph = _build(row)
+    report = build_entrances(result, graph, [], [], {})
+    assert report["entrance_sources"]["house_hint"] == 3
+    for building in result.buildings:
+        assert building.house["party_walls"]
+        assert building.entrance["edge"] not in building.house["party_walls"]
+        assert building.entrance["edge"] == building.house["front_edge"]
+        assert building.entrance["point"] == building.house["door"]
+        assert building.entrance["outward"] == pytest.approx([0, -1], abs=0.01)
+
+
+def test_corner_building_faces_the_nearest_road_before_a_closer_footway():
+    roads = STREET + [(2, [(-7, 0), (-7, 30)], {"highway": "residential"})]
+    paths = [(3, [(-2, 22), (16, 22)], {"highway": "footway"})]
+    corner = _house(10, -4, 7, 13, 20, building="apartments")
+    result, _, graph = _build([corner], roads + paths)
+    build_entrances(result, graph, [], [], {})
+    [building] = result.buildings
+    assert building.entrance["source"] == "street"
+    ring = building.rings[0]
+    west = min(range(len(ring)), key=lambda i: ring[i][0] + ring[(i + 1) % len(ring)][0])
+    assert building.entrance["edge"] == west
+    assert building.entrance["point"] == pytest.approx(_midpoint(ring, west), abs=0.01)
+    assert building.entrance["outward"] == pytest.approx([-1, 0], abs=0.01)
+
+    result, _, graph = _build([corner], paths)
+    build_entrances(result, graph, [], [], {})
+    [building] = result.buildings
+    assert building.entrance["edge"] == (_front_edge(building.rings[0]) + 2) % 4
+
+
+@pytest.mark.parametrize("subtype", ["alley", "driveway", "parking_aisle"])
+def test_street_frontage_wins_over_a_closer_service_road(subtype):
+    lane = [(2, [(-20, 17), (20, 17)], {"highway": "service", "service": subtype})]
+    house = _house(10, -5, 8, 5, 15, building="apartments")
+    result, _, graph = _build([house], STREET + lane)
+    build_entrances(result, graph, [], [], {})
+    [building] = result.buildings
+    assert building.entrance["edge"] == _front_edge(building.rings[0])
+
+    result, _, graph = _build([house], lane)
+    build_entrances(result, graph, [], [], {})
+    [building] = result.buildings
+    assert building.entrance["edge"] == (_front_edge(building.rings[0]) + 2) % 4
+
+
+def test_apartments_can_face_a_street_50_m_away():
+    result, _, graph = _build([_house(10, -5, 50, 5, 62, building="apartments")])
+    report = build_entrances(result, graph, [], [], {})
+    [building] = result.buildings
+    assert building.entrance["edge"] == _front_edge(building.rings[0])
+    assert building.entrance["source"] == "street"
+    assert report["without_entrance"] == 0
+
+
+def test_terrace_end_uses_the_clear_part_of_its_least_shared_wall():
+    row = [
+        _house(10, 0, 6, 26, 26, building="terrace"),
+        _house(11, 0, 3, 17, 6, building="terrace"),
+        _house(12, -3, 6, 0, 26, building="terrace"),
+        _house(13, 0, 26, 26, 29, building="terrace"),
+        _house(14, 26, 8, 29, 26, building="terrace"),
+    ]
+    result, hints, graph = _build(row)
+    building = result.buildings[0]
+    assert building.id not in hints  # a footprint over 400 m² uses street placement
+    build_entrances(result, graph, [], [], {})
+    assert building.entrance["source"] == "street"
+    assert building.entrance["edge"] == _front_edge(building.rings[0])
+    assert 18 < building.entrance["point"][0] < 25
+
+
+def test_non_house_entrance_avoids_party_wall():
+    streets = STREET + [(2, [(-1, 0), (-1, 30)], {"highway": "residential"})]
+    row = [_house(i, i * 6, 6, (i + 1) * 6, 18, building="apartments") for i in range(2)]
+    result, _, graph = _build(row, streets)
+    build_entrances(result, graph, [], [], {})
+    building = result.buildings[1]
+    assert building.entrance["edge"] == _front_edge(building.rings[0])
+
+
+def test_entrance_uses_the_unshared_stretch_when_only_part_of_the_wall_is_shared():
+    result, _, graph = _build(
+        [
+            _house(10, -10, 6, 10, 18, building="apartments"),
+            _house(11, -5, 3, 5, 6, building="retail"),
+        ]
+    )
+    build_entrances(result, graph, [], [], {})
+    building = result.buildings[0]
+    assert building.entrance["edge"] == _front_edge(building.rings[0])
+    assert abs(building.entrance["point"][0]) > 6
+
+
+def test_widest_storefront_bay_reserves_the_door_and_the_rest_of_the_bay():
+    result, _, graph = _build([_house(10, -10, 5, 10, 11, building="retail")])
+    [building] = result.buildings
+    ring = building.rings[0]
+    front = _front_edge(ring)
+    side = (front + 1) % len(ring)
+
+    def bay(edge, count):
+        a, c = ring[edge], ring[(edge + 1) % len(ring)]
+        # Storefront faces run backwards relative to the building's ring.
+        return Bay(Face(building.id, 10, building.kind, 0, c, a, None, 5, True), 0, count)
+
+    narrow, wide = bay(side, 1), bay(front, 2)
+    report = build_entrances(result, graph, [narrow, wide], [], {})
+    assert building.entrance["source"] == "storefront"
+    assert building.entrance["edge"] == front
+    assert building.entrance["point"] == pytest.approx(wide.centre, abs=0.01)
+    lo, door, hi = [s for s in building.reserved if s[0] == front]
+    assert [lo[3], door[3], hi[3]] == ["storefront", "entrance", "storefront"]
+    assert lo[2] == door[1] and door[2] == hi[1]
+    assert door[2] - door[1] == pytest.approx(1.2)
+    assert hi[2] - lo[1] == pytest.approx(wide.width, abs=0.01)
+    assert report["reserved_conflicts"] == 1
+    _assert_spans_inside_edges(building)
+
+
+def test_garage_portal_leaves_the_door_in_the_longest_clear_stretch():
+    result, _, graph = _build([_house(10, -10, 5, 10, 34, building="commercial")])
+    [building] = result.buildings
+    ramp = Entrance(20, -1, 0, 4, (0, 1), {}, facade=building.id, ramp=[(-1, 0, 4), (-1, -3, 16)])
+    garage = Garage("g0", "garage", None, None, None, None, -3, 0, [], [ramp], None, "none")
+    report = build_entrances(result, graph, [], [garage], {})
+    [portal, door] = building.reserved
+    assert portal[0] == door[0] == building.entrance["edge"]
+    assert portal[3] == "garage_portal" and portal[2] - portal[1] == pytest.approx(6.6, abs=0.01)
+    assert door[3] == "entrance"
+    a, b = _wall(building.rings[0], door[0])
+    assert (door[1] + door[2]) / 2 == pytest.approx((portal[2] + math.dist(a, b)) / 2, abs=0.01)
+    assert report["reserved_spans"]["garage_portal"] == 1
+    assert report["reserved_conflicts"] == 0
+    _assert_spans_inside_edges(building)
+
+
+def test_override_uses_a_ring_edge_and_offset_even_without_a_nearby_street():
+    result, _, graph = _build([_house(10, -5, 40, 5, 52, building="house")])
+    [building] = result.buildings
+    edge = _front_edge(building.rings[0])
+    counts = build_entrances(result, graph, [], [], {building.id: {"edge": edge, "offset_m": 2}})
+    assert building.entrance["source"] == "override"
+    assert building.entrance["edge"] == edge
+    a, _ = _wall(building.rings[0], edge)
+    assert math.dist(a, building.entrance["point"]) == pytest.approx(2)
+    assert counts["entrance_sources"]["override"] == 1
+    with pytest.raises(ValueError, match="outside its wall"):
+        build_entrances(result, graph, [], [], {building.id: {"edge": edge, "offset_m": 20}})
+    _assert_spans_inside_edges(building)
+
+
+@pytest.mark.parametrize(("kind", "distance"), [("house", 90), ("commercial", 90), ("shed", 40)])
+def test_building_without_a_street_in_reach_has_no_entrance(kind, distance):
+    result, _, graph = _build([_house(10, -5, distance, 5, distance + 12, building=kind)])
+    report = build_entrances(result, graph, [], [], {})
+    assert result.buildings[0].entrance is None
+    assert result.buildings[0].reserved == []
+    assert report["without_entrance"] == 1
+
+
+def _front_edge(ring):
+    return min(range(len(ring)), key=lambda i: ring[i][1] + ring[(i + 1) % len(ring)][1])
+
+
+def _wall(ring, edge):
+    return [[round(n, 2) for n in ring[i]] for i in (edge, (edge + 1) % len(ring))]
+
+
+def _midpoint(ring, edge):
+    return [(a + b) / 2 for a, b in zip(*_wall(ring, edge))]
+
+
+def _assert_spans_inside_edges(building):
+    ring = [[round(n, 2) for n in p] for p in building.rings[0]]
+    ends = {}
+    for edge, lo, hi, _ in building.reserved:
+        assert 0 <= edge < len(ring)
+        assert ends.get(edge, 0) <= lo < hi <= math.dist(ring[edge], ring[(edge + 1) % len(ring)])
+        ends[edge] = hi

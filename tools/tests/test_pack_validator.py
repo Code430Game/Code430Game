@@ -41,6 +41,43 @@ def test_valid_manifest_passes(tmp_path: Path) -> None:
     assert errors_for(tmp_path) == []
 
 
+def test_building_openings_are_checked_against_the_footprint(tmp_path: Path) -> None:
+    building = {
+        "id": "w1.0",
+        "kind": "retail",
+        "name": None,
+        "height_m": 3,
+        "ground_y": 0,
+        "rings": [[[0, 0], [5, 0], [5, 4], [0, 4]]],
+        "roof_vertices": [],
+        "roof_triangles": [0, 1, 2, 0, 2, 3],
+        "osm_id": 1,
+        "entrance": {"edge": 0, "point": [2, 1], "outward": [0, 1], "source": "street"},
+        "reserved": [[0, 1, 2, "entrance"], [0, 1.5, 4, "storefront"], [2, 4, 6, "garage_portal"]],
+    }
+    data = {"schema_version": 0, "units": "m", "buildings": [building]}
+    write_pack(tmp_path, "openings", GOOD, {"buildings.v0.json": json.dumps(data).encode()})
+    errors = errors_for(tmp_path)
+    assert any("entrance point is off edge 0" in err for err in errors)
+    assert any("outward unit normal" in err for err in errors)
+    assert any("reserved spans overlap" in err for err in errors)
+    assert any("garage_portal span is outside edge 2" in err for err in errors)
+
+
+def test_building_entrance_overrides_are_schema_checked(tmp_path: Path) -> None:
+    write_pack(
+        tmp_path,
+        "overrides",
+        GOOD,
+        {
+            "overrides.json": b'{"building_entrances": {"w1.0": {"edge": 0, "offset_m": -2}}}',
+        },
+    )
+    assert any(
+        "overrides.json: building_entrances/w1.0/offset_m" in err for err in errors_for(tmp_path)
+    )
+
+
 def test_missing_type_names_the_field(tmp_path: Path) -> None:
     manifest = {k: v for k, v in GOOD.items() if k != "type"}
     write_pack(tmp_path, "notype", manifest)
