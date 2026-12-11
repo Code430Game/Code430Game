@@ -7,12 +7,14 @@ const KIT := preload("res://assets/vegetation/kit/models.gd")
 const ARCHETYPES: PackedStringArray = ["broadleaf", "columnar", "conifer", "bush_round", "bush_low"]
 const RATIO := {"broadleaf": 0.35, "columnar": 0.2, "conifer": 0.22, "bush_round": 0.6, "bush_low": 0.9}
 const TRUNK := Color(0.32, 0.23, 0.16)
+## Impostor canopy colours (sRGB): the area-weighted mean leaf colour of each archetype's kit
+## models, so the switch at the LOD distance keeps the tree's colour (measured 2026-12-11).
 const LEAF := {
-	"broadleaf": Color(0.30, 0.46, 0.20),
-	"columnar": Color(0.27, 0.42, 0.19),
-	"conifer": Color(0.16, 0.30, 0.17),
-	"bush_round": Color(0.28, 0.42, 0.20),
-	"bush_low": Color(0.33, 0.45, 0.22),
+	"broadleaf": Color(0.34, 0.41, 0.31),
+	"columnar": Color(0.37, 0.43, 0.34),
+	"conifer": Color(0.29, 0.38, 0.25),
+	"bush_round": Color(0.29, 0.38, 0.25),
+	"bush_low": Color(0.29, 0.38, 0.25),
 }
 
 static var _cache: Dictionary[String, ArrayMesh] = {}

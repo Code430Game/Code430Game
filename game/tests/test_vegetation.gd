@@ -139,3 +139,26 @@ func test_downgrading_a_chunk_drops_lod0_and_lets_lod1_stand_in() -> void:
 	for child in chunk.get_node("vegetation").get_children():
 		assert_bool(String(child.name).ends_with("_lod1")).is_true()
 		assert_float((child as GeometryInstance3D).visibility_range_begin).is_equal(0.0)
+
+
+## The impostor canopy matches its kit models' mean leaf colour, so the LOD switch keeps the colour.
+func test_impostor_leaf_matches_the_kit_models() -> void:
+	for a: String in TreeMeshes.LEAF:
+		var sum := Vector3.ZERO
+		var area := 0.0
+		for model: String in TreeMeshes.models(a):
+			var arr := TreeMeshes.kit_mesh(model).surface_get_arrays(0)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for t in range(0, idx.size(), 3):
+				var col := c[idx[t]]
+				if col.g <= col.r:  # trunks and branches
+					continue
+				var w := (v[idx[t + 1]] - v[idx[t]]).cross(v[idx[t + 2]] - v[idx[t]]).length()
+				sum += Vector3(col.r, col.g, col.b) * w
+				area += w
+		var kit := sum / area  # linear, as the kit material reads it
+		var leaf: Color = TreeMeshes.LEAF[a]
+		var impostor := Vector3(pow(leaf.r, 2.2), pow(leaf.g, 2.2), pow(leaf.b, 2.2))  # canopy.gdshader decodes sRGB
+		assert_float((impostor - kit).length()).override_failure_message("%s impostor %s vs kit %s" % [a, impostor, kit]).is_less(0.01)
