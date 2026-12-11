@@ -11,7 +11,6 @@ extends Resource
 ## standing; how far the hips drop; the speed, as a share of walking.
 @export var crouch_height_share: float = 0.62
 @export var crouch_camera_share: float = 0.7
-@export var crouch_drop_m: float = 0.38
 @export var crouch_speed_share: float = 0.6
 @export var acceleration_mps2: float = 24.0
 @export var deceleration_mps2: float = 30.0

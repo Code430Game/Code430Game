@@ -39,6 +39,7 @@ check_packs() {
   ( cd "$ROOT/tools" && uv run python -m pack_tools lock check )
 }
 check_python() {
+  "$ROOT/scripts/fetch-art.sh" || return $?  # the clip baker's up-to-date test reads the libraries
   ( cd "$ROOT/tools" && uv sync --frozen --quiet && uv run ruff check . && uv run ruff format --check . && uv run pytest -q )
 }
 check_art() { "$ROOT/scripts/check-third-party.sh"; }

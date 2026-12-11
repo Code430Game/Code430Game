@@ -86,7 +86,7 @@ func test_a_covered_shot_marks_the_cover_and_hurts_the_car_not_the_person() -> v
 
 ## The crouch bends the legs and keeps the feet on the ground, even with a weapon held: the
 ## weapon clears the leg-move channel every frame, which once wiped the crouch and left the body
-## sunk a foot into the ground on straight legs.
+## sunk a foot into the ground on straight legs. The crouch is now a clip, faded in.
 func test_a_crouch_bends_the_legs_with_a_weapon_held() -> void:
 	_floor()
 	var p := _player(Vector3(0, 0.05, 0))
@@ -100,14 +100,49 @@ func test_a_crouch_bends_the_legs_with_a_weapon_held() -> void:
 	# What HeldWeapon does every frame with a gun out.
 	rig.leg_override = {}
 	rig.leg_weight = 0.0
+	rig.step_clips(0.5)
 	rig.repose()
 	var bend := rig.skeleton.get_bone_pose_rotation(shin).get_angle()
 	assert_float(bend).override_failure_message("the knee should be bent, not %.2f rad" % bend).is_greater(1.2)
 	var foot := (rig.bone_world(shin) * Vector3(0, -shin_len, 0)).y - p.global_position.y
 	assert_float(foot).override_failure_message("crouched, the foot is %.2f m from where it stood (%.2f)" % [foot, foot_standing]).is_equal_approx(foot_standing, 0.12)
 	p.set_crouching(false)
+	rig.step_clips(0.5)
 	rig.repose()
 	assert_float(rig.skeleton.get_bone_pose_rotation(shin).get_angle()).is_less(0.6)
+
+
+## Getting into a car while crouched stands the body up at once: car moves and the driver's seat
+## do not step the rig's clips, so a faded stand-up would leave the crouch on through the door
+## move and the drive.
+func test_standing_up_for_a_car_does_not_leave_the_crouch_on() -> void:
+	_floor()
+	var p := _player(Vector3(0, 0.05, 0))
+	await get_tree().physics_frame
+	var rig: CharacterRig = p.get("_rig")
+	p.set_crouching(true)
+	rig.step_clips(0.5)
+	assert_str(rig.clip_on("lower")).is_equal("Crouch_Idle_Loop")
+	p.set_crouching(false, 0.0)
+	rig.repose()
+	assert_str(rig.clip_on("lower")).is_equal("")
+	assert_float(rig.skeleton.get_bone_pose_rotation(CharacterMesh.bone_index("shin_l")).get_angle()).is_less(0.1)
+
+
+## Standing up normally and getting in before the fade ends: the stand-up is cut short too.
+func test_getting_in_mid_stand_up_clears_the_crouch() -> void:
+	_floor()
+	var p := _player(Vector3(0, 0.05, 0))
+	await get_tree().physics_frame
+	var rig: CharacterRig = p.get("_rig")
+	p.set_crouching(true)
+	rig.step_clips(0.5)
+	p.set_crouching(false)  # a normal stand-up, fading
+	rig.step_clips(0.05)
+	assert_str(rig.clip_playing("lower")).is_equal("Crouch_Idle_Loop")
+	p.set_crouching(false, 0.0)  # what getting in does
+	assert_str(rig.clip_playing("lower")).is_equal("")
+	assert_float(rig.skeleton.get_bone_pose_rotation(CharacterMesh.bone_index("shin_l")).get_angle()).is_less(0.1)
 
 
 ## Shooters aim at the body as it is: a crouched player's chest is lower, so misses streak past

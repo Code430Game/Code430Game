@@ -311,6 +311,7 @@ func _load_and_start(dir: String) -> void:
 	var t_doors := Time.get_ticks_msec()
 	var door_models := CAR_SCRIPT.prepare_doors()
 	print("testbed: doors cut for %d models in %d ms" % [door_models, Time.get_ticks_msec() - t_doors])
+	CharacterClips.load_all()  # add-character-animations: parsed here, not on the first crouch
 	_first_playable_ms = Time.get_ticks_msec() - t0
 	print("testbed: spawn ring %d chunks in %d ms; first playable at %d ms" % [ring, Time.get_ticks_msec() - t_ring, _first_playable_ms])
 	_spawn_transform = spawn

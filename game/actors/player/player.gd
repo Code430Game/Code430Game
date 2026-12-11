@@ -38,11 +38,12 @@ var _rig: CharacterRig = null
 
 var vehicle: VehicleBody3D = null
 const BODY_HEIGHT_M := 1.8  # standing, at profile height 1.0
-const CROUCH_LEG_WEIGHT := 0.85  # most of the crouch, a little of the walk still in the legs
-static var CROUCH_LEGS := {
-	"thigh_l": Quaternion(Vector3.RIGHT, 1.2), "thigh_r": Quaternion(Vector3.RIGHT, 1.2),
-	"shin_l": Quaternion(Vector3.RIGHT, -1.9), "shin_r": Quaternion(Vector3.RIGHT, -1.9),
-}
+## The crouch (add-character-animations 3.2): library clips, standing still and moving. The clip
+## lowers the hips itself, so the feet stay on the ground.
+const CROUCH_IDLE_CLIP := "Crouch_Idle_Loop"
+const CROUCH_WALK_CLIP := "Crouch_Fwd_Loop"
+const CROUCH_FADE_S := 0.2
+const CROUCH_WALK_MIN_MPS := 0.3
 var crouching: bool = false  # add-hit-locations-and-cover 2.3
 var _stand_height: float = 0.0
 var car_move: CarMove = null  # getting in or out through the door (add-car-doors-and-pull-outs 2.2)
@@ -308,7 +309,10 @@ func _physics_process(delta: float) -> void:
 	_orbit(delta)
 	_move(delta)
 	if _rig != null:
-		_rig.advance(delta, Vector3(velocity.x, 0.0, velocity.z).length())
+		var ground_speed := Vector3(velocity.x, 0.0, velocity.z).length()
+		if crouching:
+			_rig.play_clip(CROUCH_WALK_CLIP if ground_speed > CROUCH_WALK_MIN_MPS else CROUCH_IDLE_CLIP, "full", CROUCH_FADE_S)
+		_rig.advance(delta, ground_speed)
 	if not was_netted and stuck_s <= 0.0 and Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
 		var car := nearest_vehicle()
 		if car != null and car.get("take_by_request") == true:
@@ -506,8 +510,13 @@ func nearest_traffic_car() -> Node3D:
 ## Crouching (add-hit-locations-and-cover 2.3): the body, its collision and the camera lowered, the
 ## legs bent, moving at a crouched walk. Behind a car or a low wall most of the body is then
 ## covered (ShotCover); what rises above it can still be hit.
-func set_crouching(on: bool) -> void:
+## `fade_s` 0 stands up at once: a car move or the driver's seat does not step the rig's clips,
+## so it also cuts short a stand-up still fading out.
+func set_crouching(on: bool, fade_s: float = CROUCH_FADE_S) -> void:
 	if crouching == on:
+		if not on and fade_s == 0.0 and _rig != null and _rig_has_crouch():
+			_rig.stop_clip("full", 0.0)
+			_rig.repose()
 		return
 	crouching = on
 	var capsule := _shape.shape as CapsuleShape3D
@@ -520,10 +529,19 @@ func set_crouching(on: bool) -> void:
 		_shape.position.y = capsule.height * 0.5
 	_pivot.position.y = config.camera_height_m * (config.crouch_camera_share if on else 1.0)
 	if _rig != null:
-		_rig.stance_legs = CROUCH_LEGS if on else {}
-		_rig.stance_weight = CROUCH_LEG_WEIGHT if on else 0.0
-		_rig.position.y = -config.crouch_drop_m * float(profile.get("height", 1.0)) if on else 0.0
+		if on:
+			_rig.play_clip(CROUCH_IDLE_CLIP, "full", fade_s)
+		else:
+			_rig.stop_clip("full", fade_s)
 		_rig.repose()
+
+
+## A crouch clip is still on the body (playing, or fading out after standing up).
+func _rig_has_crouch() -> bool:
+	for slot in ["lower", "upper"]:
+		if _rig.clip_playing(slot) in [CROUCH_IDLE_CLIP, CROUCH_WALK_CLIP]:
+			return true
+	return false
 
 
 ## Where a shot at `place` (HitLocation: head, torso, legs) lands on this player right now: on
@@ -545,7 +563,7 @@ func hit_point(place: String) -> Vector3:
 func enter_vehicle(car: VehicleBody3D) -> void:
 	if car.get("driver_peer_id") != null and car.driver_peer_id != 0 and car.driver_peer_id != peer_id:
 		return
-	set_crouching(false)
+	set_crouching(false, 0.0)
 	vehicle = car
 	car.driver_peer_id = peer_id
 	_body_mesh.visible = false
@@ -615,7 +633,7 @@ func _driver_door(car: VehicleBody3D) -> CarDoor:
 
 
 func _start_move(kind: String, car: VehicleBody3D, door: CarDoor) -> void:
-	set_crouching(false)
+	set_crouching(false, 0.0)
 	_move_car = car
 	_shape.disabled = true  # scripted through the doorway: the body never fights the door or the car
 	velocity = Vector3.ZERO

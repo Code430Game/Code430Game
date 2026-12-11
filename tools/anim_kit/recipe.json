@@ -1,0 +1,100 @@
+{
+  "_comment": "add-character-animations: which library clips the game uses, and how our 11 bones follow the library's skeleton. `toward` sets a bone's rest direction from the library's rest pose (its arms are a T-pose, ours hang down). The library faces +Z with its left on +X; ours faces -Z with `_l` on +X (the body's right, the gun hand), so it is turned 180 degrees and sides are crossed.",
+  "fps": 30,
+  "turn_deg": 180,
+  "mapping": {
+    "hips": {
+      "joint": "pelvis",
+      "toward": "spine_01"
+    },
+    "spine": {
+      "joint": "spine_03",
+      "from": "spine_01",
+      "toward": "neck_01"
+    },
+    "head": {
+      "joint": "Head"
+    },
+    "upper_arm_l": {
+      "joint": "upperarm_r",
+      "toward": "lowerarm_r"
+    },
+    "forearm_l": {
+      "joint": "lowerarm_r",
+      "toward": "hand_r"
+    },
+    "upper_arm_r": {
+      "joint": "upperarm_l",
+      "toward": "lowerarm_l"
+    },
+    "forearm_r": {
+      "joint": "lowerarm_l",
+      "toward": "hand_l"
+    },
+    "thigh_l": {
+      "joint": "thigh_r",
+      "toward": "calf_r"
+    },
+    "shin_l": {
+      "joint": "calf_r",
+      "toward": "foot_r"
+    },
+    "thigh_r": {
+      "joint": "thigh_l",
+      "toward": "calf_l"
+    },
+    "shin_r": {
+      "joint": "calf_l",
+      "toward": "foot_l"
+    }
+  },
+  "sources": [
+    {
+      "file": "art/quaternius/universal_animation_library/UAL1_Standard.glb",
+      "clips": {
+        "Idle_Loop": {
+          "loop": true
+        },
+        "Walk_Loop": {
+          "loop": true
+        },
+        "Jog_Fwd_Loop": {
+          "loop": true
+        },
+        "Crouch_Idle_Loop": {
+          "loop": true
+        },
+        "Crouch_Fwd_Loop": {
+          "loop": true
+        },
+        "Pistol_Idle_Loop": {
+          "loop": true
+        },
+        "Pistol_Aim_Up": {},
+        "Pistol_Aim_Neutral": {},
+        "Pistol_Aim_Down": {},
+        "Pistol_Shoot": {},
+        "Pistol_Reload": {},
+        "Hit_Chest": {},
+        "Hit_Head": {},
+        "Punch_Jab": {},
+        "Punch_Cross": {},
+        "Interact": {},
+        "Push_Loop": {
+          "loop": true
+        },
+        "Sitting_Exit": {},
+        "Driving_Loop": {
+          "loop": true
+        }
+      }
+    },
+    {
+      "file": "art/quaternius/universal_animation_library_2/UAL2_Standard.glb",
+      "clips": {
+        "OverhandThrow": {},
+        "Hit_Knockback": {}
+      }
+    }
+  ]
+}
