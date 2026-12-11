@@ -22,10 +22,16 @@
       walkers' range); traffic stays one MultiMesh farther out
 
 ## 3. Pulling out
+The pull-outs (3.1, 3.4, 4.2) use `add-character-animations` paired moves (its task 3.4): the
+puller and the person pulled play matched one-shots, timed together and placed at the door.
+
 - [ ] 3.1 Pull a driver out of a stopped or slow car; the car gets away if it speeds up first;
       the driver's reaction follows the tone; tests
 - [ ] 3.2 Taking an occupied traffic car is a pull-out; parked cars stay empty; tests
 - [ ] 3.3 Crimes: a pull-out is a theft where seen, as taking a car is today
+- [ ] 3.4 Passengers (human, 2026-12-11): some traffic cars carry a front passenger, drawn
+      seated as the driver is (after 2.3). Taking the car pulls them out at the passenger door,
+      or they get out and flee, by tone; tests
 
 ## 4. Police
 - [ ] 4.1 Officers on foot chase a driving player within range instead of returning at 8 km/h;
