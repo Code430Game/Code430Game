@@ -36,7 +36,9 @@ before it started.
 ## How to release
 
 The zips are built on GitHub's runners by `.github/workflows/release.yml`, from exactly the
-tagged commit, so nothing on a maintainer's machine ends up in them.
+tagged commit, so nothing on a maintainer's machine ends up in them. Immutable releases are on
+(`docs/github-setup.md`): a published release can't be changed, so everything is checked while
+it is a draft.
 
 1. Check that `main`'s latest CI run passed: `gh run list -b main -w ci.yml -L 1`.
 2. Tag the commit on `main` and push the tag:
