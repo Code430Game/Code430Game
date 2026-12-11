@@ -101,12 +101,15 @@ func _physics_process(delta: float) -> void:
 		_reload_left -= delta
 		if _reload_left <= 0.0:
 			weapons.reload()
-	var active := player != null and not player.is_driving() and not get_tree().paused and player.stuck_s <= 0.0
+	# Getting in or out through the door counts as in the car: the accelerator is the fire trigger,
+	# and pressing it as the door shut fired the on-foot gun (Deck, 2026-12-10).
+	var on_foot := player != null and not player.is_driving() and not player.in_car_move()
+	var active := on_foot and not get_tree().paused and player.stuck_s <= 0.0
 	_ensure_held()
 	if held != null:
-		held.set_weapon(weapons.current() if player != null and not player.is_driving() else {})
+		held.set_weapon(weapons.current() if on_foot else {})
 	if tile != null:
-		tile.visible = player != null and not player.is_driving()
+		tile.visible = on_foot
 	if not active:
 		if wheel != null:
 			wheel.close(false)
