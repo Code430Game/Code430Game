@@ -129,3 +129,27 @@ func test_crouch_clips_keep_the_lowest_foot_on_the_ground() -> void:
 					var sole := rig.skeleton.get_bone_global_pose(i) * Vector3(0, -CharacterMesh.bone_pivot(i, rig.profile).y, 0)
 					lowest = minf(lowest, sole.y)
 				assert_float(lowest).override_failure_message("%s body %d: the lowest foot is at %.3f m" % [clip, body, lowest]).is_equal_approx(0.0, 0.02)
+
+
+func test_the_feet_stay_on_the_ground_through_a_crouch_fade() -> void:
+	## Mid-fade the legs are part walk, part clip; the hips are solved for that blend, not lerped
+	## between two plantings (which floated the feet about 9 cm halfway).
+	var rig := _rig()
+	rig.play_clip("Crouch_Idle_Loop", "full", 0.2)
+	for k in range(10):
+		rig.step_clips(0.02)
+		rig.repose()
+		assert_float(_lowest_sole(rig)).override_failure_message("fading in, step %d: the lowest foot is at %.3f m" % [k, _lowest_sole(rig)]).is_equal_approx(0.0, 0.02)
+	rig.stop_clip("full", 0.2)
+	for k in range(9):
+		rig.step_clips(0.02)
+		rig.repose()
+		assert_float(_lowest_sole(rig)).override_failure_message("fading out, step %d: the lowest foot is at %.3f m" % [k, _lowest_sole(rig)]).is_equal_approx(0.0, 0.02)
+
+
+func _lowest_sole(rig: CharacterRig) -> float:
+	var lowest := INF
+	for shin in ["shin_l", "shin_r"]:
+		var i := CharacterMesh.bone_index(shin)
+		lowest = minf(lowest, (rig.skeleton.get_bone_global_pose(i) * Vector3(0, -CharacterMesh.bone_pivot(i, rig.profile).y, 0)).y)
+	return lowest

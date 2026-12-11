@@ -10,9 +10,10 @@ uv run python -m anim_kit.bake           # write clips.json
 uv run python -m anim_kit.bake --check   # fail if the committed file is stale (pytest runs this)
 ```
 
-To see the clips on our people:
+To see the clips on our people (from the repository root):
 
 ```
+cd ..
 Godot --path game res://scenes/character_lineup.tscn -- --clips=all --screenshot=/tmp/clips.png
 ```
 

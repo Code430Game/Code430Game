@@ -224,16 +224,16 @@ func _pose() -> void:
 		skeleton.set_bone_pose_rotation(i, _bone_rotation(name, pose, bone_override))
 	var hips := CharacterMesh.bone_index("hips")
 	var rest := skeleton.get_bone_rest(hips).origin
-	var y := rest.y + float(pose.get("hips_bob", 0.0))
 	var lower_w: float = _clip_w.get("hips", 0.0)
+	var y := rest.y + float(pose.get("hips_bob", 0.0)) * (1.0 - lower_w)
 	if lower_w > 0.0:
-		# Plant the lowest foot where the clip has it: hips at the height that puts it there.
+		# Plant the lowest foot of the pose as blended (the legs are already part walk, part clip):
+		# the hips at the height that puts it where the clip has it, scaled by the clip's share.
 		skeleton.set_bone_pose_position(hips, rest)
 		var lowest := INF
 		for shin: int in _shin_len:
 			lowest = minf(lowest, (skeleton.get_bone_global_pose(shin) * Vector3(0.0, -float(_shin_len[shin]), 0.0)).y)
-		var planted := rest.y + feet * rest.y / CharacterClips.REF_HIPS_M - lowest
-		y = lerpf(y, planted, lower_w)
+		y += lower_w * feet * rest.y / CharacterClips.REF_HIPS_M - lowest
 	skeleton.set_bone_pose_position(hips, Vector3(rest.x, y, rest.z))
 
 

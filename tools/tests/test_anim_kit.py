@@ -87,7 +87,7 @@ def _glb(animations: dict[str, dict[str, list]]) -> bytes:
     return struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body
 
 
-def _our_world(local: dict) -> dict:
+def _our_world(local: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     world = {}
     for bone, parent, _ in RIG:
         m = quat_to_matrix(local[bone])
@@ -95,11 +95,11 @@ def _our_world(local: dict) -> dict:
     return world
 
 
-def _direction(local: dict, bone: str) -> np.ndarray:
+def _direction(local: dict[str, np.ndarray], bone: str) -> np.ndarray:
     return _our_world(local)[bone] @ np.array(OUR_DIRECTION[bone], dtype=float)
 
 
-def test_reads_animation_channels():
+def test_reads_animation_channels() -> None:
     g = Gltf(_glb({"Raise": {"upperarm_r": [(0.0, [0, 0, 0, 1]), (1.0, QUARTER_Y)]}}))
     clip = g.clips()["Raise"]
     assert clip.length == pytest.approx(1.0)
@@ -107,7 +107,7 @@ def test_reads_animation_channels():
     assert np.degrees(2 * math.acos(half[3])) == pytest.approx(45.0, abs=0.01)
 
 
-def test_a_t_pose_is_copied_by_direction():
+def test_a_t_pose_is_copied_by_direction() -> None:
     """The library's rest (a T-pose) comes out as our body in a T-pose: arms straight out to the
     sides (our `_l` on +X), legs and spine straight, nothing raised."""
     g = Gltf(_glb({"T": {"pelvis": [(0.0, [0, 0, 0, 1])]}}))
@@ -126,7 +126,7 @@ def test_a_t_pose_is_copied_by_direction():
     assert feet == pytest.approx(0.0)
 
 
-def test_the_library_gun_arm_is_our_gun_arm_raised_forward():
+def test_the_library_gun_arm_is_our_gun_arm_raised_forward() -> None:
     """The library's right arm swung forward (to +Z, its facing) is our `_l` arm (the body's
     right, the gun hand) pointing to -Z, our facing; the forearm follows it."""
     g = Gltf(_glb({"Aim": {"upperarm_r": [(0.0, QUARTER_Y)]}}))
@@ -136,7 +136,7 @@ def test_the_library_gun_arm_is_our_gun_arm_raised_forward():
     assert _direction(local, "upper_arm_r") == pytest.approx([-1, 0, 0], abs=1e-6)
 
 
-def test_a_crouch_bends_the_knees_with_the_feet_planted():
+def test_a_crouch_bends_the_knees_with_the_feet_planted() -> None:
     """Both thighs forward and knees back with the pelvis lowered to match: the legs bend, and
     the lowest foot stays on the ground (feet 0)."""
     fwd = [math.sin(-math.pi / 4), 0, 0, math.cos(-math.pi / 4)]  # -90 about X: down to +Z
@@ -153,7 +153,7 @@ def test_a_crouch_bends_the_knees_with_the_feet_planted():
     assert feet == pytest.approx(0.0, abs=1e-9)
 
 
-def test_a_raised_body_lifts_the_feet():
+def test_a_raised_body_lifts_the_feet() -> None:
     """The whole skeleton 0.2 m up (a jump): the feet are 0.2 m up, at our hips' scale."""
     g = Gltf(_glb({"Jump": {"pelvis": [(0.0, [0, 0, 0, 1])]}}))
     clip = g.clips()["Jump"]
@@ -163,22 +163,22 @@ def test_a_raised_body_lifts_the_feet():
     assert feet == pytest.approx(0.2 * 0.88 / 0.9)
 
 
-def test_quaternion_round_trip():
+def test_quaternion_round_trip() -> None:
     q = np.array([0.1, -0.4, 0.3, 0.86])
     q /= np.linalg.norm(q)
     assert matrix_to_quat(quat_to_matrix(q)) == pytest.approx(q)
 
 
-def test_recipe_maps_every_bone():
+def test_recipe_maps_every_bone() -> None:
     assert set(RECIPE["mapping"]) == {b for b, _, _ in RIG}
 
 
-def test_committed_clips_are_up_to_date():
+def test_committed_clips_are_up_to_date() -> None:
     """The committed clips.json is what the recipe bakes from the committed library files."""
     assert bake.main(["--check"]) == 0
 
 
-def test_clips_have_whole_frames_and_unit_rotations():
+def test_clips_have_whole_frames_and_unit_rotations() -> None:
     data = json.loads(bake.OUT.read_text())
     assert data["bones"] == [b for b, _, _ in RIG]
     for name, clip in data["clips"].items():

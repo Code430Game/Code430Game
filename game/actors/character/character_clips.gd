@@ -10,14 +10,16 @@ const PATH := "res://assets/people/clips.json"
 const REF_HIPS_M := 0.88
 
 static var _fps: float = 30.0
+static var _loaded := false  # tried once, whether or not it worked: a bad file is reported once
 static var _clips: Dictionary = {}  # name -> {"loop", "length", "frames", "feet": PackedFloat32Array, "rot": {bone: Array[Quaternion]}}
 
 
 ## Loads the clips (once). Call it under a loading screen so the first clip played does not
 ## parse the file mid-game.
 static func load_all() -> void:
-	if not _clips.is_empty():
+	if _loaded:
 		return
+	_loaded = true
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if not parsed is Dictionary:
 		push_error("CharacterClips: %s did not parse" % PATH)

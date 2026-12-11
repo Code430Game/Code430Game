@@ -37,7 +37,7 @@ class Clip:
 
 
 class Gltf:
-    def __init__(self, data: bytes):
+    def __init__(self, data: bytes) -> None:
         if data[:4] != b"glTF":
             raise ValueError("not a binary glTF")
         json_len = struct.unpack("<I", data[12:16])[0]

@@ -510,7 +510,8 @@ func nearest_traffic_car() -> Node3D:
 ## Crouching (add-hit-locations-and-cover 2.3): the body, its collision and the camera lowered, the
 ## legs bent, moving at a crouched walk. Behind a car or a low wall most of the body is then
 ## covered (ShotCover); what rises above it can still be hit.
-func set_crouching(on: bool) -> void:
+## `fade_s` 0 stands up at once: a car move or the driver's seat does not step the rig's clips.
+func set_crouching(on: bool, fade_s: float = CROUCH_FADE_S) -> void:
 	if crouching == on:
 		return
 	crouching = on
@@ -525,9 +526,9 @@ func set_crouching(on: bool) -> void:
 	_pivot.position.y = config.camera_height_m * (config.crouch_camera_share if on else 1.0)
 	if _rig != null:
 		if on:
-			_rig.play_clip(CROUCH_IDLE_CLIP, "full", CROUCH_FADE_S)
+			_rig.play_clip(CROUCH_IDLE_CLIP, "full", fade_s)
 		else:
-			_rig.stop_clip("full", CROUCH_FADE_S)
+			_rig.stop_clip("full", fade_s)
 		_rig.repose()
 
 
@@ -550,7 +551,7 @@ func hit_point(place: String) -> Vector3:
 func enter_vehicle(car: VehicleBody3D) -> void:
 	if car.get("driver_peer_id") != null and car.driver_peer_id != 0 and car.driver_peer_id != peer_id:
 		return
-	set_crouching(false)
+	set_crouching(false, 0.0)
 	vehicle = car
 	car.driver_peer_id = peer_id
 	_body_mesh.visible = false
@@ -620,7 +621,7 @@ func _driver_door(car: VehicleBody3D) -> CarDoor:
 
 
 func _start_move(kind: String, car: VehicleBody3D, door: CarDoor) -> void:
-	set_crouching(false)
+	set_crouching(false, 0.0)
 	_move_car = car
 	_shape.disabled = true  # scripted through the doorway: the body never fights the door or the car
 	velocity = Vector3.ZERO

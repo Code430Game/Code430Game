@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from anim_kit.gltf import Gltf, matrix_to_quat, sample, world_transforms
+from anim_kit.gltf import Clip, Gltf, matrix_to_quat, sample, world_transforms
 
 # Our rig: name, parent, rest pivot (CharacterMesh.BONES, profile height 1.0).
 RIG = [
@@ -68,7 +68,7 @@ def _rotation(m: np.ndarray) -> np.ndarray:
 
 
 class Retargeter:
-    def __init__(self, gltf: Gltf, mapping: dict[str, dict], turn_deg: float = 0.0):
+    def __init__(self, gltf: Gltf, mapping: dict[str, dict], turn_deg: float = 0.0) -> None:
         """`mapping`: our bone -> {"joint": the source joint it turns with, "toward": the joint
         its direction points to, "from": where that direction starts (default the joint)}. With
         `from`, the bone points along the chord (a whole spine) while its twist follows `joint`."""
@@ -95,10 +95,10 @@ class Retargeter:
         self.feet = [gltf.index[f] for f in FEET if f in gltf.index]
         self.feet_rest_y = min(float(rest[f][1, 3]) for f in self.feet)
 
-    def _world(self, overrides) -> dict[int, np.ndarray]:
+    def _world(self, overrides: dict[tuple[int, str], np.ndarray]) -> dict[int, np.ndarray]:
         return {i: self.turn @ m for i, m in world_transforms(self.gltf, overrides).items()}
 
-    def frame(self, clip, t: float) -> tuple[dict[str, np.ndarray], float]:
+    def frame(self, clip: Clip, t: float) -> tuple[dict[str, np.ndarray], float]:
         """Our bones' local rotations (x, y, z, w) at time t, and how far the lowest foot is
         above where it stands at rest (0 planted, more in a jump), at our hips' height. The game
         sets the hips so our own lowest foot lands there, whatever our legs' proportions."""

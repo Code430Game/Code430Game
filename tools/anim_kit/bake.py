@@ -10,6 +10,8 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from anim_kit.gltf import Gltf
 from anim_kit.retarget import RIG, Retargeter
 
@@ -19,7 +21,7 @@ OUT = ROOT / "game" / "assets" / "people" / "clips.json"
 DECIMALS = 4
 
 
-def _round(values) -> list[float]:
+def _round(values: np.ndarray) -> list[float]:
     return [round(float(v), DECIMALS) + 0.0 for v in values]  # + 0.0: no "-0.0"
 
 

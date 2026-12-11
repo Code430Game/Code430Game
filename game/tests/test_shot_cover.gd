@@ -110,3 +110,20 @@ func test_a_crouch_bends_the_legs_with_a_weapon_held() -> void:
 	rig.step_clips(0.5)
 	rig.repose()
 	assert_float(rig.skeleton.get_bone_pose_rotation(shin).get_angle()).is_less(0.6)
+
+
+## Getting into a car while crouched stands the body up at once: car moves and the driver's seat
+## do not step the rig's clips, so a faded stand-up would leave the crouch on through the door
+## move and the drive.
+func test_standing_up_for_a_car_does_not_leave_the_crouch_on() -> void:
+	_floor()
+	var p := _player(Vector3(0, 0.05, 0))
+	await get_tree().physics_frame
+	var rig: CharacterRig = p.get("_rig")
+	p.set_crouching(true)
+	rig.step_clips(0.5)
+	assert_str(rig.clip_on("lower")).is_equal("Crouch_Idle_Loop")
+	p.set_crouching(false, 0.0)
+	rig.repose()
+	assert_str(rig.clip_on("lower")).is_equal("")
+	assert_float(rig.skeleton.get_bone_pose_rotation(CharacterMesh.bone_index("shin_l")).get_angle()).is_less(0.1)
