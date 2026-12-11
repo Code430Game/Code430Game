@@ -103,6 +103,15 @@ static func line_clear(shooter: Node3D, from: Vector3, to: Vector3, friends: Arr
 	return shooter.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
+## Where a shooter aims at `target`: the chest of the body as it is now (crouched, standing or
+## in a car's seat) for anyone who says where that is, else 1 m up. A fixed 1 m sent misses
+## at a crouching player's head height, past a body that was lower.
+static func aim_point(target: Node3D) -> Vector3:
+	if target.has_method("hit_point"):
+		return target.call("hit_point", HitLocation.TORSO)
+	return target.global_position + Vector3.UP * 1.0
+
+
 ## Where a miss lands: beside the target, `0.6` to `1.6` m off the line, at chest height or
 ## into the ground.
 static func miss_point(from: Vector3, target: Vector3, rng: RandomNumberGenerator) -> Vector3:

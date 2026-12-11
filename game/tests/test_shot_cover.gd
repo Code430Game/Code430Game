@@ -108,3 +108,28 @@ func test_a_crouch_bends_the_legs_with_a_weapon_held() -> void:
 	p.set_crouching(false)
 	rig.repose()
 	assert_float(rig.skeleton.get_bone_pose_rotation(shin).get_angle()).is_less(0.6)
+
+
+## Shooters aim at the body as it is: a crouched player's chest is lower, so misses streak past
+## at that height (a fixed 1 m sent them by a crouching player's head), and the firing line is
+## checked to it. Anything without a hit point is still aimed at 1 m up.
+func test_shots_aim_at_a_crouched_body_not_where_it_stood() -> void:
+	_floor()
+	var p := _player(Vector3(0, 0.05, 0))
+	await get_tree().physics_frame
+	var standing := ShotOdds.aim_point(p).y - p.global_position.y
+	p.set_crouching(true)
+	var crouched := ShotOdds.aim_point(p).y - p.global_position.y
+	assert_float(crouched).override_failure_message("crouched, aimed %.2f m up (standing %.2f)" % [crouched, standing]).is_less(standing - 0.3)
+	assert_float(crouched).is_less(0.9)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var from := Vector3(0, 1.4, -15)
+	for i in range(40):
+		var past := ShotOdds.miss_point(from, ShotOdds.aim_point(p), rng)
+		assert_float(past.y - p.global_position.y).is_less(crouched + 0.61)
+	var post: Node3D = auto_free(Node3D.new())
+	add_child(post)
+	post.global_position = Vector3(5, 0, 0)
+	assert_vector(ShotOdds.aim_point(post)).is_equal(Vector3(5, 1, 0))
+	p.set_crouching(false)
