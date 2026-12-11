@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 23  # underpass roofs and portals follow the cover profile
+const GENERATOR_VERSION := 24  # yard props exclude the runtime shrub instances and proxies
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts
@@ -52,6 +52,10 @@ static func export_all(pack: MapPack) -> int:
 		if heights == null:
 			continue
 		var chunk := pack.build_chunk(coord, heights, road_result, false)
+		# Keep the cache for static geometry. Plant batches are rebuilt at load time.
+		for child: Node in chunk.get_children():
+			if child is TreeMeshes.PlantBatches:
+				child.free()
 		if export_chunk(chunk, out_dir.path_join("chunk_%d_%d.glb" % [coord.x, coord.y])) == OK:
 			count += 1
 		chunk.free()

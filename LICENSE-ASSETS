@@ -28,3 +28,7 @@ Exceptions
 - Third-party addons keep their own licenses (for example
   game/addons/gdUnit4, MIT).
 - Community packs choose their own license, declared in their pack.json.
+
+Quaternius Ultimate Nature Pack
+- art/quaternius/ultimate_nature/ and game/assets/vegetation/kit/ contain models
+  by Quaternius (https://quaternius.com), CC0 1.0 Universal.

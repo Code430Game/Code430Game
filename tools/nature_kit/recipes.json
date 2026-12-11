@@ -1,0 +1,24 @@
+{
+  "archetypes": {
+    "broadleaf": ["CommonTree_4", "BirchTree_1"],
+    "columnar": ["BirchTree_2", "BirchTree_5"],
+    "conifer": ["PineTree_4", "PineTree_5"],
+    "bush_round": ["Bush_1", "Bush_2", "BushBerries_2"],
+    "bush_low": ["Bush_2", "Plant_4"]
+  },
+  "yard_shrubs": ["Bush_2", "Plant_4"],
+  "snow": {
+    "CommonTree_4": "CommonTree_Snow_4",
+    "BirchTree_1": "BirchTree_Snow_1",
+    "BirchTree_2": "BirchTree_Snow_2",
+    "BirchTree_5": "BirchTree_Snow_5",
+    "PineTree_4": "PineTree_Snow_4",
+    "PineTree_5": "PineTree_Snow_5",
+    "Bush_1": "Bush_Snow_1",
+    "Bush_2": "Bush_Snow_2",
+    "BushBerries_2": null,
+    "Plant_4": null
+  },
+  "hedge_green": ["Bush_2", "Green"],
+  "snow_colour": ["Bush_Snow_2", "Snow"]
+}

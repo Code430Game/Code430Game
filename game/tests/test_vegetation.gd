@@ -1,24 +1,37 @@
 extends GdUnitTestSuite
-## add-vegetation 2.x: archetype budgets, per-chunk caps that keep mapped trees, trunks on
-## street trees, and green areas for the maps.
+## Kit models and impostors, seasonal swaps, per-chunk caps, street-tree collision and map areas.
 
 const PACK_ID := "code430.ottawa-centretown"
 
 
-func test_archetypes_stay_under_their_triangle_budgets() -> void:
-	for a in TreeMeshes.ARCHETYPES:
-		var lod0 := TreeMeshes.triangles(TreeMeshes.mesh(a, 0))
-		var lod1 := TreeMeshes.triangles(TreeMeshes.mesh(a, 1))
-		var budget := 40 if TreeMeshes.is_bush(a) else 150
-		assert_int(lod0).override_failure_message("%s LOD0 has %d triangles" % [a, lod0]).is_less_equal(budget)
-		assert_int(lod1).override_failure_message("%s LOD1 has %d triangles" % [a, lod1]).is_less(lod0)
-		assert_int(lod1).is_less_equal(30)
+func test_archetypes_use_kit_models_and_keep_the_impostor() -> void:
+	for archetype: String in TreeMeshes.ARCHETYPES:
+		var impostor := TreeMeshes.mesh(archetype, 1)
+		assert_int(TreeMeshes.triangles(impostor)).is_less_equal(30)
+		assert_bool(impostor.resource_path.begins_with("res://assets/vegetation/kit/")).is_false()
+		var models := TreeMeshes.models(archetype)
+		assert_int(models.size()).is_greater(1)
+		for i in range(models.size()):
+			var dry := TreeMeshes.mesh(archetype, 0, false, i)
+			var snow := TreeMeshes.mesh(archetype, 0, true, i)
+			assert_str(dry.resource_path).starts_with("res://assets/vegetation/kit/%s.glb" % models[i])
+			assert_str(snow.resource_path).starts_with("res://assets/vegetation/kit/%s_snow.glb" % models[i])
+			assert_int(dry.get_surface_count()).is_equal(1)
+			assert_int(TreeMeshes.triangles(dry)).is_greater(TreeMeshes.triangles(impostor))
+			var bounds := dry.get_aabb()
+			var winter := snow.get_aabb()
+			assert_float(bounds.position.y).is_equal_approx(0.0, 0.01)
+			assert_float(bounds.size.y).is_equal_approx(1.0, 0.01)
+			for axis in range(3):
+				var tolerance: float = bounds.size[axis] * 0.05
+				assert_float(winter.position[axis]).is_equal_approx(bounds.position[axis], tolerance)
+				assert_float(winter.end[axis]).is_equal_approx(bounds.end[axis], tolerance)
 
 
 func test_both_presets_declare_vegetation() -> void:
 	var presets := Settings.load_presets(Settings.PRESETS_PATH)
 	for name: String in ["deck", "high"]:
-		for key in ["vegetation_trees_per_chunk", "vegetation_bushes_per_chunk", "vegetation_lod0_m", "vegetation_sway"]:
+		for key in ["vegetation_trees_per_chunk", "vegetation_bushes_per_chunk", "vegetation_lod0_m", "vegetation_lod_bias", "vegetation_sway"]:
 			assert_bool((presets[name] as Dictionary).has(key)).override_failure_message("%s lacks %s" % [name, key]).is_true()
 	assert_bool(presets["deck"]["vegetation_sway"]).is_false()
 	assert_bool(presets["high"]["vegetation_sway"]).is_true()
@@ -51,17 +64,60 @@ func test_a_near_chunk_gets_both_lods_and_street_tree_trunks() -> void:
 	assert_object(trunks).is_not_null()
 	var lod0 := 0
 	var lod1 := 0
-	for child in chunk.get_node("vegetation").get_children():
+	var bounds_by_cell := {}  # every batch in a cell switches at the same distance
+	for child: TreeMeshes.SeasonalBatch in chunk.get_node("vegetation").get_children():
+		var parts := String(child.name).split("_")
+		var cell := "%s_%s" % [parts[-3], parts[-2]]  # veg_<model>_c<x>_<z>_lod<n>
+		var aabb := child.multimesh.custom_aabb
+		if not bounds_by_cell.has(cell):
+			bounds_by_cell[cell] = aabb
+		assert_bool(aabb == bounds_by_cell[cell]).is_true()
+		# A cell's centre stays near its plants: the switch distance tracks the player's
+		# distance to the trees, not to the middle of a 256 m chunk.
+		assert_float(maxf(aabb.size.x, aabb.size.z)).is_less(VegetationBuilder.CELL_M + 40.0)
 		if String(child.name).ends_with("_lod0"):
-			lod0 += 1
+			lod0 += child.multimesh.instance_count
 		elif String(child.name).ends_with("_lod1"):
-			lod1 += 1
+			lod1 += child.multimesh.instance_count
 	assert_int(lod0).is_greater(0)
 	assert_int(lod1).is_equal(lod0)
 	var mid: Node3D = auto_free(Node3D.new())
 	assert_object(VegetationBuilder.add_to_chunk(mid, by_chunk[coord], false)).is_null()  # MID: no trunks
 	for child in mid.get_node("vegetation").get_children():
 		assert_bool(String(child.name).ends_with("_lod1")).is_true()
+
+
+func test_fixture_plants_switch_with_ground_snow_and_keep_their_instances() -> void:
+	var entry := {"trees": [], "bushes": []}
+	var models := {}
+	for seed in range(16):
+		entry["trees"].append([float(seed), 10.0, 0.0, "broadleaf", 8.0, 3.0, seed, "row"])
+		models[TreeMeshes.variant_for_seed("broadleaf", seed)] = true
+	assert_int(models.size()).is_equal(TreeMeshes.models("broadleaf").size())
+	var chunk: Node3D = auto_free(Node3D.new())
+	VegetationBuilder.add_to_chunk(chunk, entry, true)
+	var plants := chunk.get_node("vegetation") as TreeMeshes.PlantBatches
+	var weather: WeatherController = auto_free(WeatherController.new())
+	weather.ground_snow_changed.connect(plants.set_snow)
+	var batches: Array[MultiMesh] = []
+	var counts: Array[int] = []
+	for child: TreeMeshes.SeasonalBatch in plants.get_children():
+		assert_object(child.multimesh.mesh).is_same(child.dry)
+		batches.append(child.multimesh)
+		counts.append(child.multimesh.instance_count)
+	assert_int(plants.get_child_count()).is_equal(models.size() + 1)
+	weather.snow_cover = 0.001
+	for i in range(plants.get_child_count()):
+		var child := plants.get_child(i) as TreeMeshes.SeasonalBatch
+		assert_object(child.multimesh.mesh).is_same(child.winter)
+		assert_int(child.multimesh.instance_count).is_equal(counts[i])
+		assert_object(child.multimesh).is_same(batches[i])
+	weather.snow_cover = 0.0
+	for i in range(plants.get_child_count()):
+		var child := plants.get_child(i) as TreeMeshes.SeasonalBatch
+		assert_object(child.multimesh.mesh).is_same(child.dry)
+		assert_int(child.multimesh.instance_count).is_equal(counts[i])
+		assert_object(child.multimesh).is_same(batches[i])
 
 
 func test_green_areas_load_for_the_maps() -> void:

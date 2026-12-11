@@ -35,6 +35,24 @@ func test_spawn_ring_is_built_now_with_collision() -> void:
 	assert_object(node.get_node_or_null("terrain_lod0")).is_not_null()
 
 
+func test_queued_vegetation_uses_the_season_at_attachment() -> void:
+	var chunk := Node3D.new()
+	var row := [2.0, 4.0, 6.0, "broadleaf", 8.0, 3.0, 42, "scatter"]
+	VegetationBuilder.add_to_chunk(chunk, {"trees": [row]}, true)
+	_streamer._add_parts(Vector2i.ZERO, {"node": chunk, "tier": MapPack.Tier.NEAR, "collision_meshes": []})
+	assert_object(chunk.get_node_or_null("vegetation")).is_null()
+	var weather: WeatherController = auto_free(WeatherController.new())
+	weather.ground_snow_changed.connect(_streamer.set_snow)
+	weather.snow_cover = 0.05
+	_streamer.flush()
+	var plants := chunk.get_node("vegetation") as TreeMeshes.PlantBatches
+	for batch: TreeMeshes.SeasonalBatch in plants.get_children():
+		assert_object(batch.multimesh.mesh).is_same(batch.winter)
+	weather.snow_cover = 0.0
+	for batch: TreeMeshes.SeasonalBatch in plants.get_children():
+		assert_object(batch.multimesh.mesh).is_same(batch.dry)
+
+
 func test_build_now_finishes_collision_for_an_already_streaming_chunk() -> void:
 	var spawn := _pack.spawn_transform().origin
 	var here := _coord_at(spawn)

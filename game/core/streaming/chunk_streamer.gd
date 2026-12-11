@@ -41,8 +41,9 @@ var _ready: Dictionary = {}  # Vector2i -> parts, built and waiting for the per-
 var _failed: Dictionary = {}  # Vector2i -> true
 var _results: Dictionary = {}  # written by worker threads under _mutex
 var _shape_queue: Array = []  # [[StaticBody3D, CollisionShape3D], ...] shapes still to attach
-var _mesh_queue: Array = []  # [[Node3D, Node], ...] mesh instances still to add to their chunk
+var _mesh_queue: Array = []  # [[Node3D, Node, coord], ...] mesh instances still to add to their chunk
 var _mutex := Mutex.new()
+var _snow := false
 ## Build chunks on worker threads. Off under the headless (dummy) renderer, as in CI and the
 ## tests: its mesh storage is not thread-safe, and chunk tasks creating meshes at once
 ## corrupted it ("Attempting to initialize the wrong RID", "Parameter mem is null", and the
@@ -61,6 +62,21 @@ func setup(p: MapPack, w: Node3D) -> void:
 	use_glb = pack.districts.is_empty() and GlbChunks.chunks_are_current(pack.pack_dir)
 	if not use_glb and DirAccess.dir_exists_absolute(pack.pack_dir.path_join("chunks")):
 		push_warning("ChunkStreamer: %s/chunks is stale or unverified; generating meshes" % pack.pack_dir)
+
+
+## Changes the season of landed plants. Queued batches use this value when they attach.
+func set_snow(snow: bool) -> void:
+	if _snow == snow:
+		return
+	_snow = snow
+	for chunk: Dictionary in _chunks.values():
+		_apply_chunk_snow(chunk["node"])
+
+
+func _apply_chunk_snow(node: Node3D) -> void:
+	for child: Node in node.get_children():
+		if child is TreeMeshes.PlantBatches:
+			child.set_snow(_snow)
 
 
 func _exit_tree() -> void:
@@ -228,13 +244,11 @@ func _build_parts(coord: Vector2i, tier: int) -> Dictionary:
 	if entry.is_empty():
 		return {}
 	if use_glb:
-		var glb := pack.pack_dir.path_join("chunks").path_join("chunk_%d_%d.glb" % [coord.x, coord.y])
-		if FileAccess.file_exists(glb):
-			var parts := GlbChunks.import_chunk_parts(glb, pack.materials(), tier)
-			if not parts.is_empty():
-				if tier >= MapPack.Tier.NEAR:
-					MapPack.prepare_shapes(parts)
-				return parts
+		var cached := pack.cached_chunk_parts(coord, entry, tier)
+		if not cached.is_empty():
+			if tier >= MapPack.Tier.NEAR:
+				MapPack.prepare_shapes(cached)
+			return cached
 	var heights := pack.terrain_heights(entry)
 	if heights == null:
 		return {}
@@ -290,13 +304,14 @@ func _add_parts(coord: Vector2i, parts: Dictionary) -> void:
 		old["node"].queue_free()
 	var node: Node3D = parts["node"]
 	if parts.get("immediate", false):
+		_apply_chunk_snow(node)
 		if int(parts["tier"]) >= MapPack.Tier.NEAR:
 			MapPack.attach_collision(parts)
 	else:
 		# Land in pieces: detach the meshes and queue them, then the shapes.
 		for child in node.get_children():
 			node.remove_child(child)
-			_mesh_queue.append([node, child])
+			_mesh_queue.append([node, child, coord])
 		if int(parts["tier"]) >= MapPack.Tier.NEAR:
 			_queue_collision(parts)
 	world.add_child(node)
@@ -354,6 +369,13 @@ func _create_queued_shapes() -> void:
 			continue
 		var parent: Node3D = item[0]
 		var child: Node = item[1]
+		if child is TreeMeshes.PlantBatches:
+			if tier_of(item[2]) < MapPack.Tier.NEAR:
+				if child.name != &"vegetation":
+					child.free()
+					continue
+				MapPack.downgrade_chunk(child)
+			child.set_snow(_snow)
 		parent.add_child(child)
 		added += 1
 	if not _mesh_queue.is_empty():

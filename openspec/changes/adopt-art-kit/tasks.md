@@ -13,7 +13,8 @@
 - [ ] 2.3 Prints and recolours; police, paramedic and gang looks; the creator on kit parts; children per the open question; screenshots in each tone; Deck benchmark with `--peds` at the cap
 
 ## 3. Trees and props
-- [ ] 3.1 Kit trees and bushes in the vegetation MultiMeshes; kit street props (lamp posts, benches, hydrants, bins) in the dressing; tests; screenshots; Deck benchmark
+- [x] 3.1 Kit trees, bushes and door shrubs (2.94 MB). LOD0 triangles per model (dry/snow) are broadleaf CommonTree_4 1,351/1,405 and BirchTree_1 1,704/1,804, columnar BirchTree_2 1,566/1,610 and BirchTree_5 1,734/1,806, conifer PineTree_4 1,694/1,694 and PineTree_5 1,566/1,566, bush_round Bush_1 364/460, Bush_2 266/338 and BushBerries_2 795/795, and bush_low and door shrubs Bush_2 266/338 and Plant_4 512/512.
+- [ ] 3.1a Kit street props (lamp posts, benches, hydrants, bins) in the dressing, tests, screenshots and Deck benchmark for stage 3
 
 ## 4. Buildings
 Every building, in Ottawa and on the proving ground, gets kit facades, in passes (human,

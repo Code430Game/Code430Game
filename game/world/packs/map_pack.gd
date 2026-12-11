@@ -20,7 +20,7 @@ const LOD_FADE_M := 40.0
 ## (terrain LOD1/LOD2, roads LOD1, buildings LOD1, water); NEAR adds LOD0 detail and collision.
 enum Tier { NONE = 0, FAR = 1, NEAR = 2 }
 ## Child names that only exist at the NEAR tier (dropped on a downgrade).
-const NEAR_ROLES := ["roads_lod0", "junctions_lod0", "markings_lod0", "barriers_lod0", "bridges_lod0", "garages_lod0", "garage_lights", "sidewalks_lod0", "underpasses_lod0", "buildings_lod0", "terrain_lod0", "collision", "water_floor", "parking_markings_lod0", "parking_props_lod0", "parking_signs", "yards_lod0", "yards_props_lod0"]
+const NEAR_ROLES := ["roads_lod0", "junctions_lod0", "markings_lod0", "barriers_lod0", "bridges_lod0", "garages_lod0", "garage_lights", "sidewalks_lod0", "underpasses_lod0", "buildings_lod0", "terrain_lod0", "collision", "water_floor", "parking_markings_lod0", "parking_props_lod0", "parking_signs", "yards_lod0", "yards_props_lod0", "yards_shrubs_lod0"]
 const SPAWN_MIN_EDGE_M := 150.0  # spawn edges shorter than this are usually bbox stubs
 const WATER_LAYER_BIT := 2  # physics layer 2: wading floors; only people carry it in their mask
 const WADE_DEPTH_M := 1.0  # how far below the surface a person stands in water
@@ -579,11 +579,14 @@ func build_all_chunks(parent: Node3D, with_collision: bool = true) -> Dictionary
 		push_warning("MapPack: %s/chunks is stale or unverified; generating meshes at load" % pack_dir)
 	for entry in terrain_index.get("chunks", []):
 		var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))
-		var glb := pack_dir.path_join("chunks").path_join("chunk_%d_%d.glb" % [coord.x, coord.y])
 		var chunk: Node3D = null
-		if use_glb and FileAccess.file_exists(glb):
-			chunk = GlbChunks.import_chunk(glb, road_material, terrain_material, with_collision, water_material, marking_material, building_material, sidewalk_material, barrier_material)
-			stats["chunks_from_glb"] = stats.get("chunks_from_glb", 0) + 1
+		if use_glb:
+			var parts := cached_chunk_parts(coord, entry, Tier.NEAR)
+			if not parts.is_empty():
+				if with_collision:
+					attach_collision(parts)
+				chunk = parts["node"]
+				stats["chunks_from_glb"] = stats.get("chunks_from_glb", 0) + 1
 		if chunk == null:
 			var heights := terrain_heights(entry)
 			if heights == null:
@@ -595,6 +598,34 @@ func build_all_chunks(parent: Node3D, with_collision: bool = true) -> Dictionary
 		if road_result.roads.has(coord):
 			stats["road_triangles"] += road_result.roads[coord].vertices.size() / 3
 	return stats
+
+
+## Restore runtime plant batches and their collision after loading cached static geometry.
+func cached_chunk_parts(coord: Vector2i, entry: Dictionary, tier: int) -> Dictionary:
+	var glb := pack_dir.path_join("chunks").path_join("chunk_%d_%d.glb" % [coord.x, coord.y])
+	if not FileAccess.file_exists(glb):
+		return {}
+	var near := tier >= Tier.NEAR
+	var heights: TerrainBuilder.ChunkHeights
+	if near and yard_chunks.has(coord):
+		heights = terrain_heights(entry)
+		if heights == null:
+			return {}
+	var parts := GlbChunks.import_chunk_parts(glb, materials(), tier)
+	if not parts.is_empty():
+		_add_chunk_plants(parts["node"], parts["collision_meshes"], coord, near, heights)
+	return parts
+
+
+func _add_chunk_plants(chunk: Node3D, collisions: Array[Mesh], coord: Vector2i, near: bool, heights: TerrainBuilder.ChunkHeights) -> void:
+	if vegetation_chunks.has(coord):
+		var trunks := VegetationBuilder.add_to_chunk(chunk, vegetation_chunks[coord], near)
+		if trunks != null:
+			collisions.append(trunks)
+	if near and yard_chunks.has(coord):
+		var shrubs := YardBuilder.add_shrubs(chunk, yard_chunks[coord], coord, heights, RoadGeometry.CHUNK_SIZE_M, garage_entrances)
+		if shrubs != null:
+			collisions.append(shrubs)
 
 
 ## Builds one chunk node (meshes plus optional collision) at the NEAR tier.
@@ -769,10 +800,7 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 			var mbar := barrier_faces.to_mesh()
 			chunk.add_child(_mesh_instance("barriers_lod0", mbar, barrier_material, 0.0, ROAD_LOD0_END_M))
 			collision_meshes.append(mbar)
-	if vegetation_chunks.has(coord):
-		var trunks := VegetationBuilder.add_to_chunk(chunk, vegetation_chunks[coord], near)
-		if trunks != null:
-			collision_meshes.append(trunks)
+	_add_chunk_plants(chunk, collision_meshes, coord, near, heights)
 	if near and garage_chunks.has(coord):
 		var mg: ArrayMesh = garage_chunks[coord].to_mesh()
 		chunk.add_child(_mesh_instance("garages_lod0", mg, garage_material, 0.0, ROAD_LOD0_END_M))

@@ -83,6 +83,31 @@ func test_fences_stand_on_the_ground_with_posts_and_panels() -> void:
 	assert_float(hi).is_between(YardBuilder.FENCE_H_M - 0.3, YardBuilder.FENCE_H_M + 0.3)
 
 
+func test_door_shrubs_are_instanced_kit_meshes_with_box_proxies() -> void:
+	var yard := YARD.duplicate(true)
+	for i in range(16):
+		yard["house"] = "home%d" % i
+		if not YardBuilder.yard_from_dict(yard).has_hedge():
+			break
+	var heights := _sloped_heights()
+	var buckets := YardBuilder.by_chunk(_loaded(yard, []), 256.0)
+	var chunk: Node3D = auto_free(Node3D.new())
+	var collision := YardBuilder.add_shrubs(chunk, buckets[Vector2i.ZERO], Vector2i.ZERO, heights, 256.0, {})
+	assert_int(TreeMeshes.triangles(collision)).is_equal(24)  # two existing box proxies
+	var bounds := collision.get_aabb()
+	var ground := heights.sample(5.0 - YardBuilder.PATH_W_M * 0.5 - YardBuilder.SHRUB_M * 0.6, 8.8)
+	assert_float(bounds.position.y).is_equal_approx(ground, 0.001)
+	var shrubs := chunk.get_node("yards_shrubs_lod0") as TreeMeshes.PlantBatches
+	assert_int(shrubs.get_child_count()).is_equal(2)
+	for batch: TreeMeshes.SeasonalBatch in shrubs.get_children():
+		assert_bool(String(batch.name) in TreeMeshes.KIT.YARD_SHRUBS).is_true()
+		assert_object(batch.multimesh.mesh).is_same(TreeMeshes.kit_mesh(batch.name))
+		assert_int(batch.multimesh.instance_count).is_equal(1)
+	shrubs.set_snow(true)
+	for batch: TreeMeshes.SeasonalBatch in shrubs.get_children():
+		assert_object(batch.multimesh.mesh).is_same(TreeMeshes.kit_mesh(batch.name, true))
+
+
 func test_yards_are_bucketed_into_every_chunk_they_touch_and_fences_by_their_middle() -> void:
 	var y := YARD.duplicate(true)
 	y["back"] = [[[[250, 20], [262, 20], [262, 40], [250, 40]]]]

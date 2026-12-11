@@ -55,6 +55,20 @@
   hat keep their indices and take the kit's names per body (women's beards are "none"). A hat
   replaces the hair with the short hair that shows below it. Glasses stay primitive, placed at
   the kit's eyes. The kit's own animations (run, punch, death) are left for later.
+- **Plants (built 2026-12-10):** `tools/nature_kit` converts the CC0 Ultimate Nature Pack's
+  OBJ and MTL files to one indexed, vertex-coloured surface per model. The broadleaf set pairs
+  a CommonTree with the wider BirchTree_1. BirchTree_2 and BirchTree_5 have narrower silhouettes
+  for columnar trees. The vegetation seed picks among models and the pack still sets height and
+  crown radius. A chunk can draw up to 10 kit batches in range or up to five procedural impostor
+  batches beyond it. Deck switches at 192 m from the shared vegetation bounds' centre and uses
+  a 0.45 bias for Godot's generated mesh LODs. High switches at 400 m with the default 1.0 bias
+  and canopy sway. Impostors draw to 1,400 m, including in distant chunks. The headless Deck-preset
+  Centretown build took 205 ms before and 223 ms after (median of seven warm runs, 244 chunks
+  built as near). The Deck frame-time benchmark is pending.
+  Ground snow switches shared meshes in place. BushBerries_2 and Plant_4 use the kit's snow colour
+  on upper foliage because the pack supplies no snow twins for those models. Autumn is left for
+  later. Door shrubs use two per-chunk kit batches with box collision proxies. Hedges keep their
+  existing box strips and use the kit green, retaining the frontage gaps with no extra draws.
 - **Buildings:** a facade is split into bays the kit's wall-piece width (about 2–4 m) wide and
   floors the kit's storey height; each bay gets a piece (window, blank, door, shop) by rules.
   Corners get corner pieces, and roofs are kit roof pieces or our generated roof on the kit

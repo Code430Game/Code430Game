@@ -4,6 +4,7 @@ render_mode cull_disabled;
 // the high preset a gentle sway of the canopy (vertices above the trunk) phased per instance.
 
 uniform bool sway = false;
+uniform bool linear_colours = false;
 uniform float sway_amount = 0.03;
 uniform float sway_speed = 1.3;
 
@@ -17,6 +18,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));  // vertex colours are sRGB, as on the other world materials
+	ALBEDO = linear_colours ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
 	ROUGHNESS = 0.95;
 }

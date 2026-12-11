@@ -587,6 +587,8 @@ func _setup_weather() -> void:
 		push_warning("--weather=%s is not a state; known: %s" % [_weather_pin, ", ".join(_weather.states.keys())])
 		_weather_pin = ""
 	_weather.setup(seed, _weather_pin if _weather_pin != "" else _weather_start, _weather_pin != "")
+	_weather.ground_snow_changed.connect(_streamer.set_snow)
+	_streamer.set_snow(_weather.has_ground_snow())
 	add_child(_weather)
 	_pause_menu.weather = _weather  # the Testing tab (add-world-menu)
 	_pause_menu.day_night = _day_night
