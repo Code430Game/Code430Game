@@ -27,6 +27,7 @@ the bindings in `game/project.godot` and run `uv run python controls_doc.py` in 
 | look around | right stick | click once, then move the mouse (Esc releases it) |
 | run (or push the stick all the way) | L3 | Shift |
 | jump | A | Space |
+| crouch (press again to stand) | X | Ctrl |
 | get in a car, or take a traffic car | Y | E |
 | look behind | R3 | C |
 | aim | LT | right click |

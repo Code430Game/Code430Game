@@ -689,7 +689,12 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 	var skill := ShotOdds.skill_of("leader" if m.leader else "member")
 	var settled := ShotOdds.settled(m, _clock, true, ShotOdds.crossing_speed(from, target), skill)
 	if _shot_rng.randf() < ShotOdds.hit_chance(d, settled, skill):
-		_land_hit(m, target, w, lethal, float(config.get("fire_damage", 7.0)), "gunfire" if lethal else "assault")
+		# Where on the target it lands, then whether cover stops it (add-hit-locations-and-cover 2.1).
+		var place := HitLocation.pick(_shot_rng, skill)
+		if _covered(m, target, from, w, place):
+			_report_crime(m, "gunfire" if lethal else "assault")  # a shot into cover is still a shot fired
+		else:
+			_land_hit(m, target, w, lethal, float(config.get("fire_damage", 7.0)), "gunfire" if lethal else "assault", place)
 	else:
 		var past := ShotOdds.miss_point(from, target.global_position + Vector3.UP * 1.0, _shot_rng)
 		if stray != null:
@@ -718,11 +723,30 @@ func _swing(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void
 
 ## A hit on the target: damage to the local player where the weapon is lethal, a tag
 ## otherwise; and the crime reported as the member's where an officer can see it.
-func _land_hit(m: GangMember, target: Node3D, weapon: Dictionary, lethal: bool, damage: float, crime: String) -> void:
+## A landed shot at the player taken by cover on its way (ShotCover): the cover takes it and true.
+func _covered(m: GangMember, target: Node3D, from: Vector3, w: Dictionary, place: String) -> bool:
+	if target == null or not target.has_method("hit_point") or holder == null or not holder.is_inside_tree():
+		return false
+	var to: Vector3 = target.call("hit_point", place)
+	var car: Node3D = target.get("vehicle") if bool(target.call("is_driving")) else null
+	var skip: Array[RID] = []
+	for n: Variant in [m.body, target]:
+		if n is CollisionObject3D:
+			skip.append((n as CollisionObject3D).get_rid())
+	var hit := ShotCover.blocker(holder.get_world_3d().direct_space_state, from, to, skip, car, ShotCover.belt_of(car) if car != null else INF)
+	if hit.is_empty():
+		return false
+	var kind := str(w.get("impact", "bullet"))
+	ShotCover.take(hit, _weapon_set.impact(kind), kind, from, effects)
+	PlayLog.event("shot_covered", {"tone": ContentMode.current, "source_kind": "gang", "location": place}, hit["position"])
+	return true
+
+
+func _land_hit(m: GangMember, target: Node3D, weapon: Dictionary, lethal: bool, damage: float, crime: String, at_place: String = "") -> void:
 	if targets.size() > 0 and target == targets[0]:
 		var kind: String = str(weapon.get("impact", "fist"))
 		# Where on the player it lands (add-hit-locations-and-cover), by weight and the member's skill.
-		var place := HitLocation.pick(_shot_rng, ShotOdds.skill_of("leader" if m.leader else "member"))
+		var place := at_place if at_place != "" else HitLocation.pick(_shot_rng, ShotOdds.skill_of("leader" if m.leader else "member"))
 		if HitLocation.scales(weapon):
 			damage *= HitLocation.multiplier(place)
 		var origin: Vector3 = m.held.muzzle() if m.held != null and weapon.get("mechanic") != "melee" else Vector3.INF

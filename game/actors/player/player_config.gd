@@ -7,6 +7,12 @@ extends Resource
 @export var run_speed_mps: float = 6.0
 ## Pushing the left stick past this share of its travel runs without holding sprint (update-stick-run).
 @export_range(0.5, 1.0) var run_stick_tilt: float = 0.9
+## Crouching (add-hit-locations-and-cover 2.3): the body's height and the camera's, as shares of
+## standing; how far the hips drop; the speed, as a share of walking.
+@export var crouch_height_share: float = 0.62
+@export var crouch_camera_share: float = 0.7
+@export var crouch_drop_m: float = 0.38
+@export var crouch_speed_share: float = 0.6
 @export var acceleration_mps2: float = 24.0
 @export var deceleration_mps2: float = 30.0
 @export var jump_height_m: float = 1.2

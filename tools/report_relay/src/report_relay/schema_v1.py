@@ -152,7 +152,7 @@ SCHEMA_JSON = r"""
         "kind": {"enum": [
           "session", "sample", "ambulance_dispatched", "ambulance_arrived", "busted", "arrest_escaped", "wasted",
           "player_hit", "player_netted", "net_escaped", "net_expired", "player_low_health",
-          "person_hit", "person_struck", "police_officer_hit", "wanted_level",
+          "person_hit", "person_struck", "shot_covered", "police_officer_hit", "wanted_level",
           "police_helicopter_spawned", "police_helicopter_sight_lost",
           "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "gang_backup", "turf_cleared", "weather_changed",
           "vehicle_entered", "garage_entered", "interior_entered", "pickup_taken", "radio_station", "legend_place_picked", "go_to", "pack_toggled",

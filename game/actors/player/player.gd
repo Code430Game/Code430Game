@@ -37,6 +37,14 @@ var _rig: CharacterRig = null
 @onready var _shape: CollisionShape3D = $Shape
 
 var vehicle: VehicleBody3D = null
+const BODY_HEIGHT_M := 1.8  # standing, at profile height 1.0
+const CROUCH_LEG_WEIGHT := 0.85  # most of the crouch, a little of the walk still in the legs
+static var CROUCH_LEGS := {
+	"thigh_l": Quaternion(Vector3.RIGHT, 1.2), "thigh_r": Quaternion(Vector3.RIGHT, 1.2),
+	"shin_l": Quaternion(Vector3.RIGHT, -1.9), "shin_r": Quaternion(Vector3.RIGHT, -1.9),
+}
+var crouching: bool = false  # add-hit-locations-and-cover 2.3
+var _stand_height: float = 0.0
 var car_move: CarMove = null  # getting in or out through the door (add-car-doors-and-pull-outs 2.2)
 var _move_car: VehicleBody3D = null
 var _move_exit_at: Vector3 = Vector3.INF
@@ -300,6 +308,9 @@ func _physics_process(delta: float) -> void:
 	_orbit(delta)
 	_move(delta)
 	if _rig != null:
+		if crouching and _kick_time_left <= 0.0 and _rig.leg_override != CROUCH_LEGS:
+			_rig.leg_override = CROUCH_LEGS  # a kick borrowed the legs; back to the crouch
+			_rig.leg_weight = CROUCH_LEG_WEIGHT
 		_rig.advance(delta, Vector3(velocity.x, 0.0, velocity.z).length())
 	if not was_netted and stuck_s <= 0.0 and Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
 		var car := nearest_vehicle()
@@ -377,6 +388,11 @@ func reset_facing(local_yaw: float = NAN) -> void:
 func _move(delta: float) -> void:
 	var was_netted := stuck_s > 0.0
 	var jump_pressed := Input.is_action_just_pressed(NET_STRUGGLE_ACTION)
+	if peer_id == Players.LOCAL_PEER_ID and Input.is_action_just_pressed("crouch") and stuck_s <= 0.0:
+		set_crouching(not crouching)
+	if crouching and jump_pressed and stuck_s <= 0.0:
+		set_crouching(false)  # jump stands you up first
+		jump_pressed = false
 	_step_police_net(delta, jump_pressed)
 	var wading := is_wading()
 	if not is_on_floor():
@@ -396,6 +412,8 @@ func _move(delta: float) -> void:
 	var cam_right := Vector3(-cam_forward.z, 0.0, cam_forward.x)
 	var wish := (cam_right * input.x + cam_forward * -input.y)
 	var speed := config.run_speed_mps if runs(Input.is_action_pressed("sprint"), left_stick_tilt(), config.run_stick_tilt) else config.walk_speed_mps
+	if crouching:
+		speed = config.walk_speed_mps * config.crouch_speed_share
 	if is_low_health():
 		speed *= config.low_health_speed_factor
 	if wading:
@@ -488,10 +506,49 @@ func nearest_traffic_car() -> Node3D:
 	return best
 
 
+## Crouching (add-hit-locations-and-cover 2.3): the body, its collision and the camera lowered, the
+## legs bent, moving at a crouched walk. Behind a car or a low wall most of the body is then
+## covered (ShotCover); what rises above it can still be hit.
+func set_crouching(on: bool) -> void:
+	if crouching == on:
+		return
+	crouching = on
+	var capsule := _shape.shape as CapsuleShape3D
+	if capsule != null:
+		if _stand_height == 0.0:
+			_shape.shape = capsule.duplicate()  # the scene's shape is shared
+			capsule = _shape.shape as CapsuleShape3D
+			_stand_height = capsule.height
+		capsule.height = _stand_height * (config.crouch_height_share if on else 1.0)
+		_shape.position.y = capsule.height * 0.5
+	_pivot.position.y = config.camera_height_m * (config.crouch_camera_share if on else 1.0)
+	if _rig != null:
+		_rig.leg_override = CROUCH_LEGS if on else {}
+		_rig.leg_weight = CROUCH_LEG_WEIGHT if on else 0.0
+		_rig.position.y = -config.crouch_drop_m * float(profile.get("height", 1.0)) if on else 0.0
+		_rig.repose()
+
+
+## Where a shot at `place` (HitLocation: head, torso, legs) lands on this player right now: on
+## the body standing or crouched, or in the driver's seat (ShotCover decides what stops it).
+func hit_point(place: String) -> Vector3:
+	if is_driving() and vehicle != null:
+		var seat: Variant = vehicle.get("driver_seat")
+		if seat is Vector3 and seat != Vector3.INF:
+			var up := {HitLocation.HEAD: 0.72, HitLocation.TORSO: 0.38, HitLocation.LEGS: 0.08}
+			var ahead := -0.35 if place == HitLocation.LEGS else 0.0  # the legs reach to the pedals
+			return vehicle.to_global((seat as Vector3) + Vector3(0.0, float(up.get(place, 0.38)), ahead))
+		return vehicle.global_position + Vector3.UP * 1.0
+	var tall := BODY_HEIGHT_M * float(profile.get("height", 1.0)) * (config.crouch_height_share if crouching else 1.0)
+	var share := {HitLocation.HEAD: 0.9, HitLocation.TORSO: 0.62, HitLocation.LEGS: 0.28}
+	return global_position + Vector3.UP * tall * float(share.get(place, 0.62))
+
+
 ## Gets in: the body is hidden and frozen, the car takes this peer's input.
 func enter_vehicle(car: VehicleBody3D) -> void:
 	if car.get("driver_peer_id") != null and car.driver_peer_id != 0 and car.driver_peer_id != peer_id:
 		return
+	set_crouching(false)
 	vehicle = car
 	car.driver_peer_id = peer_id
 	_body_mesh.visible = false
@@ -561,6 +618,7 @@ func _driver_door(car: VehicleBody3D) -> CarDoor:
 
 
 func _start_move(kind: String, car: VehicleBody3D, door: CarDoor) -> void:
+	set_crouching(false)
 	_move_car = car
 	_shape.disabled = true  # scripted through the doorway: the body never fights the door or the car
 	velocity = Vector3.ZERO

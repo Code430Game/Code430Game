@@ -676,10 +676,11 @@ func _step_officer(o: Node3D, delta: float) -> void:
 				ShotOdds.show_miss(effects, origin, past, str(w.get("impact", "bullet")))
 		elif lethal:
 			var place := HitLocation.pick(_shot_rng, ShotOdds.skill_of("officer"))
-			var hit := PlayerHit.new("police", str(w.get("impact", "bullet")), origin, float(cfg("officer_damage", 9.0)) * HitLocation.multiplier(place), 0.0, 0, o)
-			hit.location = place
-			shot_at.emit(hit.damage)
-			player_hit.emit(hit)
+			if not _covered(o, origin, w, place):  # cover on the way takes it (add-hit-locations-and-cover 2.1)
+				var hit := PlayerHit.new("police", str(w.get("impact", "bullet")), origin, float(cfg("officer_damage", 9.0)) * HitLocation.multiplier(place), 0.0, 0, o)
+				hit.location = place
+				shot_at.emit(hit.damage)
+				player_hit.emit(hit)
 		else:
 			_launch_net(origin, o)
 
@@ -896,6 +897,28 @@ func _shot_effects(muzzle: Vector3, w: Dictionary) -> void:
 	if _weapons == null:
 		_weapons = WeaponSet.new()
 	effects.sound(str(_weapons.impact(str(w.get("impact", "bullet"))).get("sound", "")), muzzle)
+
+
+## A landed shot at the player taken by cover on its way (ShotCover): the cover takes it and true.
+func _covered(o: Node3D, from: Vector3, w: Dictionary, place: String) -> bool:
+	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
+		return false
+	var to := player.hit_point(place)
+	var car: Node3D = player.vehicle if player.is_driving() else null
+	# Not _ray_exclude: it skips the player's car, which is the cover here.
+	var skip: Array[RID] = [player.get_rid()]
+	var body: Variant = o.get_meta("body", null)
+	if body is CollisionObject3D:
+		skip.append((body as CollisionObject3D).get_rid())
+	var hit := ShotCover.blocker(player.get_world_3d().direct_space_state, from, to, skip, car, ShotCover.belt_of(car) if car != null else INF)
+	if hit.is_empty():
+		return false
+	if _weapons == null:
+		_weapons = WeaponSet.new()
+	var kind := str(w.get("impact", "bullet"))
+	ShotCover.take(hit, _weapons.impact(kind), kind, from, effects)
+	PlayLog.event("shot_covered", {"tone": ContentMode.current, "source_kind": "police", "location": place}, hit["position"])
+	return true
 
 
 func _nearest_member(from: Vector3) -> GangMember:
