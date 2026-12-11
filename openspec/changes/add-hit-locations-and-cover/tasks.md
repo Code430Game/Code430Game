@@ -6,11 +6,11 @@
 - [x] 1.3 Play log `location` on `player_hit` and `person_hit`
 
 ## 2. Cover
-- [ ] 2.1 A landed shot rays from the muzzle to its place; anything solid in the way takes the shot
+- [x] 2.1 A landed shot rays from the muzzle to its place; anything solid in the way takes the shot
       (mark, car damage) instead of the person; `shot_covered`; tests
-- [ ] 2.2 A driver is covered below the window line by their car; head and shoulders still exposed;
+- [x] 2.2 A driver is covered below the window line by their car; head and shoulders still exposed;
       tests
-- [ ] 2.3 Crouch: an input, the body lowered, its collision and the camera lowered, moving at a walk;
+- [x] 2.3 Crouch: an input, the body lowered, its collision and the camera lowered, moving at a walk;
       covered behind a car or low wall; tests
 
 ## 3. Check
