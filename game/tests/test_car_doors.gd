@@ -292,8 +292,9 @@ func test_a_cabin_with_a_drivers_seat_sits_inside_the_body() -> void:
 			assert_float(cabin.end.z).override_failure_message("%s: the cabin runs into the box" % id).is_less(wall)
 
 
+## Doors are cut under the loading screen, so a police car appearing mid-chase cuts nothing
+## (it stalled play for 150 ms).
 func test_prepared_doors_are_what_a_spawned_car_uses() -> void:
-	# Cut under the loading screen, so a police car appearing mid-chase cuts nothing (a 150 ms stall).
 	var car_script := preload("res://actors/vehicles/placeholder_car.gd")
 	assert_int(car_script.prepare_doors()).is_equal(IDS.size())
 	for id: String in IDS:

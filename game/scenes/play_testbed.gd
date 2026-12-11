@@ -114,6 +114,7 @@ var _bench_frames: PackedFloat32Array = PackedFloat32Array()
 var _bench_cpu: PackedFloat32Array = PackedFloat32Array()
 var _bench_gpu: PackedFloat32Array = PackedFloat32Array()
 var _bench_physics: PackedFloat32Array = PackedFloat32Array()  # each second's slowest physics process ms, after warm-up
+var _bench_physics_next_s := 0.0  # bench time of the next physics reading
 var _autodrive: bool = false
 var _screenshot_path: String = ""
 var _open_creator_at_start: bool = false  # --creator: open the character creator once loaded (screenshots)
@@ -2145,10 +2146,10 @@ func _process(delta: float) -> void:
 			_bench_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
 			_bench_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 			# Godot refreshes this monitor once a second with that second's slowest physics frame;
-			# take each refresh once, or one spike counts for every frame of its second.
-			var phys := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
-			if _bench_physics.is_empty() or phys != _bench_physics[-1]:
-				_bench_physics.append(phys)
+			# read it once a second, or one spike counts for every frame of its second.
+			if _bench_elapsed >= _bench_physics_next_s:
+				_bench_physics_next_s = _bench_elapsed + 1.0
+				_bench_physics.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 		if _bench_elapsed >= _bench_seconds + BENCH_WARMUP_S and not _bench_done:
 			_bench_done = true
 			_print_benchmark()
