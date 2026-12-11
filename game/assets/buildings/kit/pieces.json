@@ -1,0 +1,585 @@
+{
+  "Brick_90Angle_L": {
+    "role": "corner_inner",
+    "family": "brick",
+    "width_m": 0.706197,
+    "height_m": 3.0,
+    "depth_m": 0.7,
+    "triangles": 18,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_RedBrick"
+    ]
+  },
+  "Brick_90Angle_R": {
+    "role": "corner_inner",
+    "family": "brick",
+    "width_m": 0.706197,
+    "height_m": 3.0,
+    "depth_m": 0.7,
+    "triangles": 18,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_RedBrick"
+    ]
+  },
+  "Brick_BottomTrim": {
+    "role": "base_trim",
+    "family": "brick",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.228964,
+    "triangles": 52,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_RedBrick",
+      "MI_Trim"
+    ]
+  },
+  "Brick_Column_Small": {
+    "role": "column",
+    "family": "brick",
+    "width_m": 0.25,
+    "height_m": 3.0,
+    "depth_m": 0.35,
+    "triangles": 32,
+    "materials": [
+      "MI_RedBrick"
+    ]
+  },
+  "Brick_CornerColumn_Center": {
+    "role": "corner_outer",
+    "family": "brick_pale",
+    "width_m": 1.14,
+    "height_m": 3.0,
+    "depth_m": 1.14,
+    "triangles": 32,
+    "materials": [
+      "MI_RedBrick_Pale"
+    ]
+  },
+  "Brick_Corner_Plain": {
+    "role": "corner_outer",
+    "family": "brick",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 2.0,
+    "triangles": 12,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_RedBrick"
+    ]
+  },
+  "Brick_Inset": {
+    "role": "wall",
+    "family": "brick_pale",
+    "width_m": 4.0,
+    "height_m": 3.0,
+    "depth_m": 0.2,
+    "triangles": 72,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_RedBrick_Pale",
+      "MI_Trim"
+    ]
+  },
+  "Brick_Inset_Window": {
+    "role": "window_wide",
+    "family": "brick_pale",
+    "width_m": 4.0,
+    "height_m": 3.0,
+    "depth_m": 0.374285,
+    "triangles": 488,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_RedBrick_Pale",
+      "MI_Trim"
+    ]
+  },
+  "Brick_Plain_3_noWear": {
+    "role": "wall",
+    "family": "brick",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.2,
+    "triangles": 6,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_RedBrick"
+    ]
+  },
+  "Brick_TopTrim": {
+    "role": "top_trim",
+    "family": "brick_pale",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.2,
+    "triangles": 16,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_RedBrick_Pale",
+      "MI_Trim"
+    ]
+  },
+  "Brick_TopTrim_90Angle_L": {
+    "role": "corner_inner",
+    "family": "brick_pale",
+    "width_m": 0.706197,
+    "height_m": 3.0,
+    "depth_m": 0.7,
+    "triangles": 38,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_RedBrick_Pale",
+      "MI_Trim"
+    ]
+  },
+  "Brick_TopTrim_90Angle_R": {
+    "role": "corner_inner",
+    "family": "brick_pale",
+    "width_m": 0.706197,
+    "height_m": 3.0,
+    "depth_m": 0.7,
+    "triangles": 38,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_RedBrick_Pale",
+      "MI_Trim"
+    ]
+  },
+  "Brick_Window_CurvedDouble": {
+    "role": "window_wide",
+    "family": "brick_pale",
+    "width_m": 4.0,
+    "height_m": 3.0,
+    "depth_m": 0.260508,
+    "triangles": 1137,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_RedBrick_Pale",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Brick_Window_Square_Single": {
+    "role": "window",
+    "family": "brick_pale",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.271008,
+    "triangles": 190,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_RedBrick_Pale",
+      "MI_Trim"
+    ]
+  },
+  "Brick_Window_Trim": {
+    "role": "window",
+    "family": "brick",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.303955,
+    "triangles": 652,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_RedBrick",
+      "MI_Trim"
+    ]
+  },
+  "Brick_Window_Trim_Single": {
+    "role": "window",
+    "family": "brick",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.276862,
+    "triangles": 426,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_RedBrick",
+      "MI_Trim"
+    ]
+  },
+  "Cornice_Brick_90Angle_L": {
+    "role": "cornice_corner",
+    "family": "brick",
+    "width_m": 2.0,
+    "height_m": 1.0,
+    "depth_m": 0.9,
+    "triangles": 29,
+    "materials": [
+      "MI_RedBrick"
+    ]
+  },
+  "Cornice_Brick_90Angle_R": {
+    "role": "cornice_corner",
+    "family": "brick",
+    "width_m": 2.0,
+    "height_m": 1.0,
+    "depth_m": 0.9,
+    "triangles": 29,
+    "materials": [
+      "MI_RedBrick"
+    ]
+  },
+  "Cornice_Brick_Center": {
+    "role": "cornice",
+    "family": "brick",
+    "width_m": 2.0,
+    "height_m": 1.0,
+    "depth_m": 0.4,
+    "triangles": 6,
+    "materials": [
+      "MI_RedBrick"
+    ]
+  },
+  "Cornice_Metal_90Angle_L": {
+    "role": "cornice_corner",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 1.000039,
+    "depth_m": 0.7,
+    "triangles": 90,
+    "materials": [
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Cornice_Metal_90Angle_R": {
+    "role": "cornice_corner",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 1.000039,
+    "depth_m": 0.7,
+    "triangles": 90,
+    "materials": [
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Cornice_Metal_Center": {
+    "role": "cornice",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 1.000039,
+    "depth_m": 0.2,
+    "triangles": 30,
+    "materials": [
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Cornice_Trim_90Angle_L": {
+    "role": "cornice_corner",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 0.998384,
+    "depth_m": 1.12784,
+    "triangles": 160,
+    "materials": [
+      "MI_Trim"
+    ]
+  },
+  "Cornice_Trim_90Angle_R": {
+    "role": "cornice_corner",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 0.998384,
+    "depth_m": 1.12784,
+    "triangles": 160,
+    "materials": [
+      "MI_Trim"
+    ]
+  },
+  "Cornice_Trim_Center": {
+    "role": "cornice",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 0.998384,
+    "depth_m": 0.62784,
+    "triangles": 112,
+    "materials": [
+      "MI_Trim"
+    ]
+  },
+  "DoorFrame_Metal_Single": {
+    "role": "door_frame",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.2,
+    "triangles": 239,
+    "materials": [
+      "MI_Glass",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "DoorFrame_Trim": {
+    "role": "door_frame",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.22558,
+    "triangles": 860,
+    "materials": [
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_Trim",
+      "MI_Trim_Green"
+    ]
+  },
+  "Door_1": {
+    "role": "door",
+    "family": "metal",
+    "width_m": 1.0,
+    "height_m": 2.2,
+    "depth_m": 0.259854,
+    "triangles": 676,
+    "materials": [
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Door_2": {
+    "role": "door",
+    "family": "metal",
+    "width_m": 1.0,
+    "height_m": 2.2,
+    "depth_m": 0.210338,
+    "triangles": 186,
+    "materials": [
+      "MI_Glass",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Metal_Column_Center": {
+    "role": "column",
+    "family": "metal",
+    "width_m": 0.49776,
+    "height_m": 3.0,
+    "depth_m": 0.498221,
+    "triangles": 16,
+    "materials": [
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Metal_FirstFloor_Window": {
+    "role": "shop",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.258794,
+    "triangles": 156,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_Trim_Dark",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Metal_FullWindow": {
+    "role": "window",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.231097,
+    "triangles": 210,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Metal_Plain_3": {
+    "role": "wall",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 3.000001,
+    "depth_m": 0.2,
+    "triangles": 18,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Metal_Window": {
+    "role": "window_wide",
+    "family": "metal",
+    "width_m": 4.0,
+    "height_m": 3.00059,
+    "depth_m": 0.223902,
+    "triangles": 578,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_RedBrick",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Roof_2x2": {
+    "role": "roof_flat",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 0.0,
+    "depth_m": 2.0,
+    "triangles": 2,
+    "materials": [
+      "MI_Asphalt"
+    ]
+  },
+  "Roof_4x4": {
+    "role": "roof_flat",
+    "family": "metal",
+    "width_m": 4.0,
+    "height_m": 0.0,
+    "depth_m": 4.0,
+    "triangles": 8,
+    "materials": [
+      "MI_Asphalt"
+    ]
+  },
+  "Roof_Slate_Center": {
+    "role": "roof_slate",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 2.0,
+    "triangles": 6,
+    "materials": [
+      "MI_Roof_Slate",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Roof_Slate_Corner": {
+    "role": "roof_slate",
+    "family": "trim",
+    "width_m": 2.023219,
+    "height_m": 3.028147,
+    "depth_m": 2.034719,
+    "triangles": 44,
+    "materials": [
+      "MI_Roof_Slate"
+    ]
+  },
+  "Roof_Slate_InnerCorner": {
+    "role": "roof_slate",
+    "family": "trim",
+    "width_m": 2.000001,
+    "height_m": 3.0,
+    "depth_m": 2.000001,
+    "triangles": 10,
+    "materials": [
+      "MI_Roof_Slate",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Roof_Slate_Window_1": {
+    "role": "roof_slate",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 2.11869,
+    "triangles": 370,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_Roof_Slate",
+      "MI_Trim",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Stairs_Entrance_Concrete": {
+    "role": "stairs",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 1.006749,
+    "depth_m": 1.990784,
+    "triangles": 128,
+    "materials": [
+      "MI_Concrete",
+      "MI_Trim_MetalConcrete"
+    ]
+  },
+  "Trim_Column_Center": {
+    "role": "column",
+    "family": "trim",
+    "width_m": 0.671612,
+    "height_m": 3.0,
+    "depth_m": 0.671612,
+    "triangles": 64,
+    "materials": [
+      "MI_Trim"
+    ]
+  },
+  "Trim_Corner": {
+    "role": "corner_outer",
+    "family": "trim",
+    "width_m": 2.047796,
+    "height_m": 3.0,
+    "depth_m": 2.047796,
+    "triangles": 68,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_Trim"
+    ]
+  },
+  "Trim_FirstFloor_Window_001": {
+    "role": "shop",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 3.010276,
+    "depth_m": 0.215149,
+    "triangles": 160,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_Trim_Green"
+    ]
+  },
+  "Trim_Plain_3": {
+    "role": "wall",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.2,
+    "triangles": 34,
+    "materials": [
+      "MI_InteriorWall",
+      "MI_Trim"
+    ]
+  },
+  "Trim_Wall_Guard": {
+    "role": "base_trim",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 0.644184,
+    "depth_m": 0.118483,
+    "triangles": 32,
+    "materials": [
+      "MI_Trim_Green"
+    ]
+  },
+  "Trim_Window": {
+    "role": "window",
+    "family": "trim",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.239749,
+    "triangles": 574,
+    "materials": [
+      "MI_FakeInterior",
+      "MI_Glass",
+      "MI_InteriorWall",
+      "MI_Trim",
+      "MI_Trim_Dark"
+    ]
+  }
+}
