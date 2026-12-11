@@ -175,6 +175,8 @@ var _go_to_pick: String = ""  # --go-to=kind[,n]: the legend's "Go to" on place 
 
 
 func _ready() -> void:
+	if SingleInstance.rejected:
+		return  # another copy is running; this one is quitting, so load nothing
 	# The testbed itself keeps running while the overview map pauses the game, so the
 	# HUD, benchmark, and screenshot logic work with the map open. Children that must
 	# freeze are set pausable explicitly.

@@ -8,6 +8,9 @@ extends Node
 const PORT := 43011
 const ALLOW_FLAG := "--allow-second-copy"
 
+## True when another copy holds the port: this copy is quitting, and the main scene loads nothing.
+var rejected := false
+
 var _lock: PacketPeerUDP
 
 
@@ -16,6 +19,7 @@ func _ready() -> void:
 		return
 	_lock = claim(PORT)
 	if _lock == null:
+		rejected = true
 		print("single instance: another copy is already running; quitting")
 		get_tree().quit()
 
