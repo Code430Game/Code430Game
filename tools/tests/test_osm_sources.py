@@ -17,6 +17,7 @@ from osm_import.storefronts import storefronts_query
 from osm_import.vegetation import vegetation_query
 from osm_import.water import water_query
 from tests.osm_helpers import BASE_LAT, BASE_LON, make_data
+from tests.test_osm_houses import _house
 
 LAYERS = [
     "roads",
@@ -130,6 +131,29 @@ def previous_export(
             str(tmp_path / "cache"),
         ],
     )
+
+
+def test_export_applies_an_entrance_from_the_previous_pack(previous_export):
+    previous, out, argv = previous_export
+    building_file = previous.parent / "buildings.osm.json"
+    building_file.write_text(
+        json.dumps(
+            {
+                "elements": [
+                    _house(20, -5, 40, 5, 52, building="commercial"),
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (previous / "overrides.json").write_text(
+        '{"building_entrances": {"w20.0": {"edge": 1, "offset_m": 3.5}}}', encoding="utf-8"
+    )
+    assert main([*argv, "--buildings", "--buildings-json", str(building_file)]) == 0
+    [building] = json.loads((out / "buildings.v0.json").read_text())["buildings"]
+    assert building["entrance"]["source"] == "override"
+    assert building["entrance"]["edge"] == 1
+    assert building["reserved"] == [[1, 2.9, 4.1, "entrance"]]
 
 
 @pytest.mark.parametrize("explicit", [False, True])

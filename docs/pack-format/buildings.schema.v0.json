@@ -31,6 +31,33 @@
           "roof_levels": {"type": "number", "minimum": 0},
           "levels": {"type": "number", "minimum": 0},
           "shopfront": {"type": "boolean"},
+          "entrance": {
+            "description": "The main door position on the outer ring. Absent or null when no placement is available.",
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["point", "edge", "outward", "source"],
+            "properties": {
+              "point": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+              "edge": {"type": "integer", "minimum": 0},
+              "outward": {"type": "array", "items": {"type": "number", "minimum": -1, "maximum": 1}, "minItems": 2, "maxItems": 2},
+              "source": {"enum": ["house_hint", "storefront", "street", "override"]}
+            }
+          },
+          "reserved": {
+            "description": "Non-overlapping spans in metres from the start of each outer-ring edge.",
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 4,
+              "items": false,
+              "prefixItems": [
+                {"type": "integer", "minimum": 0},
+                {"type": "number", "minimum": 0},
+                {"type": "number", "exclusiveMinimum": 0},
+                {"enum": ["entrance", "storefront", "garage_portal"]}
+              ]
+            }
+          },
           "house": {
             "description": "Set on house footprints only: the type to build, the outer-ring edge the front door faces (rings[0][i] to rings[0][i+1]), the door point, the distance from that wall to the street's edge (null with no street in reach), the street's road edge id and the edges shared with a neighbour (party walls).",
             "type": "object",

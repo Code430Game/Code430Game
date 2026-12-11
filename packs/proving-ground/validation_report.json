@@ -2647,6 +2647,12 @@
    "walkways_on_decks": 0
   },
   "buildings": {
+   "entrance_sources": {
+    "house_hint": 1869,
+    "override": 0,
+    "storefront": 210,
+    "street": 439
+   },
    "footprints": 2518,
    "height_sources": {
     "default": 6,
@@ -2658,7 +2664,15 @@
     "semi": 471,
     "terrace": 756
    },
-   "skipped": []
+   "reserved_conflicts": 210,
+   "reserved_spans": {
+    "entrance": 2518,
+    "garage_portal": 0,
+    "storefront": 551
+   },
+   "skipped": [],
+   "with_entrance": 2518,
+   "without_entrance": 0
   },
   "classes": {
    "motorway": 12,
