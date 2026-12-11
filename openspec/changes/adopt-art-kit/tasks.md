@@ -13,11 +13,22 @@
 - [ ] 2.3 Prints and recolours; police, paramedic and gang looks; the creator on kit parts; children per the open question; screenshots in each tone; Deck benchmark with `--peds` at the cap
 
 ## 3. Trees and props
-- [ ] 3.1 Kit trees and bushes in the vegetation MultiMeshes; kit street props (lamp posts, benches, hydrants, bins) in the dressing; tests; screenshots; Deck benchmark
+- [x] 3.1 Kit trees, bushes and door shrubs (2.94 MB). LOD0 triangles per model (dry/snow) are broadleaf CommonTree_4 1,351/1,405 and BirchTree_1 1,704/1,804, columnar BirchTree_2 1,566/1,610 and BirchTree_5 1,734/1,806, conifer PineTree_4 1,694/1,694 and PineTree_5 1,566/1,566, bush_round Bush_1 364/460, Bush_2 266/338 and BushBerries_2 795/795, and bush_low and door shrubs Bush_2 266/338 and Plant_4 512/512.
+- [ ] 3.1a Kit street props (lamp posts, benches, hydrants, bins) in the dressing, tests, screenshots and Deck benchmark for stage 3
 
 ## 4. Buildings
-- [ ] 4.1 Facade tiling with kit pieces on OSM footprints (bays, floors, corners, doors and shops, roofs); tests; downtown screenshots; Deck benchmark
-- [ ] 4.2 Roads, sidewalks and terrain restyled to the kit palette; screenshots
+Every building, in Ottawa and on the proving ground, gets kit facades, in passes (human,
+2026-12-10: "We want the building art pack for all buildings … the ottawa buildings should have
+these updated facades and so would the playground"; several passes chosen over one). Each pass
+is its own PR, proving ground first, then the Ottawa packs.
+- [ ] 4.0 Entrances and reserved spans: every building's main entrance and the wall spans facades must leave open (entrance, storefront bays, garage portals), from `add-gang-hideouts` 1.1 and 1.2, so no facade covers a door the game uses (For Lease and later interior doors, the gang hideout door, garages)
+- [ ] 4.1 Facade style per building from OSM (see design.md, Facade styles): importer field, schema, counts per district in the validation report; the current facade shader reads it so the styles show before the kit pieces arrive; tests on fixtures
+- [ ] 4.2 The kit (the human downloads Downtown City MegaKit [Standard], the free tier, from itch.io; its `License.txt` must say CC0): `art/quaternius/downtown_city/` with `SOURCE.md`; `tools/building_kit` (Blender, `recipes.json`, like `tools/vehicle_kit`) picking wall, window, door, shopfront, corner, cornice and roof pieces per style and exporting them to `game/assets/buildings/`; the size budget holds; tests
+- [ ] 4.3 Facade tiling for everything but houses: bays and floors per wall, corner pieces, doors and shopfronts on the reserved spans, cornices and roofs; pieces batched per chunk (MultiMesh per piece or merged); LOD1 stays the generated extrusion; proving ground screenshots and Deck benchmark, then the Ottawa packs re-exported, downtown screenshots and Deck benchmark
+- [ ] 4.4 Houses from kit-style pieces on the house hints (`update-houses-and-yards` 2.1 to 2.3 build on this): door on the hint's front wall, porch, windows by storey; Glebe and Sandy Hill screenshots; Deck benchmark
+- [ ] 4.4a Yards in the kit's style (human, 2026-12-10: "maybe we look at how we can update the yards with these packs"): the yard builder's fences, hedges, shrubs and door paths take kit pieces where a kit has them (Downtown City MegaKit fences and street pieces; bushes from the nature kit of stage 3), keeping today's yard polygons, collision and one draw per chunk; proving ground and Glebe screenshots
+- [ ] 4.5 Roads, sidewalks and terrain restyled to the kit palette; screenshots
+- [ ] 4.6 **Stop: the human walks a downtown street, a residential street and the proving ground on the Deck**
 
 ## 5. Verification
 - [ ] 5.1 Human drives and walks Centretown on the Deck after each stage

@@ -55,10 +55,60 @@
   hat keep their indices and take the kit's names per body (women's beards are "none"). A hat
   replaces the hair with the short hair that shows below it. Glasses stay primitive, placed at
   the kit's eyes. The kit's own animations (run, punch, death) are left for later.
+- **Plants (built 2026-12-10):** `tools/nature_kit` converts the CC0 Ultimate Nature Pack's
+  OBJ and MTL files to one indexed, vertex-coloured surface per model. The broadleaf set pairs
+  a CommonTree with the wider BirchTree_1. BirchTree_2 and BirchTree_5 have narrower silhouettes
+  for columnar trees. The vegetation seed picks among models and the pack still sets height and
+  crown radius. Plants are batched per 64 m cell of a chunk: a cell can draw up to 10 kit
+  batches in range or up to five procedural impostor batches beyond it (the plant caps stay per
+  chunk). Godot measures a batch's visibility range from its bounds' centre; chunk-wide batches
+  left trees beside the player as impostors (seen on the Deck, 2026-12-11), so the cells keep
+  every plant within ~45 m of its batch's centre. Deck switches at 192 m from that centre and uses
+  a 0.45 bias for Godot's generated mesh LODs. High switches at 400 m with the default 1.0 bias
+  and canopy sway. Impostors draw to 1,400 m, including in distant chunks. The headless Deck-preset
+  Centretown build took 205 ms before and 223 ms after (median of seven warm runs, 244 chunks
+  built as near). The Deck frame-time benchmark is pending.
+  Ground snow switches shared meshes in place. BushBerries_2 and Plant_4 use the kit's snow colour
+  on upper foliage because the pack supplies no snow twins for those models. Autumn is left for
+  later. Door shrubs use two per-chunk kit batches with box collision proxies. Hedges keep their
+  existing box strips and use the kit green, retaining the frontage gaps with no extra draws.
 - **Buildings:** a facade is split into bays the kit's wall-piece width (about 2–4 m) wide and
   floors the kit's storey height; each bay gets a piece (window, blank, door, shop) by rules.
   Corners get corner pieces, and roofs are kit roof pieces or our generated roof on the kit
   palette.
+
+## Facade styles from OSM (added 2026-12-10)
+OSM rarely says what a facade looks like. In the cached Centretown extract (13,321 buildings)
+`building:material` is on 140, `building:colour` on 121, `heritage` on 21 and `start_date` on
+10; `building:levels` is on 14% and addresses on 91%. So a building's style comes from tags
+where they exist and from what the map says about the building otherwise, in this order:
+1. Tags: `building:material` (brick, stone, glass, concrete, wood), `building:colour`,
+   `heritage` or `historic` (the stone or brick heritage style), an override in `overrides.json`.
+2. Use: shops, amenities and offices inside or on the footprint (shopfront ground floor, an
+   office building), the building kind (`apartments`, `commercial`, `office`, `retail`, `church`,
+   `school`, `industrial`, the house kinds).
+3. Place: the class of the street the entrance faces (a main street gives shopfronts, a
+   residential street gives a residential front), height or levels (towers get glass or
+   curtain wall), footprint size, a name (institutional).
+4. A seed from the id picks among the pieces a style allows, so a block varies.
+Styles to start: brick row (main-street shops below), stone heritage, apartment block, office
+glass, office precast, institutional, industrial, house. Every building gets one, so every
+building gets kit pieces.
+
+## The building kit (checked 2026-12-10)
+Downtown City MegaKit [Standard], the free tier (itch.io, 223 MB zip, sha256 `5b1a9455…35da`);
+its `License_Standard.txt` reads CC0 1.0 Universal. What it has and lacks for us:
+- Facade pieces on a 2 m (some 4 m) bay and a 3 m storey, 0.2–0.4 m deep, in four families:
+  red and pale brick, metal and concrete, painted trim. Walls, windows, ground-floor shop and
+  door frames, doors, corner columns, cornices, slate mansard roof pieces, flat roof tiles,
+  entrance steps and rails. 2 to 1,137 triangles a piece; 2.1 MB of geometry in all.
+- Textured (base colour, normal, ORM at 2048 px; 142 MB for all), unlike the flat-colour cars and
+  people. Taken at 1024 px; the five sets we use come to about 14 MB.
+- Missing: glass curtain walls for towers, house pieces, fences, hedges and shrubs. Towers keep
+  the generated curtain wall restyled to the kit (4.3); houses (4.4) and yards (4.4a) need
+  kit-style pieces of our own or the nature kit.
+- Real heights are kept: pieces stretch to the building's storey height (heights over levels),
+  and edges are split into whole bays with the bay width stretched to fit.
 
 ## Open questions
 1. Is a stylised low-poly look the final direction for the base game? (The human: "I think its

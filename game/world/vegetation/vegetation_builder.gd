@@ -1,22 +1,21 @@
 class_name VegetationBuilder
 extends RefCounted
-## Trees and bushes from vegetation.v0.json (add-vegetation 2.2): per chunk, one MultiMesh per
-## archetype and LOD. LOD0 (full low-poly) only in NEAR chunks, shown up to the preset's
-## `vegetation_lod0_m`; LOD1 (the same shapes in a few triangles) everywhere the chunk is built, from there out.
-## Both ranges are per chunk-sized MultiMesh (measured to its middle), which is coarse but
-## needs no per-frame work. The preset caps trees and bushes per chunk; the importer wrote
-## each chunk's plants mapped-first, so the cap drops scattered ones first. Mapped street
-## trees (sources tagged and row) get a trunk in the chunk's collision.
+## Near chunks batch kit plants by model in CELL_M squares. All batches in a square use the
+## same bounds for the distance switch to one impostor batch per archetype. Mapped plants keep their
+## priority under the per-chunk caps, and near street trees keep their trunk collisions.
 
 const SHADER := preload("res://world/vegetation/canopy.gdshader")
 const TRUNK_HALF_M := 0.25
 const TRUNK_HEIGHT_M := 3.0
+const LOD0_DEFAULT_M := 192.0
 const LOD1_END_M := 1400.0
+const CELL_M := 64.0  # batch square: keeps every plant within ~45 m of its batch's centre
 const STREET_SOURCES := ["tagged", "row"]
 const SWAY_AMOUNT := 0.03  # local mesh units, as used by canopy.gdshader
-const BROADLEAF_RADIUS_SCALE := 1.11  # bounds the wider LOD1 and the offset LOD0 crown
+const BROADLEAF_RADIUS_SCALE := 1.11  # bounds the wider broadleaf impostor
 
-static var _material: ShaderMaterial
+static var _materials: Dictionary[int, ShaderMaterial] = {}
+static var _material_lock := Mutex.new()
 
 
 ## chunk -> {"trees": Array, "bushes": Array} of rows [x, y, z, archetype, height, crown, seed, source].
@@ -41,10 +40,15 @@ static func load_by_chunk(pack_dir: String, chunk_size: float) -> Dictionary:
 static func placement_radius(row: Array) -> float:
 	var archetype: String = row[3]
 	var crown := float(row[5])
-	var mesh_radius := crown * (BROADLEAF_RADIUS_SCALE if archetype == "broadleaf" else 1.0)
-	var sway := crown / float(TreeMeshes.RATIO[archetype]) * Vector2(SWAY_AMOUNT, SWAY_AMOUNT * 0.7).length()
+	var model: String = TreeMeshes.models(archetype)[TreeMeshes.variant_for_seed(archetype, int(row[6]))]
 	var trunk := TRUNK_HALF_M * sqrt(2.0) if row[7] in STREET_SOURCES else 0.0
-	return maxf(mesh_radius + sway, trunk)
+	return maxf(_render_radius(archetype, crown, TreeMeshes.kit_radius(model)), trunk)
+
+
+static func _render_radius(archetype: String, crown: float, kit_radius: float) -> float:
+	var ratio: float = TreeMeshes.RATIO[archetype]
+	var sway := crown / minf(ratio, kit_radius) * Vector2(SWAY_AMOUNT, SWAY_AMOUNT * 0.7).length()
+	return crown * (BROADLEAF_RADIUS_SCALE if archetype == "broadleaf" else 1.0) + sway
 
 
 ## Exclude whole plants before the caps, render LODs and trunk collision are built.
@@ -88,13 +92,20 @@ static func load_areas(pack_dir: String) -> Array:
 	return out
 
 
-static func material(sway: bool) -> ShaderMaterial:
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = SHADER
-		_material.set_shader_parameter("sway_amount", SWAY_AMOUNT)
-	_material.set_shader_parameter("sway", sway)
-	return _material
+## Cache independent materials for each palette and sway setting.
+static func material(sway: bool, linear_colours: bool = false) -> ShaderMaterial:
+	var key := int(sway) * 2 + int(linear_colours)
+	_material_lock.lock()
+	if not _materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = SHADER
+		mat.set_shader_parameter("sway_amount", SWAY_AMOUNT)
+		mat.set_shader_parameter("sway", sway)
+		mat.set_shader_parameter("linear_colours", linear_colours)
+		_materials[key] = mat
+	var result := _materials[key]
+	_material_lock.unlock()
+	return result
 
 
 ## The active preset's vegetation settings, read on the main thread (chunks build on worker
@@ -102,6 +113,7 @@ static func material(sway: bool) -> ShaderMaterial:
 static var _preset: Dictionary = {}
 
 
+## Snapshot the active preset before building chunks.
 static func read_preset() -> void:
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return  # a map loading on another thread keeps what the main thread read
@@ -112,6 +124,7 @@ static func read_preset() -> void:
 		_preset = (settings.get("presets") as Dictionary).get(str(settings.get("current_preset_name")), {}).duplicate()
 
 
+## Read a value from the active vegetation preset.
 static func preset_value(key: String, fallback: Variant) -> Variant:
 	return _preset.get(key, fallback)
 
@@ -125,13 +138,11 @@ static func capped(entry: Dictionary) -> Dictionary:
 	return {"trees": trees.slice(0, mini(tcap, trees.size())), "bushes": bushes.slice(0, mini(bcap, bushes.size()))}
 
 
-static func _instance(row: Array) -> Transform3D:
-	var arche: String = row[3]
+static func _instance(row: Array, radius: float) -> Transform3D:
 	var h := float(row[4])
 	var crown := float(row[5])
-	var ratio: float = TreeMeshes.RATIO[arche]
 	var turn := float(int(row[6]) % 628) / 100.0
-	var b := Basis(Vector3.UP, turn).scaled(Vector3(crown / ratio, h, crown / ratio))
+	var b := Basis(Vector3.UP, turn).scaled(Vector3(crown / radius, h, crown / radius))
 	return Transform3D(b, Vector3(float(row[0]), float(row[1]) - 0.05, float(row[2])))
 
 
@@ -143,43 +154,23 @@ static func _tint(row: Array) -> Color:
 
 
 ## Adds the chunk's vegetation nodes; returns a collision mesh of street-tree trunks (or null).
+## Plants are batched per CELL_M square, not per chunk: Godot measures a batch's visibility
+## range from the centre of its bounds, so a chunk-wide batch kept trees beside the player as
+## impostors while the chunk's centre was still past the switch distance.
 static func add_to_chunk(chunk: Node3D, entry: Dictionary, near: bool) -> ArrayMesh:
 	var rows: Dictionary = capped(entry)
-	var by_arche := {}
+	var root := TreeMeshes.PlantBatches.new()
+	root.name = "vegetation"
+	chunk.add_child(root)
+	var cells := {}
 	for kind: String in ["trees", "bushes"]:
 		for row: Array in rows[kind]:
-			var a: String = row[3]
-			if not by_arche.has(a):
-				by_arche[a] = []
-			(by_arche[a] as Array).append(row)
-	var root := Node3D.new()
-	root.name = "vegetation"  # one node for the streamer to land, not one per archetype and LOD
-	chunk.add_child(root)
-	var lod0_m := float(preset_value("vegetation_lod0_m", 260.0))
-	var mat := material(bool(preset_value("vegetation_sway", false)))
-	for a: String in by_arche:
-		var list: Array = by_arche[a]
-		for lod in ([0, 1] if near else [1]):
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = TreeMeshes.mesh(a, lod)
-			mm.instance_count = list.size()
-			for i in range(list.size()):
-				mm.set_instance_transform(i, _instance(list[i]))
-				mm.set_instance_color(i, _tint(list[i]))
-			var mmi := MultiMeshInstance3D.new()
-			mmi.name = "veg_%s_lod%d" % [a, lod]
-			mmi.multimesh = mm
-			mmi.material_override = mat
-			if lod == 0:
-				mmi.visibility_range_end = lod0_m
-			else:
-				mmi.visibility_range_begin = lod0_m if near else 0.0
-				mmi.visibility_range_end = LOD1_END_M
-			if TreeMeshes.is_bush(a) or lod == 1:
-				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(mmi)
+			var c := Vector2i(int(floor(float(row[0]) / CELL_M)), int(floor(float(row[2]) / CELL_M)))
+			if not cells.has(c):
+				cells[c] = {"trees": [], "bushes": []}
+			(cells[c][kind] as Array).append(row)
+	for c: Vector2i in cells:
+		_add_cell(root, cells[c], near, "c%d_%d" % [c.x, c.y])
 	if not near:
 		return null
 	var trunks := RoadMeshBuilder.ChunkTriangles.new()
@@ -188,3 +179,79 @@ static func add_to_chunk(chunk: Node3D, entry: Dictionary, near: bool) -> ArrayM
 			var top := Vector3(float(row[0]), float(row[1]) + TRUNK_HEIGHT_M, float(row[2]))
 			BridgeBuilder._box(trunks, top, Vector3.RIGHT, Vector3.BACK, TRUNK_HALF_M, TRUNK_HALF_M, TRUNK_HEIGHT_M, Color.WHITE)
 	return null if trunks.is_empty() else trunks.to_mesh()
+
+
+## Adds one cell's impostor batches and, when near, its kit batches, all sharing the cell's bounds.
+static func _add_cell(root: Node3D, rows: Dictionary, near: bool, cell: String) -> void:
+	var by_arche := {}
+	var low := Vector3(INF, INF, INF)
+	var high := -low
+	var widest := 0.0
+	for kind: String in ["trees", "bushes"]:
+		for row: Array in rows[kind]:
+			var a: String = row[3]
+			if not by_arche.has(a):
+				by_arche[a] = []
+			(by_arche[a] as Array).append(row)
+			var base := Vector3(float(row[0]), float(row[1]) - 0.05, float(row[2]))
+			low = low.min(base)
+			high = high.max(base + Vector3.UP * float(row[4]) * 1.01)
+			widest = maxf(widest, float(row[5]))
+	var bounds := AABB()
+	if not by_arche.is_empty():
+		# The broadleaf impostor is widest and the columnar impostor has the most sway
+		# for a given crown. Pad once to give every batch the same switch point.
+		var reach := _render_radius("broadleaf", widest, TreeMeshes.RATIO["columnar"])
+		var pad := Vector3(reach, 0.0, reach)
+		bounds = AABB(low - pad, high - low + 2.0 * pad)
+	var lod0_m := float(preset_value("vegetation_lod0_m", LOD0_DEFAULT_M))
+	var sway := bool(preset_value("vegetation_sway", false))
+	var impostor_mat := material(sway)
+	var by_model: Dictionary[String, Array] = {}
+	for a: String in by_arche:
+		var impostor := _batch(by_arche[a], TreeMeshes.mesh(a, 1),
+			TreeMeshes.mesh(a, 1, true), TreeMeshes.RATIO[a], bounds)
+		impostor.name = "veg_%s_%s_lod1" % [a, cell]
+		impostor.material_override = impostor_mat
+		impostor.visibility_range_begin = lod0_m if near else 0.0
+		impostor.visibility_range_end = LOD1_END_M
+		impostor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(impostor)
+		if not near:
+			continue
+		var models := TreeMeshes.models(a)
+		for row: Array in by_arche[a]:
+			var model: String = models[TreeMeshes.variant_for_seed(a, int(row[6]))]
+			if not by_model.has(model):
+				by_model[model] = []
+			by_model[model].append(row)
+	if near:
+		var kit_mat := material(sway, true)
+		var bias := float(preset_value("vegetation_lod_bias", 0.45))
+		for model: String in by_model:
+			var kit := _batch(by_model[model], TreeMeshes.kit_mesh(model),
+				TreeMeshes.kit_mesh(model, true), TreeMeshes.kit_radius(model), bounds)
+			kit.name = "veg_%s_%s_lod0" % [model, cell]
+			kit.material_override = kit_mat
+			kit.visibility_range_end = lod0_m
+			kit.lod_bias = bias
+			if TreeMeshes.is_bush(by_model[model][0][3]):
+				kit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(kit)
+
+
+static func _batch(rows: Array, dry: ArrayMesh, winter: ArrayMesh, radius: float, bounds: AABB) -> TreeMeshes.SeasonalBatch:
+	var batch := TreeMeshes.SeasonalBatch.new()
+	batch.dry = dry
+	batch.winter = winter
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = batch.dry
+	mm.custom_aabb = bounds  # all variants and impostors switch at the same distance
+	mm.instance_count = rows.size()
+	for i in range(rows.size()):
+		mm.set_instance_transform(i, _instance(rows[i], radius))
+		mm.set_instance_color(i, _tint(rows[i]))
+	batch.multimesh = mm
+	return batch

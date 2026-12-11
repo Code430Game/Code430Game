@@ -10,6 +10,8 @@ extends Node
 ## from the table's weights with the seeded RNG, so the same seed and clock give the same
 ## sequence (Shared Weather: the host sends state, next, t, seed and elapsed with the clock).
 
+signal ground_snow_changed(covered: bool)
+
 const DATA_PATH := "res://world/sky/weather.v0.json"
 const CLOUD_NOISE_SIZE := 512
 const CLOUD_NOISE_SEED := 4301
@@ -30,7 +32,12 @@ var mirror: bool = false  # a guest: the host's snapshots drive it, no table her
 var bias_wet: bool = false  # ContentMode flag weather_bias: rain and fog weigh more
 var hour: float = 12.0  # fed from DayNight; gates snow
 var wetness: float = 0.0  # 0 dry .. 1 soaked; rises in rain, dries after
-var snow_cover: float = 0.0  # 0 bare .. 1 white; rises in snow, melts after
+var snow_cover: float = 0.0:  # 0 bare .. 1 white; rises in snow, melts after
+	set(cover):
+		var was_covered := has_ground_snow()
+		snow_cover = cover
+		if was_covered != has_ground_snow():
+			ground_snow_changed.emit(has_ground_snow())
 var wind_speed: float = 2.0
 var wind_dir: Vector2 = Vector2(1, 0)
 var time: float = 0.0  # seconds since setup, for the cloud scroll
@@ -156,6 +163,11 @@ func apply_outputs() -> void:
 		ambience.rain = precip() if _is_wet_state() else 0.0
 	if traffic != null and not speed_table.is_empty():
 		traffic.weather_speed_factor = speed_factor(speed_table)
+
+
+## True from the start of ground accumulation until the last snow melts.
+func has_ground_snow() -> bool:
+	return snow_cover > 0.0
 
 
 ## Advances the weather by `delta` seconds: transitions, the table, wetness and snow cover.

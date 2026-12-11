@@ -7,7 +7,8 @@ extends RefCounted
 ## Approach: as with parking lots, each lawn is clipped against every 4 m terrain cell of the
 ## chunk and triangulated at the terrain's own heights, so it lies on the ground with no gap.
 ## Fences are panels between posts, built into one mesh per chunk (one draw, and it survives the
-## GLB chunk cache, which keeps plain meshes only); hedges join that mesh, and both collide.
+## GLB chunk cache); hedges join that mesh, and both collide. Door shrubs are instanced
+## in two model batches, with the original boxes retained as collision proxies.
 ## A fence or hedge is built in the chunk holding its segment's middle; everything is LOD0 only.
 
 const LAWN_LIFT_M := 0.03
@@ -28,7 +29,7 @@ const SIDE_LAWN := Color(0.33, 0.42, 0.26)
 const PATH := Color(0.68, 0.66, 0.62)
 const FENCE := Color(0.55, 0.42, 0.3)
 const FENCE_POST := Color(0.45, 0.34, 0.24)
-const HEDGE := Color(0.2, 0.33, 0.17)
+const HEDGE := TreeMeshes.KIT.HEDGE
 const VISIBLE_TO_M := 400.0
 
 
@@ -136,7 +137,7 @@ static func _entry(out: Dictionary, key: Vector2i) -> Dictionary:
 
 
 ## Builds one chunk's yards on its terrain: {"lawns": ChunkTriangles (lawns and paths),
-## "props": ChunkTriangles (fences, hedges, shrubs; these collide)}.
+## "props": ChunkTriangles (fences and hedges; these collide)}.
 static func build_chunk(entry: Dictionary, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float, entrances: Dictionary = {}) -> Dictionary:
 	var lawns := RoadMeshBuilder.ChunkTriangles.new()
 	var props := RoadMeshBuilder.ChunkTriangles.new()
@@ -157,7 +158,7 @@ static func build_chunk(entry: Dictionary, coord: Vector2i, heights: TerrainBuil
 					var cell := PackedVector2Array([Vector2(x0, z0), Vector2(x0 + res, z0), Vector2(x0 + res, z0 + res), Vector2(x0, z0 + res)])
 					for piece in ParkingLotBuilder.clip_to_rings(cell, a.outer, a.holes):
 						ParkingLotBuilder._add_flat_polygon(lawns, piece, heights, LAWN_LIFT_M, a.color)
-		# The path, hedges and shrubs belong to the chunk holding the door.
+		# The path and hedges belong to the chunk holding the door.
 		if y.path.size() == 2 and chunk_rect.has_point(y.path[0]):
 			ParkingLotBuilder._add_strip(lawns, y.path[0], y.path[1], PATH_W_M, heights, PATH_LIFT_M, 0.0, PATH)
 		var anchor := y.path[0] if y.path.size() == 2 else (y.frontage[0][0] if not y.frontage.is_empty() else Vector2.INF)
@@ -168,19 +169,61 @@ static func build_chunk(entry: Dictionary, coord: Vector2i, heights: TerrainBuil
 				for seg in hedge_segments(line, y.path):
 					if not GarageBuilder.blocks_entrance(entrances, seg[0], seg[1], HEDGE_W_M * 0.5):
 						ParkingLotBuilder._add_strip(props, seg[0], seg[1], HEDGE_W_M, heights, 0.0, HEDGE_H_M, HEDGE)
-		elif y.path.size() == 2:
-			var d := (y.path[1] - y.path[0]).normalized()
-			var side := Vector2(-d.y, d.x)
-			for s: float in [-1.0, 1.0]:
-				var p := y.path[0] + d * 1.2 + side * s * (PATH_W_M * 0.5 + SHRUB_M * 0.6)
-				if GarageBuilder.blocks_entrance(entrances, p, p, SHRUB_M * sqrt(0.5)):
-					continue
-				var g := heights.sample(p.x, p.y)
-				ParkingLotBuilder._add_box(props, Vector3(p.x, g + SHRUB_M * 0.5, p.y), Vector3(SHRUB_M, SHRUB_M, SHRUB_M), HEDGE)
 	for seg: PackedVector2Array in entry["fences"]:
 		if not GarageBuilder.blocks_entrance(entrances, seg[0], seg[1], FENCE_POST_M * sqrt(0.5)):
 			_fence(props, seg[0], seg[1], heights)
 	return {"lawns": lawns, "props": props}
+
+
+## Instantiates door shrubs on the terrain and returns their separate collision proxies.
+static func add_shrubs(chunk: Node3D, entry: Dictionary, coord: Vector2i, heights: TerrainBuilder.ChunkHeights, chunk_size: float, entrances: Dictionary) -> ArrayMesh:
+	var transforms: Dictionary[String, Array] = {}
+	var collision := RoadMeshBuilder.ChunkTriangles.new()
+	var chunk_rect := Rect2(Vector2(coord) * chunk_size, Vector2.ONE * chunk_size)
+	var models: Array = TreeMeshes.KIT.YARD_SHRUBS
+	for y: Yard in entry["yards"]:
+		if y.path.size() != 2 or not chunk_rect.has_point(y.path[0]) or y.has_hedge():
+			continue
+		var d := (y.path[1] - y.path[0]).normalized()
+		var side := Vector2(-d.y, d.x)
+		var seed := hash(y.house)
+		for i in range(2):
+			var s := -1.0 if i == 0 else 1.0
+			var p := y.path[0] + d * 1.2 + side * s * (PATH_W_M * 0.5 + SHRUB_M * 0.6)
+			if GarageBuilder.blocks_entrance(entrances, p, p, SHRUB_M * sqrt(0.5)):
+				continue
+			var base := Vector3(p.x, heights.sample(p.x, p.y), p.y)
+			var model: String = models[(seed + i) % models.size()]
+			var radius := SHRUB_M * 0.5 / TreeMeshes.kit_radius(model)
+			var rotation := float((seed + i * 53) % 628) / 100.0
+			var basis := Basis(Vector3.UP, rotation).scaled(Vector3(radius, SHRUB_M, radius))
+			if not transforms.has(model):
+				transforms[model] = []
+			transforms[model].append(Transform3D(basis, base))
+			ParkingLotBuilder._add_box(collision, base + Vector3.UP * SHRUB_M * 0.5, Vector3.ONE * SHRUB_M, HEDGE)
+	if transforms.is_empty():
+		return null
+	var shrubs := TreeMeshes.PlantBatches.new()
+	shrubs.name = "yards_shrubs_lod0"
+	for model: String in transforms:
+		var batch := TreeMeshes.SeasonalBatch.new()
+		batch.name = model
+		batch.dry = TreeMeshes.kit_mesh(model)
+		batch.winter = TreeMeshes.kit_mesh(model, true)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = batch.dry
+		mm.instance_count = transforms[model].size()
+		for i in range(mm.instance_count):
+			mm.set_instance_transform(i, transforms[model][i])
+		batch.multimesh = mm
+		batch.material_override = VegetationBuilder.material(false, true)
+		batch.visibility_range_end = VISIBLE_TO_M
+		batch.lod_bias = float(VegetationBuilder.preset_value("vegetation_lod_bias", 0.45))
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shrubs.add_child(batch)
+	chunk.add_child(shrubs)
+	return collision.to_mesh()
 
 
 ## A frontage line with the stretch where the path crosses it cut out: [[a, b], ...].

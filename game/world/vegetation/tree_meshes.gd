@@ -1,10 +1,9 @@
 class_name TreeMeshes
 extends RefCounted
-## Tree and bush archetypes built from primitives (add-vegetation 2.1): unit height, the crown
-## radius a fraction of it (RATIO), so an instance scales y by its height and x and z by
-## crown / RATIO. Vertex colours only; the instance colour tints them. LOD0 stays under 150
-## triangles a tree and 40 a bush; LOD1 is the same shape in a few triangles.
+## Kit plants are centred at their base and one unit tall. World instances scale them to
+## the pack's height and crown radius. The distant meshes keep the procedural silhouettes.
 
+const KIT := preload("res://assets/vegetation/kit/models.gd")
 const ARCHETYPES: PackedStringArray = ["broadleaf", "columnar", "conifer", "bush_round", "bush_low"]
 const RATIO := {"broadleaf": 0.35, "columnar": 0.2, "conifer": 0.22, "bush_round": 0.6, "bush_low": 0.9}
 const TRUNK := Color(0.32, 0.23, 0.16)
@@ -16,53 +15,86 @@ const LEAF := {
 	"bush_low": Color(0.33, 0.45, 0.22),
 }
 
-static var _cache: Dictionary = {}
+static var _cache: Dictionary[String, ArrayMesh] = {}
+static var _mesh_lock := Mutex.new()
 
 
-static func mesh(archetype: String, lod: int) -> ArrayMesh:
-	var key := "%s:%d" % [archetype, lod]
+class SeasonalBatch extends MultiMeshInstance3D:
+	var dry: ArrayMesh
+	var winter: ArrayMesh
+
+	## Replace the shared mesh while keeping the instance buffer.
+	func set_snow(snow: bool) -> void:
+		var selected := winter if snow else dry
+		if multimesh.mesh != selected:
+			multimesh.mesh = selected
+
+
+class PlantBatches extends Node3D:
+	## Apply the current ground cover to the batches in this chunk.
+	func set_snow(snow: bool) -> void:
+		for child: SeasonalBatch in get_children():
+			child.set_snow(snow)
+
+
+## Ordered list of kit models that can represent this archetype.
+static func models(archetype: String) -> Array:
+	return KIT.ARCHETYPES[archetype]
+
+
+## Selects a model without correlating it with the seed's raw parity or the plant's rotation.
+static func variant_for_seed(archetype: String, seed: int) -> int:
+	return hash(seed) % models(archetype).size()
+
+
+## Radius enclosing the dry and snowy models before world scaling.
+static func kit_radius(model: String) -> float:
+	return KIT.RADII[model]
+
+
+## Get the selected kit model or the archetype's procedural impostor.
+static func mesh(archetype: String, lod: int, snow: bool = false, variant: int = 0) -> ArrayMesh:
+	if lod == 0:
+		return kit_mesh(models(archetype)[variant], snow)
+	var key := "%s:%s" % [archetype, snow]
+	_mesh_lock.lock()
 	if not _cache.has(key):
-		_cache[key] = _build(archetype) if lod == 0 else _impostor(archetype)
-	return _cache[key]
+		_cache[key] = _impostor(archetype, snow)
+	var result := _cache[key]
+	_mesh_lock.unlock()
+	return result
 
 
+## Get a shared one-surface kit mesh, retaining Godot's imported mesh LODs.
+static func kit_mesh(model: String, snow: bool = false) -> ArrayMesh:
+	var key := "%s:%s" % [model, snow]
+	_mesh_lock.lock()
+	if not _cache.has(key):
+		var scene: PackedScene = KIT.SCENES[model][int(snow)]
+		var state := scene.get_state()
+		for node in range(state.get_node_count()):
+			for prop in range(state.get_node_property_count(node)):
+				if state.get_node_property_name(node, prop) == &"mesh":
+					_cache[key] = state.get_node_property_value(node, prop) as ArrayMesh
+	var result := _cache[key]
+	_mesh_lock.unlock()
+	return result
+
+
+## True for ground shrubs, which skip shadow drawing.
 static func is_bush(archetype: String) -> bool:
 	return archetype.begins_with("bush")
 
 
-static func _build(a: String) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r: float = RATIO[a]
-	var leaf: Color = LEAF[a]
-	match a:
-		"broadleaf":
-			_cylinder(st, 0.0, 0.5, 0.04, TRUNK, 8)
-			_ellipsoid(st, Vector3(0, 0.62, 0), Vector3(r, r * 0.8, r), leaf, 6, 4)
-			_ellipsoid(st, Vector3(r * 0.35, 0.82, -r * 0.2), Vector3(r * 0.7, r * 0.6, r * 0.7), leaf.lightened(0.06), 6, 4)
-		"columnar":
-			_cylinder(st, 0.0, 0.3, 0.03, TRUNK, 8)
-			_ellipsoid(st, Vector3(0, 0.62, 0), Vector3(r, 0.38, r), leaf, 6, 5)
-		"conifer":
-			_cylinder(st, 0.0, 0.25, 0.03, TRUNK, 6)
-			for k in range(3):
-				var base := 0.18 + k * 0.25
-				_cone(st, base, base + 0.42, r * (1.0 - k * 0.25), leaf.lightened(k * 0.04), 8)
-		"bush_round":
-			_ellipsoid(st, Vector3(0, 0.5, 0), Vector3(r, 0.5, r), leaf, 6, 3)
-		"bush_low":
-			_ellipsoid(st, Vector3(0, 0.45, 0), Vector3(r, 0.45, r * 0.7), leaf, 6, 3)
-	st.generate_normals()
-	return st.commit()
-
-
 ## LOD1: the same shape at a few triangles: a four-sided canopy (a pyramid for conifers) on a
 ## three-sided trunk. Crossed quads read as flat cards in the middle distance.
-static func _impostor(a: String) -> ArrayMesh:
+static func _impostor(a: String, snow: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r: float = RATIO[a]
 	var leaf: Color = LEAF[a]
+	if snow:
+		leaf = leaf.lerp(Color(0.78, 0.76, 0.80), 0.65)
 	match a:
 		"conifer":
 			_cylinder(st, 0.0, 0.25, 0.03, TRUNK, 3)
@@ -127,5 +159,7 @@ static func _ellipsoid(st: SurfaceTool, c: Vector3, rad: Vector3, col: Color, se
 				_tri(st, p00, p11, p10, shade)
 
 
-static func triangles(m: Mesh) -> int:
-	return m.surface_get_array_len(0) / 3
+## Count full-detail triangles in indexed kit meshes or the unindexed impostors.
+static func triangles(m: ArrayMesh) -> int:
+	var indices := m.surface_get_array_index_len(0)
+	return (indices if indices > 0 else m.surface_get_array_len(0)) / 3
