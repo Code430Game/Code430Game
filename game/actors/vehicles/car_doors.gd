@@ -35,6 +35,9 @@ const FOOTWELL_IN_M := 0.3  # and how much narrower it is than the cabin (clear 
 const SEAT_AT := 0.62  # the seat's centre, as a share of hinge-to-cabin-rear
 const SEAT_HEIGHT_M := 0.08  # low, legs out to the pedals: the kit cars are low (a sedan is 1.28 m)
 const CABIN_FLOOR_DROP_M := 0.06  # the cabin floor sits this far below the door sill
+const CABIN_FLOOR_ABOVE_SIDE_M := 0.02  # and at least this far above the body side's bottom edge
+const CABIN_DASH_IN_M := 0.06  # the dashboard stops this far short of the cabin's side walls
+const CABIN_FRONT_IN_M := 0.02  # the cabin's front wall sits this far behind the opening's front edge
 const SEAT_DEPTH_M := 0.5
 const SEAT_WIDTH_M := 0.5
 const SEAT_BACK_M := 0.62
@@ -285,6 +288,18 @@ static func _glass_top(mesh: ArrayMesh, side: float, half_w: float, z0: float, z
 	return top
 
 
+## The lowest point of the body's sides along z0..z1 (vertices within 0.25 m of the side at
+## `half_w`), or -INF when there are none.
+static func _side_bottom(mesh: ArrayMesh, z0: float, z1: float, half_w: float) -> float:
+	var lo := INF
+	for s in range(mesh.get_surface_count()):
+		var verts: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		for p in verts:
+			if p.z >= z0 and p.z <= z1 and absf(p.x) > half_w - 0.25:
+				lo = minf(lo, p.y)
+	return lo if lo < INF else -INF
+
+
 ## How far out the side goes over the door (the body's outermost x there, signed by `side`).
 static func _side_extent(mesh: ArrayMesh, side: float, z0: float, z1: float, y0: float, y1: float, half_w: float) -> float:
 	var far := 0.0
@@ -460,8 +475,20 @@ static func _add_cabin(body: Array, entry: Dictionary, left: Dictionary, right: 
 	var d: Dictionary = entry["dims"]
 	var half_w := minf(absf(float(left["x_out"])), absf(float(right["x_out"]))) - CABIN_WALL_IN_M
 	var floor_y := float(left["y0"]) - CABIN_FLOOR_DROP_M  # a step down over the sill, as in a real car
+	# but never below the body's side, or the floor shows under it (the SUV, van and pickup).
+	floor_y = maxf(floor_y, _side_bottom(mesh, float(left["z0"]), float(left["z1"]), half_w) + CABIN_FLOOR_ABOVE_SIDE_M)
 	var roof_y := float(left["y1"]) - 0.02
-	var z_front := float(left["z0"]) - 0.05
+	# The cabin starts just inside the opening: ahead of it the body narrows toward the
+	# windscreen, and a cabin that started there poked its corners and dashboard out (the SUV).
+	var z_front := float(left["z0"]) + CABIN_FRONT_IN_M
+	# Nor may it be wider than the body along the opening down at the floor: under the sill a
+	# body may be tucked in (the SUV's rocker).
+	for side: float in [-1.0, 1.0]:
+		var box: Dictionary = left if side < 0.0 else right
+		var z0 := float(box["z0"])
+		var y0 := float(box["y0"])
+		var ext := absf(_side_extent(mesh, side, z0, float(box["z1"]), floor_y, y0 + 0.05, half_w + CABIN_WALL_IN_M))
+		half_w = minf(half_w, ext - CABIN_WALL_IN_M)
 	var z_rear := maxf(float(left["z1"]), float(left["z_top"])) + CABIN_BEHIND_M
 	var wall := _cab_wall(mesh, float(left["z0"]), float(left["y1"]) - TOP_ABOVE_GLASS_M, float(d.get("width_m", 1.8)) * 0.5)
 	if wall < INF:
@@ -489,8 +516,16 @@ static func _add_cabin(body: Array, entry: Dictionary, left: Dictionary, right: 
 	# across the cab).
 	_leaning_prism(body[1], [Vector2(belt, z_front), Vector2(roof_y, screen_top), Vector2(roof_y, z_rear), Vector2(belt, z_rear)],
 		belt, roof_y, half_w, half_top, CABIN_COLOR, [3])
-	# The back of the dashboard, under the windscreen.
-	_box_faces(body[1], Vector3(-half_w, well_top, z_front), Vector3(half_w, maxf(belt, well_top + 0.1), z_front + CABIN_DASH_M), false, CABIN_TRIM_COLOR)
+	# The dashboard under the windscreen: its back (toward the seats) and its top only. Ends would
+	# face out through the door's skin where the body narrows at the front (they showed as a grey
+	# panel on the SUV), and nobody inside sees them.
+	var dash_top := maxf(belt, well_top + 0.1)
+	var dash_back := z_front + CABIN_DASH_M
+	var dash_w := half_w - CABIN_DASH_IN_M  # in from the walls: the door's skin narrows here
+	_inward_quad(body[1], [Vector3(-dash_w, well_top, dash_back), Vector3(dash_w, well_top, dash_back), Vector3(dash_w, dash_top, dash_back), Vector3(-dash_w, dash_top, dash_back)],
+		Vector3(0.0, dash_top, dash_back + 1.0), CABIN_TRIM_COLOR)
+	_inward_quad(body[1], [Vector3(-dash_w, dash_top, z_front), Vector3(dash_w, dash_top, z_front), Vector3(dash_w, dash_top, dash_back), Vector3(-dash_w, dash_top, dash_back)],
+		Vector3(0.0, dash_top + 1.0, (z_front + dash_back) * 0.5), CABIN_TRIM_COLOR)
 	# The front seats: a cushion and a back each, behind the hinge.
 	var seat_z := float(left["z0"]) + (z_rear - float(left["z0"])) * SEAT_AT
 	var seat_top := floor_y + SEAT_HEIGHT_M
