@@ -159,8 +159,46 @@ def test_override_uses_a_ring_edge_and_offset_even_without_a_nearby_street():
     a, _ = _wall(building.rings[0], edge)
     assert math.dist(a, building.entrance["point"]) == pytest.approx(2)
     assert counts["entrance_sources"]["override"] == 1
-    with pytest.raises(ValueError, match="outside its wall"):
-        build_entrances(result, graph, [], [], {building.id: {"edge": edge, "offset_m": 20}})
+    for offset in (20, 0, 0.5):  # past the wall, or too near its end for the 1.2 m door
+        with pytest.raises(ValueError, match="no room for the door"):
+            build_entrances(
+                result, graph, [], [], {building.id: {"edge": edge, "offset_m": offset}}
+            )
+    _assert_spans_inside_edges(building)
+
+
+def test_house_hint_on_a_wall_shared_on_every_side_is_not_used():
+    middle = _house(10, 0, 6, 6, 18, building="house")
+    around = [
+        _house(11, -6, 6, 0, 18, building="house"),
+        _house(12, 6, 6, 12, 18, building="house"),
+        _house(13, 0, 0, 6, 6, building="house"),
+        _house(14, 0, 18, 6, 24, building="house"),
+    ]
+    result, _, graph = _build([middle, *around])
+    build_entrances(result, graph, [], [], {})
+    building = next(b for b in result.buildings if b.id == "w10.0")
+    assert building.house
+    assert building.entrance is None
+
+
+def test_storefront_door_moves_off_a_garage_portal_in_the_bay():
+    result, _, graph = _build([_house(10, -10, 5, 10, 34, building="commercial")])
+    [building] = result.buildings
+    ring = building.rings[0]
+    front = _front_edge(ring)
+    a, c = ring[front], ring[(front + 1) % len(ring)]
+    bay = Bay(Face(building.id, 10, building.kind, 0, c, a, None, 5, True), 0, 1)
+    ramp = Entrance(20, 0, 0, 4, (0, 1), {}, facade=building.id, ramp=[(0, 0, 4), (0, -3, 16)])
+    garage = Garage("g0", "garage", None, None, None, None, -3, 0, [], [ramp], None, "none")
+    report = build_entrances(result, graph, [bay], [garage], {})
+    assert building.entrance["source"] == "storefront"
+    [portal] = [s for s in building.reserved if s[3] == "garage_portal"]
+    [door] = [s for s in building.reserved if s[3] == "entrance"]
+    assert door[0] == portal[0] == front
+    assert door[2] - door[1] == pytest.approx(1.2)
+    assert door[2] <= portal[1] or door[1] >= portal[2]
+    assert report["entrance_sources"]["storefront"] == 1
     _assert_spans_inside_edges(building)
 
 

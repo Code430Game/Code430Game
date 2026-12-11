@@ -141,6 +141,35 @@ def _storefront_spans(
     return spans
 
 
+def _shared_spans(wall: LineString, shared) -> list[tuple[float, float]]:
+    """The stretches of a wall that run along a neighbouring footprint."""
+    spans = []
+    for part in get_parts(wall.intersection(shared)):
+        if part.length > 0:
+            start, end = sorted(wall.project(Point(p)) for p in part.coords)
+            spans.append((start, end))
+    return spans
+
+
+def _door_fits(length: float, offset: float, blocked: list[tuple[float, float]]) -> bool:
+    """Whether the whole door interval lies on the wall and clear of the blocked spans."""
+    lo, hi = offset - ENTRANCE_HALF_M, offset + ENTRANCE_HALF_M
+    return 0 <= lo and hi <= length and all(hi <= start or lo >= end for start, end in blocked)
+
+
+def _storefront_entrance(walls: list[LineString], shops: list[Span], portals: list[Span]):
+    """The centre of the widest bay stretch clear of garage portals, or None."""
+    for edge, lo, hi, _ in sorted(shops, key=lambda s: (s[1] - s[2], s[0], s[1])):
+        blocked = [(a, b) for i, a, b, _ in portals if i == edge]
+        stretches = [g for g in _gaps(lo, hi, blocked) if g[1] - g[0] >= 2 * ENTRANCE_HALF_M]
+        if stretches:
+            a, b = max(stretches, key=lambda g: (g[1] - g[0], -g[0]))
+            offset = (a + b) / 2
+            if _door_fits(walls[edge].length, offset, blocked):
+                return edge, offset
+    return None
+
+
 def _street_entrance(
     walls: list[LineString],
     ccw: bool,
@@ -163,10 +192,7 @@ def _street_entrance(
         if edge in party and overlap.length >= FALLBACK_MAX_SHARED * length:
             continue
         blocked = [(lo, hi) for i, lo, hi, _ in portals if i == edge]
-        for part in get_parts(overlap):
-            if part.length > 0:
-                start, end = sorted(wall.project(Point(p)) for p in part.coords)
-                blocked.append((start, end))
+        blocked += _shared_spans(wall, shared)
         stretches = []
         for lo, hi in _gaps(0, length, blocked):
             first = max(lo + ENTRANCE_HALF_M, CORNER_CLEARANCE_M)
@@ -233,12 +259,10 @@ def build_entrances(
         if b.id in overrides:
             override = overrides[b.id]
             edge, offset = int(override["edge"]), override["offset_m"]
-            if not (
-                0 <= edge < len(walls)
-                and 0 <= offset <= walls[edge].length
-                and walls[edge].length > 0
-            ):
-                raise ValueError(f"building entrance override for {b.id} is outside its wall")
+            if not (0 <= edge < len(walls) and _door_fits(walls[edge].length, offset, [])):
+                raise ValueError(
+                    f"building entrance override for {b.id} leaves no room for the door on its wall"
+                )
             placement = (edge, offset, "override")
         else:
             footprint = footprints[idx]
@@ -251,19 +275,27 @@ def build_entrances(
                     streets = tree.geometries.take(near_streets).tolist()
                     break
             if streets:
+                near = [
+                    (j, footprints[j])
+                    for j in neighbours.query(footprint.buffer(PARTY_GAP_M))
+                    if j != idx
+                ]
                 if b.house and walls[b.house["front_edge"]].length > 0:
+                    # The hint may sit on a shared wall when neighbours cover every side.
                     edge = b.house["front_edge"]
-                    point = b.house["door"]
-                    placement = (edge, walls[edge].project(Point(point)), "house_hint")
-                elif shops:
-                    edge, lo, hi, _ = max(shops, key=lambda s: (s[2] - s[1], -s[0], -s[1]))
-                    placement = (edge, (lo + hi) / 2, "storefront")
-                else:
-                    near = [
-                        (j, footprints[j])
-                        for j in neighbours.query(footprint.buffer(PARTY_GAP_M))
-                        if j != idx
-                    ]
+                    wall = walls[edge]
+                    shared = union_all([poly.buffer(PARTY_GAP_M) for _, poly in near])
+                    blocked = [(lo, hi) for i, lo, hi, _ in portals if i == edge]
+                    blocked += _shared_spans(wall, shared)
+                    offset = wall.project(Point(b.house["door"]))
+                    if _door_fits(wall.length, offset, blocked):
+                        point = b.house["door"]
+                        placement = (edge, offset, "house_hint")
+                if placement is None and shops:
+                    shop = _storefront_entrance(walls, shops, portals)
+                    if shop is not None:
+                        placement = (*shop, "storefront")
+                if placement is None:
                     party, _ = party_walls(b, near)
                     street = _street_entrance(
                         walls,
@@ -292,14 +324,7 @@ def build_entrances(
                 "outward": [round(n, PLACEMENT_DECIMALS) for n in normal],
                 "source": source,
             }
-            spans.append(
-                (
-                    edge,
-                    max(0, offset - ENTRANCE_HALF_M),
-                    min(wall.length, offset + ENTRANCE_HALF_M),
-                    "entrance",
-                )
-            )
+            spans.append((edge, offset - ENTRANCE_HALF_M, offset + ENTRANCE_HALF_M, "entrance"))
             by_source[source] += 1
 
         # Keep the last quantized offset inside the wall even on diagonal edges.

@@ -69,6 +69,14 @@ func test_vacant_bay_uses_the_entrance_only_within_its_wall_span() -> void:
 	doors.setup(pack)
 	assert_vector(doors.doors[0].position).is_equal(mid)
 
+	# An entrance at the bay's corner but facing out of the adjacent wall is not the bay's door.
+	var corner := mid + direction * (face.width_m * 0.5)
+	entrance.point = Vector2(corner.x, corner.z)
+	entrance.outward = Vector2(direction.x, direction.z)
+	doors.setup(pack)
+	assert_vector(doors.doors[0].position).is_equal(mid)
+	assert_vector(doors.doors[0].outward).is_equal_approx(face.transform.basis.z, Vector3.ONE * EPSILON)
+
 
 func test_each_street_door_mesh_sits_at_ground_level_below_its_fascia() -> void:
 	var pack := _test_pack()
