@@ -125,10 +125,10 @@ covers names, layout, versions and releases.
   - the local CI result;
   - benchmark numbers (main against your branch);
   - before and after screenshots.
-- CodeRabbit reviews each PR once, when it's opened as a non-draft (or marked ready);
-  later pushes don't trigger another review (`.coderabbit.yaml`). After fixing its findings,
-  comment `@coderabbitai review` to have it check the new commits. Label a PR `skip-review`
-  (archives, task ticks) to leave it out.
+- CodeRabbit (an AI reviewer) runs on a free plan with a limited number of reviews, so the
+  maintainer chooses which PRs it reviews by adding the `review` label (`.coderabbit.yaml`).
+  It reviews a labelled PR once; later pushes don't trigger another. It answers comments
+  only from maintainers, so ask in the PR if you'd like it to look again after your fixes.
 - The maintainer reviews, plays it on the Deck when it needs that, and merges. Once a change
   is fully done and tried, it's archived with `openspec archive <id>`.
 
