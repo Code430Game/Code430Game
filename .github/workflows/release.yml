@@ -34,13 +34,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: refs/tags/${{ env.TAG }}  # the tag itself, even if a branch had the same name
+          fetch-depth: 0  # all of main's history, for the check below
           persist-credentials: false
       - name: The tag is on main
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=200 origin main
-          git merge-base --is-ancestor HEAD origin/main || { echo "$TAG is not on main" >&2; exit 1; }
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor HEAD FETCH_HEAD || { echo "$TAG is not on main" >&2; exit 1; }
       - uses: astral-sh/setup-uv@v6
         with:
           version: ${{ env.UV_VERSION }}

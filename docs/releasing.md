@@ -41,7 +41,7 @@ tagged commit, so nothing on a maintainer's machine ends up in them.
 1. Check that `main`'s latest CI run passed: `gh run list -b main -w ci.yml -L 1`.
 2. Tag the commit on `main` and push the tag:
    ```sh
-   git tag v0.X.Y origin/main && git push origin v0.X.Y
+   git fetch origin main && git tag v0.X.Y origin/main && git push origin v0.X.Y
    ```
    The release workflow builds `code430-v0.X.Y-linux.zip` and `code430-v0.X.Y-windows.zip`
    (with the packs from `packs.lock.json`) and puts them on a **draft** release for the tag, with
@@ -58,6 +58,7 @@ tagged commit, so nothing on a maintainer's machine ends up in them.
    (`notes.md` holds the summary followed by the generated list, which `gh release view` shows.)
 
 If the smoke test finds something that must be fixed first, delete the draft and its tag
-(`gh release delete v0.X.Y --cleanup-tag`), merge the fix, and tag again. To rebuild the zips onto
+(`gh release delete v0.X.Y --cleanup-tag`), merge the fix, and tag again (step 2 fetches `main`
+first, so the new tag is on the fix). To rebuild the zips onto
 a draft without changing the tag (a failed run), run the workflow by hand:
 `gh workflow run release.yml -f tag=v0.X.Y`. It never touches a published release.
