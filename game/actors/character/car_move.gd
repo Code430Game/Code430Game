@@ -21,9 +21,12 @@ var _places: Dictionary = {}
 var _fired: Dictionary = {}
 
 
-func _init(move_kind: String, mover: Node3D, mover_rig: CharacterRig, in_car: Node3D, door_box: Dictionary, seat: Vector3, hips_m: float) -> void:
+## `facing_node` is given here, not set after: the first frame is applied at once, and without it
+## that frame turned the mover itself to the car's basis (on a slope, a tilted player and camera).
+func _init(move_kind: String, mover: Node3D, mover_rig: CharacterRig, in_car: Node3D, door_box: Dictionary, seat: Vector3, hips_m: float, facing_node: Node3D = null) -> void:
 	kind = move_kind
 	body = mover
+	facing = facing_node
 	rig = mover_rig
 	car = in_car
 	_keys = CarMoves.timeline(kind)
