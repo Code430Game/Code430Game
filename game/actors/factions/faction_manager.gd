@@ -696,7 +696,7 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 		else:
 			_land_hit(m, target, w, lethal, float(config.get("fire_damage", 7.0)), "gunfire" if lethal else "assault", place)
 	else:
-		var past := ShotOdds.miss_point(from, target.global_position + Vector3.UP * 1.0, _shot_rng)
+		var past := ShotOdds.miss_point(from, ShotOdds.aim_point(target), _shot_rng)
 		if stray != null:
 			var skip: Array[RID] = []
 			for n: Variant in [m.body, target]:
