@@ -3,6 +3,36 @@
 Things seen while driving that are not yet an OpenSpec change. Newest first.
 Each entry names the place (local x,z where known) so a fresh session can go straight there.
 
+## 2026-12-11
+
+**Performance list** (from the Deck and Mac benchmarks after the chase slowdown, #330 and #334).
+Measure each on the Deck against main before and after (`scripts/deck-bench.sh`, and
+`--extra "--wanted=2"` for a chase).
+
+- **Bake the door cuts into the model files.** `CarDoors.split` cuts each drivable model's doors
+  and cabin at run time: 60 to 190 ms per model on the Mac. #334 moved it under the loading
+  screen (0.9 s on the Mac, about 2 s on the Deck). A build step can run the same code without a
+  window (like `scripts/build-vehicles.sh`), save body, doors and cabin as mesh files under
+  `game/assets/vehicles/`, and CI can fail when they are stale (like the proving-ground check).
+  Needs an OpenSpec proposal: it changes how the game's assets are built.
+- **Tree draw calls.** The Ultimate Nature Pack (#326) took the usual route from about 980 to
+  2,020 draw calls per frame. That cost only about 1 ms there, but the slow frames are worse
+  (p95 28 to 31 ms). Merge each kit tree's parts into one mesh before batching, and check
+  whether 192 m of full trees is too far on the Deck. Yards were measured and are not the cost
+  (about 90 draw calls, no frame-time difference).
+- **Game logic on other cores.** About 8.5 ms a frame of traffic, pedestrians, police and gangs
+  runs on one core; the game uses about 1.3 of the Deck's 8 threads. Pure maths is the first
+  candidate for `WorkerThreadPool`: route planning (`RoadRoute.find`, 2 ms at most per police
+  replan on the Mac), line-of-sight and cover checks. Updating far agents less often comes
+  before threading.
+- **Downtown stutter on first arrival.** The human sees a stutter on first reaching the city
+  centre; likely chunks or signs built as they stream in. Not measured yet.
+- **The benchmark's "physics mean".** It is the mean of Godot's per-second worst physics frame
+  (fixed in #334 to count each second once), not a per-frame mean. A true per-frame figure
+  would need timing around the managers' own `_physics_process`.
+- **A Deck benchmark run that never started** (2026-12-11, the no-yards build's second run:
+  no log written, stopped after 280 s). Maybe the same as the 2026-12-01 entry below.
+
 ## 2026-12-01
 
 - **The game sometimes doesn't quit after a Deck benchmark.** `scripts/deck-bench.sh` waits
