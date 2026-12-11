@@ -19,7 +19,7 @@ const SHINGLE_VARIATION := 0.08
 const VARIATION := 0.08
 const FACADE_SHADER := preload("res://world/buildings/facade.gdshader")
 ## Facade treatments (see facade.gdshader): 0 plain, 1 punched brick, 2 glass grid, 3 stone,
-## 4 stucco, 5 precast, 6 curtain wall. +SHOPFRONT_FLAG marks a shopfront ground floor.
+## 4 stucco, 5 precast, 6 curtain wall. House walls keep these original treatments.
 const TREATMENT_PLAIN := 0
 const TREATMENT_PUNCHED := 1
 const TREATMENT_GLASS := 2
@@ -27,7 +27,22 @@ const TREATMENT_STONE := 3
 const TREATMENT_STUCCO := 4
 const TREATMENT_PRECAST := 5
 const TREATMENT_CURTAIN := 6
-const SHOPFRONT_FLAG := 10
+## Non-house style ids in UV2.x. +SHOPFRONT_FLAG marks a shopfront ground floor.
+const FACADE_STYLES := {
+	"brick_row": 7,
+	"stone_heritage": 8,
+	"apartment_block": 9,
+	"office_glass": 10,
+	"office_precast": 11,
+	"institutional": 12,
+	"industrial": 13,
+}
+const SHOPFRONT_FLAG := 20
+const FACADE_TINT_FLAG := 2.0  # UV2.y is otherwise a seed in [0, 1)
+const FACADE_TOWER_M := 30.0
+const FACADE_TOWER_LEVELS := 10.0
+const FACADE_MIDRISE_M := 12.0
+const FACADE_MIDRISE_LEVELS := 4.0
 const TRIM_UV2 := -2.0
 const HOUSE_KINDS := ["house", "detached", "semidetached_house", "terrace", "bungalow", "residential"]
 const APARTMENT_KINDS := ["apartments", "dormitory", "hotel"]
@@ -119,6 +134,15 @@ class ReservedSpan:
 	var kind: String
 
 
+## A pack's facade style and its styling inputs.
+class Facade:
+	extends RefCounted
+	var style: String
+	var source: String
+	var colour: Color = Color.TRANSPARENT  # the pack uses null for the style's own palette
+	var variant: int
+
+
 class Building:
 	extends RefCounted
 	var id: String
@@ -136,13 +160,16 @@ class Building:
 	var roof_triangles: PackedInt32Array
 	var entrance: Entrance
 	var reserved: Array[ReservedSpan] = []
+	var facade: Facade
 
+	## Average outer-ring vertex, used to assign the building to a chunk.
 	func centroid() -> Vector2:
 		var sum := Vector2.ZERO
 		for p in rings[0]:
 			sum += p
 		return sum / rings[0].size()
 
+	## Area of the outer footprint in square metres.
 	func footprint_area() -> float:
 		var a := 0.0
 		var r := rings[0]
@@ -188,6 +215,16 @@ static func load_buildings(pack_dir: String) -> Array[Building]:
 		bld.roof_shape = str(b.get("roof_shape", ""))
 		bld.levels = float(b.get("levels", 0.0))
 		bld.shopfront = bool(b.get("shopfront", false))
+		var facade: Variant = b.get("facade")
+		if facade is Dictionary and (facade.get("style") == "house" or FACADE_STYLES.has(facade.get("style"))):
+			bld.facade = Facade.new()
+			bld.facade.style = str(facade["style"])
+			bld.facade.source = str(facade.get("source", "default"))
+			bld.facade.variant = int(facade.get("variant", hash(bld.id)))
+			if facade.get("colour") is String:
+				bld.facade.colour = parse_colour(facade["colour"])
+		else:
+			bld.facade = _fallback_facade(bld, b.get("house") is Dictionary)
 		var entrance: Variant = b.get("entrance")
 		if entrance is Dictionary:
 			bld.entrance = Entrance.new()
@@ -204,6 +241,26 @@ static func load_buildings(pack_dir: String) -> Array[Building]:
 			bld.reserved.append(opening)
 		out.append(bld)
 	return out
+
+
+static func _fallback_facade(b: Building, house_hint: bool = false) -> Facade:
+	var facade := Facade.new()
+	facade.source = "default"
+	facade.variant = hash(b.id)
+	facade.colour = parse_colour(b.colour)
+	if house_hint or (b.kind in HOUSE_KINDS and b.kind != "residential"):
+		facade.style = "house"
+	elif b.shopfront:
+		facade.style = "brick_row"
+	elif b.kind == "residential" or b.kind in APARTMENT_KINDS:
+		facade.style = "apartment_block"
+	elif b.height_m >= FACADE_TOWER_M or b.levels >= FACADE_TOWER_LEVELS:
+		facade.style = "office_glass"
+	elif b.height_m >= FACADE_MIDRISE_M or b.levels >= FACADE_MIDRISE_LEVELS:
+		facade.style = "apartment_block"
+	else:
+		facade.style = "brick_row"
+	return facade
 
 
 ## Facade treatment for a building type and height (material and seed refine it, see treatment_of).
@@ -264,6 +321,10 @@ static func color_for(b: Building) -> Color:
 	var tagged := parse_colour(b.colour)
 	if tagged != Color.TRANSPARENT:
 		return tagged
+	return _kind_color_for(b)
+
+
+static func _kind_color_for(b: Building) -> Color:
 	var base: Color = KIND_COLORS.get(b.kind, DEFAULT_COLOR)
 	var h := float(hash(b.id) % 1000) / 1000.0
 	return base.lightened((h - 0.5) * VARIATION) if h >= 0.5 else base.darkened((0.5 - h) * VARIATION)
@@ -417,7 +478,13 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 	var y1 := b.ground_y + b.height_m
 	var seed := seed_for(b.id)
 	var treatment := treatment_of(b.kind, b.height_m, b.material, seed)
-	var base_uv2 := Vector2(float(treatment), seed)
+	var facade := b.facade if b.facade != null else _fallback_facade(b)
+	var wall_colour := facade.colour if facade.colour != Color.TRANSPARENT else _kind_color_for(b)
+	var profile: int = FACADE_STYLES.get(facade.style, treatment)
+	var facade_seed := seed if facade.style == "house" else float(posmod(facade.variant, 10007)) / 10007.0
+	if facade.colour != Color.TRANSPARENT:
+		facade_seed += FACADE_TINT_FLAG
+	var base_uv2 := Vector2(float(profile), facade_seed)
 	var roof_uv2 := Vector2(-1.0, seed)
 	var trim_uv2 := Vector2(TRIM_UV2, seed)
 	for ring in b.rings:
@@ -431,10 +498,10 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 			var outward := Vector3(d.y, 0.0, -d.x).normalized()
 			var uv2 := base_uv2
 			if b.shopfront and d.length() >= SHOPFRONT_MIN_WALL_M and treatment != TREATMENT_PLAIN:
-				uv2 = Vector2(float(treatment + SHOPFRONT_FLAG), seed)
+				uv2.x += SHOPFRONT_FLAG
 			if b.kind in APARTMENT_KINDS and b.height_m >= BALCONY_MIN_HEIGHT_M and d.length() >= BALCONY_MIN_WALL_M and ring == b.rings[0]:
 				_balconies(a, c, outward, b.ground_y, b.height_m, wall.darkened(0.2), trim_uv2, out)
-			_wall(a, c, y0, y1, along, b.ground_y, outward, wall, uv2, openings, out)
+			_wall(a, c, y0, y1, along, b.ground_y, outward, wall_colour, uv2, openings, out)
 			along += d.length()
 	for t in range(0, b.roof_triangles.size(), 3):
 		var p := b.roof_vertices[b.roof_triangles[t]]

@@ -29,6 +29,7 @@ import logging
 import math
 from dataclasses import dataclass, field
 
+from osm_import.facades import CIVIC
 from osm_import.graph import RoadGraph
 from osm_import.osm_data import BBox
 from osm_import.projection import Projector
@@ -255,11 +256,12 @@ GRID_M = 50.0
 
 def storefronts_query(bbox: BBox) -> str:
     b = bbox.overpass()
-    amenities = "|".join(AMENITIES)
+    amenities = "|".join(sorted(set(AMENITIES) | CIVIC))
     return (
         f"[out:json][timeout:180];("
         f'nwr["shop"]({b});'
         f'nwr["disused:shop"]({b});'
+        f'nwr["office"]({b});'
         f'nwr["amenity"~"^({amenities})$"]({b});'
         ");out tags center;("
         f'way["landuse"="retail"]({b});'
@@ -313,6 +315,7 @@ class StreetSeg:
     b: tuple[float, float]
     street: str  # the road's name, or "way<osm id>" when it has none
     name: str | None
+    road_class: str = ""
 
 
 @dataclass
@@ -480,7 +483,7 @@ def _street_segs(graph: RoadGraph) -> list[StreetSeg]:
         street = e.name or f"way{e.osm_way_id}"
         pts = [(p[0], p[2]) for p in e.polyline]
         for i in range(len(pts) - 1):
-            segs.append(StreetSeg(pts[i], pts[i + 1], street, e.name))
+            segs.append(StreetSeg(pts[i], pts[i + 1], street, e.name, e.road_class))
     # Pedestrian streets (Sparks Street) are shop streets too; footpaths and covered
     # passages aren't.
     for w in sorted(graph.pedestrian, key=lambda w: w.id):
@@ -489,7 +492,7 @@ def _street_segs(graph: RoadGraph) -> list[StreetSeg]:
         street = w.name or f"way{w.osm_way_id}"
         pts = [(p[0], p[2]) for p in w.polyline]
         for i in range(len(pts) - 1):
-            segs.append(StreetSeg(pts[i], pts[i + 1], street, w.name))
+            segs.append(StreetSeg(pts[i], pts[i + 1], street, w.name, w.kind))
     return segs
 
 

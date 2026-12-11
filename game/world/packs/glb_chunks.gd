@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 24  # yard props exclude the runtime shrub instances and proxies
+const GENERATOR_VERSION := 25  # building wall UV2 carries the facade style and tint flag
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts

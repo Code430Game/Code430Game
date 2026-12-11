@@ -7,9 +7,11 @@ from jsonschema import Draft202012Validator
 from osm_import.buildings import build_buildings, building_height
 from osm_import.config import load_config
 from osm_import.elevation import FlatSource, SyntheticSource
+from osm_import.facades import build_facades
 from osm_import.osm_data import BBox
 from osm_import.pack import flatten_buildings, sample_chunk
 from osm_import.projection import Projector
+from osm_import.storefronts import Bay, Face, StreetSeg
 from tests.osm_helpers import BBOX, ll
 
 HERE = Path(__file__).parent
@@ -145,3 +147,140 @@ def test_material_colour_roof_and_shopfront_come_through():
     assert [by_id[f"w{i}.0"].shopfront for i in (1, 2, 3, 4, 5)] == [False, True, True, True, False]
     d = result.to_dict()["buildings"][0]
     assert d["material"] == "brick" and d["shopfront"] is False
+
+
+@pytest.fixture
+def facade_building():
+    """Build one OSM footprint so the style tests also exercise extraction of raw tags."""
+    proj = Projector.for_bbox(BBOX)
+
+    def build(tags, *, half=10):
+        payload = {"elements": [_way(1, 0, 0, half, {"building": "yes", **tags})]}
+        return build_buildings(payload, BBOX, proj, FlatSource(30.0), RULES), proj
+
+    return build
+
+
+@pytest.mark.parametrize(
+    ("tags", "style", "source"),
+    [
+        ({"building:material": "Brick"}, "brick_row", "tag"),
+        ({"building:material": "brick", "height": "18"}, "apartment_block", "tag"),
+        ({"building:material": "stone"}, "stone_heritage", "tag"),
+        ({"building:material": "glass"}, "office_glass", "tag"),
+        ({"building:material": "concrete"}, "office_precast", "tag"),
+        ({"building": "apartments", "building:material": "concrete"}, "apartment_block", "tag"),
+        ({"building:material": "wood"}, "house", "tag"),
+        ({"building": "office", "heritage": "2"}, "stone_heritage", "tag"),
+        ({"historic": "building"}, "stone_heritage", "tag"),
+        ({"heritage": "no", "historic": "no"}, "apartment_block", "default"),
+        ({"building": "apartments"}, "apartment_block", "use"),
+        ({"building": "office"}, "office_precast", "use"),
+        ({"building": "office", "height": "30"}, "office_glass", "use"),
+        ({"building": "church"}, "institutional", "use"),
+        ({"building": "warehouse"}, "industrial", "use"),
+        ({"height": "30"}, "office_glass", "place"),
+        ({"height": "20", "building:levels": "10"}, "office_glass", "place"),
+        ({"building": "apartments", "height": "40"}, "apartment_block", "use"),
+        ({"building": "residential", "height": "40"}, "apartment_block", "use"),
+        ({"name": "Centennial Hall"}, "institutional", "place"),
+        ({"height": "12"}, "apartment_block", "default"),
+        ({}, "apartment_block", "default"),
+    ],
+)
+def test_facade_rules(facade_building, tags, style, source):
+    buildings, proj = facade_building(tags)
+    build_facades(buildings, proj, [], [], {})
+    facade = buildings.to_dict()["buildings"][0]["facade"]
+    assert (facade["style"], facade["source"], facade["colour"]) == (style, source, None)
+
+
+def test_facade_house_hint(facade_building):
+    buildings, proj = facade_building({})
+    buildings.buildings[0].house = {"type": "detached"}
+    build_facades(buildings, proj, [], [], {})
+    assert buildings.buildings[0].facade["style"] == "house"
+
+
+def test_facade_colour_and_override(facade_building):
+    tags = {"building:material": "brick", "building:colour": "#AAbbCC"}
+    buildings, proj = facade_building(tags)
+    build_facades(buildings, proj, [], [], {})
+    assert buildings.buildings[0].facade["colour"] == "#aabbcc"
+    build_facades(buildings, proj, [], [], {"w1.0": {"style": "industrial"}})
+    facade = buildings.buildings[0].facade
+    assert (facade["style"], facade["source"], facade["colour"]) == (
+        "industrial",
+        "override",
+        "#aabbcc",
+    )
+    build_facades(buildings, proj, [], [], {"w1.0": {"style": "industrial", "colour": "#112233"}})
+    assert buildings.buildings[0].facade["colour"] == "#112233"
+
+
+def test_facade_variant_is_stable(facade_building):
+    first, proj = facade_building({"building:colour": "red"})
+    second, _ = facade_building({"building:colour": "red"})
+    for buildings in (first, second):
+        build_facades(buildings, proj, [], [], {})
+    facade = first.buildings[0].facade
+    assert facade == second.buildings[0].facade
+    assert isinstance(facade["variant"], int)
+    assert facade["colour"] == "#993329"
+
+
+@pytest.mark.parametrize(
+    ("poi", "position", "style", "source"),
+    [
+        ({"shop": "bakery"}, (-10, -10), "brick_row", "use"),  # on the footprint boundary
+        ({"office": "lawyer"}, (0, 0), "office_precast", "use"),
+        ({"amenity": "library"}, (0, 0), "institutional", "use"),
+        ({"shop": "bakery"}, (11, 11), "apartment_block", "default"),
+    ],
+)
+def test_facade_use_from_pois(facade_building, poi, position, style, source):
+    buildings, proj = facade_building({})
+    lat, lon = ll(*position)
+    build_facades(buildings, proj, [], [{"tags": poi, "lat": lat, "lon": lon}], {})
+    facade = buildings.buildings[0].facade
+    assert (facade["style"], facade["source"]) == (style, source)
+
+
+@pytest.mark.parametrize(
+    ("tags", "style"),
+    [
+        ({}, "brick_row"),  # a low building with a shop: the main-street row
+        ({"height": "18"}, "apartment_block"),  # mid-rise with shops below
+        ({"height": "58"}, "office_glass"),  # a hotel or office tower with shops below
+    ],
+)
+def test_facade_shops_make_brick_row_only_when_low(facade_building, tags, style):
+    buildings, proj = facade_building(tags)
+    lat, lon = ll(0, 0)
+    build_facades(buildings, proj, [], [{"tags": {"shop": "bakery"}, "lat": lat, "lon": lon}], {})
+    assert (buildings.buildings[0].facade["style"], buildings.buildings[0].facade["source"]) == (
+        style,
+        "use",
+    )
+
+
+def test_facade_uses_bays_on_the_entrance_street(facade_building):
+    buildings, proj = facade_building({"height": "6"}, half=5)
+    building = buildings.buildings[0]
+    building.entrance = {"edge": 0}
+    seg = StreetSeg((-20, -15), (20, -15), "Main Street", "Main Street", "primary")
+    a, b = building.rings[0][:2]
+    face = Face(building.id, building.osm_id, building.kind, 2, b, a, seg, 5.0, True)
+    bays = [Bay(face, 0, 1, category="shop", kind="filler")]
+    build_facades(buildings, proj, bays, [], {})
+    assert (building.facade["style"], building.facade["source"]) == ("brick_row", "place")
+    building.entrance["edge"] = 1
+    build_facades(buildings, proj, bays, [], {})
+    assert (building.facade["style"], building.facade["source"]) == ("house", "default")
+
+
+def test_facade_place_uses_footprint_size(facade_building):
+    buildings, proj = facade_building({}, half=30)
+    build_facades(buildings, proj, [], [], {})
+    facade = buildings.buildings[0].facade
+    assert (facade["style"], facade["source"]) == ("industrial", "place")

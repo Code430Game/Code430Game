@@ -5,15 +5,30 @@ from __future__ import annotations
 
 import json
 import math
+from collections import Counter
 from itertools import pairwise
 from pathlib import Path
 
+from osm_import.facades import SOURCES, STYLES
 from proving_ground import dressing, emit, layout
 from proving_ground.layout import build
 
 REPO = Path(__file__).resolve().parents[2]
 REGION = REPO / "regions" / "proving-ground.json"
 INPUTS = REPO / "regions" / "proving-ground"
+
+
+def test_every_proving_ground_building_has_a_reported_facade():
+    pack = REPO / "packs" / "proving-ground"
+    buildings = json.loads((pack / "buildings.v0.json").read_text())["buildings"]
+    summary = json.loads((pack / "validation_report.json").read_text())["summary"]["buildings"]
+    styles = Counter(b["facade"]["style"] for b in buildings)
+    sources = Counter(b["facade"]["source"] for b in buildings)
+    assert 5 <= len(styles) and styles.keys() <= set(STYLES)
+    assert sources.keys() <= set(SOURCES)
+    assert summary["facade_styles"] == {style: styles[style] for style in STYLES}
+    assert summary["facade_sources"] == {source: sources[source] for source in SOURCES}
+
 
 # Every feature the district must contain, by the generator's own count.
 EMITTED_FEATURES = (

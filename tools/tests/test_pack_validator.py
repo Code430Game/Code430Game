@@ -78,6 +78,28 @@ def test_building_entrance_overrides_are_schema_checked(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.parametrize(("field", "value"), [("style", "unknown"), ("source", "unknown")])
+def test_facade_enums_are_schema_checked(tmp_path: Path, field: str, value: str) -> None:
+    building = {
+        "id": "w1.0",
+        "kind": "retail",
+        "name": None,
+        "height_m": 3,
+        "ground_y": 0,
+        "rings": [[[0, 0], [5, 0], [5, 4], [0, 4]]],
+        "roof_vertices": [],
+        "roof_triangles": [0, 1, 2, 0, 2, 3],
+        "osm_id": 1,
+        "facade": {"style": "brick_row", "source": "use", "colour": None, "variant": 42},
+    }
+    building["facade"][field] = value
+    data = {"schema_version": 0, "units": "m", "buildings": [building]}
+    write_pack(tmp_path, "facades", GOOD, {"buildings.v0.json": json.dumps(data).encode()})
+    assert any(
+        f"buildings.v0.json: buildings/0/facade/{field}" in err for err in errors_for(tmp_path)
+    )
+
+
 def test_missing_type_names_the_field(tmp_path: Path) -> None:
     manifest = {k: v for k, v in GOOD.items() if k != "type"}
     write_pack(tmp_path, "notype", manifest)

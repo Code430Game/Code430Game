@@ -133,7 +133,7 @@ def previous_export(
     )
 
 
-def test_export_applies_an_entrance_from_the_previous_pack(previous_export):
+def test_export_applies_building_overrides_from_the_previous_pack(previous_export):
     previous, out, argv = previous_export
     building_file = previous.parent / "buildings.osm.json"
     building_file.write_text(
@@ -147,13 +147,25 @@ def test_export_applies_an_entrance_from_the_previous_pack(previous_export):
         encoding="utf-8",
     )
     (previous / "overrides.json").write_text(
-        '{"building_entrances": {"w20.0": {"edge": 1, "offset_m": 3.5}}}', encoding="utf-8"
+        json.dumps(
+            {
+                "building_entrances": {"w20.0": {"edge": 1, "offset_m": 3.5}},
+                "building_facades": {"w20.0": {"style": "stone_heritage", "colour": "#bbccee"}},
+            }
+        ),
+        encoding="utf-8",
     )
     assert main([*argv, "--buildings", "--buildings-json", str(building_file)]) == 0
     [building] = json.loads((out / "buildings.v0.json").read_text())["buildings"]
     assert building["entrance"]["source"] == "override"
     assert building["entrance"]["edge"] == 1
     assert building["reserved"] == [[1, 2.9, 4.1, "entrance"]]
+    facade = building["facade"]
+    assert (facade["style"], facade["source"], facade["colour"]) == (
+        "stone_heritage",
+        "override",
+        "#bbccee",
+    )
 
 
 @pytest.mark.parametrize("explicit", [False, True])
