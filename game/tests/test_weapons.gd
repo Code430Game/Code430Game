@@ -191,3 +191,25 @@ func test_only_an_energy_shot_draws_a_glowing_bolt() -> void:
 	fx.tracer(Vector3.ZERO, Vector3(0.0, 0.0, -10.0), "energy")
 	var bolt := fx.get_node("Bolt") as MeshInstance3D
 	assert_bool((bolt.material_override as StandardMaterial3D).emission_enabled).is_true()
+
+
+## Deck, 2026-12-10: pressing the accelerator (the fire trigger) while getting in through the door
+## fired the on-foot gun. During the move the weapon is put away, as when driving.
+func test_no_firing_while_getting_in_or_out() -> void:
+	_use_mode("gritty")
+	var s := _shooter()
+	s.weapons.slot = 2
+	var box := {"side": -1.0, "hinge": Vector3(-0.9, 0, -0.8), "z0": -0.8, "z1": 0.2}
+	var car: VehicleBody3D = auto_free(VehicleBody3D.new())  # the player ends a move whose car is gone
+	car.freeze = true
+	add_child(car)
+	s.player.set("_move_car", car)
+	s.player.car_move = CarMove.new(CarMoves.GET_IN, null, null, null, box, Vector3(-0.4, 0.3, -0.1), 0.9)
+	Input.action_press("fire")
+	for k in range(10):
+		await get_tree().physics_frame
+	Input.action_release("fire")
+	assert_int(s.weapons.rounds()).override_failure_message("fired during the move").is_equal(12)
+	assert_bool(s.held == null or not s.held.has_weapon()).is_true()
+	s.player.car_move = null
+	s.player.set("_move_car", null)
