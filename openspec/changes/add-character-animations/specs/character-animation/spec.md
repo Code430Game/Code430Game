@@ -31,6 +31,13 @@ A crouching character SHALL play the crouch idle clip standing still and the cro
 - **WHEN** the player crouches behind a parked car
 - **THEN** the body is visibly crouched with bent knees and the feet on the ground, not sunk into it
 
+### Requirement: Paired Moves
+Two characters SHALL be able to play matched one-shot moves timed together and placed relative to an anchor (a car door), so that one person can pull another out of a car with both bodies in step.
+
+#### Scenario: An officer pulls a driver out
+- **WHEN** an officer pulls a driver out at the driver's door
+- **THEN** the officer's reach and pull and the driver's being dragged out start together at the door, and neither body passes through the other or the car
+
 ### Requirement: Hit Reactions
 A person hit by a shot that does not knock them down SHALL play a short flinch clip chosen by where it landed (head or body), for the player, officers, gang members and paramedics. Knockdowns and deaths SHALL stay ragdolls.
 

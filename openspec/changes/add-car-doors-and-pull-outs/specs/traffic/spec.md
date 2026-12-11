@@ -13,3 +13,10 @@ Traffic, police and gang cars within the walkers' range of a player SHALL show t
 #### Scenario: Someone at the wheel
 - **WHEN** a traffic car drives past a player on foot
 - **THEN** a driver is visible seated in it
+
+### Requirement: Passengers
+Some traffic cars SHALL carry a front-seat passenger, drawn seated within the walkers' range of a player, and taking such a car SHALL also put its passenger out, through the passenger door, to react as the tone allows.
+
+#### Scenario: Taking a car with a passenger
+- **WHEN** the player takes a traffic car that has a passenger
+- **THEN** the driver is pulled out at the driver's door, and the passenger gets out at the passenger door and reacts as the tone allows (flees in gritty)

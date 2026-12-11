@@ -44,6 +44,11 @@ directly.
 - **Hit reactions from clips.** `Hit_Chest` and `Hit_Head` play as a short flinch, chosen by the
   hit location, for the player, officers, gang members and paramedics. Knockdowns and deaths stay
   ragdolls.
+- **Paired moves.** Two people play matched one-shots in step, placed at an anchor such as a
+  car door. Officers pulling the player out, the player pulling drivers out and passengers
+  being put out (`add-car-doors-and-pull-outs` 3.1, 3.4 and 4.2) build on this. The library
+  has no pull-out clips, so those moves stay code-posed or mix clips (`Sitting_Exit`,
+  `Push_Loop`) with code poses.
 - **The same for actors.** Officers, gang members and paramedics use the clip layer and their
   weapon's hold style.
 
@@ -58,7 +63,7 @@ directly.
 
 ## Impact
 - Affected specs: character-animation (new: Baked Clips, Clip Layer, Hold Styles, Crouch Clips,
-  Hit Reactions), combat (ADDED Weapons Name A Hold Style).
+  Paired Moves, Hit Reactions), combat (ADDED Weapons Name A Hold Style).
 - Affected code: `game/actors/character/character_rig.gd` (the clip layer), `held_weapon.gd`
   (poses by hold style), `player.gd` (the crouch and the hit flinch), `police_manager.gd`,
   `faction_manager.gd` and `ambulance_manager.gd` (actors' clips), `weapons.v0.json` and its

@@ -10,6 +10,9 @@
 - [ ] 3.1 `CharacterRig` clip layer: play, loop, one-shot, cross-fade, masks (full, lower, upper); the calculated walk as the fallback; gdUnit tests
 - [ ] 3.2 Crouch idle and crouch walk replace the hand-set crouch legs (collision, camera and cover heights unchanged); tests
 - [ ] 3.3 Hit flinch clips by hit location for the player and actors; ragdolls unchanged; tests
+- [ ] 3.4 Paired moves: two rigs play matched one-shots (clip or code-posed) on one clock, placed
+      from an anchor (a car door's hinge and side); a lineup screenshot of a stand-in pull-out
+      for `add-car-doors-and-pull-outs` 3.1, 3.4 and 4.2 to build on; tests
 
 ## 4. Hold styles
 - [ ] 4.1 `hold` in `weapons.v0.json` and its schema; today's weapons are `melee` or `one_hand`; tests

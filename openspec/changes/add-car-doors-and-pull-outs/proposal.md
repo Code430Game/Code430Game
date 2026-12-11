@@ -51,14 +51,18 @@ kick and hit poses), so the doors and the moves both have to be built.
   as anyone on foot can.
 - **Play log:** `car_entered`, `pulled_out` (who took the car, from whom, outcome) and
   `officer_boarded`.
+- **Passengers** (added 2026-12-11, human: "we will have passengers being removed"): some traffic
+  cars carry a passenger in the front seat. When the car is taken, the passenger is pulled out
+  through the passenger door, or gets out and flees, as the tone allows.
 
 ## Not in this change
 - Gang members pulling the player out (the same move; it can follow once this exists).
-- Passenger seats, and players riding together in co-op.
+- Players riding together in co-op, and rear seats.
 - Shared police in co-op (add-coop-multiplayer 6.1): each peer's officers pull out only that
   peer's player until the police are shared.
-- Recorded animation clips. The poses are built in code like the others; a CC0 animation
-  library can replace them later if the poses don't hold up.
+- Recorded animation clips. The poses are built in code like the others. Since 2026-12-11,
+  `add-character-animations` brings in a CC0 library and paired moves (two people in step at a
+  door). The pull-outs (3.1, 3.4, 4.2) build on those paired moves once they exist.
 
 ## Impact
 - Affected specs:
