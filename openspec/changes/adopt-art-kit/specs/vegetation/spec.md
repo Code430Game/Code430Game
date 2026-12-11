@@ -30,4 +30,4 @@ The game SHALL draw trees and bushes as per-chunk instanced meshes with two LODs
 
 #### Scenario: Both presets
 - **WHEN** vegetation is rendered on the `deck` preset
-- **THEN** canopies do not sway and each chunk draws at most one batch per selected kit model within the detail range, or one impostor batch per archetype beyond it
+- **THEN** canopies do not sway and each 64 m cell of a chunk draws at most one batch per selected kit model within the detail range, or one impostor batch per archetype beyond it; the plant caps stay per chunk

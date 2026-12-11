@@ -47,22 +47,28 @@ static func export_all(pack: MapPack) -> int:
 	var road_result := pack.road_meshes
 	var count := 0
 	for entry in pack.terrain_index.get("chunks", []):
-		var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))
-		var heights := pack.terrain_heights(entry)
-		if heights == null:
-			continue
-		var chunk := pack.build_chunk(coord, heights, road_result, false)
-		# Keep the cache for static geometry. Plant batches are rebuilt at load time.
-		for child: Node in chunk.get_children():
-			if child is TreeMeshes.PlantBatches:
-				child.free()
-		if export_chunk(chunk, out_dir.path_join("chunk_%d_%d.glb" % [coord.x, coord.y])) == OK:
+		if export_cached_chunk(pack, entry, road_result, out_dir) == OK:
 			count += 1
-		chunk.free()
 	var manifest := FileAccess.open(out_dir.path_join(BUILD_MANIFEST), FileAccess.WRITE)
 	if manifest != null:
 		manifest.store_string(JSON.stringify({"inputs_hash": inputs_hash(pack.pack_dir), "chunks": count}, "  ") + "\n")
 	return count
+
+
+## Builds one chunk and writes its static geometry to the cache. Plant batches are left out:
+## MapPack.cached_chunk_parts rebuilds them at load time.
+static func export_cached_chunk(pack: MapPack, entry: Dictionary, road_result: RoadMeshBuilder.Result, out_dir: String) -> Error:
+	var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))
+	var heights := pack.terrain_heights(entry)
+	if heights == null:
+		return ERR_UNAVAILABLE
+	var chunk := pack.build_chunk(coord, heights, road_result, false)
+	for child: Node in chunk.get_children():
+		if child is TreeMeshes.PlantBatches:
+			child.free()
+	var err := export_chunk(chunk, out_dir.path_join("chunk_%d_%d.glb" % [coord.x, coord.y]))
+	chunk.free()
+	return err
 
 
 ## Writes one chunk node tree to a GLB file.

@@ -59,8 +59,11 @@
   OBJ and MTL files to one indexed, vertex-coloured surface per model. The broadleaf set pairs
   a CommonTree with the wider BirchTree_1. BirchTree_2 and BirchTree_5 have narrower silhouettes
   for columnar trees. The vegetation seed picks among models and the pack still sets height and
-  crown radius. A chunk can draw up to 10 kit batches in range or up to five procedural impostor
-  batches beyond it. Deck switches at 192 m from the shared vegetation bounds' centre and uses
+  crown radius. Plants are batched per 64 m cell of a chunk: a cell can draw up to 10 kit
+  batches in range or up to five procedural impostor batches beyond it (the plant caps stay per
+  chunk). Godot measures a batch's visibility range from its bounds' centre; chunk-wide batches
+  left trees beside the player as impostors (seen on the Deck, 2026-12-11), so the cells keep
+  every plant within ~45 m of its batch's centre. Deck switches at 192 m from that centre and uses
   a 0.45 bias for Godot's generated mesh LODs. High switches at 400 m with the default 1.0 bias
   and canopy sway. Impostors draw to 1,400 m, including in distant chunks. The headless Deck-preset
   Centretown build took 205 ms before and 223 ms after (median of seven warm runs, 244 chunks
