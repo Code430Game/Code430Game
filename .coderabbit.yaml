@@ -1,11 +1,18 @@
-# CodeRabbit runs on the free OSS plan, which limits how many reviews we get. Review each PR
-# once, when it is opened (or marked ready) as a non-draft; pushes after that do not trigger
-# another. To re-review after fixes, comment `@coderabbitai review` (only the new commits) or
-# `@coderabbitai full review`. Label a PR `skip-review` to leave it out entirely.
+# CodeRabbit runs on the free OSS plan, which limits how many reviews we get, so a maintainer
+# chooses what it reviews: it reviews a PR only once the PR carries the `review` label, which
+# only people with triage access or more can add (outside contributors cannot). The maintainer
+# labels their own PRs when opening them (`gh pr create --label review`) and an outside PR once
+# it is worth a review. Each PR is reviewed once, when it is opened or labelled as a non-draft;
+# later pushes do not trigger another. To re-review after fixes, comment `@coderabbitai review`
+# (only the new commits) or `@coderabbitai full review`. CodeRabbit answers comments only from
+# members of the Code430Game organisation, so outside contributors cannot start reviews by
+# command either.
 reviews:
   auto_review:
     enabled: true
     drafts: false
     auto_incremental_review: false
     labels:
-      - "!skip-review"
+      - "review"
+chat:
+  allow_non_org_members: false
