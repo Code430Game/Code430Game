@@ -60,6 +60,24 @@
   Corners get corner pieces, and roofs are kit roof pieces or our generated roof on the kit
   palette.
 
+## Facade styles from OSM (added 2026-12-10)
+OSM rarely says what a facade looks like. In the cached Centretown extract (13,321 buildings)
+`building:material` is on 140, `building:colour` on 121, `heritage` on 21 and `start_date` on
+10; `building:levels` is on 14% and addresses on 91%. So a building's style comes from tags
+where they exist and from what the map says about the building otherwise, in this order:
+1. Tags: `building:material` (brick, stone, glass, concrete, wood), `building:colour`,
+   `heritage` or `historic` (the stone or brick heritage style), an override in `overrides.json`.
+2. Use: shops, amenities and offices inside or on the footprint (shopfront ground floor, an
+   office building), the building kind (`apartments`, `commercial`, `office`, `retail`, `church`,
+   `school`, `industrial`, the house kinds).
+3. Place: the class of the street the entrance faces (a main street gives shopfronts, a
+   residential street gives a residential front), height or levels (towers get glass or
+   curtain wall), footprint size, a name (institutional).
+4. A seed from the id picks among the pieces a style allows, so a block varies.
+Styles to start: brick row (main-street shops below), stone heritage, apartment block, office
+glass, office precast, institutional, industrial, house. Every building gets one, so every
+building gets kit pieces.
+
 ## Open questions
 1. Is a stylised low-poly look the final direction for the base game? (The human: "I think its
    realistic enough for me.")
