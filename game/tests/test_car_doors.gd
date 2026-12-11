@@ -290,3 +290,17 @@ func test_a_cabin_with_a_drivers_seat_sits_inside_the_body() -> void:
 		var wall := CarDoors._cab_wall(mesh, float(box["z0"]), float(box["y1"]) - CarDoors.TOP_ABOVE_GLASS_M, float(d["width_m"]) * 0.5)
 		if wall < INF:
 			assert_float(cabin.end.z).override_failure_message("%s: the cabin runs into the box" % id).is_less(wall)
+
+
+func test_prepared_doors_are_what_a_spawned_car_uses() -> void:
+	# Cut under the loading screen, so a police car appearing mid-chase cuts nothing (a 150 ms stall).
+	var car_script := preload("res://actors/vehicles/placeholder_car.gd")
+	assert_int(car_script.prepare_doors()).is_equal(IDS.size())
+	for id: String in IDS:
+		var key: String = car_script.door_key(id, VehicleCatalogue.livery(id))
+		assert_bool(CarDoors._cache.has(key)).override_failure_message("%s not prepared" % id).is_true()
+	var car: VehicleBody3D = auto_free(preload("res://actors/vehicles/placeholder_car.tscn").instantiate())
+	car.set("vehicle_id", "police")
+	add_child(car)
+	var key: String = car_script.door_key("police", VehicleCatalogue.livery("police"))
+	assert_object(car.get("_base_mesh")).is_same(CarDoors._cache[key]["body"])

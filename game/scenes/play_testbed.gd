@@ -10,6 +10,7 @@ extends Node3D
 
 const PACK_ID := "code430.ottawa-centretown"
 const CAR_SCENE := preload("res://actors/vehicles/placeholder_car.tscn")
+const CAR_SCRIPT := preload("res://actors/vehicles/placeholder_car.gd")
 const PLAYER_SCENE := preload("res://actors/player/player.tscn")
 const ON_FOOT_OFFSET_M := 2.2
 const GO_TO_STEP_M := 4.0  # "Go to": how far from the place, toward its street, the player stands
@@ -112,7 +113,7 @@ var _bench_elapsed: float = 0.0
 var _bench_frames: PackedFloat32Array = PackedFloat32Array()
 var _bench_cpu: PackedFloat32Array = PackedFloat32Array()
 var _bench_gpu: PackedFloat32Array = PackedFloat32Array()
-var _bench_physics: PackedFloat32Array = PackedFloat32Array()  # physics process ms per frame after warm-up
+var _bench_physics: PackedFloat32Array = PackedFloat32Array()  # each second's slowest physics process ms, after warm-up
 var _autodrive: bool = false
 var _screenshot_path: String = ""
 var _open_creator_at_start: bool = false  # --creator: open the character creator once loaded (screenshots)
@@ -303,6 +304,10 @@ func _load_and_start(dir: String) -> void:
 	var start_door: InteriorDoors.Door = _start_door()
 	if start_door != null:
 		ring += _streamer.build_now(start_door.standing_point)
+	await _loading_step(0.9, "Fitting car doors...")
+	var t_doors := Time.get_ticks_msec()
+	var door_models := CAR_SCRIPT.prepare_doors()
+	print("testbed: doors cut for %d models in %d ms" % [door_models, Time.get_ticks_msec() - t_doors])
 	_first_playable_ms = Time.get_ticks_msec() - t0
 	print("testbed: spawn ring %d chunks in %d ms; first playable at %d ms" % [ring, Time.get_ticks_msec() - t_ring, _first_playable_ms])
 	_spawn_transform = spawn
@@ -2139,7 +2144,11 @@ func _process(delta: float) -> void:
 			var rid := get_viewport().get_viewport_rid()
 			_bench_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
 			_bench_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
-			_bench_physics.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+			# Godot refreshes this monitor once a second with that second's slowest physics frame;
+			# take each refresh once, or one spike counts for every frame of its second.
+			var phys := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+			if _bench_physics.is_empty() or phys != _bench_physics[-1]:
+				_bench_physics.append(phys)
 		if _bench_elapsed >= _bench_seconds + BENCH_WARMUP_S and not _bench_done:
 			_bench_done = true
 			_print_benchmark()
