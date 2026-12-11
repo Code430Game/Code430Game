@@ -159,7 +159,7 @@ func _fit_doors(e: Dictionary, livery: Dictionary) -> void:
 				door.shape.queue_free()
 			door.queue_free()
 	doors = []
-	var parts := CarDoors.split(e, _base_mesh, "%s:%d" % [vehicle_id, str(livery).hash()])
+	var parts := CarDoors.split(e, _base_mesh, door_key(vehicle_id, livery))
 	driver_seat = Vector3.INF
 	if parts.is_empty():
 		return
@@ -171,6 +171,26 @@ func _fit_doors(e: Dictionary, livery: Dictionary) -> void:
 		add_child(door)
 		add_child(door.shape)
 		doors.append(door)
+
+
+## The key a model's door cut is cached under (its livery comes from the model).
+static func door_key(id: String, livery: Dictionary) -> String:
+	return "%s:%d" % [id, str(livery).hash()]
+
+
+## Cuts the doors of every catalogue car that has them, under the loading screen. A cut takes
+## 60-160 ms on a Mac (more on the Deck); done when a police car first appeared, it stalled play.
+## Returns the number of models cut.
+static func prepare_doors() -> int:
+	var count := 0
+	for id in VehicleCatalogue.ids():
+		var e: Dictionary = VehicleCatalogue.entry(id)
+		if not CarDoors.has_doors(e):
+			continue
+		var livery := VehicleCatalogue.livery(id)
+		CarDoors.split(e, VehicleMesh.build(e, VehicleMesh.Lod.LOD0, false, livery), door_key(str(e.get("id", id)), livery))
+		count += 1
+	return count
 
 
 ## The door on `side` (-1 the driver's, +1 the passenger's), or null.
