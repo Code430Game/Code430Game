@@ -321,3 +321,52 @@ func test_getting_in_and_out_on_a_slope_leaves_the_player_upright() -> void:
 	assert_bool(player.in_car_move()).is_false()
 	var tilt := player.global_basis.y.angle_to(Vector3.UP)
 	assert_float(tilt).override_failure_message("out of the car, the player is tilted %.1f degrees" % rad_to_deg(tilt)).is_less(0.01)
+
+
+## Rammed onto its passenger side, then out (Deck, 2026-12-11: "my car went sideways (on its
+## passenger door), and I got out sideways ... and fell through the world"). The car's left then
+## points straight up, which put the exit under the car; now the player climbs out on the roof's
+## side, without the door move, upright and on the ground.
+func test_getting_out_of_a_car_on_its_side_lands_beside_it() -> void:
+	_floor(Vector3(60, 1, 60))
+	var car := _car("sedan", Vector3(0, 0.95, 0))
+	car.freeze = true
+	car.global_basis = Basis(Vector3.BACK, -PI * 0.5)  # its right side (the passenger's) down
+	var player: Player = auto_free(preload("res://actors/player/player.tscn").instantiate())
+	add_child(player)
+	player.global_position = Vector3(-4.0, 0.05, 0.0)
+	for k in range(10):
+		await get_tree().physics_frame
+	player.enter_vehicle(car)
+	assert_bool(player.is_driving()).is_true()
+	assert_bool(player.try_exit_vehicle(true)).is_true()
+	assert_bool(player.in_car_move()).override_failure_message("no door move out of a car on its side").is_false()
+	var out := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(car.global_position.x, car.global_position.z))
+	assert_float(out).override_failure_message("out only %.2f m from the car's middle" % out).is_greater(1.4)
+	assert_float(player.global_position.x).override_failure_message("out on the roof's side (+X)").is_greater(1.0)
+	for k in range(40):
+		await get_tree().physics_frame
+	assert_float(player.global_position.y).override_failure_message("fell to %.2f m" % player.global_position.y).is_greater(-0.3)
+	assert_float(player.global_basis.y.angle_to(Vector3.UP)).is_less(0.01)
+
+
+func test_the_exit_side_is_level_and_falls_back_to_the_roof() -> void:
+	assert_vector(Player.exit_direction(Basis())).is_equal_approx(Vector3.LEFT, Vector3.ONE * 0.001)
+	var leaning := Basis(Vector3.FORWARD, deg_to_rad(20.0))
+	assert_float(Player.exit_direction(leaning).y).is_equal(0.0)
+	assert_vector(Player.exit_direction(Basis(Vector3.BACK, -PI * 0.5))).is_equal_approx(Vector3.RIGHT, Vector3.ONE * 0.001)
+	assert_bool(Player.upright_for_door(Basis())).is_true()
+	assert_bool(Player.upright_for_door(Basis(Vector3.BACK, -PI * 0.5))).is_false()
+
+
+## Whatever tilted the player, any respawn or exit (they all reset the facing) stands them upright
+## and keeps their heading.
+func test_a_respawn_stands_a_tilted_player_upright() -> void:
+	_floor(Vector3(20, 1, 20))
+	var player: Player = auto_free(preload("res://actors/player/player.tscn").instantiate())
+	add_child(player)
+	player.global_basis = Basis(Vector3.UP, 0.7) * Basis(Vector3.FORWARD, deg_to_rad(80.0))
+	var heading := player.global_rotation.y
+	player.reset_facing()
+	assert_float(player.global_basis.y.angle_to(Vector3.UP)).is_less(0.001)
+	assert_float(player.global_rotation.y).is_equal_approx(heading, 0.001)

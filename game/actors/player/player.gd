@@ -44,6 +44,8 @@ const CROUCH_IDLE_CLIP := "Crouch_Idle_Loop"
 const CROUCH_WALK_CLIP := "Crouch_Fwd_Loop"
 const CROUCH_FADE_S := 0.2
 const CROUCH_WALK_MIN_MPS := 0.3
+const ROLLED_SIDE_MIN := 0.5  # the car's left this level or more: out on that side
+const DOOR_EXIT_MIN_UP := 0.7  # roughly 45 degrees over or less: out through the door
 var crouching: bool = false  # add-hit-locations-and-cover 2.3
 var _stand_height: float = 0.0
 var car_move: CarMove = null  # getting in or out through the door (add-car-doors-and-pull-outs 2.2)
@@ -380,6 +382,10 @@ func aim_at(yaw: float, elevation: float) -> void:
 
 ## Aligns the rig with the camera's orbit after placement, optionally setting a new local yaw.
 func reset_facing(local_yaw: float = NAN) -> void:
+	# Upright whatever came before (every exit, respawn and position reset passes here): a player
+	# once left leaning with a car stayed leaning through a bust and a respawn.
+	if is_inside_tree():
+		global_basis = Basis(Vector3.UP, global_rotation.y)
 	_yaw = wrapf(_yaw if is_nan(local_yaw) else local_yaw, -PI, PI)
 	_body_mesh.rotation.y = _yaw
 	_apply_camera_angles()
@@ -544,6 +550,22 @@ func _rig_has_crouch() -> bool:
 	return false
 
 
+## The level direction out of a car: its left (the driver's side), or, when the car lies on a side
+## (its left nearly straight up or down), the way its roof faces.
+static func exit_direction(car_basis: Basis) -> Vector3:
+	var out := -car_basis.x
+	out.y = 0.0
+	if out.length() < ROLLED_SIDE_MIN:
+		out = car_basis.y
+		out.y = 0.0
+	return out.normalized() if out.length() > 0.001 else Vector3.LEFT
+
+
+## A car this far over is not climbed out of through its door: the door move is for an upright car.
+static func upright_for_door(car_basis: Basis) -> bool:
+	return car_basis.y.y >= DOOR_EXIT_MIN_UP
+
+
 ## Where a shot at `place` (HitLocation: head, torso, legs) lands on this player right now: on
 ## the body standing or crouched, or in the driver's seat (ShotCover decides what stops it).
 func hit_point(place: String) -> Vector3:
@@ -591,7 +613,7 @@ func try_exit_vehicle(through_door: bool = false) -> bool:
 	if spot == Vector3.INF:
 		return false
 	var car := vehicle
-	var door := _driver_door(car) if through_door else null
+	var door := _driver_door(car) if through_door and upright_for_door(car.global_basis) else null
 	if door == null:
 		global_position = spot
 		exit_vehicle()
@@ -693,8 +715,10 @@ func exit_vehicle() -> void:
 
 
 ## Ground position beside the driver's door (left side, -X in the car's frame), or INF when blocked.
+## The side is taken level: on a car lying on its side the car's left points up or down, which put
+## the spot under the car and dropped the player through it, so then the roof's side is used.
 func exit_position(car: Node3D) -> Vector3:
-	var side := car.global_position - car.global_basis.x * config.exit_side_offset_m
+	var side := car.global_position + exit_direction(car.global_basis) * config.exit_side_offset_m
 	var from := side + Vector3.UP * config.exit_probe_up_m
 	var to := side - Vector3.UP * config.exit_probe_down_m
 	var query := PhysicsRayQueryParameters3D.create(from, to)
