@@ -127,3 +127,19 @@ func test_standing_up_for_a_car_does_not_leave_the_crouch_on() -> void:
 	rig.repose()
 	assert_str(rig.clip_on("lower")).is_equal("")
 	assert_float(rig.skeleton.get_bone_pose_rotation(CharacterMesh.bone_index("shin_l")).get_angle()).is_less(0.1)
+
+
+## Standing up normally and getting in before the fade ends: the stand-up is cut short too.
+func test_getting_in_mid_stand_up_clears_the_crouch() -> void:
+	_floor()
+	var p := _player(Vector3(0, 0.05, 0))
+	await get_tree().physics_frame
+	var rig: CharacterRig = p.get("_rig")
+	p.set_crouching(true)
+	rig.step_clips(0.5)
+	p.set_crouching(false)  # a normal stand-up, fading
+	rig.step_clips(0.05)
+	assert_str(rig.clip_playing("lower")).is_equal("Crouch_Idle_Loop")
+	p.set_crouching(false, 0.0)  # what getting in does
+	assert_str(rig.clip_playing("lower")).is_equal("")
+	assert_float(rig.skeleton.get_bone_pose_rotation(CharacterMesh.bone_index("shin_l")).get_angle()).is_less(0.1)

@@ -158,6 +158,12 @@ func step_clips(delta: float) -> void:
 			slot.from_clip = ""
 
 
+## The clip on slot "lower" or "upper" with any weight, fading out included ("" when none).
+func clip_playing(slot_name: String) -> String:
+	var slot: ClipSlot = _slots[slot_name]
+	return slot.clip if slot.weight > 0.0 else ""
+
+
 func _mask_slots(mask: String) -> Array:
 	match mask:
 		"lower":

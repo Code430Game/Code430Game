@@ -510,9 +510,13 @@ func nearest_traffic_car() -> Node3D:
 ## Crouching (add-hit-locations-and-cover 2.3): the body, its collision and the camera lowered, the
 ## legs bent, moving at a crouched walk. Behind a car or a low wall most of the body is then
 ## covered (ShotCover); what rises above it can still be hit.
-## `fade_s` 0 stands up at once: a car move or the driver's seat does not step the rig's clips.
+## `fade_s` 0 stands up at once: a car move or the driver's seat does not step the rig's clips,
+## so it also cuts short a stand-up still fading out.
 func set_crouching(on: bool, fade_s: float = CROUCH_FADE_S) -> void:
 	if crouching == on:
+		if not on and fade_s == 0.0 and _rig != null and _rig_has_crouch():
+			_rig.stop_clip("full", 0.0)
+			_rig.repose()
 		return
 	crouching = on
 	var capsule := _shape.shape as CapsuleShape3D
@@ -530,6 +534,14 @@ func set_crouching(on: bool, fade_s: float = CROUCH_FADE_S) -> void:
 		else:
 			_rig.stop_clip("full", fade_s)
 		_rig.repose()
+
+
+## A crouch clip is still on the body (playing, or fading out after standing up).
+func _rig_has_crouch() -> bool:
+	for slot in ["lower", "upper"]:
+		if _rig.clip_playing(slot) in [CROUCH_IDLE_CLIP, CROUCH_WALK_CLIP]:
+			return true
+	return false
 
 
 ## Where a shot at `place` (HitLocation: head, torso, legs) lands on this player right now: on
