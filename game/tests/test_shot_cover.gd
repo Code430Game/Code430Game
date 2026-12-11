@@ -82,3 +82,29 @@ func test_a_covered_shot_marks_the_cover_and_hurts_the_car_not_the_person() -> v
 	ShotCover.take({"position": car.global_position + Vector3(-0.9, 0.5, 0), "normal": Vector3.LEFT, "collider": car},
 		{"decal": "hole", "vehicle_damage": 10.0}, "bullet", Vector3(-8, 1, 0), null)
 	assert_float(dmg.health).is_less(before)
+
+
+## The crouch bends the legs and keeps the feet on the ground, even with a weapon held: the
+## weapon clears the leg-move channel every frame, which once wiped the crouch and left the body
+## sunk a foot into the ground on straight legs.
+func test_a_crouch_bends_the_legs_with_a_weapon_held() -> void:
+	_floor()
+	var p := _player(Vector3(0, 0.05, 0))
+	await get_tree().physics_frame
+	var rig: CharacterRig = p.get("_rig")
+	var shin := CharacterMesh.bone_index("shin_l")
+	# The foot: the shin's length below its pivot, along the shin.
+	var shin_len := CharacterMesh.BONES[shin][2].y as float
+	var foot_standing := (rig.bone_world(shin) * Vector3(0, -shin_len, 0)).y - p.global_position.y
+	p.set_crouching(true)
+	# What HeldWeapon does every frame with a gun out.
+	rig.leg_override = {}
+	rig.leg_weight = 0.0
+	rig.repose()
+	var bend := rig.skeleton.get_bone_pose_rotation(shin).get_angle()
+	assert_float(bend).override_failure_message("the knee should be bent, not %.2f rad" % bend).is_greater(1.2)
+	var foot := (rig.bone_world(shin) * Vector3(0, -shin_len, 0)).y - p.global_position.y
+	assert_float(foot).override_failure_message("crouched, the foot is %.2f m from where it stood (%.2f)" % [foot, foot_standing]).is_equal_approx(foot_standing, 0.12)
+	p.set_crouching(false)
+	rig.repose()
+	assert_float(rig.skeleton.get_bone_pose_rotation(shin).get_angle()).is_less(0.6)

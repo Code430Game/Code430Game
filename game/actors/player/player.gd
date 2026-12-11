@@ -308,9 +308,6 @@ func _physics_process(delta: float) -> void:
 	_orbit(delta)
 	_move(delta)
 	if _rig != null:
-		if crouching and _kick_time_left <= 0.0 and _rig.leg_override != CROUCH_LEGS:
-			_rig.leg_override = CROUCH_LEGS  # a kick borrowed the legs; back to the crouch
-			_rig.leg_weight = CROUCH_LEG_WEIGHT
 		_rig.advance(delta, Vector3(velocity.x, 0.0, velocity.z).length())
 	if not was_netted and stuck_s <= 0.0 and Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
 		var car := nearest_vehicle()
@@ -523,8 +520,8 @@ func set_crouching(on: bool) -> void:
 		_shape.position.y = capsule.height * 0.5
 	_pivot.position.y = config.camera_height_m * (config.crouch_camera_share if on else 1.0)
 	if _rig != null:
-		_rig.leg_override = CROUCH_LEGS if on else {}
-		_rig.leg_weight = CROUCH_LEG_WEIGHT if on else 0.0
+		_rig.stance_legs = CROUCH_LEGS if on else {}
+		_rig.stance_weight = CROUCH_LEG_WEIGHT if on else 0.0
 		_rig.position.y = -config.crouch_drop_m * float(profile.get("height", 1.0)) if on else 0.0
 		_rig.repose()
 
