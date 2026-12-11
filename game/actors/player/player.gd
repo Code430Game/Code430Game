@@ -38,11 +38,12 @@ var _rig: CharacterRig = null
 
 var vehicle: VehicleBody3D = null
 const BODY_HEIGHT_M := 1.8  # standing, at profile height 1.0
-const CROUCH_LEG_WEIGHT := 0.85  # most of the crouch, a little of the walk still in the legs
-static var CROUCH_LEGS := {
-	"thigh_l": Quaternion(Vector3.RIGHT, 1.2), "thigh_r": Quaternion(Vector3.RIGHT, 1.2),
-	"shin_l": Quaternion(Vector3.RIGHT, -1.9), "shin_r": Quaternion(Vector3.RIGHT, -1.9),
-}
+## The crouch (add-character-animations 3.2): library clips, standing still and moving. The clip
+## lowers the hips itself, so the feet stay on the ground.
+const CROUCH_IDLE_CLIP := "Crouch_Idle_Loop"
+const CROUCH_WALK_CLIP := "Crouch_Fwd_Loop"
+const CROUCH_FADE_S := 0.2
+const CROUCH_WALK_MIN_MPS := 0.3
 var crouching: bool = false  # add-hit-locations-and-cover 2.3
 var _stand_height: float = 0.0
 var car_move: CarMove = null  # getting in or out through the door (add-car-doors-and-pull-outs 2.2)
@@ -308,7 +309,10 @@ func _physics_process(delta: float) -> void:
 	_orbit(delta)
 	_move(delta)
 	if _rig != null:
-		_rig.advance(delta, Vector3(velocity.x, 0.0, velocity.z).length())
+		var ground_speed := Vector3(velocity.x, 0.0, velocity.z).length()
+		if crouching:
+			_rig.play_clip(CROUCH_WALK_CLIP if ground_speed > CROUCH_WALK_MIN_MPS else CROUCH_IDLE_CLIP, "full", CROUCH_FADE_S)
+		_rig.advance(delta, ground_speed)
 	if not was_netted and stuck_s <= 0.0 and Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
 		var car := nearest_vehicle()
 		if car != null and car.get("take_by_request") == true:
@@ -520,9 +524,10 @@ func set_crouching(on: bool) -> void:
 		_shape.position.y = capsule.height * 0.5
 	_pivot.position.y = config.camera_height_m * (config.crouch_camera_share if on else 1.0)
 	if _rig != null:
-		_rig.stance_legs = CROUCH_LEGS if on else {}
-		_rig.stance_weight = CROUCH_LEG_WEIGHT if on else 0.0
-		_rig.position.y = -config.crouch_drop_m * float(profile.get("height", 1.0)) if on else 0.0
+		if on:
+			_rig.play_clip(CROUCH_IDLE_CLIP, "full", CROUCH_FADE_S)
+		else:
+			_rig.stop_clip("full", CROUCH_FADE_S)
 		_rig.repose()
 
 

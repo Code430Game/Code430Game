@@ -1,0 +1,22 @@
+{
+  "_comment": "Source art kept in Code430Packs/Art-Sources, not in this repository (its history stays small). scripts/fetch-art.sh downloads each release zip, checks its sha256, and unpacks the listed files into `folder`, where SOURCE.md and the licence stay committed. Only the tools need these files (re-baking and the up-to-date checks); the game ships what is baked from them.",
+  "schema_version": 0,
+  "sources": [
+    {
+      "folder": "art/quaternius/universal_animation_library",
+      "repo": "Code430Packs/Art-Sources",
+      "tag": "ual1-standard-v1",
+      "asset": "universal-animation-library-standard.zip",
+      "sha256": "85bd8a8f306a35b9e8e2520e0c8364c791ae7984178fcd0265925f61e69a2adb",
+      "files": ["UAL1_Standard.glb"]
+    },
+    {
+      "folder": "art/quaternius/universal_animation_library_2",
+      "repo": "Code430Packs/Art-Sources",
+      "tag": "ual2-standard-v1",
+      "asset": "universal-animation-library-2-standard.zip",
+      "sha256": "73bbe9efb5e72c347b269b494483f44c85a7820ef439e9cb9efe9a6915f2a624",
+      "files": ["UAL2_Standard.glb"]
+    }
+  ]
+}

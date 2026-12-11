@@ -253,10 +253,13 @@ func _directional_aim(recoil_pose: Quaternion) -> Dictionary:
 	yaw = clampf(yaw, -yaw_limit, yaw_limit)
 	pitch = clampf(pitch, deg_to_rad(aim_config.aim_pose_pitch_min_deg), deg_to_rad(aim_config.aim_pose_pitch_max_deg))
 	var head_share := aim_config.aim_head_turn_share
+	# The aim is in skeleton space; the arm and head turn under the spine, which a clip can lean
+	# (a crouch tips the hips), so take the spine's turn back out.
+	var spine := rig.skeleton.get_bone_global_pose(CharacterMesh.bone_index("spine")).basis.get_rotation_quaternion().inverse()
 	return {
-		UPPER: Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, PI * 0.5 + pitch),
+		UPPER: spine * Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.RIGHT, PI * 0.5 + pitch),
 		FORE: recoil_pose,
-		"head": Quaternion(Vector3.UP, yaw * head_share) * Quaternion(Vector3.RIGHT, pitch * head_share),
+		"head": spine * Quaternion(Vector3.UP, yaw * head_share) * Quaternion(Vector3.RIGHT, pitch * head_share),
 	}
 
 

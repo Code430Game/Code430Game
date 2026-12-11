@@ -35,3 +35,9 @@ Exceptions
 Quaternius Ultimate Nature Pack
 - art/quaternius/ultimate_nature/ and game/assets/vegetation/kit/ contain models
   by Quaternius (https://quaternius.com), CC0 1.0 Universal.
+
+Quaternius Universal Animation Library 1 and 2 (Standard)
+- art/quaternius/universal_animation_library/, art/quaternius/universal_animation_library_2/
+  and the clips baked from them into game/assets/people/clips.json: animations by Quaternius
+  (https://quaternius.com), CC0 1.0 Universal. The .glb files are fetched from
+  https://github.com/Code430Packs/Art-Sources (art-sources.lock.json).

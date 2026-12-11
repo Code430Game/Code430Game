@@ -86,7 +86,7 @@ func test_a_covered_shot_marks_the_cover_and_hurts_the_car_not_the_person() -> v
 
 ## The crouch bends the legs and keeps the feet on the ground, even with a weapon held: the
 ## weapon clears the leg-move channel every frame, which once wiped the crouch and left the body
-## sunk a foot into the ground on straight legs.
+## sunk a foot into the ground on straight legs. The crouch is now a clip, faded in.
 func test_a_crouch_bends_the_legs_with_a_weapon_held() -> void:
 	_floor()
 	var p := _player(Vector3(0, 0.05, 0))
@@ -100,11 +100,13 @@ func test_a_crouch_bends_the_legs_with_a_weapon_held() -> void:
 	# What HeldWeapon does every frame with a gun out.
 	rig.leg_override = {}
 	rig.leg_weight = 0.0
+	rig.step_clips(0.5)
 	rig.repose()
 	var bend := rig.skeleton.get_bone_pose_rotation(shin).get_angle()
 	assert_float(bend).override_failure_message("the knee should be bent, not %.2f rad" % bend).is_greater(1.2)
 	var foot := (rig.bone_world(shin) * Vector3(0, -shin_len, 0)).y - p.global_position.y
 	assert_float(foot).override_failure_message("crouched, the foot is %.2f m from where it stood (%.2f)" % [foot, foot_standing]).is_equal_approx(foot_standing, 0.12)
 	p.set_crouching(false)
+	rig.step_clips(0.5)
 	rig.repose()
 	assert_float(rig.skeleton.get_bone_pose_rotation(shin).get_angle()).is_less(0.6)

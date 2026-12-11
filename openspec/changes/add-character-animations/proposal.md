@@ -16,9 +16,12 @@ reactions, an overhand throw, and driving and sitting. Our 11 bones map onto tha
 directly.
 
 ## What Changes
-- **The library, with receipts.** UAL1 and UAL2 go in `art/quaternius/universal_animation_library/`
-  as the `.glb` files plus `License.txt`, `SOURCE.md` and sha256 receipts, like the other kits.
-  `tools/third_party_check.py` covers them.
+- **The library, with receipts.** UAL1 and UAL2 are kept in the releases of
+  `Code430Packs/Art-Sources` (added 2026-12-11, human: "we could put them in a separate repo and
+  reference it"), pinned by sha256 in `art-sources.lock.json` and fetched into
+  `art/quaternius/universal_animation_library*/` by `scripts/fetch-art.sh`. `License.txt` and
+  `SOURCE.md` with sha256 receipts stay committed there, and `tools/third_party_check.py` covers
+  them.
 - **Clips baked onto our rig.** `tools/anim_kit` reads the `.glb` files and retargets the chosen
   clips onto the 11 bones, writing `game/assets/people/clips.json`: per clip, its length, whether
   it loops, and per-bone rotation keys plus the hips' height. It runs offline, and its output is
