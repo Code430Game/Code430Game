@@ -102,3 +102,7 @@ openspec/             specs and changes
 - Conventional Commits (`feat:`, `fix:`, `chore:` …), referencing the OpenSpec change id.
 - AI-authored contributions are welcome and expected. PRs are judged on specs, tests, and CI, not on who or what wrote them.
 - How to claim work, test it and open a PR: `CONTRIBUTING.md`. Ready work: `docs/open-work.md`.
+- GitHub's settings (the `main` ruleset, Actions approval for outside contributors, immutable
+  releases, CodeRabbit's opt-in label, secrets) are described in `docs/github-setup.md`. Check it
+  before changing a repository setting, a workflow's permissions or the release flow, and update
+  it in the same PR.

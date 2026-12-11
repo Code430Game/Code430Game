@@ -35,20 +35,32 @@ before it started.
 
 ## How to release
 
+The zips are built on GitHub's runners by `.github/workflows/release.yml`, from exactly the
+tagged commit, so nothing on a maintainer's machine ends up in them. Immutable releases are on
+(`docs/github-setup.md`): a published release can't be changed, so everything is checked while
+it is a draft.
+
 1. Check that `main`'s latest CI run passed: `gh run list -b main -w ci.yml -L 1`.
-2. Build both zips from a clean `main` (the export templates must be installed):
+2. Tag the commit on `main` and push the tag:
    ```sh
-   scripts/package.sh linux --zip
-   scripts/package.sh windows --zip
+   git fetch origin main && git tag v0.X.Y origin/main && git push origin v0.X.Y
    ```
-3. Smoke-test the Linux build on the Steam Deck (`scripts/deploy-deck.sh <deck-ip>`): it loads,
-   you can drive and walk, and Report a problem opens.
-4. Tag and publish. Write a short summary of what players will notice; GitHub appends the list of
-   PRs:
+   The release workflow builds `code430-v0.X.Y-linux.zip` and `code430-v0.X.Y-windows.zip`
+   (with the packs from `packs.lock.json`) and puts them on a **draft** release for the tag, with
+   GitHub's list of merged PRs. A draft is not public. Follow it with
+   `gh run watch "$(gh run list -w release.yml -L 1 --json databaseId -q '.[0].databaseId')"`.
+3. Smoke-test the Linux zip from the draft on the Steam Deck: it loads, you can drive and walk,
+   and Report a problem opens.
+4. Write a short summary of what players will notice above GitHub's list, keeping the "Play it"
+   and "Found a problem?" sections from the previous release's notes and listing known
+   problems, then publish:
    ```sh
-   gh release create v0.X.Y build/code430-linux-*.zip build/code430-windows-*.zip \
-     --target main --title "Code 430 v0.X.Y: <headline>" \
-     --notes-file notes.md --generate-notes
+   gh release edit v0.X.Y --title "Code 430 v0.X.Y: <headline>" --notes-file notes.md --draft=false
    ```
-   Keep the "Play it" and "Found a problem?" sections from the previous release's notes, and list
-   known problems.
+   (`notes.md` holds the summary followed by the generated list, which `gh release view` shows.)
+
+If the smoke test finds something that must be fixed first, delete the draft and its tag
+(`gh release delete v0.X.Y --cleanup-tag`), merge the fix, and tag again (step 2 fetches `main`
+first, so the new tag is on the fix). To rebuild the zips onto
+a draft without changing the tag (a failed run), run the workflow by hand:
+`gh workflow run release.yml -f tag=v0.X.Y`. It never touches a published release.
