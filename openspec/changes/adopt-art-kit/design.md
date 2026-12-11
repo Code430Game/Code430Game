@@ -78,6 +78,21 @@ Styles to start: brick row (main-street shops below), stone heritage, apartment 
 glass, office precast, institutional, industrial, house. Every building gets one, so every
 building gets kit pieces.
 
+## The building kit (checked 2026-12-10)
+Downtown City MegaKit [Standard], the free tier (itch.io, 223 MB zip, sha256 `5b1a9455…35da`);
+its `License_Standard.txt` reads CC0 1.0 Universal. What it has and lacks for us:
+- Facade pieces on a 2 m (some 4 m) bay and a 3 m storey, 0.2–0.4 m deep, in four families:
+  red and pale brick, metal and concrete, painted trim. Walls, windows, ground-floor shop and
+  door frames, doors, corner columns, cornices, slate mansard roof pieces, flat roof tiles,
+  entrance steps and rails. 2 to 1,137 triangles a piece; 2.1 MB of geometry in all.
+- Textured (base colour, normal, ORM at 2048 px; 142 MB for all), unlike the flat-colour cars and
+  people. Taken at 1024 px; the five sets we use come to about 14 MB.
+- Missing: glass curtain walls for towers, house pieces, fences, hedges and shrubs. Towers keep
+  the generated curtain wall restyled to the kit (4.3); houses (4.4) and yards (4.4a) need
+  kit-style pieces of our own or the nature kit.
+- Real heights are kept: pieces stretch to the building's storey height (heights over levels),
+  and edges are split into whole bays with the bay width stretched to fit.
+
 ## Open questions
 1. Is a stylised low-poly look the final direction for the base game? (The human: "I think its
    realistic enough for me.")
