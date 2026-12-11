@@ -659,7 +659,7 @@ func _step_officer(o: Node3D, delta: float) -> void:
 		if not origin.is_finite():
 			origin = o.global_position + Vector3.UP * 1.4
 		# A clear line of fire: no wall and no other officer in the way (update-firefight-cover).
-		if not ShotOdds.line_clear(o, origin, player.global_position + Vector3.UP * 1.0, officers, _ray_exclude(o)):
+		if not ShotOdds.line_clear(o, origin, ShotOdds.aim_point(player), officers, _ray_exclude(o)):
 			ShotOdds.settled(o, _clock, false, 0.0)  # the line is lost: aim starts over
 			return
 		if held != null:
@@ -669,7 +669,7 @@ func _step_officer(o: Node3D, delta: float) -> void:
 		var skill := ShotOdds.skill_of("officer")
 		var settled := ShotOdds.settled(o, _clock, true, ShotOdds.crossing_speed(origin, player), skill)
 		if lethal and _shot_rng.randf() >= ShotOdds.hit_chance(d, settled, skill):
-			var past := ShotOdds.miss_point(origin, player.global_position + Vector3.UP * 1.0, _shot_rng)
+			var past := ShotOdds.miss_point(origin, ShotOdds.aim_point(player), _shot_rng)
 			if stray != null:
 				stray.fire(o, StrayShots.Side.POLICE, w, origin, past, _ray_exclude(o))
 			else:

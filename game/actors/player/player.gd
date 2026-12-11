@@ -638,8 +638,7 @@ func _start_move(kind: String, car: VehicleBody3D, door: CarDoor) -> void:
 	_shape.disabled = true  # scripted through the doorway: the body never fights the door or the car
 	velocity = Vector3.ZERO
 	var hips := _rig.skeleton.get_bone_rest(CharacterMesh.bone_index("hips")).origin.y
-	car_move = CarMove.new(kind, self, _rig, car, door.box, car.get("driver_seat"), hips)
-	car_move.facing = _body_mesh
+	car_move = CarMove.new(kind, self, _rig, car, door.box, car.get("driver_seat"), hips, _body_mesh)
 	car_move.event.connect(func(name: String) -> void:
 		if name == "open_door":
 			door.open()

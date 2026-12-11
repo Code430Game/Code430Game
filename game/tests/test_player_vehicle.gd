@@ -291,3 +291,33 @@ func test_the_player_gets_in_and_out_through_the_door() -> void:
 	for k in range(30):
 		await get_tree().physics_frame
 	assert_bool(door.is_open()).is_false()
+
+
+## Issue #324: getting out of a car parked across a slope left the player (and so the camera)
+## tilted. The door move's first frame was applied before the move knew to turn the mesh, so it
+## turned the player itself to the car's tilted basis, and nothing levelled it again.
+func test_getting_in_and_out_on_a_slope_leaves_the_player_upright() -> void:
+	_floor(Vector3(60, 1, 60))
+	var car := _car("sedan", Vector3(0, 0.6, 0))
+	car.freeze = true  # held at a lean, as parked across a steep camber
+	car.global_basis = Basis(Vector3.FORWARD, deg_to_rad(10.0))
+	var player: Player = auto_free(preload("res://actors/player/player.tscn").instantiate())
+	add_child(player)
+	player.global_position = Vector3(-2.0, 0.05, 0.0)
+	for k in range(20):
+		await get_tree().physics_frame
+	assert_bool(player.begin_enter(car)).is_true()
+	assert_float(player.global_basis.y.angle_to(Vector3.UP)).override_failure_message("tilted as the move starts").is_less(0.01)
+	for k in range(120):
+		await get_tree().physics_frame
+		if player.is_driving():
+			break
+	assert_bool(player.is_driving()).is_true()
+	assert_bool(player.try_exit_vehicle(true)).is_true()
+	for k in range(120):
+		await get_tree().physics_frame
+		if not player.in_car_move():
+			break
+	assert_bool(player.in_car_move()).is_false()
+	var tilt := player.global_basis.y.angle_to(Vector3.UP)
+	assert_float(tilt).override_failure_message("out of the car, the player is tilted %.1f degrees" % rad_to_deg(tilt)).is_less(0.01)
