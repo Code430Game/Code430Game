@@ -26,6 +26,7 @@ buses/default_bus_layout="res://default_bus_layout.tres"
 
 [autoload]
 
+SingleInstance="*res://core/app/single_instance.gd"
 Settings="*res://core/settings/settings.gd"
 Players="*res://core/players.gd"
 Session="*res://core/net/session.gd"
