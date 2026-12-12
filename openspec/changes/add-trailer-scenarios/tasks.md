@@ -1,0 +1,29 @@
+## 0. Discussion
+- [ ] 0.1 The human reads the proposal and storyboard and answers the open questions in `design.md`
+- [ ] 0.2 The human approves the proposal (or asks for changes)
+
+## 1. Scenarios
+- [ ] 1.1 `scenario.schema.v1.json` (spot, seed, time, weather, styles, actors, actions, camera, stills); README; a validator test
+- [ ] 1.2 `game/core/scenario/`: loader and action runner (walk_to, drive_route, enter_vehicle, exit_vehicle, shoot_at, crouch, wanted, set_style, set_time, set_weather, spawn, start_mission, radio_skip, wait, until; each step names player 1 or player 2); tests per action
+- [ ] 1.3 Camera track (keys with smooth interpolation, follow, orbit); tests
+- [ ] 1.4 `scenario_player.tscn`: plays a scenario once per style, saves marked stills, quits; works with `--write-movie`; test
+
+## 2. The first cut (shots that work today)
+- [ ] 2.1 `trailer/cast.json` and the first pair of player characters
+- [ ] 2.2 Scenarios: the intro (aerial, skyline, street pan with a car and walkers; each radio station skip changes the style; the last skip lands on the trailer music), the bust in three styles, the end card
+- [ ] 2.3 Voice: a local text-to-speech model with a commercial-use licence (licence checked and recorded); the voice script; samples for the human
+- [ ] 2.4 Music: a public-domain or CC0 waltz-time track with its receipt; beat times
+- [ ] 2.5 `trailer/edit.json` and `scripts/trailer.sh` (render what's missing, ffmpeg cut on the beats, captions, voice); the clean-only cut
+- [ ] 2.6 Comparison stills script (styles side by side; this release beside the last)
+- [ ] 2.7 **Stop: the human watches the first cut, the clean cut and the stills**
+
+## 3. Splash
+- [ ] 3.1 `splash_card.gd`: optional darkened background frame; `render-splash.sh`; test
+- [ ] 3.2 **Stop: the human sees the new splash on the Deck**
+
+## 4. Release flow
+- [ ] 4.1 `docs/releasing.md`: render the trailer and stills, attach them to the draft release; README poster frame
+
+## 5. The mission (each part when its feature lands)
+- [ ] 5.1 The Bone ships (`add-story-pack`, with the Alley Cats, their turf, the dog and the cats)
+- [ ] 5.2 Scenarios: the job, the grab, the bust and the getaway in three styles, `until story_complete`; into the edit list
