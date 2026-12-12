@@ -56,7 +56,13 @@ probabilities were the most honest: every answer it gave at 0.85 or above was ri
 wrong for each LLM. Rows: `study-lite.json`, `study-or.json`, `study-jev.json`,
 `study-jev-text.json`.
 
-## Proposed rule (for the human to agree)
+## The rule (agreed 2026-12-11)
 - The AI's area **always** becomes the `area:` label: it beats the player's pick 86% to 56%.
 - Under **0.85** confidence it also adds `area:unsure`, so those few get a look; the issue still
   says what the player filed.
+
+The human: "even the Nemotron is pretty accurate. And more accurate than the players… when we
+have more accurate issues we can re-evaluate." So the free models' area sets the label, with
+`area:unsure` under 0.85. Jev waits: it would need tuning (tune on one half of a key, score on
+the other), and is worth another look once the form starts blank (task 2.1a) and the key has
+reports in the areas it lacks (audio, performance, crash).
