@@ -62,9 +62,11 @@ patrol, warn, heat), and only their attacks and reactions differ:
   no licence file; the itch.io page says "6 Animated Animals with Death, Idle, Jump, Run and Walk
   animations in FBX, OBJ and Blend format. CC0 License https://creativecommons.org/publicdomain/zero/1.0/"
   (checked by the human, 2026-12-12). Keep a saved copy of that page as the receipt.
-- **The cats: none found that fit.** Kenney's Cube Pets (CC0) are too stylised; drummyfish's
-  OpenGameArt cat (CC0) is too basic (a two-shape-key walk). Plan: model our own low-poly cat in
-  Blender to match the characters, with walk, run, pounce, flinch, leap and sit.
+- **The cats: J-Toastie's "Cat"** (Poly Pizza, https://poly.pizza/m/DJ9rpAhrh3, CC-BY: credit
+  "Cat by J-Toastie" in `LICENSE-ASSETS`). Faceted low-poly, about 1,900 triangles, a 22-bone rig,
+  only an idle animation: we animate walk, run, pounce, flinch, leap and sit in Blender. Looked at
+  and passed over: Kenney's Cube Pets and Quaternius's boxy cat (CC0, too stylised for this; the
+  human liked the boxy one, just not here), drummyfish's OpenGameArt cat (CC0, too basic).
 
 ## Stories, gates and completion
 - `stories.v1.json` in a story pack: `[{id, title, kind: "main" | "side", missions: [ids],

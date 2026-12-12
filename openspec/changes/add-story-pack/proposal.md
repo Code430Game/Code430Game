@@ -79,7 +79,7 @@ styles shows what a story pack is, so the trailer doesn't have to explain it.
   pausing for a moment, and after a few dodges it runs; a paint balloon landing near cats sends
   them **leaping to a clean spot**, where they pause before coming back. The Double Cross stays
   as it is, including its human paint crew in clean.
-- Animals: the dog is Quaternius's Pug (CC0); the cats are modelled for us in Blender (no CC0 cat fit).
+- Animals: the dog is Quaternius's Pug (CC0); the cats are J-Toastie's Cat (CC-BY, credited), animated by us in Blender.
 - Performance: one placed NPC with a rig, one marker, a few distance checks per tick. No
   measurable cost expected; Deck measured.
 - Authority: host-owned mission state, as `coop-session` Host-Owned World already requires.
