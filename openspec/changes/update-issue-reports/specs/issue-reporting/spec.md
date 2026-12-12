@@ -26,7 +26,7 @@ The game SHALL file reports as GitHub issues without the player having or signin
 
 ## ADDED Requirements
 ### Requirement: AI Summary On The Issue
-Each new in-game report SHALL be summarised by an AI model with no tools that only fills a fixed schema, using free models only. The summary SHALL be written into the issue body under the screenshot, and its headline SHALL retitle the issue as `Report: <headline> · <road> (x, y, z)` while the title is still the one the game made. Nothing the model writes SHALL contain bad language: our code SHALL check the headline and every summary field against a word list and mask what it finds. The model's area SHALL become the issue's `area:` label, with the player's pick kept in the summary. A report whose description reads like an attempt to instruct an AI SHALL get no summary and keep the game's title.
+Each new in-game report SHALL be summarised by an AI model with no tools that only fills a fixed schema, using free models only. The summary SHALL be written into the issue body under the screenshot, and its headline SHALL retitle the issue as `Report: <headline> · <road> (x, y, z)` while the title is still the one the game made. Nothing the model writes SHALL contain bad language: our code SHALL check the headline and every summary field against a word list and mask what it finds. The model's area SHALL become the issue's `area:` label, with the player's pick kept in the summary, and when the model's confidence in it is below 0.85 the issue SHALL also get `area:unsure`. A report whose description reads like an attempt to instruct an AI SHALL get no summary and keep the game's title.
 
 #### Scenario: Retitled from the summary
 - **WHEN** a report filed as "Report: Pedestrians · Cosmetic · Cross Alley (x 690, z 485) · Stuck" is summarised with the headline "Gang member walks through a building wall"
@@ -43,3 +43,7 @@ Each new in-game report SHALL be summarised by an AI model with no tools that on
 #### Scenario: The AI's area is the label
 - **WHEN** a report about police shooting through a wall is filed as Roads and junctions
 - **THEN** its area label is police, and the summary says it was filed as Roads and junctions
+
+#### Scenario: An unsure area is flagged
+- **WHEN** the model names the area combat with a confidence of 0.6
+- **THEN** the issue gets both `area:combat` and `area:unsure`, and the summary says it is not sure

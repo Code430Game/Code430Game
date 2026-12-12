@@ -22,10 +22,11 @@ const HANDOFF_URL_MAX := 7500
 
 ## Areas and severities in menu order; ids are the schema enums and the label suffixes.
 const AREAS := [
-	["roads", "Roads and junctions"], ["traffic", "Traffic"], ["pedestrians", "Pedestrians"],
-	["vehicles", "Vehicles and handling"], ["world", "Buildings and world"], ["visuals", "Visuals"],
-	["performance", "Performance"], ["controls", "Controls and menus"], ["audio", "Audio"],
-	["crash", "Crash or freeze"], ["other", "Other"],
+	["roads", "Roads and junctions"], ["traffic", "Traffic"], ["vehicles", "Vehicles and handling"],
+	["pedestrians", "Pedestrians"], ["police", "Police"], ["combat", "Fights, gangs and weapons"],
+	["world", "Buildings and world"], ["visuals", "Visuals"], ["performance", "Performance"],
+	["controls", "Controls, menus and HUD"], ["audio", "Audio"], ["crash", "Crash or freeze"],
+	["other", "Other"],
 ]
 const SEVERITIES := [["cosmetic", "Cosmetic"], ["annoying", "Annoying"], ["blocks_play", "Blocks play"], ["crash", "Crash"]]
 ## The quick tags the form offers, [{"id", "label"}] in display order.
