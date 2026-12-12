@@ -22,7 +22,7 @@
       `area:` label, "filed as" kept; `needs-triage` no longer added; `area:unsure` under 0.85
       confidence (the summary schema gains `confidence`); tests
 - [x] 1.7 Re-run the summary on the open reports; `scripts/ci-local.sh`; relay deploy
-- [ ] 1.8 **Stop: the human files a report from the Deck and reads the issue**
+- [x] 1.8 **Stop: the human files a report from the Deck and reads the issue** (2026-12-12: six reports from v0.4.0 on the Deck, #362–#367, each summarised and retitled)
 
 ## 2. Stage 2: the form (scheduled)
 - [ ] 2.1 Two or three mock-ups (toggles, icon buttons, less text); the human picks one
