@@ -1,6 +1,6 @@
 ## 1. The look, approved first
 - [ ] 1.1 `style-guide.md`: the two halves, palette, lighting, signage, the satire's targets and lines
-- [ ] 1.2 Mood board: 8–12 images from `brief.md` (FLUX on the second Mac) and Blender renders, in `screenshots/`
+- [x] 1.2 Mood board: 8–12 images from `brief.md` (FLUX on the second Mac) and Blender renders, in `screenshots/` (2026-12-12: `screenshots/moodboard.jpg`: the Blender test street with the defaced Ministry board, 9 FLUX v1 keepers, the two Blender ads, the palette; the FLUX mood-board scenes all failed on lettering, so the ads stand in)
 - [ ] 1.3 The human approves the style guide and mood board (or asks for changes)
 
 ## 2. Pictures on billboards
@@ -12,7 +12,7 @@
 
 ## 3. The pictures
 - [ ] 3.1 `tools/ad_kit`: Blender recipe → textless 2:1 render (outfit, pose, lights, props, camera); README
-- [ ] 3.2 FLUX batch on the second Mac from `brief.md` / `prompts.json`; outputs and receipts to an Art-Sources release
+- [x] 3.2 FLUX batch on the second Mac from `brief.md` / `prompts.json`; outputs and receipts to an Art-Sources release (2026-12-12: `ad-sources-flux-v1`, 13 kept of 112; v2 with redos and the clean and gritty sets is running from the NAS)
 - [ ] 3.3 `packs/code430-ads`: 12–20 dystopia ads (pictures at 1024 × 512, slogans, descriptors, receipts); `LICENSE-ASSETS` credits
 - [ ] 3.4 Screenshot of the Ottawa streets in dystopia with the new ads
 
