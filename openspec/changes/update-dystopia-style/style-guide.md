@@ -1,0 +1,41 @@
+# Dystopia style guide (draft, for the human's approval)
+
+**In one line: Orwell in the streets, Huxley on the billboards.** The state watches you; the
+corporations keep you too busy wanting things to care. Both halves are one machine, and the
+art should make that visible: the red eye and the lingerie ad share a street, a palette and,
+often, the same frame.
+
+## The two halves
+| | The state (1984) | The market (cyberpunk, *Brave New World*) |
+|---|---|---|
+| Says | THE EYE PROTECTS. COMPLIANCE IS COMFORT. REPORT IRREGULAR NEIGHBOURS. | UPGRADE YOUR BODY. YOU DESERVE BLISS. FEEL SOMETHING TONIGHT. |
+| Looks | Red neon, stone, symmetry, rows of identical people, a single eye | Pink and cyan neon, gloss, skin, chrome, one person looking at you |
+| Where | Government and civic buildings, junction cameras, Ministry billboards | Billboards everywhere, shopfronts, clinic signs |
+| Mood | Cold, still, watching | Warm, loud, selling |
+
+## Palette
+- Ground: near-black and deep blue (`#05060f`, `#0d1030`), wet reflective surfaces.
+- **Government red** (`#ff1a0d`): only the state uses it. The eye, cameras, Ministry ads.
+- **Corporate pink** (`#ff1a8c`) and **cyan** (`#19e6ff`): the market. Neon, rim lights, trims.
+- Skin and products are lit by the neon, never by daylight. Highlights bloom; shadows stay deep.
+
+## Lighting and framing
+- A coloured key from one side (pink or red), an opposite rim (cyan), very little fill.
+- Ads leave a clear band (bottom by default, or one side) for the slogan the game draws.
+- Our characters are low-poly and flat-shaded; the Blender ads keep that look, not realism.
+
+## What the ads satirise
+Implants and body upgrades; companionship for rent; designer drugs as wellness; medicine and
+emergency care by subscription; credit and the citizen score; food that isn't; memory and mood
+for sale; the Ministry selling surveillance as safety. The joke is that everything, including you,
+is a product, and sex is used to sell all of it.
+
+## The lines
+- **Suggestive, never explicit.** Poses, clothing, glances, innuendo. No nudity, no sex acts.
+  Tagged `suggestive` (`strong` in dystopia).
+- **Adults only, always.** No character in an ad can read as under 18.
+- **No real people, brands or logos**, and nothing from another game or film (its names, logos,
+  characters or recognisable designs). Our brands are invented.
+- **No text in the art.** The game draws every word.
+- The ads mock the system, not the people stuck in it. Sex workers, addicts and the poor are not
+  the punchline; the clinic, the dealer-brand and the Ministry are.
