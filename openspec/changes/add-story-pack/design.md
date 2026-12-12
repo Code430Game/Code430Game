@@ -56,6 +56,16 @@ patrol, warn, heat), and only their attacks and reactions differ:
   clean spot, pause, and come back.
 - The human clean crews (the Double Cross's paint crew) stay as they are; clean needs both.
 
+## Animal sources
+- **The dog (Biscuit) is a pug:** Quaternius, *Farm Animals Animated* (itch.io, "Farm Animals
+  Animated by Quaternius.zip", 6.6 MB; Cow, Horse, Llama, Pig, Pug, Sheep, Zebra). The zip holds
+  no licence file; the itch.io page says "6 Animated Animals with Death, Idle, Jump, Run and Walk
+  animations in FBX, OBJ and Blend format. CC0 License https://creativecommons.org/publicdomain/zero/1.0/"
+  (checked by the human, 2026-12-12). Keep a saved copy of that page as the receipt.
+- **The cats: none found that fit.** Kenney's Cube Pets (CC0) are too stylised; drummyfish's
+  OpenGameArt cat (CC0) is too basic (a two-shape-key walk). Plan: model our own low-poly cat in
+  Blender to match the characters, with walk, run, pounce, flinch, leap and sit.
+
 ## Stories, gates and completion
 - `stories.v1.json` in a story pack: `[{id, title, kind: "main" | "side", missions: [ids],
   gates: {requires: [story or mission ids]}, variants}]`. A mission belongs to one story.
