@@ -1,7 +1,7 @@
 ## 1. The look, approved first
 - [ ] 1.1 `style-guide.md`: the two halves, palette, lighting, signage, the satire's targets and lines
 - [x] 1.2 Mood board: 8–12 images from `brief.md` (FLUX on the second Mac) and Blender renders, in `screenshots/` (2026-12-12: `screenshots/moodboard.jpg`: the Blender test street with the defaced Ministry board, 9 FLUX v1 keepers, the two Blender ads, the palette; the FLUX mood-board scenes all failed on lettering, so the ads stand in)
-- [ ] 1.3 The human approves the style guide and mood board (or asks for changes)
+- [x] 1.3 The human approves the style guide and mood board (or asks for changes) (2026-12-12: "The style guide is fine for now. Aka approve. We can tweak it later if needed!!"; with the mood board and `suggestive` at mild in gritty as proposed)
 
 ## 2. Pictures on billboards
 - [ ] 2.1 `ads.schema.v0.json`: optional `image` and `text_anchor` on a variant; pack-format README note
