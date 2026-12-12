@@ -78,6 +78,32 @@ built-in order, and appends; a saved character then still looks right. With no c
 enabled the game uses its built-in palettes. The first-party `code430-characters` pack is the
 reference.
 
+### Story packs
+
+A story pack is placed on one map (`story.map`, which is also a dependency) and lists in
+`content[]` its `stories` file (`stories.schema.v1.json`), its `missions` files
+(`mission.schema.v1.json`) and, if its missions need them, its own `factions` and `turf`.
+
+- **Missions** are data, never scripts: a giver (a character preset or a seeded random person,
+  at local `x`/`z`, optionally with a companion animal), an ordered list of typed objectives
+  (`go_to`, `enter_vehicle`, `follow`, `deliver`, `survive_until`, `grab`, `escape`) and fail
+  conditions (`deadline_s`, `abandon_radius_m`). Every text the player sees is in `variants`,
+  keyed by tone mode with a required `fallback`: the title, the giver's name and lines, one HUD
+  text per objective id, the item's name and the success and failure lines.
+- **Positions** are local metres on the story's map, as the HUD prints them (x east, z south of
+  the map's origin), so a mission can be authored from a drive. The validator checks every
+  giver, objective and turf corner lies inside the map pack's bbox when that pack is validated
+  alongside.
+- **Stories** group missions: at most one `main` story per pack, any number of `side` stories,
+  each with an ordered mission list (each mission in one story) and `gates.requires`, the story
+  or mission ids that must be complete before the story is offered. The validator refuses
+  unknown ids and gate cycles. When a story's last mission succeeds the game shows a
+  story-complete card and records `story_complete`.
+- A `grab` objective's `guarded_by` names a faction (the pack's own or the base game's) whose
+  turf covers the place.
+
+The first-party `code430-story-the-bone` pack is the reference.
+
 ### Enabled packs
 
 `user://packs.cfg` lists the enabled pack ids; first-party packs are enabled by default and a

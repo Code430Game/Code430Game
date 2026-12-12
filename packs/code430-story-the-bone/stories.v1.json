@@ -1,0 +1,17 @@
+{
+ "schema_version": 1,
+ "stories": [
+  {
+   "id": "the-bone",
+   "kind": "main",
+   "missions": [
+    "the-bone"
+   ],
+   "variants": {
+    "fallback": {
+     "title": "The Bone"
+    }
+   }
+  }
+ ]
+}

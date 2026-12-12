@@ -181,7 +181,8 @@
               "music",
               "palettes",
               "presets",
-              "missions"
+              "missions",
+              "stories"
             ]
           },
           "path": {
@@ -239,6 +240,10 @@
             "type": "string"
           },
           "description": "Mission files (add-story-pack)."
+        },
+        "stories": {
+          "type": "string",
+          "description": "The stories file (add-story-pack); also listed in content[] as type stories."
         }
       }
     },

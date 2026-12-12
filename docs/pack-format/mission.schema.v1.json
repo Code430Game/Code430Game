@@ -1,0 +1,409 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://code430.dev/pack-format/mission.schema.v1.json",
+ "title": "Code 430 missions v1",
+ "description": "Missions (add-story-pack): a giver, an ordered list of typed objectives and fail conditions, with the texts in per-mode variants (`fallback` required). Data only: no scripts. Positions are local metres on the map the story pack depends on (`story.map`). A story pack lists its mission files in content[] as type `missions`; stories.v1.json groups them into stories.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "missions"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": 1
+  },
+  "_comment": {
+   "type": "string"
+  },
+  "missions": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "descriptors",
+     "variants",
+     "giver",
+     "objectives"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+     },
+     "descriptors": {
+      "type": "object",
+      "additionalProperties": {
+       "enum": [
+        "none",
+        "mild",
+        "strong"
+       ]
+      }
+     },
+     "variants": {
+      "type": "object",
+      "required": [
+       "fallback"
+      ],
+      "additionalProperties": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "title",
+        "objectives"
+       ],
+       "properties": {
+        "title": {
+         "type": "string"
+        },
+        "giver_name": {
+         "type": "string",
+         "description": "the name shown in the dialogue box"
+        },
+        "giver_lines": {
+         "type": "array",
+         "minItems": 1,
+         "items": {
+          "type": "string"
+         },
+         "description": "spoken one at a time; accepting the last starts the mission"
+        },
+        "objectives": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         },
+         "description": "HUD text per objective id"
+        },
+        "item": {
+         "type": "string",
+         "description": "the item's name in this mode"
+        },
+        "success": {
+         "type": "string"
+        },
+        "failure": {
+         "type": "string"
+        },
+        "descriptors": {
+         "type": "object",
+         "additionalProperties": {
+          "enum": [
+           "none",
+           "mild",
+           "strong"
+          ]
+         }
+        }
+       }
+      }
+     },
+     "giver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x",
+       "z"
+      ],
+      "properties": {
+       "profile": {
+        "type": "string",
+        "description": "a character preset id, or 'random' (the default) for a seeded random person"
+       },
+       "seed": {
+        "type": "integer"
+       },
+       "x": {
+        "type": "number",
+        "description": "local metres east of the map origin, as the HUD prints them"
+       },
+       "z": {
+        "type": "number",
+        "description": "local metres south of the map origin"
+       },
+       "facing_deg": {
+        "type": "number",
+        "description": "0 faces north (-z), 90 faces east"
+       },
+       "companion": {
+        "enum": [
+         "dog"
+        ],
+        "description": "an animal that sits beside the giver"
+       }
+      }
+     },
+     "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "model"
+      ],
+      "properties": {
+       "model": {
+        "enum": [
+         "bone",
+         "package"
+        ]
+       }
+      }
+     },
+     "objectives": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "type",
+          "x",
+          "z",
+          "radius_m"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "type": {
+           "const": "go_to"
+          },
+          "marker": {
+           "type": "boolean",
+           "description": "draw the objective marker (default true)"
+          },
+          "x": {
+           "type": "number",
+           "description": "local metres east of the map origin, as the HUD prints them"
+          },
+          "z": {
+           "type": "number",
+           "description": "local metres south of the map origin"
+          },
+          "radius_m": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 200
+          }
+         },
+         "description": "Done when any player is within the radius."
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "type"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "type": {
+           "const": "enter_vehicle"
+          },
+          "marker": {
+           "type": "boolean",
+           "description": "draw the objective marker (default true)"
+          }
+         },
+         "description": "Done when the player holding the item (or any player, if nobody holds it) is driving."
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "type",
+          "target",
+          "keep_within_m",
+          "for_s"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "type": {
+           "const": "follow"
+          },
+          "marker": {
+           "type": "boolean",
+           "description": "draw the objective marker (default true)"
+          },
+          "target": {
+           "enum": [
+            "nearest_traffic",
+            "bus"
+           ]
+          },
+          "keep_within_m": {
+           "type": "number",
+           "exclusiveMinimum": 0
+          },
+          "for_s": {
+           "type": "number",
+           "exclusiveMinimum": 0
+          }
+         },
+         "description": "Stay near a traffic agent for a time; leaving the range resets the clock."
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "type",
+          "x",
+          "z",
+          "radius_m"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "type": {
+           "const": "deliver"
+          },
+          "marker": {
+           "type": "boolean",
+           "description": "draw the objective marker (default true)"
+          },
+          "x": {
+           "type": "number",
+           "description": "local metres east of the map origin, as the HUD prints them"
+          },
+          "z": {
+           "type": "number",
+           "description": "local metres south of the map origin"
+          },
+          "radius_m": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 200
+          }
+         },
+         "description": "The item's holder reaches the place: clears the item and, when last, ends the mission."
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "type",
+          "s"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "type": {
+           "const": "survive_until"
+          },
+          "marker": {
+           "type": "boolean",
+           "description": "draw the objective marker (default true)"
+          },
+          "s": {
+           "type": "number",
+           "exclusiveMinimum": 0
+          }
+         },
+         "description": "A timer; fail conditions can still end the mission first."
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "type",
+          "x",
+          "z",
+          "radius_m"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "type": {
+           "const": "grab"
+          },
+          "marker": {
+           "type": "boolean",
+           "description": "draw the objective marker (default true)"
+          },
+          "x": {
+           "type": "number",
+           "description": "local metres east of the map origin, as the HUD prints them"
+          },
+          "z": {
+           "type": "number",
+           "description": "local metres south of the map origin"
+          },
+          "radius_m": {
+           "type": "number",
+           "exclusiveMinimum": 0,
+           "maximum": 200
+          },
+          "guarded_by": {
+           "type": "string",
+           "description": "faction id whose turf covers the place"
+          }
+         },
+         "description": "The item lies at the place; done when a player reaches it and presses interact."
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "type"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "type": {
+           "const": "escape"
+          },
+          "marker": {
+           "type": "boolean",
+           "description": "draw the objective marker (default true)"
+          }
+         },
+         "description": "Done when the holder has no wanted level, no gang heat and is outside every turf."
+        }
+       ]
+      }
+     },
+     "fail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "deadline_s": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "abandon_radius_m": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
