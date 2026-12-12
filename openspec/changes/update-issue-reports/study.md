@@ -40,6 +40,22 @@ Close to honest: at 0.85 and above it was right 35 times in 37 (95%); below, 8 i
 Mostly borders between areas (who is in the picture against what is wrong), and three were
 reports the key itself calls close.
 
+## Every model on all 50 (same day, same key)
+| Model | Right | When 0.85+ sure | Cost |
+|---|---|---|---|
+| Gemini Flash-Lite alone | 43 (86%) | 34 of 36 | free |
+| OpenRouter Nemotron 3.5 VL (`:free`) | 43 (86%) | 25 of 27 | free |
+| Jev 1.13, with the screenshot | 39 (78%) | 26 of 28 | $0.010 |
+| **Jev 1.13, text only** | 40 (80%) | **27 of 27** | $0.005 |
+
+Gemini Flash couldn't run all 50 (its free daily quota); in the first run it got 17 of its 18.
+Jev (TypeSafe's decision model on OpenRouter) answers a `choice` question with a probability per
+area and writes no text, so it could only ever set the label, not write the card. Its first pass
+was cold, with the same descriptions the LLMs got; the screenshot didn't help it. Its
+probabilities were the most honest: every answer it gave at 0.85 or above was right, against 2
+wrong for each LLM. Rows: `study-lite.json`, `study-or.json`, `study-jev.json`,
+`study-jev-text.json`.
+
 ## Proposed rule (for the human to agree)
 - The AI's area **always** becomes the `area:` label: it beats the player's pick 86% to 56%.
 - Under **0.85** confidence it also adds `area:unsure`, so those few get a look; the issue still

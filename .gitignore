@@ -73,6 +73,7 @@ packs/.fetched/
 # A local Gemini API key (AI Studio); workflows use the GEMINI_API_KEY secret.
 .aistudio
 .openrouter
+.openrouter-*
 
 # Source art fetched from Code430Packs/Art-Sources (art-sources.lock.json, scripts/fetch-art.sh);
 # its SOURCE.md and licence stay committed
