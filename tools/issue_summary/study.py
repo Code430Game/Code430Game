@@ -56,9 +56,11 @@ SCHEMA["required"] = [*SCHEMA["required"], "confidence"]
 
 _OLD_AREA_BLOCK = re.compile(r"- suggested_area: .*?(?=\n- unclear:)", re.DOTALL)
 INSTRUCTIONS = _OLD_AREA_BLOCK.sub(
-    lambda _: "- suggested_area: the area that best fits (the player's pick may be wrong):\n"
-    + "\n".join(f"  {k} = {v};" for k, v in NEW_AREAS.items())
-    + "\n- confidence: how likely your suggested_area is right, from 0 (a guess) to 1 (certain).",
+    lambda _: (
+        "- suggested_area: the area that best fits (the player's pick may be wrong):\n"
+        + "\n".join(f"  {k} = {v};" for k, v in NEW_AREAS.items())
+        + "\n- confidence: how likely your suggested_area is right, from 0 (a guess) to 1 (certain)."
+    ),
     s.INSTRUCTIONS,
 )
 
@@ -94,7 +96,7 @@ def ask_one(repo: str, number: int, env: dict) -> dict:
         s.SCHEMA = saved
     return {
         "has_play_log": bool(log),
-        "has_state": bool(report.get("state")),
+        "has_state": bool((report.get("diagnostics") or {}).get("state")),
         "has_words": bool(str(report.get("description", "")).strip()),
         "model": model,
         "area": (fields or {}).get("suggested_area"),
@@ -175,7 +177,7 @@ def ask_one_jev(repo: str, number: int, env: dict, images: bool) -> dict:
     image = s.screenshot_of(repo, report) if images else None
     row = {
         "has_play_log": bool(log),
-        "has_state": bool(report.get("state")),
+        "has_state": bool((report.get("diagnostics") or {}).get("state")),
         "has_words": bool(str(report.get("description", "")).strip()),
         "sent_image": bool(image),
         "error": None,
