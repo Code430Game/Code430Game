@@ -40,6 +40,8 @@ mflux-generate --model schnell --steps 4 -q 8 --width 1536 --height 768 \
 ```
 On a Mac with 24 GB or less, add `--low-ram` (v1 peaked at 26.5 GB without it) and record
 `"low_ram": true` in the receipt.
+Close other apps first (other Claude sessions, browsers, Docker): during v1 the Mac had only
+2–3 GB free, so the run swapped to disk and took most of a night.
 Use seeds 1001, 1002, … per entry so a picture can be remade. `style_prefix` and `style_suffix`
 come from the top of `prompts.json`; replace `{band}` in the suffix with the entry's `band`
 (`bottom`, `left`, `right`), where the game will put the slogan. Mood-board entries (`"kind": "mood"`) use the same command.
