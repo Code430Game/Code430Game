@@ -63,6 +63,7 @@ def test_the_new_list_and_confidence_are_asked_for() -> None:
     assert "confidence" in study.SCHEMA["required"]
     assert "police = officers" in study.INSTRUCTIONS
     assert "other = police, gangs" not in study.INSTRUCTIONS
+    assert study.SCHEMA is s.SCHEMA  # the study asks what production asks
 
 
 def test_a_failing_model_call_puts_the_summary_schema_back(monkeypatch: pytest.MonkeyPatch) -> None:
