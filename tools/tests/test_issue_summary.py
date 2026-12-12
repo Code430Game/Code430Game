@@ -242,6 +242,7 @@ def test_swearing_is_masked_whole_words_only():
     assert mask("what the fuck, this is shitty") == "what the f***, this is s*****"
     assert mask("Class, Scunthorpe, assess, cocktail") == "Class, Scunthorpe, assess, cocktail"
     assert mask("FUCKING") == "F******"
+    assert mask("shitting and bullshitting") == "s******* and b***********"
 
 
 def test_the_headline_retitles_with_the_place_and_no_full_stop():
@@ -378,7 +379,7 @@ def test_an_edited_title_stays(monkeypatch):
     monkeypatch.setattr(summary, "screenshot_of", lambda *a: None)
     monkeypatch.setattr(summary, "summarise", _answer())
     assert summary.run("o/r", 258, env={}) == 0
-    assert "title=Helicopter light is early (checked)" in fake.writes[0][2]
+    assert not any(f.startswith("title=") for f in fake.writes[0][2])  # the title is not touched
 
 
 def test_a_written_summary_is_left_alone_unless_forced(monkeypatch):
@@ -390,7 +391,9 @@ def test_a_written_summary_is_left_alone_unless_forced(monkeypatch):
     monkeypatch.setattr(summary, "screenshot_of", lambda *a: None)
     monkeypatch.setattr(summary, "summarise", _answer())
     assert summary.run("o/r", 258, env={}) == 0
-    assert fake.writes == []
+    assert fake.writes == [] or all(m == "DELETE" or "labels" in p for m, p, _ in fake.writes)
+    assert not any(m == "PATCH" for m, _, _ in fake.writes)
+    fake.writes.clear()
     assert summary.run("o/r", 258, env={}, force=True) == 0
     assert fake.writes and fake.writes[0][0] == "PATCH"
 
@@ -405,7 +408,7 @@ def test_an_injection_gets_a_note_the_label_and_keeps_its_title(monkeypatch):
     monkeypatch.setattr(summary, "summarise", lambda *a, **k: called.append(1))
     assert summary.run("o/r", 258, env={}) == 0
     assert called == []
-    assert f"title={REPORT_TITLE}" in fake.writes[0][2]
+    assert not any(f.startswith("title=") for f in fake.writes[0][2])
     assert any("No summary:" in f for f in fake.writes[0][2])
     assert fake.writes[-1] == (
         "POST",
@@ -486,3 +489,57 @@ def test_the_screenshot_is_only_read_by_report_id_from_this_repo(monkeypatch):
         is None
     )
     assert asked == []
+
+
+def test_a_rerun_puts_the_labels_right_without_a_model(monkeypatch):
+    from issue_summary import summary
+
+    text = card(TITLED, CARD, model="m")  # says Visuals
+    fake = FakeGitHub(
+        body=with_summary(_body(TITLED), text), labels=("in-game-report", "area:roads")
+    )
+    monkeypatch.setattr(summary, "gh", fake)
+    monkeypatch.setattr(summary, "summarise", lambda *a, **k: pytest.fail("no model call"))
+    assert summary.run("o/r", 258, env={}) == 0
+    assert ("DELETE", "repos/o/r/issues/258/labels/area:roads", []) in fake.writes
+    assert ("POST", "repos/o/r/issues/258/labels", ["labels[]=area:visuals"]) in fake.writes
+
+
+def test_the_issue_is_read_again_before_writing_so_an_edit_meanwhile_stays(monkeypatch):
+    from issue_summary import summary
+
+    fake = FakeGitHub()
+    monkeypatch.setattr(summary, "gh", fake)
+    monkeypatch.setattr(summary, "screenshot_of", lambda *a: None)
+
+    def slow_model(*a, **k):  # a person edits the issue while the model thinks
+        fake.issue["title"] = "Searchlight early (triaged)"
+        fake.issue["body"] = fake.issue["body"].replace(
+            "**Area:** Roads", "**Area:** Roads\n\nNote from a person"
+        )
+        return dict(CARD), "m", ""
+
+    monkeypatch.setattr(summary, "summarise", slow_model)
+    assert summary.run("o/r", 258, env={}) == 0
+    fields = fake.writes[0][2]
+    assert not any(f.startswith("title=") for f in fields)
+    assert "Note from a person" in next(f for f in fields if f.startswith("body="))
+
+
+def test_a_long_body_keeps_one_summary_comment(monkeypatch):
+    from issue_summary import summary
+
+    long_body = _body(TITLED) + "\n" + "x" * (summary.BODY_MAX - len(_body(TITLED)) - 10)
+    fake = FakeGitHub(body=long_body)
+    monkeypatch.setattr(summary, "gh", fake)
+    monkeypatch.setattr(summary, "screenshot_of", lambda *a: None)
+    monkeypatch.setattr(summary, "summarise", _answer())
+    assert summary.run("o/r", 258, env={}) == 0
+    posted = [w for w in fake.writes if w[1].endswith("/comments")]
+    assert len(posted) == 1 and END_MARKER in posted[0][2][0]
+    fake.comments = [{"id": 7, "body": posted[0][2][0][len("body=") :]}]
+    fake.writes.clear()
+    assert summary.run("o/r", 258, env={}) == 0  # done: no second comment
+    assert not any(w[1].endswith("/comments") for w in fake.writes)
+    assert summary.run("o/r", 258, env={}, force=True) == 0
+    assert ("PATCH", "repos/o/r/issues/comments/7") in [(m, p) for m, p, _ in fake.writes]

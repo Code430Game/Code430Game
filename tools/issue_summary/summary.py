@@ -575,12 +575,59 @@ def label_changes(current: list[str], f: dict) -> tuple[list[str], list[str]]:
     return add, remove
 
 
+def summary_area(text: str) -> tuple[str | None, bool]:
+    """(area id, unsure) from a summary this step wrote: its "**Area:** <name> (filed as …)"
+    line, so labels can be put right on a re-run without asking a model again."""
+    m = re.search(r"\*\*Area:\*\* (.+?) \(filed as [^)]*\)( · not sure)?", text)
+    if not m:
+        return None, False
+    by_name = {v: k for k, v in AREAS.items()}
+    return by_name.get(m.group(1)), bool(m.group(2))
+
+
+def summary_comment(repo: str, number: int) -> tuple[int, str] | None:
+    """A summary this step put in a comment because the body had no room (it carries both
+    markers, unlike the comment cards from before the summary moved into the body)."""
+    old = existing_card(repo, number)
+    return old if old is not None and END_MARKER in old[1] else None
+
+
+def apply_labels(repo: str, number: int, add: list[str], remove: list[str]) -> None:
+    for lab in remove:
+        gh("api", "-X", "DELETE", f"repos/{repo}/issues/{number}/labels/{lab}")
+    if add:
+        gh(
+            "api",
+            f"repos/{repo}/issues/{number}/labels",
+            *[x for lab in add for x in ("-f", f"labels[]={lab}")],
+        )
+
+
+def reconcile(repo: str, number: int, issue: dict, text: str) -> None:
+    """Puts the labels right for a summary already written (a run that wrote the body but
+    failed before its label changes), and drops a comment card left from before."""
+    area, not_sure = summary_area(text)
+    if area:
+        f = {"area": area, "confidence": 0.0 if not_sure else 1.0}
+        add, remove = label_changes(_labels_of(issue), f)
+        apply_labels(repo, number, add, remove)
+    old = existing_card(repo, number)
+    if old is not None and END_MARKER not in old[1] and has_summary(issue.get("body") or ""):
+        gh("api", "-X", "DELETE", f"repos/{repo}/issues/comments/{old[0]}")
+
+
+def _inner(body: str) -> str:
+    start, end = body.find(MARKER), body.find(END_MARKER)
+    return body[start + len(MARKER) : end] if start != -1 and end > start else ""
+
+
 def run(
     repo: str, number: int, dry_run: bool = False, env: dict | None = None, force: bool = False
 ) -> int:
     """Writes the summary into the issue body, retitles it from the headline while the title
     is still the game-made one, and sets the area label. When no model answers nothing is
-    written and the run fails, so it can be re-run from the Actions tab."""
+    written and the run fails, so it can be re-run from the Actions tab. A re-run of a
+    written summary only puts its labels right (`force` asks the model again)."""
     env = dict(os.environ) if env is None else env
     issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
     body = issue.get("body") or ""
@@ -588,8 +635,11 @@ def run(
     if not report:
         print(f"issue-summary: #{number} carries no report data; nothing to do")
         return 0
-    if has_summary(body) and not force:
-        print(f"issue-summary: #{number} already has a summary")
+    in_comment = None if dry_run else summary_comment(repo, number)
+    if not force and (has_summary(body) or in_comment is not None):
+        if not dry_run:
+            reconcile(repo, number, issue, _inner(body) or (in_comment or (0, ""))[1])
+        print(f"issue-summary: #{number} already has a summary; labels checked")
         return 0
     injected = looks_injected(report)
     raw: dict | None = None
@@ -608,34 +658,40 @@ def run(
             return 1
     f = fields_of(raw)
     text = card(report, raw, note, model)
-    new_body = with_summary(body, text)
-    title = issue.get("title") or ""
-    if f and f["headline"] and title.strip() == game_title(report):
-        title = new_title(report, f["headline"])
-    add, remove = label_changes(_labels_of(issue), f) if f and f["area"] else ([], [])
-    if injected:
-        add.append(INJECTION_LABEL)
     if dry_run:
-        print(f"title: {title}\nlabels: +{add} -{remove}\n\n{text}")
+        print(f"labels from: {_labels_of(issue)}\n\n{text}")
         return 0
+    # The model can take a minute: write into the issue as it is now, so an edit a person
+    # made meanwhile (body or title) is kept.
+    issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
+    body = issue.get("body") or ""
+    title = issue.get("title") or ""
+    retitle = bool(f and f["headline"] and title.strip() == game_title(report))
+    new_body = with_summary(body, text)
+    fields = ["-f", f"title={new_title(report, f['headline'])}"] if retitle else []
     if len(new_body) > BODY_MAX:  # an old, very long body: the summary goes in a comment
-        gh("api", f"repos/{repo}/issues/{number}/comments", "-f", f"body={MARKER}\n{text}")
-        gh("api", "-X", "PATCH", f"repos/{repo}/issues/{number}", "-f", f"title={title}")
+        block = f"{MARKER}\n{text}\n{END_MARKER}"
+        if in_comment is not None:
+            gh(
+                "api",
+                "-X",
+                "PATCH",
+                f"repos/{repo}/issues/comments/{in_comment[0]}",
+                "-f",
+                f"body={block}",
+            )
+        else:
+            gh("api", f"repos/{repo}/issues/{number}/comments", "-f", f"body={block}")
+        if fields:
+            gh("api", "-X", "PATCH", f"repos/{repo}/issues/{number}", *fields)
     else:
-        gh(
-            "api", "-X", "PATCH", f"repos/{repo}/issues/{number}",
-            "-f", f"title={title}", "-f", f"body={new_body}",
-        )  # fmt: skip
+        gh("api", "-X", "PATCH", f"repos/{repo}/issues/{number}", *fields, "-f", f"body={new_body}")
         old = existing_card(repo, number)
         if old is not None:  # a card from before the summary moved into the body
             gh("api", "-X", "DELETE", f"repos/{repo}/issues/comments/{old[0]}")
-    for lab in remove:
-        gh("api", "-X", "DELETE", f"repos/{repo}/issues/{number}/labels/{lab}")
-    if add:
-        gh(
-            "api",
-            f"repos/{repo}/issues/{number}/labels",
-            *[x for lab in add for x in ("-f", f"labels[]={lab}")],
-        )
-    print(f"issue-summary: #{number}: summary written, title {title!r}, labels +{add} -{remove}")
+    add, remove = label_changes(_labels_of(issue), f) if f and f["area"] else ([], [])
+    if injected:
+        add.append(INJECTION_LABEL)
+    apply_labels(repo, number, add, remove)
+    print(f"issue-summary: #{number}: summary written, retitled {retitle}, labels +{add} -{remove}")
     return 0

@@ -19,14 +19,11 @@ STEMS = [
     "nigger", "nigga", "spic", "kike", "chink", "tranny",
 ]  # fmt: skip
 _ENDINGS = r"(?:s|es|ed|er|ers|ing|in|y|ty|tard|face|head|hole|wit)?"
-_WORDS = re.compile(
-    r"\b(?:"
-    + "|".join(sorted(map(re.escape, STEMS), key=len, reverse=True))
-    + r")"
-    + _ENDINGS
-    + r"\b",
-    re.IGNORECASE,
+# A stem may double its last letter before an ending ("shitting", "bullshitting").
+_STEM = "|".join(
+    re.escape(w) + "(?:" + re.escape(w[-1]) + ")?" for w in sorted(STEMS, key=len, reverse=True)
 )
+_WORDS = re.compile(r"\b(?:" + _STEM + r")" + _ENDINGS + r"\b", re.IGNORECASE)
 
 
 def mask(text: str) -> str:
