@@ -1,0 +1,107 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://code430.dev/pack-format/stories.schema.v1.json",
+ "title": "Code 430 stories v1",
+ "description": "Stories (add-story-pack): missions grouped into a `main` story (at most one per pack) or `side` stories, each an ordered mission list offered one after another, with gates naming stories or missions (this pack's, or a dependency's) that must be complete first. When a story's last mission succeeds the game shows a story-complete card and raises `story_complete`.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "stories"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": 1
+  },
+  "_comment": {
+   "type": "string"
+  },
+  "stories": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "kind",
+     "missions",
+     "variants"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+     },
+     "kind": {
+      "enum": [
+       "main",
+       "side"
+      ]
+     },
+     "missions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "pattern": "^[a-z0-9][a-z0-9-]*$"
+      }
+     },
+     "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "requires": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9-]*$"
+        }
+       }
+      }
+     },
+     "descriptors": {
+      "type": "object",
+      "additionalProperties": {
+       "enum": [
+        "none",
+        "mild",
+        "strong"
+       ]
+      }
+     },
+     "variants": {
+      "type": "object",
+      "required": [
+       "fallback"
+      ],
+      "additionalProperties": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "title"
+       ],
+       "properties": {
+        "title": {
+         "type": "string"
+        },
+        "descriptors": {
+         "type": "object",
+         "additionalProperties": {
+          "enum": [
+           "none",
+           "mild",
+           "strong"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

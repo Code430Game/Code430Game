@@ -1,0 +1,81 @@
+{
+ "schema_version": 0,
+ "_comment": "The Alley Cats (add-story-pack): a street gang in gritty, a clinic's repo-men in dystopia, actual alley cats in clean (body: cat; the cats trip rather than fight, added with the cat model).",
+ "factions": [
+  {
+   "id": "alley-cats",
+   "name": "the Alley Cats",
+   "descriptors": {
+    "violence": "strong",
+    "crime": "mild"
+   },
+   "variants": {
+    "fallback": {
+     "name": "the Alley Cats",
+     "melee": "melee",
+     "ranged": "gun",
+     "ranged_share": 0.2,
+     "tag": "Scat.",
+     "descriptors": {
+      "violence": "strong",
+      "crime": "mild"
+     }
+    },
+    "dystopia": {
+     "name": "Alley Cat Recovery",
+     "melee": "melee",
+     "ranged": "gun",
+     "ranged_share": 0.4,
+     "tag": "Repossession in progress.",
+     "descriptors": {
+      "violence": "strong",
+      "crime": "mild",
+      "dystopia_tech": "mild"
+     }
+    },
+    "clean": {
+     "name": "the alley cats",
+     "melee": "melee",
+     "ranged": "",
+     "ranged_share": 0.0,
+     "tag": "Mrrow!",
+     "body": "cat",
+     "descriptors": {
+      "violence": "mild"
+     }
+    }
+   },
+   "look": {
+    "top": 2,
+    "bottom": 5,
+    "jacket": 1,
+    "jacket_colour": 3,
+    "hat": 1,
+    "leader_hat": 2,
+    "outfit": "punk"
+   },
+   "car": {
+    "catalogue_id": "hatchback",
+    "colour": [
+     0.55,
+     0.45,
+     0.3
+    ]
+   },
+   "crew": {
+    "members": 4,
+    "leader_health": 1.5,
+    "reserve": 4
+   },
+   "sight_m": 24.0,
+   "warning_s": 2.0,
+   "flee_health": 0.35,
+   "respawn_s": 25.0,
+   "heat": {
+    "rise_per_s": 0.12,
+    "fall_per_s": 0.1,
+    "out_of_turf_s": 10.0
+   }
+  }
+ ]
+}

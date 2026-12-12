@@ -32,6 +32,7 @@
                 "ranged": { "type": "string", "description": "weapon id for the members holding at range; empty: knives only" },
                 "ranged_share": { "type": "number", "minimum": 0, "maximum": 1, "description": "share of members (not the leader) who carry the ranged weapon" },
                 "tag": { "type": "string", "description": "the shout on the warning" },
+                "body": { "enum": ["human", "cat"], "description": "what the members are in this mode (default human); cats trip instead of fighting (add-story-pack)" },
                 "descriptors": { "type": "object", "additionalProperties": { "enum": ["none", "mild", "strong"] } }
               }
             }

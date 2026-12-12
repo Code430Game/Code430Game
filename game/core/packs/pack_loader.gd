@@ -34,6 +34,7 @@ const IGNORED_NAMES: PackedStringArray = [".DS_Store", ".gitkeep"]
 const CONTENT_LIST_KEYS := {
 	"ads": "ads", "brands": "brands", "vehicles": "vehicles", "weapons": "weapons", "factions": "factions", "turf": "turfs",
 	"lap": "laps", "radio": "stations", "music": "tracks", "palettes": "", "presets": "presets", "missions": "missions",
+	"stories": "stories",
 }
 ## A v0 manifest has no index: these file names imply their type.
 const V0_CONTENT_FILES := {

@@ -1,0 +1,56 @@
+{
+ "schema_version": 1,
+ "id": "code430.story-the-bone",
+ "name": "The Bone",
+ "version": "0.1.0",
+ "type": "story",
+ "engine_api": 0,
+ "description": "The first story: a dog's bone has been stolen; get it back. One main story with one mission, on Centretown, in every style. It's a bone in every style; the thieves are the Alley Cats in every style.",
+ "authors": [
+  "Code 430 contributors"
+ ],
+ "license": "CC-BY-SA-4.0",
+ "attribution": [
+  "The Bone by Code 430 contributors"
+ ],
+ "dependencies": [
+  {
+   "id": "code430.ottawa-centretown",
+   "version": ">=0.9.0"
+  }
+ ],
+ "supported_modes": [
+  "clean",
+  "gritty",
+  "dystopia"
+ ],
+ "max_descriptors": {
+  "violence": "strong",
+  "crime": "mild",
+  "dystopia_tech": "mild"
+ },
+ "story": {
+  "map": "code430.ottawa-centretown",
+  "missions": [
+   "missions.v1.json"
+  ]
+ },
+ "content": [
+  {
+   "type": "stories",
+   "path": "stories.v1.json"
+  },
+  {
+   "type": "missions",
+   "path": "missions.v1.json"
+  },
+  {
+   "type": "factions",
+   "path": "factions.v0.json"
+  },
+  {
+   "type": "turf",
+   "path": "turf.v0.json"
+  }
+ ]
+}

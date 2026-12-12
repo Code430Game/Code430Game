@@ -59,7 +59,10 @@ RADIO_SCHEMA_PATH = FORMAT_DIR / "radio.schema.v0.json"
 MUSIC_SCHEMA_PATH = FORMAT_DIR / "music.schema.v0.json"
 PALETTES_SCHEMA_PATH = FORMAT_DIR / "character-palettes.schema.v1.json"
 PRESETS_SCHEMA_PATH = FORMAT_DIR / "character-presets.schema.v1.json"
+MISSIONS_SCHEMA_PATH = FORMAT_DIR / "mission.schema.v1.json"
+STORIES_SCHEMA_PATH = FORMAT_DIR / "stories.schema.v1.json"
 BASE_WEAPONS_PATH = REPO_ROOT / "game" / "actors" / "combat" / "weapons.v0.json"
+BASE_FACTIONS_PATH = REPO_ROOT / "game" / "core" / "content" / "factions.v0.json"
 
 # Content types the registry serves: the schema each file validates against and the key of
 # the item list inside it (None: the file is one item). `missions` has no schema until
@@ -76,7 +79,8 @@ CONTENT_SCHEMAS: dict[str, tuple[Path | None, str | None]] = {
     "music": (MUSIC_SCHEMA_PATH, "tracks"),
     "palettes": (PALETTES_SCHEMA_PATH, None),
     "presets": (PRESETS_SCHEMA_PATH, "presets"),
-    "missions": (None, "missions"),
+    "missions": (MISSIONS_SCHEMA_PATH, "missions"),
+    "stories": (STORIES_SCHEMA_PATH, "stories"),
 }
 # A v0 manifest has no content index: these file names imply their type.
 V0_CONTENT_FILES: dict[str, str] = {
@@ -691,7 +695,119 @@ def validate_content(
                 errors.append(f"story.map: '{story.get('map')}' must also be a dependency")
         if "presets" in loaded:
             errors.extend(validate_presets(loaded["presets"], loaded.get("palettes")))
+        if "missions" in loaded or "stories" in loaded:
+            errors.extend(
+                validate_stories(
+                    loaded.get("missions", {}),
+                    loaded.get("stories", {}),
+                    loaded.get("factions", {}),
+                    load_base_factions(),
+                )
+            )
     return errors, warnings
+
+
+def load_base_factions(path: Path = BASE_FACTIONS_PATH) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def validate_stories(
+    missions: dict, stories: dict, factions: dict, base_factions: dict
+) -> list[str]:
+    """Story-pack cross checks (add-story-pack): mission and story ids unique, every objective
+    text names a real objective, `grab` guards are known factions, stories name known missions
+    and each mission belongs to at most one story, at most one main story, gates name known ids
+    and form no cycle."""
+    errors: list[str] = []
+    mission_list = [m for m in missions.get("missions", []) if isinstance(m, dict)]
+    story_list = [st for st in stories.get("stories", []) if isinstance(st, dict)]
+    faction_ids = {
+        f.get("id")
+        for src in (factions, base_factions)
+        for f in src.get("factions", [])
+        if isinstance(f, dict)
+    }
+    mission_ids: set[str] = set()
+    for m in mission_list:
+        mid = str(m.get("id"))
+        if mid in mission_ids:
+            errors.append(f"missions: '{mid}' is not unique")
+        mission_ids.add(mid)
+        steps = [o for o in m.get("objectives", []) if isinstance(o, dict)]
+        step_ids = [str(o.get("id")) for o in steps]
+        for dup in sorted({i for i in step_ids if step_ids.count(i) > 1}):
+            errors.append(f"missions: {mid}: objective '{dup}' is not unique")
+        for o in steps:
+            if (
+                o.get("type") == "grab"
+                and o.get("guarded_by")
+                and o["guarded_by"] not in faction_ids
+            ):
+                errors.append(
+                    f"missions: {mid}: objective '{o.get('id')}' is guarded by unknown faction '{o['guarded_by']}'"
+                )
+        for key, v in (m.get("variants") or {}).items():
+            if not isinstance(v, dict):
+                continue
+            for oid in v.get("objectives", {}):
+                if oid not in step_ids:
+                    errors.append(f"missions: {mid}/{key}: text for unknown objective '{oid}'")
+    story_ids: set[str] = set()
+    owner: dict[str, str] = {}
+    mains = []
+    for st in story_list:
+        sid = str(st.get("id"))
+        if sid in story_ids:
+            errors.append(f"stories: '{sid}' is not unique")
+        story_ids.add(sid)
+        if st.get("kind") == "main":
+            mains.append(sid)
+        for mid in st.get("missions", []):
+            if mid not in mission_ids:
+                errors.append(f"stories: {sid}: unknown mission '{mid}'")
+            elif mid in owner:
+                errors.append(f"stories: mission '{mid}' is in both '{owner[mid]}' and '{sid}'")
+            else:
+                owner[mid] = sid
+    if len(mains) > 1:
+        errors.append(f"stories: more than one main story: {mains}")
+    known = story_ids | mission_ids
+    graph: dict[str, list[str]] = {}
+    for st in story_list:
+        sid = str(st.get("id"))
+        reqs = [str(r) for r in (st.get("gates") or {}).get("requires", [])]
+        for r in reqs:
+            if r not in known:
+                errors.append(f"stories: {sid}: gate requires unknown id '{r}'")
+        # a gate on a mission waits for that mission's story to reach it: treat it as its story
+        graph[sid] = sorted({owner.get(r, r) for r in reqs if r in known})
+    errors.extend(_gate_cycles(graph))
+    return errors
+
+
+def _gate_cycles(graph: dict[str, list[str]]) -> list[str]:
+    """One error per cycle found among story gates, naming the stories in it."""
+    errors: list[str] = []
+    state: dict[str, int] = {}
+    reported: set[frozenset] = set()
+
+    def visit(node: str, path: list[str]) -> None:
+        state[node] = 1
+        for nxt in graph.get(node, []):
+            if state.get(nxt) == 1:
+                cycle = path[path.index(nxt) :] if nxt in path else [nxt]
+                key = frozenset(cycle)
+                if key not in reported:
+                    reported.add(key)
+                    errors.append(f"stories: gate cycle: {' -> '.join(cycle + [nxt])}")
+            elif state.get(nxt) is None:
+                visit(nxt, path + [nxt])
+        state[node] = 2
+
+    for node in sorted(graph):
+        if state.get(node) is None:
+            visit(node, [node])
+    return errors
 
 
 def duplicate_ids(name: str, data: dict, paths: list[tuple[str, ...]]) -> list[str]:
@@ -872,6 +988,87 @@ def validate_dependencies(reports: list[PackReport]) -> None:
                 )
 
 
+# Slack around the map's bbox, in metres, for the flat-earth projection used here (the importer
+# uses UTM; at a district's size the two differ by well under this).
+MAP_BOUNDS_SLACK_M = 60.0
+
+
+def map_local_bounds(manifest: dict) -> tuple[float, float, float, float] | None:
+    """(min_x, min_z, max_x, max_z) in local metres for a map pack's bbox around its origin,
+    or None when the manifest has no bbox or origin."""
+    m = manifest.get("map")
+    if not isinstance(m, dict) or "bbox" not in m or "origin" not in m:
+        return None
+    south, west, north, east = m["bbox"]
+    lat0, lon0 = m["origin"]["lat"], m["origin"]["lon"]
+    kx = 111_320.0 * math.cos(math.radians(lat0))
+    kz = 110_574.0
+    xs = [(west - lon0) * kx, (east - lon0) * kx]
+    zs = [-(north - lat0) * kz, -(south - lat0) * kz]
+    s = MAP_BOUNDS_SLACK_M
+    return min(xs) - s, min(zs) - s, max(xs) + s, max(zs) + s
+
+
+def story_positions(pack_dir: Path, manifest: dict) -> list[tuple[str, float, float]]:
+    """(where, x, z) for every giver, objective and turf corner in a story pack's content."""
+    out: list[tuple[str, float, float]] = []
+    for entry in content_index(manifest, pack_dir):
+        target = _inside(pack_dir, str(entry.get("path", "")))
+        if target is None or not target.is_file():
+            continue
+        try:
+            data = json.loads(target.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(data, dict):
+            continue
+        if entry.get("type") == "missions":
+            for m in data.get("missions", []):
+                if not isinstance(m, dict):
+                    continue
+                mid = m.get("id")
+                g = m.get("giver") or {}
+                if isinstance(g.get("x"), (int, float)) and isinstance(g.get("z"), (int, float)):
+                    out.append((f"missions: {mid}: giver", g["x"], g["z"]))
+                for o in m.get("objectives", []):
+                    if (
+                        isinstance(o, dict)
+                        and isinstance(o.get("x"), (int, float))
+                        and isinstance(o.get("z"), (int, float))
+                    ):
+                        out.append((f"missions: {mid}: objective '{o.get('id')}'", o["x"], o["z"]))
+        elif entry.get("type") == "turf":
+            for t in data.get("turfs", []):
+                if not isinstance(t, dict):
+                    continue
+                for i, p in enumerate(t.get("ring", [])):
+                    if isinstance(p, list) and len(p) == 2:
+                        out.append((f"turf: {t.get('id')}: ring point {i}", p[0], p[1]))
+    return out
+
+
+def validate_story_positions(reports: list[PackReport]) -> None:
+    """Every position in a story pack lies inside the bbox of the map pack it is placed on
+    (`story.map`), when that map pack is validated alongside. Adds to the reports in place."""
+    by_id = {r.manifest.get("id"): r.manifest for r in reports if r.manifest.get("id")}
+    for report in reports:
+        story = report.manifest.get("story")
+        if not isinstance(story, dict):
+            continue
+        map_manifest = by_id.get(story.get("map"))
+        if map_manifest is None:
+            continue
+        bounds = map_local_bounds(map_manifest)
+        if bounds is None:
+            continue
+        min_x, min_z, max_x, max_z = bounds
+        for where, x, z in story_positions(report.path, report.manifest):
+            if not (min_x <= x <= max_x and min_z <= z <= max_z):
+                report.errors.append(
+                    f"{where}: ({x:.0f}, {z:.0f}) is outside the map '{story.get('map')}'"
+                )
+
+
 def find_packs(root: Path) -> list[Path]:
     """Return every folder under root (or root itself) that holds a pack.json."""
     if (root / MANIFEST_NAME).is_file():
@@ -884,6 +1081,7 @@ def validate_root(root: Path, schema_path: Path = SCHEMA_PATH) -> list[PackRepor
     validator = load_schema(schema_path)
     reports = [validate_pack(pack_dir, validator) for pack_dir in find_packs(root)]
     validate_dependencies(reports)
+    validate_story_positions(reports)
     return reports
 
 

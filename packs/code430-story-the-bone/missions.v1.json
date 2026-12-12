@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "_comment": "Positions: the owner and Biscuit in Dundonald Park, the bone in the Alley Cats' turf at Lisgar Parkette, about 250 m north-west. Draft positions; take exact ones from the HUD on a Deck drive.",
+ "missions": [
+  {
+   "id": "the-bone",
+   "descriptors": {
+    "crime": "mild"
+   },
+   "giver": {
+    "profile": "random",
+    "seed": 430,
+    "x": -470.0,
+    "z": 775.0,
+    "facing_deg": 200,
+    "companion": "dog"
+   },
+   "item": {
+    "model": "bone"
+   },
+   "objectives": [
+    {
+     "id": "find",
+     "type": "go_to",
+     "x": -613.0,
+     "z": 580.0,
+     "radius_m": 40
+    },
+    {
+     "id": "grab",
+     "type": "grab",
+     "x": -613.0,
+     "z": 580.0,
+     "radius_m": 2.5,
+     "guarded_by": "alley-cats"
+    },
+    {
+     "id": "escape",
+     "type": "escape"
+    },
+    {
+     "id": "home",
+     "type": "deliver",
+     "x": -470.0,
+     "z": 775.0,
+     "radius_m": 4
+    }
+   ],
+   "fail": {
+    "abandon_radius_m": 900
+   },
+   "variants": {
+    "fallback": {
+     "title": "The Bone",
+     "giver_name": "Biscuit's owner",
+     "descriptors": {
+      "crime": "mild"
+     },
+     "giver_lines": [
+      "They took his bone.",
+      "The Alley Cats. Lisgar Parkette, up the street.",
+      "Nobody takes his bone."
+     ],
+     "objectives": {
+      "find": "Find the Alley Cats at Lisgar Parkette",
+      "grab": "Grab the bone",
+      "escape": "Lose them",
+      "home": "Bring the bone back to Biscuit"
+     },
+     "item": "the bone",
+     "success": "Biscuit has his bone back.",
+     "failure": "The bone's gone. Biscuit's waiting."
+    },
+    "dystopia": {
+     "title": "The Bone",
+     "giver_name": "Biscuit's owner",
+     "descriptors": {
+      "crime": "mild",
+      "dystopia_tech": "mild"
+     },
+     "giver_lines": [
+      "Repossessed. His bone. On a payment plan.",
+      "Alley Cat Recovery. They hold it at Lisgar Parkette.",
+      "Get it back before it's resold."
+     ],
+     "objectives": {
+      "find": "Find Alley Cat Recovery at Lisgar Parkette",
+      "grab": "Take back the bone",
+      "escape": "Shake the repo-men",
+      "home": "Bring the bone back to Biscuit"
+     },
+     "item": "the bone",
+     "success": "Biscuit has his bone back. Unlicensed.",
+     "failure": "The bone's been resold."
+    },
+    "clean": {
+     "title": "The Bone",
+     "giver_name": "Biscuit's owner",
+     "descriptors": {},
+     "giver_lines": [
+      "The cats took Biscuit's bone again!",
+      "They hang out at Lisgar Parkette.",
+      "Could you get it back?"
+     ],
+     "objectives": {
+      "find": "Find the alley cats at Lisgar Parkette",
+      "grab": "Grab the bone",
+      "escape": "Get away from the cats",
+      "home": "Bring the bone back to Biscuit"
+     },
+     "item": "the bone",
+     "success": "Biscuit has his bone back!",
+     "failure": "The cats kept the bone. Try again!"
+    }
+   }
+  }
+ ]
+}
