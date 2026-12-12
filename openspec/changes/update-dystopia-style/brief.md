@@ -23,10 +23,10 @@ rules. Nothing here spends money or uses a paid service.
 The files are in the public repo, `openspec/changes/update-dystopia-style/` (on `main` once the
 proposal merges, or on the branch `change/update-dystopia-style` until then):
 ```sh
-gh repo clone Code430Game/Code430Game -- --depth 1 --branch change/update-dystopia-style  # or main
+gh repo clone Code430Game/Code430Game ~/Code430Game -- --depth 1 --branch change/update-dystopia-style  # or main
 uv tool install mflux            # or: pipx install mflux
 mkdir -p ~/code430-ads && cd ~/code430-ads
-cp ../Code430Game/openspec/changes/update-dystopia-style/{prompts.json,style-guide.md} .
+cp ~/Code430Game/openspec/changes/update-dystopia-style/{prompts.json,style-guide.md} .
 ```
 The first run downloads the model (several GB) into the Hugging Face cache.
 
