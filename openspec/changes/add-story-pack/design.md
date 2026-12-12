@@ -64,7 +64,8 @@ patrol, warn, heat), and only their attacks and reactions differ:
   (checked by the human, 2026-12-12). Keep a saved copy of that page as the receipt.
 - **The cats: J-Toastie's "Cat"** (Poly Pizza, https://poly.pizza/m/DJ9rpAhrh3, CC-BY: credit
   "Cat by J-Toastie" in `LICENSE-ASSETS`). Faceted low-poly, about 1,900 triangles, a 22-bone rig,
-  only an idle animation: we animate walk, run, pounce, flinch, leap and sit in Blender. Looked at
+  only an idle animation: we animate walk, run, pounce, flinch, leap and sit in Blender. The inner
+  ears are recoloured (no purple); the nose is reshaped in a later pass. Looked at
   and passed over: Kenney's Cube Pets and Quaternius's boxy cat (CC0, too stylised for this; the
   human liked the boxy one, just not here), drummyfish's OpenGameArt cat (CC0, too basic).
 

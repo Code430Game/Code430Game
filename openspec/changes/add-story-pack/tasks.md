@@ -3,7 +3,7 @@
 - [ ] 1.1a `stories.schema.v1.json`; validator: gates name known ids, no cycles, at most one main story per pack; tests
 - [ ] 1.2 `packs/code430-story-the-bone`: manifest (v1, story section, dependency on the Ottawa pack, `supported_modes` all three), one main story with "The Bone" (clean, gritty and dystopia variants); validator green
 - [ ] 1.3 The Alley Cats: the pack's `factions.v0.json` (gritty street gang, dystopia Alley Cat Recovery, clean cats) and their turf in Centretown; validator green
-- [ ] 1.4 The dog: Quaternius's Pug (Farm Animals Animated, CC0) with its receipt; the cat: J-Toastie's Cat (CC-BY, credited in `LICENSE-ASSETS`), animated by us in Blender: walk, run, pounce, flinch, leap, sit
+- [ ] 1.4 The dog: Quaternius's Pug (Farm Animals Animated, CC0) with its receipt; the cat: J-Toastie's Cat (CC-BY, credited in `LICENSE-ASSETS`), animated by us in Blender: walk, run, pounce, flinch, leap, sit; the inner ears recoloured from purple to a natural pink, and a few coat colours so a gang isn't identical
 - [ ] 1.5 Animal crews: cats trip (tumble, no damage, the item drops, counts as a tag); paint and water make a cat flinch and dodge, then run after a few; a paint balloon nearby sends cats leaping to a clean spot to pause; tests
 
 ## 2. Runner
@@ -18,3 +18,6 @@
 - [ ] 3.1 Mac screenshots: the owner and dog, dialogue box, beam over the turf, minimap ring, the story-complete card; the same mission in all three tones
 - [ ] 3.2 Deck: package, deploy, benchmark unchanged; the route from the park to the turf and back checked with `--autodrive`
 - [ ] 3.3 **Stop: human plays The Bone end to end on the Deck, then once more in `clean`, and once in co-op with one player busted**
+
+## 4. Later
+- [ ] 4.1 The cat's nose reshaped (the human: "we need to edit the nose — we can do that phase 2")
