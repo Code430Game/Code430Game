@@ -25,5 +25,5 @@
 - [ ] 4.1 `docs/releasing.md`: render the trailer and stills, attach them to the draft release; README poster frame
 
 ## 5. The mission (each part when its feature lands)
-- [ ] 5.1 The Bone ships (`add-story-pack`, with its faction turf, cat gang, dog and cats)
+- [ ] 5.1 The Bone ships (`add-story-pack`, with the Alley Cats, their turf, the dog and the cats)
 - [ ] 5.2 Scenarios: the job, the grab, the bust and the getaway in three styles, `until story_complete`; into the edit list

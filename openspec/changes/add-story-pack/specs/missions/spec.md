@@ -38,7 +38,7 @@ The mission runner SHALL show the variant picked by the active tone mode for eve
 
 #### Scenario: Clean thieves
 - **WHEN** the active mode is `clean` and The Bone is enabled
-- **THEN** the owner's lines and objective texts are the clean variant's, the bone's guards are the cat gang, and nothing from the gritty or dystopia variants appears
+- **THEN** the owner's lines and objective texts are the clean variant's, the bone's guards are the clean Alley Cats, who are cats, and nothing from the gritty or dystopia variants appears
 
 ### Requirement: Host-Owned Mission State
 In co-op the host SHALL own mission state and send it to peers on every change, and any peer inside an objective's radius SHALL be able to complete that objective. The mission item SHALL drop where its holder is busted or downed, any player SHALL be able to pick it up, and the mission SHALL fail only when every player is busted or downed at once.

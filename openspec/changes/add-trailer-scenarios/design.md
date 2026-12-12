@@ -29,16 +29,16 @@ the framework: the same story works in any style.
 ## The shared mission: "The Bone"
 The trailer's story is the game's first mission, **The Bone**, from the first story pack
 (`add-story-pack`). A dog's bone has been stolen; get it back. It's a bone in every style, which
-is the joke; only the thieves change: a street gang in gritty, a clinic's repo-men in dystopia,
-a cat gang in clean. Because it's a real mission the player can play, the trailer doesn't have
+is the joke; the thieves are the Alley Cats in every style: a street gang in gritty, Alley Cat
+Recovery's repo-men in dystopia, actual alley cats in clean (who trip you rather than fight). Because it's a real mission the player can play, the trailer doesn't have
 to explain missions or stories; it just shows one.
 
 ## Storyboard (about 90 s; the bars are waltz bars)
 | Part | Shots | Sound | Needs |
 |---|---|---|---|
 | **Intro** | Aerial top-down over the terrain, descending into the Ottawa skyline. Then a street pan: a car drives down the street while pedestrians walk on the near sidewalk under the billboards and shop signs. Each time the driver skips a radio station, the style changes, gritty → dystopia → clean, and the signs flip. The last skip lands on the trailer music. | The car radio from the aerial shot on; station skips; voice: *"In a world… built from real maps…"* | today (the radio and its stations exist) |
-| **The mission** | The two players meet the dog and its owner (one shot per style, oom-pa-pa). They head for the turf. | Trailer music | The Bone (`add-story-pack`), the faction turf on the Ottawa map with the cat gang as its clean variant, the dog and cats |
-| **The grab** | The bone grabbed in each style: from the gang, the repo-men, the cats. | Music builds | the same |
+| **The mission** | The two players meet the dog and its owner (one shot per style, oom-pa-pa). They head for the turf. | Trailer music | The Bone (`add-story-pack`), the Alley Cats' turf on the Ottawa map, the dog and cats |
+| **The grab** | The bone grabbed in each style: from the gang, the repo-men, the cats (a cat trips player 2 and the bone goes flying). | Music builds | the same |
 | **The bust** | Player 2 is caught: knocked down (gritty), drone swarm (dystopia), tagged out (clean). | | today (police outcomes per style exist) |
 | **The getaway** | Player 1 picks up the dropped bone, gets away and brings it home; "Story complete: The Bone". | | the same |
 | **End card** | The last frame frozen, logo, the repo link. | Voice: *"Make your own open-world stories."* | today |

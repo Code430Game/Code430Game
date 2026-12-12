@@ -15,7 +15,7 @@ courier loop and a grab-and-run; later changes add types rather than a scripting
 - `survive_until {s}`: a timer; failing conditions can still end it early.
 - `grab {x, z, radius_m, guarded_by}`: the item lies at the place (a prop, the bone); done when a
   player reaches it and presses interact. `guarded_by` names a faction whose turf covers the place;
-  its members react as on any turf (warn, then fight; in clean, tag out), using that faction's
+  its members react as on any turf (warn, then fight; in clean, tag or trip), using that faction's
   variant for the style.
 - `escape {}`: done when the holder has no wanted level, no gang heat and is outside every turf.
 - The item is a flag on the mission state, not an inventory: "who carries it" is a peer id. It
@@ -38,9 +38,23 @@ It is a bone in every style; that's the joke. Only the thieves and their reactio
 those come from the faction's variant, not the mission:
 | | Gritty (fallback) | Dystopia | Clean |
 |---|---|---|---|
-| Thieves | a street gang | a clinic's repo-men | a cat gang |
+| Thieves | the Alley Cats, a street gang | Alley Cat Recovery, a clinic's repo-men | alley cats |
 | Owner's line (draft) | "They took his bone. Nobody takes his bone." | "Repossessed. His bone. On a payment plan." | "The cats took Biscuit's bone again!" |
-| Busted | officers knock you down | drones and officers | tagged out |
+| Busted | officers knock you down | drones and officers | tagged out (by officers, or tripped once too often) |
+
+## The cats (clean)
+The clean Alley Cats are a faction variant with cat bodies; they use the faction system (turf,
+patrol, warn, heat), and only their attacks and reactions differ:
+- **They trip you.** A cat darts between the player's legs or pounces: a slapstick tumble, up
+  again in about a second, no damage. Whatever the player carries (the bone) flies a couple of
+  metres and lands; a cat may grab it and run, which makes the clean chase keep-away. A tumble
+  counts as a tag, so enough tumbles tag the player out, as the paint crews do.
+- **They're never painted.** The player's paint and water hit nothing on a cat: the cat flinches
+  and dodges sideways and pauses for a moment, which buys the player time. After a few dodges it
+  runs to the turf's edge and sits there.
+- **Paint balloons** (once there are thrown weapons): cats near the landing spot leap away to a
+  clean spot, pause, and come back.
+- The human clean crews (the Double Cross's paint crew) stay as they are; clean needs both.
 
 ## Stories, gates and completion
 - `stories.v1.json` in a story pack: `[{id, title, kind: "main" | "side", missions: [ids],

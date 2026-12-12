@@ -43,9 +43,10 @@ styles shows what a story pack is, so the trailer doesn't have to explain it.
   and missions are saved (the host's save in co-op), so gates hold across sessions.
 - **First story pack** `packs/code430-story-the-bone` (type `story`, v1, depends on
   `code430.ottawa-centretown`): one main story with one mission, "The Bone". A dog's bone has been
-  stolen; get it back. It is a bone in every style, and only the thieves change: a street gang in
-  `gritty` (the fallback, `crime: mild`), a clinic's repo-men in `dystopia`
-  (`dystopia_tech: mild`, `crime: mild`), **a cat gang** in `clean`. Steps: meet the dog's owner,
+  stolen; get it back. It is a bone in every style, and the thieves are **the Alley Cats** in
+  every style, which is the same joke: a human street gang called the Alley Cats in `gritty` (the
+  fallback, `crime: mild`), Alley Cat Recovery, a clinic's repo-men, in `dystopia`
+  (`dystopia_tech: mild`, `crime: mild`), and actual alley cats in `clean`. Steps: meet the dog's owner,
   `go_to` the thieves' turf, `grab` the bone, `escape`, `deliver` it back to the dog. In co-op,
   the mission fails only if every player is busted or downed; the trailer's bad ending (one
   player busted) and good ending (the other gets the bone home) are this mission played out.
@@ -59,7 +60,7 @@ styles shows what a story pack is, so the trailer doesn't have to explain it.
 
 ## Impact
 - Affected specs: `missions` (new, with stories, gates and the story-complete event), `wayfinding`
-  (new requirement: Mission Markers).
+  (new requirement: Mission Markers), `factions` (ADDED Animal Crews).
 - Affected code: `game/core/missions/mission_runner.gd`, `mission.gd` (parsed definition and
   step evaluators), `game/ui/missions/dialogue_box.gd/.tscn`, `mission_hud.gd` (new),
   `game/ui/map/map_renderer.gd`, `minimap.gd`, `overview_map.gd`, `game/actors/character/`
@@ -70,8 +71,15 @@ styles shows what a story pack is, so the trailer doesn't have to explain it.
   position-inside-map-bbox; gates name stories and missions that exist), `game/core/missions/story_progress.gd`
   (gates, completion, the save), `game/ui/missions/story_card.gd`, `packs/code430-story-the-bone/`,
   tests (`test_missions.gd`, `test_story_progress.gd`, validator tests).
-- Needs before the pack can ship: a faction with turf on the Ottawa map whose `clean` variant is
-  the cat gang (`factions` data, `add-gang-hideouts`), and dog and cat models (an animal kit, CC0).
+- **The Alley Cats** (the pack's own `factions.v0.json` and turf, the first gang turf in Ottawa):
+  a faction whose `clean` variant uses cat bodies. Cats **trip** the player instead of throwing
+  paint: a slapstick tumble, no damage, the carried item flies out of their hands and lands
+  nearby, and the tumble counts as a tag (enough tags and the player is tagged out, as with the
+  paint crews). The player's paint and water never mark a cat: a hit cat **flinches and dodges**,
+  pausing for a moment, and after a few dodges it runs; a paint balloon landing near cats sends
+  them **leaping to a clean spot**, where they pause before coming back. The Double Cross stays
+  as it is, including its human paint crew in clean.
+- Needs before the pack can ship: dog and cat models (an animal kit, CC0) with receipts.
 - Performance: one placed NPC with a rig, one marker, a few distance checks per tick. No
   measurable cost expected; Deck measured.
 - Authority: host-owned mission state, as `coop-session` Host-Owned World already requires.

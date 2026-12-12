@@ -2,7 +2,9 @@
 - [ ] 1.1 `mission.schema.v1.json`, README section; validator: schema, generic descriptor and variant checks, positions inside the dependency map's bbox; tests
 - [ ] 1.1a `stories.schema.v1.json`; validator: gates name known ids, no cycles, at most one main story per pack; tests
 - [ ] 1.2 `packs/code430-story-the-bone`: manifest (v1, story section, dependency on the Ottawa pack, `supported_modes` all three), one main story with "The Bone" (clean, gritty and dystopia variants); validator green
-- [ ] 1.3 Needs: a faction with turf on the Ottawa map whose clean variant is the cat gang; dog and cat models (CC0) with receipts
+- [ ] 1.3 The Alley Cats: the pack's `factions.v0.json` (gritty street gang, dystopia Alley Cat Recovery, clean cats) and their turf in Centretown; validator green
+- [ ] 1.4 Dog and cat models (CC0) with receipts; cat animations (walk, run, pounce, flinch, leap, sit)
+- [ ] 1.5 Animal crews: cats trip (tumble, no damage, the item drops, counts as a tag); paint and water make a cat flinch and dodge, then run after a few; a paint balloon nearby sends cats leaping to a clean spot to pause; tests
 
 ## 2. Runner
 - [ ] 2.1 `mission.gd`: parse a definition, pick the variant, step evaluators with unit tests on a fake world (positions, driving, timer, deadline, abandonment)
