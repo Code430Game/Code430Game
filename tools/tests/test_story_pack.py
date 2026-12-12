@@ -165,6 +165,7 @@ def test_a_base_faction_can_guard(tmp_path: Path) -> None:
         1,
         {"id": "g", "type": "grab", "x": 100, "z": 50, "radius_m": 2, "guarded_by": "double-cross"},
     )
+    m["variants"]["fallback"]["objectives"]["g"] = "Grab"
     story_pack(tmp_path, [m], [story()])
     assert story_errors(tmp_path) == []
 
@@ -187,3 +188,87 @@ def test_turf_corners_must_be_on_the_map(tmp_path: Path) -> None:
     manifest["content"].append({"type": "turf", "path": "turf.v0.json"})
     (pack / "pack.json").write_text(json.dumps(manifest))
     assert any("turf: t: ring point 2" in e for e in story_errors(tmp_path))
+
+
+def test_every_objective_needs_fallback_text(tmp_path: Path) -> None:
+    m = mission()
+    del m["variants"]["fallback"]["objectives"]["b"]
+    story_pack(tmp_path, [m], [story()])
+    assert any("no text for objective 'b'" in e for e in story_errors(tmp_path))
+
+
+def test_missions_across_files_are_combined(tmp_path: Path) -> None:
+    pack = story_pack(tmp_path, [mission()], [story(missions=["m1", "m2"])])
+    (pack / "more.v1.json").write_text(
+        json.dumps({"schema_version": 1, "missions": [mission(id="m2")]})
+    )
+    manifest = json.loads((pack / "pack.json").read_text())
+    manifest["content"].append({"type": "missions", "path": "more.v1.json"})
+    (pack / "pack.json").write_text(json.dumps(manifest))
+    assert story_errors(tmp_path) == []
+
+
+def test_malformed_missions_report_schema_errors_without_crashing(tmp_path: Path) -> None:
+    story_pack(
+        tmp_path,
+        [mission(objectives=None, variants={"fallback": {"title": "x", "objectives": None}})],
+        [story()],
+    )
+    assert story_errors(tmp_path)  # the schema errors, no exception
+
+
+def test_a_gate_on_a_dependency_story_resolves(tmp_path: Path) -> None:
+    pack = story_pack(tmp_path, [mission()], [story(requires=["base-story"])])
+    base = tmp_path / "base"
+    base.mkdir()
+    base_manifest = {
+        "schema_version": 1,
+        "id": "test.base",
+        "name": "Base",
+        "version": "1.0.0",
+        "type": "story",
+        "engine_api": 0,
+        "license": "CC-BY-SA-4.0",
+        "attribution": ["Base"],
+        "dependencies": [{"id": "test.map", "version": "^1.0.0"}],
+        "supported_modes": ["gritty"],
+        "max_descriptors": {},
+        "story": {"map": "test.map"},
+        "content": [
+            {"type": "missions", "path": "missions.v1.json"},
+            {"type": "stories", "path": "stories.v1.json"},
+        ],
+    }
+    (base / "pack.json").write_text(json.dumps(base_manifest))
+    (base / "missions.v1.json").write_text(
+        json.dumps({"schema_version": 1, "missions": [mission(id="b1")]})
+    )
+    (base / "stories.v1.json").write_text(
+        json.dumps({"schema_version": 1, "stories": [story("base-story", missions=["b1"])]})
+    )
+    manifest = json.loads((pack / "pack.json").read_text())
+    manifest["dependencies"].append({"id": "test.base", "version": "^1.0.0"})
+    (pack / "pack.json").write_text(json.dumps(manifest))
+    assert story_errors(tmp_path) == []
+    # Without the dependency declared, the same gate is unknown
+    manifest["dependencies"] = [d for d in manifest["dependencies"] if d["id"] != "test.base"]
+    (pack / "pack.json").write_text(json.dumps(manifest))
+    assert any("unknown id 'base-story'" in e for e in story_errors(tmp_path))
+
+
+def test_a_long_gate_chain_does_not_exhaust_recursion(tmp_path: Path) -> None:
+    from pack_tools.validate import _gate_cycles
+
+    chain = {f"s{i}": [f"s{i + 1}"] for i in range(5000)}
+    assert _gate_cycles(chain) == []
+    chain["s4999"] = ["s0"]
+    assert len(_gate_cycles(chain)) == 1
+
+
+def test_a_map_with_a_bad_bbox_skips_the_position_check(tmp_path: Path) -> None:
+    story_pack(tmp_path, [mission()], [story()])
+    m = json.loads((tmp_path / "map" / "pack.json").read_text())
+    m["map"]["bbox"] = None
+    (tmp_path / "map" / "pack.json").write_text(json.dumps(m))
+    reports = validate_root(tmp_path)  # no exception
+    assert any(r.errors for r in reports if r.manifest.get("id") == "test.map")

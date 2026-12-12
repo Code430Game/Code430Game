@@ -625,6 +625,7 @@ def validate_content(
     warnings: list[str] = []
     supported = [m for m in manifest.get("supported_modes", []) if m in modes]
     loaded: dict[str, dict] = {}
+    merged: dict[str, list] = {}  # every indexed file's records, for the story cross checks
     indexed_paths: set[str] = set()
     for entry in content_index(manifest, pack_dir):
         ctype = str(entry.get("type", ""))
@@ -676,6 +677,8 @@ def validate_content(
                 errors.extend(e)
                 warnings.extend(w)
         loaded[ctype] = data
+        if ctype in MERGED_LIST_KEYS and isinstance(data.get(MERGED_LIST_KEYS[ctype]), list):
+            merged.setdefault(ctype, []).extend(data[MERGED_LIST_KEYS[ctype]])
     if manifest.get("schema_version") == 1:
         for name, ctype in V0_CONTENT_FILES.items():
             if (pack_dir / name).is_file() and name not in indexed_paths:
@@ -695,16 +698,29 @@ def validate_content(
                 errors.append(f"story.map: '{story.get('map')}' must also be a dependency")
         if "presets" in loaded:
             errors.extend(validate_presets(loaded["presets"], loaded.get("palettes")))
-        if "missions" in loaded or "stories" in loaded:
+        if "missions" in merged or "stories" in merged:
             errors.extend(
                 validate_stories(
-                    loaded.get("missions", {}),
-                    loaded.get("stories", {}),
-                    loaded.get("factions", {}),
+                    {"missions": merged.get("missions", [])},
+                    {"stories": merged.get("stories", [])},
+                    {"factions": merged.get("factions", [])},
                     load_base_factions(),
                 )
             )
     return errors, warnings
+
+
+# Content types whose records the story cross checks gather from every indexed file.
+MERGED_LIST_KEYS = {"missions": "missions", "stories": "stories", "factions": "factions"}
+
+
+def _list(value) -> list:
+    """`value` when it is a list, else empty: malformed data is the schema's to report."""
+    return value if isinstance(value, list) else []
+
+
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
 
 
 def load_base_factions(path: Path = BASE_FACTIONS_PATH) -> dict:
@@ -714,17 +730,18 @@ def load_base_factions(path: Path = BASE_FACTIONS_PATH) -> dict:
 def validate_stories(
     missions: dict, stories: dict, factions: dict, base_factions: dict
 ) -> list[str]:
-    """Story-pack cross checks (add-story-pack): mission and story ids unique, every objective
-    text names a real objective, `grab` guards are known factions, stories name known missions
-    and each mission belongs to at most one story, at most one main story, gates name known ids
-    and form no cycle."""
+    """Story-pack cross checks (add-story-pack): mission and story ids unique, fallback text for
+    every objective and no text for unknown ones, `grab` guards are known factions, stories name
+    known missions and each mission belongs to at most one story, at most one main story, and no
+    gate cycle among this pack's stories. Gate ids are resolved in `validate_story_gates`, which
+    also sees the pack's dependencies."""
     errors: list[str] = []
-    mission_list = [m for m in missions.get("missions", []) if isinstance(m, dict)]
-    story_list = [st for st in stories.get("stories", []) if isinstance(st, dict)]
+    mission_list = [m for m in _list(missions.get("missions")) if isinstance(m, dict)]
+    story_list = [st for st in _list(stories.get("stories")) if isinstance(st, dict)]
     faction_ids = {
         f.get("id")
         for src in (factions, base_factions)
-        for f in src.get("factions", [])
+        for f in _list(src.get("factions"))
         if isinstance(f, dict)
     }
     mission_ids: set[str] = set()
@@ -733,25 +750,26 @@ def validate_stories(
         if mid in mission_ids:
             errors.append(f"missions: '{mid}' is not unique")
         mission_ids.add(mid)
-        steps = [o for o in m.get("objectives", []) if isinstance(o, dict)]
+        steps = [o for o in _list(m.get("objectives")) if isinstance(o, dict)]
         step_ids = [str(o.get("id")) for o in steps]
         for dup in sorted({i for i in step_ids if step_ids.count(i) > 1}):
             errors.append(f"missions: {mid}: objective '{dup}' is not unique")
         for o in steps:
-            if (
-                o.get("type") == "grab"
-                and o.get("guarded_by")
-                and o["guarded_by"] not in faction_ids
-            ):
+            guard = o.get("guarded_by")
+            if o.get("type") == "grab" and guard and guard not in faction_ids:
                 errors.append(
-                    f"missions: {mid}: objective '{o.get('id')}' is guarded by unknown faction '{o['guarded_by']}'"
+                    f"missions: {mid}: objective '{o.get('id')}' is guarded by unknown faction '{guard}'"
                 )
-        for key, v in (m.get("variants") or {}).items():
-            if not isinstance(v, dict):
-                continue
-            for oid in v.get("objectives", {}):
+        variants = _dict(m.get("variants"))
+        for key, v in variants.items():
+            texts = _dict(_dict(v).get("objectives"))
+            for oid in texts:
                 if oid not in step_ids:
                     errors.append(f"missions: {mid}/{key}: text for unknown objective '{oid}'")
+        fallback_texts = _dict(_dict(variants.get("fallback")).get("objectives"))
+        for oid in step_ids:
+            if oid not in fallback_texts:
+                errors.append(f"missions: {mid}/fallback: no text for objective '{oid}'")
     story_ids: set[str] = set()
     owner: dict[str, str] = {}
     mains = []
@@ -762,7 +780,7 @@ def validate_stories(
         story_ids.add(sid)
         if st.get("kind") == "main":
             mains.append(sid)
-        for mid in st.get("missions", []):
+        for mid in _list(st.get("missions")):
             if mid not in mission_ids:
                 errors.append(f"stories: {sid}: unknown mission '{mid}'")
             elif mid in owner:
@@ -771,42 +789,48 @@ def validate_stories(
                 owner[mid] = sid
     if len(mains) > 1:
         errors.append(f"stories: more than one main story: {mains}")
-    known = story_ids | mission_ids
     graph: dict[str, list[str]] = {}
     for st in story_list:
-        sid = str(st.get("id"))
-        reqs = [str(r) for r in (st.get("gates") or {}).get("requires", [])]
-        for r in reqs:
-            if r not in known:
-                errors.append(f"stories: {sid}: gate requires unknown id '{r}'")
-        # a gate on a mission waits for that mission's story to reach it: treat it as its story
-        graph[sid] = sorted({owner.get(r, r) for r in reqs if r in known})
+        reqs = [str(r) for r in _list(_dict(st.get("gates")).get("requires"))]
+        # A gate on a mission waits for that mission's story: treat it as its story
+        local = {owner.get(r, r) for r in reqs if r in story_ids or r in owner}
+        graph[str(st.get("id"))] = sorted(local)
     errors.extend(_gate_cycles(graph))
     return errors
 
 
 def _gate_cycles(graph: dict[str, list[str]]) -> list[str]:
-    """One error per cycle found among story gates, naming the stories in it."""
+    """One error per cycle among story gates, naming the stories in it. Iterative, so a long
+    acyclic chain of stories can't exhaust the recursion limit."""
     errors: list[str] = []
-    state: dict[str, int] = {}
+    state: dict[str, int] = {}  # 1: on the current path, 2: done
     reported: set[frozenset] = set()
-
-    def visit(node: str, path: list[str]) -> None:
-        state[node] = 1
-        for nxt in graph.get(node, []):
+    for root in sorted(graph):
+        if root in state:
+            continue
+        path: list[str] = [root]
+        stack: list[tuple[str, int]] = [(root, 0)]
+        state[root] = 1
+        while stack:
+            node, i = stack[-1]
+            nexts = graph.get(node, [])
+            if i >= len(nexts):
+                stack.pop()
+                path.pop()
+                state[node] = 2
+                continue
+            stack[-1] = (node, i + 1)
+            nxt = nexts[i]
             if state.get(nxt) == 1:
-                cycle = path[path.index(nxt) :] if nxt in path else [nxt]
+                cycle = path[path.index(nxt) :]
                 key = frozenset(cycle)
                 if key not in reported:
                     reported.add(key)
                     errors.append(f"stories: gate cycle: {' -> '.join(cycle + [nxt])}")
-            elif state.get(nxt) is None:
-                visit(nxt, path + [nxt])
-        state[node] = 2
-
-    for node in sorted(graph):
-        if state.get(node) is None:
-            visit(node, [node])
+            elif nxt not in state:
+                state[nxt] = 1
+                path.append(nxt)
+                stack.append((nxt, 0))
     return errors
 
 
@@ -997,10 +1021,20 @@ def map_local_bounds(manifest: dict) -> tuple[float, float, float, float] | None
     """(min_x, min_z, max_x, max_z) in local metres for a map pack's bbox around its origin,
     or None when the manifest has no bbox or origin."""
     m = manifest.get("map")
-    if not isinstance(m, dict) or "bbox" not in m or "origin" not in m:
+    if not isinstance(m, dict):
         return None
-    south, west, north, east = m["bbox"]
-    lat0, lon0 = m["origin"]["lat"], m["origin"]["lon"]
+    bbox, origin = m.get("bbox"), m.get("origin")
+    number = (int, float)
+    if not (isinstance(bbox, list) and len(bbox) == 4 and all(isinstance(v, number) for v in bbox)):
+        return None
+    if not (
+        isinstance(origin, dict)
+        and isinstance(origin.get("lat"), number)
+        and isinstance(origin.get("lon"), number)
+    ):
+        return None
+    south, west, north, east = bbox
+    lat0, lon0 = origin["lat"], origin["lon"]
     kx = 111_320.0 * math.cos(math.radians(lat0))
     kz = 110_574.0
     xs = [(west - lon0) * kx, (east - lon0) * kx]
@@ -1023,14 +1057,14 @@ def story_positions(pack_dir: Path, manifest: dict) -> list[tuple[str, float, fl
         if not isinstance(data, dict):
             continue
         if entry.get("type") == "missions":
-            for m in data.get("missions", []):
+            for m in _list(data.get("missions")):
                 if not isinstance(m, dict):
                     continue
                 mid = m.get("id")
-                g = m.get("giver") or {}
+                g = _dict(m.get("giver"))
                 if isinstance(g.get("x"), (int, float)) and isinstance(g.get("z"), (int, float)):
                     out.append((f"missions: {mid}: giver", g["x"], g["z"]))
-                for o in m.get("objectives", []):
+                for o in _list(m.get("objectives")):
                     if (
                         isinstance(o, dict)
                         and isinstance(o.get("x"), (int, float))
@@ -1038,13 +1072,70 @@ def story_positions(pack_dir: Path, manifest: dict) -> list[tuple[str, float, fl
                     ):
                         out.append((f"missions: {mid}: objective '{o.get('id')}'", o["x"], o["z"]))
         elif entry.get("type") == "turf":
-            for t in data.get("turfs", []):
+            for t in _list(data.get("turfs")):
                 if not isinstance(t, dict):
                     continue
-                for i, p in enumerate(t.get("ring", [])):
+                for i, p in enumerate(_list(t.get("ring"))):
                     if isinstance(p, list) and len(p) == 2:
                         out.append((f"turf: {t.get('id')}: ring point {i}", p[0], p[1]))
     return out
+
+
+def story_content_ids(
+    pack_dir: Path, manifest: dict
+) -> tuple[set[str], list[tuple[str, list[str]]]]:
+    """The story and mission ids a pack defines, and each story's gate ids."""
+    ids: set[str] = set()
+    gates: list[tuple[str, list[str]]] = []
+    for entry in content_index(manifest, pack_dir):
+        ctype = entry.get("type")
+        if ctype not in ("missions", "stories"):
+            continue
+        target = _inside(pack_dir, str(entry.get("path", "")))
+        if target is None or not target.is_file():
+            continue
+        try:
+            data = json.loads(target.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        for item in _list(_dict(data).get(ctype)):
+            if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+                continue
+            ids.add(item["id"])
+            if ctype == "stories":
+                reqs = [str(r) for r in _list(_dict(item.get("gates")).get("requires"))]
+                gates.append((item["id"], reqs))
+    return ids, gates
+
+
+def validate_story_gates(reports: list[PackReport]) -> None:
+    """Every gate names a story or mission of the same pack or of a declared dependency. A gate
+    naming an id from a dependency that is not validated alongside is a warning (it may be
+    installed elsewhere); anything else unknown is an error. Adds to the reports in place."""
+    by_id = {r.manifest.get("id"): r for r in reports if r.manifest.get("id")}
+    for report in reports:
+        own, gates = story_content_ids(report.path, report.manifest)
+        if not gates:
+            continue
+        known = set(own)
+        missing_deps = []
+        for dep in _list(report.manifest.get("dependencies")):
+            dep_id = _dict(dep).get("id")
+            dep_report = by_id.get(dep_id)
+            if dep_report is None:
+                missing_deps.append(dep_id)
+            else:
+                known |= story_content_ids(dep_report.path, dep_report.manifest)[0]
+        for sid, reqs in gates:
+            for r in reqs:
+                if r in known:
+                    continue
+                if missing_deps:
+                    report.warnings.append(
+                        f"stories: {sid}: gate '{r}' is not in this pack; dependencies {missing_deps} were not validated alongside"
+                    )
+                else:
+                    report.errors.append(f"stories: {sid}: gate requires unknown id '{r}'")
 
 
 def validate_story_positions(reports: list[PackReport]) -> None:
@@ -1082,6 +1173,7 @@ def validate_root(root: Path, schema_path: Path = SCHEMA_PATH) -> list[PackRepor
     reports = [validate_pack(pack_dir, validator) for pack_dir in find_packs(root)]
     validate_dependencies(reports)
     validate_story_positions(reports)
+    validate_story_gates(reports)
     return reports
 
 
