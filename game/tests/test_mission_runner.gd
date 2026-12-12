@@ -1,0 +1,173 @@
+extends GdUnitTestSuite
+## add-story-pack 2.2: the runner places the giver of an offered mission, talking opens the
+## dialogue and accepting starts it, the objective shows on the HUD with a beam, the bone is
+## grabbed with interact, and bringing it home completes the story with the card, the save and
+## the signal; busted alone fails it and the giver offers it again; a mission with no variant
+## for the mode places no giver. (The drop and pick-up in co-op are in test_missions.gd.)
+
+const PLAYER_SCENE := preload("res://actors/player/player.tscn")
+const PATH := "user://test_runner_progress.json"
+
+var _mode_before: String
+
+
+func before_test() -> void:
+	_mode_before = ContentMode.current
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+
+
+func after_test() -> void:
+	ContentMode.set_mode(_mode_before, false)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+
+
+func _mission_data() -> Dictionary:
+	return {"id": "bone", "descriptors": {}, "pack_id": "p",
+		"giver": {"x": 0, "z": 0, "seed": 1, "companion": "dog"}, "item": {"model": "bone"},
+		"objectives": [
+			{"id": "grab", "type": "grab", "x": 30, "z": 0, "radius_m": 2},
+			{"id": "home", "type": "deliver", "x": 0, "z": 0, "radius_m": 4}],
+		"variants": {"fallback": {"title": "The Bone", "giver_name": "Owner", "giver_lines": ["They took it.", "Get it back."],
+			"objectives": {"grab": "Grab the bone", "home": "Bring it home"}, "item": "the bone", "success": "Got it!", "failure": "Lost it."}}}
+
+
+func _runner() -> Array:
+	var holder: Node3D = auto_free(Node3D.new())
+	add_child(holder)
+	var player: Player = PLAYER_SCENE.instantiate()
+	holder.add_child(player)
+	player.global_position = Vector3(1, 0, 0)
+	var r := MissionRunner.new()
+	r.player = player
+	r.progress.path = PATH
+	holder.add_child(r)
+	r.stories = [{"pack_id": "p", "id": "the-bone", "kind": "main", "missions": ["bone"], "variants": {"fallback": {"title": "The Bone"}}}]
+	var m := Mission.from_dict(_mission_data(), "p")
+	r.missions = {m.key(): m}
+	r.progress.load_saved()
+	r.refresh()
+	return [r, player]
+
+
+func test_talk_accept_grab_drop_and_bring_it_home() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	var player: Player = got[1]
+	assert_bool(r.givers.has("p:bone")).is_true()
+	assert_str(r.prompt(player.global_position)).is_equal("talk")
+	assert_bool(r.interact()).is_true()
+	assert_bool(player.input_locked).is_true()
+	var box: DialogueBox = r.find_child("DialogueBox", true, false)
+	assert_bool(box.visible).is_true()
+	box.advance()
+	box.advance()  # the last line accepts
+	assert_bool(r.state.active()).is_true()
+	assert_bool(player.input_locked).is_false()
+	assert_bool(r.givers.is_empty()).is_true()  # no giver while it runs
+	var hud: MissionHud = r.find_child("MissionHud", true, false)
+	assert_str(hud.objective_text()).is_equal("Grab the bone")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_that(r.marker_xz()).is_equal(Vector2(30, 0))
+	# Grab it
+	player.global_position = Vector3(30.5, 0, 0)
+	assert_str(r.prompt(player.global_position)).is_equal("grab")
+	assert_bool(r.interact()).is_true()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_int(r.state.holder).is_equal(Players.LOCAL_PEER_ID)
+	assert_str(hud.objective_text()).is_equal("Bring it home")
+	# Home
+	var completed: Array = []
+	r.story_completed.connect(func(pack: String, sid: String) -> void: completed.append(sid))
+	player.global_position = Vector3(1, 0, 1)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_bool(r.state.phase == MissionState.Phase.SUCCEEDED).is_true()
+	assert_str(hud.flash_text()).is_equal("Got it!")
+	assert_array(completed).contains_exactly(["the-bone"])
+	var card: StoryCard = r.find_child("StoryCard", true, false)
+	assert_str(card.title()).is_equal("The Bone")
+	assert_bool(r.progress.story_done("p", "the-bone")).is_true()
+	assert_bool(r.givers.is_empty()).is_true()  # done: not offered again
+
+
+func test_busted_alone_fails_and_the_giver_offers_it_again() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	var player: Player = got[1]
+	r.start("p:bone")
+	player.global_position = Vector3(30.5, 0, 0)
+	r.interact()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_int(r.state.holder).is_equal(Players.LOCAL_PEER_ID)
+	r.caught(player.global_position)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_bool(r.state.phase == MissionState.Phase.FAILED).is_true()
+	var hud: MissionHud = r.find_child("MissionHud", true, false)
+	assert_str(hud.flash_text()).is_equal("Lost it.")
+	assert_bool(r.givers.has("p:bone")).is_true()
+	assert_bool(r.progress.mission_done("p", "bone")).is_false()
+
+
+func test_a_catch_with_no_mission_running_does_not_fail_the_next_one() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	var player: Player = got[1]
+	r.caught(player.global_position)  # busted before taking the mission
+	await get_tree().physics_frame
+	r.start("p:bone")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_bool(r.state.active()).is_true()
+
+
+func test_map_markers_show_the_giver_then_the_objective() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	var marks := r.map_markers()
+	assert_int(marks.size()).is_equal(1)
+	assert_str(str(marks[0]["shape"])).is_equal("giver")
+	r.start("p:bone")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	marks = r.map_markers()
+	assert_int(marks.size()).is_equal(1)  # the giver leaves while it runs
+	assert_str(str(marks[0]["shape"])).is_equal("objective")
+	assert_that(marks[0]["at"]).is_equal(Vector2(30, 0))
+
+
+func test_an_objective_off_the_minimap_sits_on_its_edge() -> void:
+	var inner := Rect2(Vector2(10, 10), Vector2(180, 180))
+	var pinned := Minimap.pin_to_edge(Vector2(100, -900), Vector2(100, 100), inner)
+	assert_float(pinned.y).is_equal_approx(10.0, 0.01)
+	assert_float(pinned.x).is_equal_approx(100.0, 0.01)
+
+
+func test_cancel_leaves_the_giver_to_talk_again() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	var player: Player = got[1]
+	r.interact()
+	var box: DialogueBox = r.find_child("DialogueBox", true, false)
+	box.cancel()
+	assert_bool(r.state == null).is_true()
+	assert_bool(player.input_locked).is_false()
+	assert_str(r.prompt(player.global_position)).is_equal("talk")
+
+
+func test_no_variant_for_the_mode_places_no_giver() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	var data := _mission_data()
+	data["variants"] = {"gritty": data["variants"]["fallback"]}
+	var m := Mission.from_dict(data, "p")
+	r.missions = {m.key(): m}
+	ContentMode.set_mode("clean", false)
+	r.refresh()
+	assert_bool(r.givers.is_empty()).is_true()
+	ContentMode.set_mode("gritty", false)
+	r.refresh()
+	assert_bool(r.givers.has("p:bone")).is_true()

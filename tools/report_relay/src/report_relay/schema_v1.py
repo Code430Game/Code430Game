@@ -156,7 +156,8 @@ SCHEMA_JSON = r"""
           "police_helicopter_spawned", "police_helicopter_sight_lost",
           "police_helicopter_chase_lost", "gang_spawned", "gang_fight_started", "gang_backup", "turf_cleared", "weather_changed",
           "vehicle_entered", "garage_entered", "interior_entered", "pickup_taken", "radio_station", "legend_place_picked", "go_to", "pack_toggled",
-          "tester_weather_picked", "tester_hour_picked", "tester_day_length_picked", "traffic_night_headlights"
+          "tester_weather_picked", "tester_hour_picked", "tester_day_length_picked", "traffic_night_headlights",
+          "mission_start", "mission_end", "story_complete"
         ]},
         "time_ms": {"type": "integer", "minimum": 0},
         "x": {"type": "number"},
@@ -201,7 +202,10 @@ SCHEMA_JSON = r"""
             "enabled": {"type": "boolean"},
             "helicopter": {"type": "boolean"},
             "kind": {"enum": ["auto", "clear", "overcast", "rain", "snow", "fog", "map", "character", "story", "system", "helicopter", "health", "armour"]},
-            "tone": {"enum": ["clean", "gritty", "dystopia"]}
+            "tone": {"enum": ["clean", "gritty", "dystopia"]},
+            "mission": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$", "description": "A story-pack mission id (add-story-pack)."},
+            "result": {"enum": ["succeeded", "deadline", "abandoned", "caught", "failed"], "description": "How a mission ended."},
+            "story": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$", "description": "A story id from a story pack."}
           }
         }
       }

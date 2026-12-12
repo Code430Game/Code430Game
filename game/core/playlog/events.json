@@ -34,5 +34,8 @@
   "tester_weather_picked": {"fields": {"kind": "id"}},
   "tester_hour_picked": {"fields": {"hour": "number", "auto": "bool"}},
   "tester_day_length_picked": {"fields": {"minutes": "number"}},
-  "traffic_night_headlights": {"fields": {"count": "number", "driving": "bool", "speed_mps": "number", "hour": "number"}}
+  "traffic_night_headlights": {"fields": {"count": "number", "driving": "bool", "speed_mps": "number", "hour": "number"}},
+  "mission_start": {"description": "A story-pack mission was accepted (add-story-pack).", "fields": {"mission": "id"}},
+  "mission_end": {"description": "A mission ended: result is succeeded, or why it failed (deadline, abandoned, caught).", "fields": {"mission": "id", "result": "id"}},
+  "story_complete": {"description": "A story's last mission succeeded (add-story-pack).", "fields": {"story": "id"}}
 }
