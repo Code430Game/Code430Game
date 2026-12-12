@@ -25,6 +25,9 @@
 
 ## 2. Stage 2: the form (scheduled)
 - [ ] 2.1 Two or three mock-ups (toggles, icon buttons, less text); the human picks one
+- [ ] 2.1a The form starts blank each time: area, severity and tags are not carried over from the
+      last report (the human: "I forget to update these sometimes, so they use the previous
+      items' settings"); the area may be left unset, and the AI's area labels it
 - [ ] 2.2 Build the chosen form; every control on a controller; tests
 - [ ] 2.3 Screenshots in each tone; `scripts/ci-local.sh`; Deck build
 - [ ] 2.4 **Stop: the human files a report with the new form on the Deck**
