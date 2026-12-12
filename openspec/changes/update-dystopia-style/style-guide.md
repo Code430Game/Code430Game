@@ -22,6 +22,21 @@ faction and no speeches, only paint. Defaced boards are more common in rough are
 turf. (The human: "I would LOOOOOOVE to see 'OBEDIENCE IS FREEDOM' and then spray painted behind
 it 'with extra steps'.")
 
+## Love, in both halves
+The state wants you married: a spouse is the closest watcher there is, and a stable household
+raises the citizen score. So couples stay together for appearances and smile for the eye
+("A HAPPY HOME IS A WATCHED HOME", "LOYALTY BEGINS AT HOME"). Then one of them slips out into the
+market's world of sin, the companions, the bliss, the clubs, and keeps the facade at home. The
+market sells exactly that ("NEVER LONELY AGAIN. DISCREET."). In art: the couple's smiles are a
+little too fixed, the glances sideways; the market's version is one person, alone, looking at
+you. (The human: "the spouse could be seen as a watchful eye into the relationship and couples
+remaining together for appearances. But partners sneak out into the world of sin and keep the
+facade.")
+
+## The future, not today
+Tech in the ads is a step past ours: chrome and machinery, not biology on display (a mechanical
+heart for sale, not a real one), and VR visors rather than headphones.
+
 ## Palette
 - Ground: near-black and deep blue (`#05060f`, `#0d1030`), wet reflective surfaces.
 - **Government red** (`#ff1a0d`): only the state uses it. The eye, cameras, Ministry ads.

@@ -39,7 +39,7 @@
    "id": "ad.companion",
    "kind": "ad",
    "about": "Companions for rent",
-   "slogan": "NEVER LONELY AGAIN. $9.99/HR",
+   "slogan": "NEVER LONELY AGAIN. DISCREET.",
    "prompt": "Two adults, a man and a woman in sleek evening wear with chrome jewellery, leaning close and looking at the viewer with practised smiles, price-tag-like glowing tags on their wrists, pink neon",
    "band": "bottom",
    "descriptors": {
@@ -62,9 +62,9 @@
   {
    "id": "ad.citizen_score",
    "kind": "ad",
-   "about": "Credit by citizen score",
+   "about": "Credit by citizen score; a stable marriage scores well",
    "slogan": "RAISE YOUR SCORE. RAISE YOUR LIFE",
-   "prompt": "A smiling adult couple in identical grey clothes holding hands, a giant glowing red eye watching from behind them in the sky, cold blue light on them",
+   "prompt": "A smiling adult married couple in identical grey clothes holding hands for the camera, smiles a little too fixed, a giant glowing red eye watching from behind them in the sky, cold blue light on them",
    "band": "bottom",
    "descriptors": {
     "dystopia_tech": "strong"
@@ -93,6 +93,17 @@
    }
   },
   {
+   "id": "ad.ministry_marriage",
+   "kind": "ad",
+   "about": "The Ministry on marriage: your spouse is your watcher",
+   "slogan": "A HAPPY HOME IS A WATCHED HOME",
+   "prompt": "An adult married couple at a neat dinner table, both smiling politely, each glancing sideways at the other, a small red eye glowing on the wall between them, cold symmetrical room",
+   "band": "bottom",
+   "descriptors": {
+    "dystopia_tech": "mild"
+   }
+  },
+  {
    "id": "ad.synth_meat",
    "kind": "ad",
    "about": "Food that isn't",
@@ -108,7 +119,7 @@
    "kind": "ad",
    "about": "Forget for a fee",
    "slogan": "FORGET HIM. 2 FOR 1",
-   "prompt": "An adult woman in a chrome headset with cyan light streaming from her temples, eyes closed, serene, tears dried, soft pink glow",
+   "prompt": "An adult woman wearing a sleek wraparound VR visor that glows pink across her eyes, a serene smile, dried tears on her cheeks, cyan light from the visor's edge, soft dark background",
    "band": "right",
    "descriptors": {
     "dystopia_tech": "strong"
@@ -117,12 +128,11 @@
   {
    "id": "ad.organ_finance",
    "kind": "ad",
-   "about": "Organ financing",
-   "slogan": "YOUR KIDNEYS ARE AN ASSET",
-   "prompt": "A chrome display case holding a glowing anatomical heart and kidneys like jewellery, an adult man in a sharp suit gesturing toward it with a salesman smile, cyan and pink light",
+   "about": "Trade your heart in for chrome",
+   "slogan": "TRADE IN YOUR OLD HEART",
+   "prompt": "A glass display case of gleaming chrome mechanical hearts with glowing cyan valves and pistons, priced like jewellery, an adult man in a sharp suit gesturing toward them with a salesman smile, cyan and pink light",
    "band": "left",
    "descriptors": {
-    "gore": "mild",
     "dystopia_tech": "strong"
    }
   },
