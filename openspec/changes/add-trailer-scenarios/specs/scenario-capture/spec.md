@@ -48,7 +48,7 @@ A scenario MAY mark named frames; the scenario player SHALL save a PNG at each m
 
 #### Scenario: Styles side by side
 - **WHEN** `street_pan` marks the frame `street_tones` and is rendered in three styles
-- **THEN** three PNGs are saved and the comparison script makes one image with clean, gritty and dystopia side by side
+- **THEN** three PNGs are saved and the comparison script makes one image with gritty, dystopia and clean side by side
 
 ### Requirement: Trailer Cut
 The project SHALL build the trailer from an edit list of scenario clips, transitions, beat times, captions and voice lines with one command that renders any missing clips and joins them into a video.

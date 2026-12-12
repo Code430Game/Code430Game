@@ -4,7 +4,7 @@
 
 ## 1. Scenarios
 - [ ] 1.1 `scenario.schema.v1.json` (spot, seed, time, weather, styles, actors, actions, camera, stills); README; a validator test
-- [ ] 1.2 `game/core/scenario/`: loader and action runner (walk_to, drive_route, enter_vehicle, exit_vehicle, shoot_at, crouch, wanted, set_style, set_time, set_weather, spawn, wait, until); tests per action
+- [ ] 1.2 `game/core/scenario/`: loader and action runner (walk_to, drive_route, enter_vehicle, exit_vehicle, shoot_at, crouch, wanted, set_style, set_time, set_weather, spawn, start_mission, wait, until; each step names player 1 or player 2); tests per action
 - [ ] 1.3 Camera track (keys with smooth interpolation, follow, orbit); tests
 - [ ] 1.4 `scenario_player.tscn`: plays a scenario once per style, saves marked stills, quits; works with `--write-movie`; test
 
