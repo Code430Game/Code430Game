@@ -35,7 +35,7 @@ Today screenshots come from about twenty one-off testbed flags (`--wanted=N`, `-
 - **Stills:** a scenario marks frames (`"still": "street_tones"`); the player saves those as PNGs,
   and a script lays the per-style stills side by side as comparison images.
 - **The cut** (`scripts/trailer.sh`): renders every scenario × style, then joins the clips with
-  ffmpeg using an edit list (`trailer/edit.json`): cuts, wipes between styles, text cards and the
+  ffmpeg using an edit list (`trailer/edit.json`): cuts on the beats (style changes happen live in the scene), text cards, the voice and the
   end card. One command per release; the output and the stills go on the GitHub release.
 - **One shared mission in three styles:** two co-op players run the same mission ("steal back the
   bone") in gritty, then dystopia, then clean; one is busted by the police, the other makes it.

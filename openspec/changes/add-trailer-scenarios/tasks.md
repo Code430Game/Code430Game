@@ -13,7 +13,7 @@
 - [ ] 2.2 Scenarios: the intro (aerial, skyline, street pan with a car and walkers; each radio station skip changes the style; the last skip lands on the trailer music), the bust in three styles, the end card
 - [ ] 2.3 Voice: a local text-to-speech model with a commercial-use licence (licence checked and recorded); the voice script; samples for the human
 - [ ] 2.4 Music: a public-domain or CC0 waltz-time track with its receipt; beat times
-- [ ] 2.5 `trailer/edit.json` and `scripts/trailer.sh` (render what's missing, ffmpeg cut on the beats, wipes, captions, voice); the clean-only cut
+- [ ] 2.5 `trailer/edit.json` and `scripts/trailer.sh` (render what's missing, ffmpeg cut on the beats, captions, voice); the clean-only cut
 - [ ] 2.6 Comparison stills script (styles side by side; this release beside the last)
 - [ ] 2.7 **Stop: the human watches the first cut, the clean cut and the stills**
 
@@ -25,8 +25,5 @@
 - [ ] 4.1 `docs/releasing.md`: render the trailer and stills, attach them to the draft release; README poster frame
 
 ## 5. The mission (each part when its feature lands)
-- [ ] 5.1 The "bone" mission with variants per style (needs `add-story-pack`)
-- [ ] 5.2 Gangs on the Ottawa map (gritty street gang, dystopia repo-men, clean cat gang)
-- [ ] 5.3 The dog and the cats (animal models and behaviour)
-- [ ] 5.4 The grab locations (a back-room interior per style)
-- [ ] 5.5 Scenarios: the job, the grab, the getaway, in three styles; into the edit list
+- [ ] 5.1 The Bone ships (`add-story-pack`, with its faction turf, cat gang, dog and cats)
+- [ ] 5.2 Scenarios: the job, the grab, the bust and the getaway in three styles, `until story_complete`; into the edit list

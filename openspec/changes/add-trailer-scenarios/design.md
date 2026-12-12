@@ -11,7 +11,10 @@ the framework: the same story works in any style.
   Text cards stay as captions, since autoplaying video is often muted.
 - **Sound:** the car radio plays through the intro, and the driver skips through the stations; the
   last skip lands on the trailer music, which carries the rest.
-- **One mission, three styles**, not three different jobs: "steal back the bone".
+- **One mission, three styles**, not three different jobs: The Bone, which is also the game's
+  first mission. It's a bone in every style ("Simple is best").
+- **Style changes happen in the scene,** not in the edit: the scenario switches the style live
+  (signs and billboards already redraw), so a cut is one continuous render.
 - **Two players in co-op:** one gets busted by the police (the bad ending), the other makes it
   through (the good ending).
 - **A new cast every version:** v0.5 has one pair of player characters, v0.6 another.
@@ -23,29 +26,21 @@ the framework: the same story works in any style.
 - **Not scripted move by move:** scenarios give goals and let the game play.
 - **Publishing:** the GitHub release and README; the human will set up a YouTube channel.
 
-## The shared mission: "the bone"
-One mission with variants per style (the `add-story-pack` mission schema already has variants by
-mode): the same objectives (find out who has it, go to their turf, grab it, get away), dressed
-differently.
-
-| | Gritty | Dystopia | Clean |
-|---|---|---|---|
-| "The bone" is | a stolen package the crew's owed ("the bone") | a stolen implant chip | the dog's actual bone |
-| Who took it | a street gang | a corporate clinic's repo-men | **a cat gang** |
-| Grab it from | the gang's corner | the clinic's back room | a cat-guarded yard |
-| The bust | police knock the player down | drones and officers swarm | officers tag the player out |
-| The good ending | the payout in the car | the chip back in someone's arm | the dog gets its bone |
-
-The exact matching is still open; the rule is that every row is the same objective in each style.
+## The shared mission: "The Bone"
+The trailer's story is the game's first mission, **The Bone**, from the first story pack
+(`add-story-pack`). A dog's bone has been stolen; get it back. It's a bone in every style, which
+is the joke; only the thieves change: a street gang in gritty, a clinic's repo-men in dystopia,
+a cat gang in clean. Because it's a real mission the player can play, the trailer doesn't have
+to explain missions or stories; it just shows one.
 
 ## Storyboard (about 90 s; the bars are waltz bars)
 | Part | Shots | Sound | Needs |
 |---|---|---|---|
 | **Intro** | Aerial top-down over the terrain, descending into the Ottawa skyline. Then a street pan: a car drives down the street while pedestrians walk on the near sidewalk under the billboards and shop signs. Each time the driver skips a radio station, the style changes, gritty → dystopia → clean, and the signs flip. The last skip lands on the trailer music. | The car radio from the aerial shot on; station skips; voice: *"In a world… built from real maps…"* | today (the radio and its stations exist) |
-| **The mission** | The two players get the job (one shot per style, oom-pa-pa). They head for the turf. | Trailer music | the mission (`add-story-pack`), gangs on the Ottawa map, the cat gang |
-| **The grab** | The grab in each style: the gang's corner, the clinic back room, the cat yard. | Music builds | a bank or back-room interior, the dog and cats |
+| **The mission** | The two players meet the dog and its owner (one shot per style, oom-pa-pa). They head for the turf. | Trailer music | The Bone (`add-story-pack`), the faction turf on the Ottawa map with the cat gang as its clean variant, the dog and cats |
+| **The grab** | The bone grabbed in each style: from the gang, the repo-men, the cats. | Music builds | the same |
 | **The bust** | Player 2 is caught: knocked down (gritty), drone swarm (dystopia), tagged out (clean). | | today (police outcomes per style exist) |
-| **The getaway** | Player 1 makes it out: the car, the chip, the dog with its bone. | | the ending beats |
+| **The getaway** | Player 1 picks up the dropped bone, gets away and brings it home; "Story complete: The Bone". | | the same |
 | **End card** | The last frame frozen, logo, the repo link. | Voice: *"Make your own open-world stories."* | today |
 
 **The intro camera:** first try the full street, with the far sidewalk and its walkers too.
@@ -107,8 +102,8 @@ small script tiles them: three styles side by side, or this release beside the l
 replace hand-taken screenshots in the README and release notes.
 
 ## The cut
-`trailer/edit.json` lists the clips in order with in and out points, the transitions (cut, wipe,
-crossfade), the beat times, the text cards and the voice lines. `scripts/trailer.sh` renders what's
+`trailer/edit.json` lists the clips in order with in and out points, the transitions (cuts and
+crossfades; style changes inside a shot are done live in the scene), the beat times, the text cards and the voice lines. `scripts/trailer.sh` renders what's
 missing and builds the video with ffmpeg. The clean-only cut uses the same edit list with every
 clip's clean render. Outputs: `trailer-vX.Y.Z.mp4`, `trailer-vX.Y.Z-clean.mp4` and the stills,
 attached to the GitHub release; a short muted loop or poster frame for the README.
@@ -123,6 +118,5 @@ renders it as today.
   locked. That's its own proposal, `add-style-lock`, later.
 
 ## Open questions for the human
-1. How the three styles' "bone" match exactly (the table above is a first try).
-2. Which voice and music, once there are samples to hear.
-3. The first cast: which two characters for v0.5?
+1. Which voice and music, once there are samples to hear.
+2. The first cast: which two characters for v0.5?
