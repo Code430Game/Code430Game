@@ -1,7 +1,8 @@
-# A summary card on each in-game report: Gemini Flash-Lite (the AI Studio free tier) reads the
-# report the relay filed and posts a short card as a comment (tools/issue_summary). The model
-# has no tools and only fills a fixed JSON schema; the card is built and cleaned by our code,
-# and the place, build and tone on it are copied from the report itself. A description that
+# An AI summary on each in-game report (tools/issue_summary): a free model reads the report the
+# relay filed; our code writes its summary into the issue body between markers, retitles the
+# issue from its headline while the title is still the game-made one, and makes its area the
+# `area:` label (`area:unsure` when it isn't sure). The model has no tools and only fills a
+# fixed JSON schema; every field is cleaned and checked against a word list by our code. A description that
 # reads like an attempt to instruct an AI is not sent to the model at all, and the issue is
 # labelled possible-prompt-injection. Gemini (GEMINI_API_KEY secret, GEMINI_MODEL variable) goes
 # first; when it is busy or out of quota, OpenRouter's free models (OPENROUTER_API_KEY secret,
@@ -17,6 +18,10 @@ on:
       issue:
         description: Issue number of an in-game report
         required: true
+      force:
+        description: Replace a summary already in the issue
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,4 +48,4 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_MODELS: ${{ vars.OPENROUTER_MODELS }}
-        run: python3 -m issue_summary --repo "${{ github.repository }}" --issue "${{ github.event.issue.number || inputs.issue }}"
+        run: python3 -m issue_summary --repo "${{ github.repository }}" --issue "${{ github.event.issue.number || inputs.issue }}" ${{ inputs.force && '--force' || '' }}

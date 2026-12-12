@@ -257,6 +257,42 @@ def test_body_has_screenshot_ids_diagnostics_and_marker():
     assert json.loads(comment)["id"] == report["id"]
 
 
+def test_body_order_screenshot_then_summary_place_then_folded_words():
+    report = copy.deepcopy(EXAMPLE)
+    report["description"] = "the cops shot me through a wall"
+    text = render.body(report, "https://example.invalid/x.jpg")
+    first = text.splitlines()[0]
+    assert first.startswith("**Filed as:** Roads and junctions · **Severity:** Annoying")
+    order = [
+        text.index("![screenshot]"),
+        text.index(render.SUMMARY_START),
+        text.index(render.SUMMARY_END),
+        text.index("**Where:**"),
+        text.index("<details><summary>The player's words</summary>"),
+        text.index("the cops shot me"),
+        text.index("<details><summary>Diagnostics</summary>"),
+    ]
+    assert order == sorted(order)
+    assert render.SUMMARY_PLACEHOLDER in text
+    assert "**Build:** `" in text and "**Tone:** " in text
+
+
+def test_trimming_leaves_room_for_the_summary():
+    report = copy.deepcopy(EXAMPLE)
+    report["log_tail"] = ["x" * 499] * 200
+    text = render.body(report, None)
+    assert len(text) <= render.BODY_LIMIT - render.SUMMARY_ROOM
+
+
+def test_new_areas_are_accepted_and_labelled():
+    report = copy.deepcopy(EXAMPLE)
+    for area in ("police", "combat"):
+        report["area"] = area
+        assert validate.errors(report) == []
+        assert f"area:{area}" in render.labels(report)
+        assert render.AREAS[area] in render.body(report, None).splitlines()[0]
+
+
 def test_untrusted_ids_cannot_escape_inline_code():
     report = copy.deepcopy(EXAMPLE)
     report["diagnostics"]["place"]["edge_id"] = "w1` <img src=x>"
@@ -277,7 +313,6 @@ def test_long_log_is_trimmed_to_fit_but_the_marker_stays():
 def test_labels_and_title():
     assert render.labels(EXAMPLE) == [
         "in-game-report",
-        "needs-triage",
         "area:roads",
         "severity:annoying",
     ]
@@ -297,8 +332,8 @@ def test_tags_are_optional_and_become_labels_and_a_body_line():
     assert render.labels(report)[-2:] == ["tag:stuck", "tag:fell_through"]
     text = render.body(report, None)
     assert "**Tags:** Stuck, Fell through" in text
-    # The tags line is its own paragraph, not run into the area line.
-    assert "\n\n**Tags:**" in text
+    # The tags sit on the classifier line with the area and severity, the first line.
+    assert text.splitlines()[0].endswith("**Tags:** Stuck, Fell through")
 
 
 @pytest.mark.parametrize("tags", [["Stuck"], ["has space"], ["x" * 25], ["a"] * 9, "stuck"])
@@ -439,7 +474,7 @@ def test_report_is_filed_with_screenshot_labels_and_marker():
     }
     issue = relay.gh_fake.issues[0]
     assert issue["title"] == EXAMPLE["title"]
-    assert issue["labels"] == ["in-game-report", "needs-triage", "area:roads", "severity:annoying"]
+    assert issue["labels"] == ["in-game-report", "area:roads", "severity:annoying"]
     assert f"reports/{EXAMPLE['id']}.jpg?raw=true" in issue["body"]
     assert render.marker(EXAMPLE["id"]) in issue["body"]
     assert "<summary>Play log</summary>" not in issue["body"]

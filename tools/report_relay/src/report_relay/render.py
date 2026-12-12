@@ -12,16 +12,23 @@ import json
 import re
 
 BODY_LIMIT = 65_000  # GitHub allows 65,536; leave room for the trailing comment's escaping
+# The summary step writes its summary between these markers later; the body leaves it room.
+SUMMARY_START = "<!-- code430-summary -->"
+SUMMARY_END = "<!-- /code430-summary -->"
+SUMMARY_ROOM = 4_000
+SUMMARY_PLACEHOLDER = "_An AI summary will appear here in a minute or two._"
 ZWSP = "\u200b"
 AREAS = {
     "roads": "Roads and junctions",
     "traffic": "Traffic",
-    "pedestrians": "Pedestrians",
     "vehicles": "Vehicles and handling",
+    "pedestrians": "Pedestrians",
+    "police": "Police",
+    "combat": "Fights, gangs and weapons",
     "world": "Buildings and world",
     "visuals": "Visuals",
     "performance": "Performance",
-    "controls": "Controls and menus",
+    "controls": "Controls, menus and HUD",
     "audio": "Audio",
     "crash": "Crash or freeze",
     "other": "Other",
@@ -53,7 +60,6 @@ def labels(report: dict) -> list[str]:
     return (
         [
             "in-game-report",
-            "needs-triage",
             f"area:{report['area']}",
             f"severity:{report['severity']}",
         ]
@@ -160,8 +166,15 @@ def _comment_json(report: dict) -> str:
     return json.dumps(slim, separators=(",", ":"), sort_keys=True).replace("--", "-\\u002d")
 
 
+def summary_block(text: str = SUMMARY_PLACEHOLDER) -> list[str]:
+    return [SUMMARY_START, text, SUMMARY_END, ""]
+
+
 def body(report: dict, screenshot_url: str | None, play_log: list[dict] | None = None) -> str:
-    """The issue body. Trims the oldest diagnostic lines first to make room for the play log."""
+    """The issue body, top to bottom: the classifiers, the screenshot, a place for the AI
+    summary, one line of facts, then folded sections closed by default: the player's words,
+    the diagnostics with the log tail, and the play log. Trims the oldest log lines first,
+    leaving room for the summary."""
     place = report["diagnostics"]["place"]
     where = f"x {place['x']}, z {place['z']}"
     ids = ", ".join(
@@ -173,22 +186,35 @@ def body(report: dict, screenshot_url: str | None, play_log: list[dict] | None =
         )
         if x
     )
-    head = [
-        f"**Area:** {AREAS[report['area']]} · **Severity:** {SEVERITIES[report['severity']]} · "
-        f"**Place:** {where}" + (f" ({ids})" if ids else ""),
-        "",
+    classifiers = [
+        f"**Filed as:** {AREAS[report['area']]}",
+        f"**Severity:** {SEVERITIES[report['severity']]}",
     ]
     if report.get("tags"):
-        head[1:1] = ["", "**Tags:** " + ", ".join(defuse(tag_name(t)) for t in report["tags"])]
-    if report["description"].strip():
-        head += [defuse(report["description"]), ""]
+        classifiers.append("**Tags:** " + ", ".join(defuse(tag_name(t)) for t in report["tags"]))
+    head = [" · ".join(classifiers), ""]
     if screenshot_url:
         head += [f"![screenshot]({screenshot_url})", ""]
+    head += summary_block()
+    d = report["diagnostics"]
+    facts = [f"**Where:** {where}" + (f" ({ids})" if ids else "")]
+    facts.append(f"**Build:** {_code(str(d['build']['commit'])[:12])}")
+    facts.append(f"**Tone:** {defuse(str(d['settings']['tone_mode']))}")
+    head += [" · ".join(facts), ""]
+    if report["description"].strip():
+        head += [
+            "<details><summary>The player's words</summary>",
+            "",
+            defuse(report["description"]),
+            "",
+            "</details>",
+            "",
+        ]
     if report["reporter_id"]:
         head += [
             (
-                f"Reporter `{report['reporter_id']}` (included by the player: a one-way hash of a"
-                " random id made on their install, the same on each of its reports)."
+                f"<sub>Reporter `{report['reporter_id']}` (included by the player: a one-way hash"
+                " of a random id made on their install, the same on each of its reports).</sub>"
             ),
             "",
         ]
@@ -199,6 +225,7 @@ def body(report: dict, screenshot_url: str | None, play_log: list[dict] | None =
     ]
     log = [line.replace("~~~", "~ ~ ~") for line in report["log_tail"]]
     play_lines = [json.dumps(row) for row in play_log] if play_log else []
+    limit = BODY_LIMIT - SUMMARY_ROOM
     while True:
         log_block = ["~~~text", *log, "~~~", ""] if log else []
         play_block = (
@@ -216,7 +243,7 @@ def body(report: dict, screenshot_url: str | None, play_log: list[dict] | None =
             else []
         )
         text = "\n".join(head + log_block + ["</details>", ""] + play_block + tail)
-        if len(text) <= BODY_LIMIT or not (log or play_lines):
+        if len(text) <= limit or not (log or play_lines):
             return text
         if log:
             log = log[max(1, len(log) // 10) :]

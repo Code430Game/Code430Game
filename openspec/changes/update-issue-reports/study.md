@@ -13,7 +13,7 @@ Rows: `study.json`.
 | Reports with a play log | 21 / 24 (87%) |
 | Reports without | 22 / 26 (84%) |
 
-The player's pick is often stale: the form keeps the last report's settings (task 2.1a).
+The player's pick is often just the default: the form opens on Roads and junctions every time (task 2.1a).
 
 Per area: roads 22/23, police 5/6, vehicles 4/5, controls 4/4, traffic 2/2, visuals 3/5,
 combat 1/3, pedestrians 1/1, world 1/1. Nothing in the key is audio, performance or crash yet.

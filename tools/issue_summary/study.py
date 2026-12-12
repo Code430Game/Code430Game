@@ -28,41 +28,11 @@ from . import summary as s
 
 KEY = Path(__file__).resolve().parents[2] / "openspec/changes/update-issue-reports/answer-key.md"
 
-NEW_AREAS = {
-    "roads": "road surfaces, junctions, kerbs, sidewalks, paths, parking lots, garages, ramps, "
-    "underpasses, retaining walls, falling through the ground",
-    "traffic": "other drivers and their cars, buses, traffic rules",
-    "vehicles": "driving and handling, the player's car and how cars are built and drawn",
-    "pedestrians": "people walking, paramedics on foot",
-    "police": "officers, arrests, the wanted level, police sight, the helicopter chasing",
-    "combat": "fights, gangs, weapons, shots, damage and fire, pickups",
-    "world": "buildings, terrain, water, trees, fences, props",
-    "visuals": "how things look: lighting, shadows, effects, beams, signs, textures",
-    "performance": "slowdowns, stutter",
-    "controls": "buttons, menus, the map and minimap, the HUD, the player character's own "
-    "movement and pose",
-    "audio": "sound and music",
-    "crash": "a crash or freeze",
-    "other": "anything else",
-}
-
-SCHEMA = json.loads(json.dumps(s.SCHEMA))
-SCHEMA["properties"]["suggested_area"]["enum"] = sorted(NEW_AREAS)
-SCHEMA["properties"]["confidence"] = {
-    "type": "NUMBER",
-    "description": "How likely suggested_area is right, from 0 to 1.",
-}
-SCHEMA["required"] = [*SCHEMA["required"], "confidence"]
-
-_OLD_AREA_BLOCK = re.compile(r"- suggested_area: .*?(?=\n- unclear:)", re.DOTALL)
-INSTRUCTIONS = _OLD_AREA_BLOCK.sub(
-    lambda _: (
-        "- suggested_area: the area that best fits (the player's pick may be wrong):\n"
-        + "\n".join(f"  {k} = {v};" for k, v in NEW_AREAS.items())
-        + "\n- confidence: how likely your suggested_area is right, from 0 (a guess) to 1 (certain)."
-    ),
-    s.INSTRUCTIONS,
-)
+NEW_AREAS = s.AREA_HELP
+# The summary step itself now asks for the new areas and a confidence (update-issue-reports 1.6),
+# so the study asks exactly what production asks.
+SCHEMA = s.SCHEMA
+INSTRUCTIONS = s.INSTRUCTIONS
 
 
 def key_rows(text: str) -> list[dict]:
