@@ -1,6 +1,6 @@
 {
  "style_prefix": "Low-poly stylised 3D render, flat-shaded faceted characters, cinematic neon night, deep black and navy background, wet reflective surfaces,",
- "style_suffix": "no text, no letters, no words, no logos, no signage, empty clear area on the {band} third for a slogan, 2:1 wide billboard composition, adults only, tasteful, not explicit.",
+ "style_suffix": "no text, no letters, no words, no logos, no signage, empty clear area on the {band} third for a slogan, 2:1 wide billboard composition, blank unlit signs, tasteful, not explicit.",
  "size": [
   1536,
   768
@@ -170,7 +170,7 @@
   {
    "id": "mood.medic_hovercraft",
    "kind": "mood",
-   "prompt": "A private medical hovercraft landing on a rainy residential street at night, two armed medics guarding a patient on a stretcher, onlookers kept back, red and white lights",
+   "prompt": "A wingless private medical hover vehicle on four ducted fans, no rotors, no emblems, landing on a rainy residential street at night, two armed medics guarding a patient on a stretcher, onlookers kept back, red and white lights",
    "band": "bottom"
   },
   {

@@ -38,6 +38,8 @@ mflux-generate --model schnell --steps 4 -q 8 --width 1536 --height 768 \
   --seed <seed> --prompt "<style_prefix> <prompt> <style_suffix>" \
   --output out/<id>/<id>-<seed>.png
 ```
+On a Mac with 24 GB or less, add `--low-ram` (v1 peaked at 26.5 GB without it) and record
+`"low_ram": true` in the receipt.
 Use seeds 1001, 1002, … per entry so a picture can be remade. `style_prefix` and `style_suffix`
 come from the top of `prompts.json`; replace `{band}` in the suffix with the entry's `band`
 (`bottom`, `left`, `right`), where the game will put the slogan. Mood-board entries (`"kind": "mood"`) use the same command.
@@ -56,6 +58,15 @@ Look at every image. Mark `kept: false` with a reason for anything breaking the 
 that doesn't fit the style guide (wrong palette, daylight, cluttered, no clear band for the slogan).
 Aim for at least one kept image per entry; if an entry gets none in 4 seeds, try 4 more, then move on
 and note it.
+
+## Lessons from v1 (2026-12-12)
+- schnell writes gibberish on every sign, billboard and fuselage it draws. Scenes with signs in
+  them (the street mood boards) got no keepers in 8 seeds; close-ups of people and objects did.
+  Prefer framings without signs; three near-misses only needed one patch of lettering painted out.
+- "adults only" in the suffix was sometimes drawn in as text; the suffix no longer says it (the
+  rules above still apply).
+- Medic scenes came out as helicopters with a red cross, a protected emblem: reject those.
+- v1 kept 13 of 112 (Art-Sources release `ad-sources-flux-v1`).
 
 ## Hand back
 1. Make `contact-sheet.jpg`: every kept image small, labelled with its file name.
