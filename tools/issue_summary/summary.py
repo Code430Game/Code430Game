@@ -544,14 +544,22 @@ def screenshot_of(repo: str, report: dict) -> bytes | None:
     return raw if 0 < len(raw) <= SCREENSHOT_MAX_BYTES and raw[:3] == b"\xff\xd8\xff" else None
 
 
-def existing_card(repo: str, number: int) -> tuple[int, str] | None:
-    """(comment id, body) of the issue's card, if it has one."""
+def _comments(repo: str, number: int) -> list[dict]:
     out = gh("api", "--paginate", f"repos/{repo}/issues/{number}/comments")
+    found: list[dict] = []
     for page in out.split("\n"):
         page = page.strip()
-        for c in json.loads(page) if page.startswith("[") else []:
-            if MARKER in (c.get("body") or ""):
-                return int(c["id"]), c["body"]
+        found += json.loads(page) if page.startswith("[") else []
+    return found
+
+
+def existing_card(repo: str, number: int) -> tuple[int, str] | None:
+    """(comment id, body) of a comment card from before the summary moved into the body (it
+    has the start marker but not the end one)."""
+    for c in _comments(repo, number):
+        b = c.get("body") or ""
+        if MARKER in b and END_MARKER not in b:
+            return int(c["id"]), b
     return None
 
 
@@ -588,8 +596,11 @@ def summary_area(text: str) -> tuple[str | None, bool]:
 def summary_comment(repo: str, number: int) -> tuple[int, str] | None:
     """A summary this step put in a comment because the body had no room (it carries both
     markers, unlike the comment cards from before the summary moved into the body)."""
-    old = existing_card(repo, number)
-    return old if old is not None and END_MARKER in old[1] else None
+    for c in _comments(repo, number):
+        b = c.get("body") or ""
+        if MARKER in b and END_MARKER in b:
+            return int(c["id"]), b
+    return None
 
 
 def apply_labels(repo: str, number: int, add: list[str], remove: list[str]) -> None:
@@ -612,13 +623,23 @@ def reconcile(repo: str, number: int, issue: dict, text: str) -> None:
         add, remove = label_changes(_labels_of(issue), f)
         apply_labels(repo, number, add, remove)
     old = existing_card(repo, number)
-    if old is not None and END_MARKER not in old[1] and has_summary(issue.get("body") or ""):
+    if old is not None and has_summary(issue.get("body") or ""):
         gh("api", "-X", "DELETE", f"repos/{repo}/issues/comments/{old[0]}")
 
 
 def _inner(body: str) -> str:
     start, end = body.find(MARKER), body.find(END_MARKER)
     return body[start + len(MARKER) : end] if start != -1 and end > start else ""
+
+
+def fresh_issue(repo: str, number: int, tries: int = 3) -> dict:
+    issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
+    for _ in range(tries):
+        again = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
+        if again.get("updated_at") == issue.get("updated_at"):
+            return again
+        issue = again
+    return issue
 
 
 def run(
@@ -662,8 +683,10 @@ def run(
         print(f"labels from: {_labels_of(issue)}\n\n{text}")
         return 0
     # The model can take a minute: write into the issue as it is now, so an edit a person
-    # made meanwhile (body or title) is kept.
-    issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
+    # made meanwhile (body or title) is kept. GitHub has no conditional update for issues, so
+    # the read is repeated until two in a row agree (updated_at); what remains is the moment
+    # between the last read and the write.
+    issue = fresh_issue(repo, number)
     body = issue.get("body") or ""
     title = issue.get("title") or ""
     retitle = bool(f and f["headline"] and title.strip() == game_title(report))

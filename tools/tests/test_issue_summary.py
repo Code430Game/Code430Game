@@ -543,3 +543,31 @@ def test_a_long_body_keeps_one_summary_comment(monkeypatch):
     assert not any(w[1].endswith("/comments") for w in fake.writes)
     assert summary.run("o/r", 258, env={}, force=True) == 0
     assert ("PATCH", "repos/o/r/issues/comments/7") in [(m, p) for m, p, _ in fake.writes]
+
+
+def test_a_fallback_comment_is_found_after_a_legacy_card(monkeypatch):
+    from issue_summary import summary
+
+    legacy = {"id": 3, "body": f"{MARKER}\n### Summary\n\n**old card**"}
+    fallback = {"id": 8, "body": f"{MARKER}\n{card(TITLED, CARD, model='m')}\n{END_MARKER}"}
+    fake = FakeGitHub(comments=[legacy, fallback])
+    monkeypatch.setattr(summary, "gh", fake)
+    monkeypatch.setattr(summary, "summarise", lambda *a, **k: pytest.fail("no model call"))
+    assert summary.summary_comment("o/r", 258) == (8, fallback["body"])
+    assert summary.existing_card("o/r", 258) == (3, legacy["body"])
+    assert summary.run("o/r", 258, env={}) == 0  # done already: no new comment
+    assert not any(m == "POST" and p.endswith("/comments") for m, p, _ in fake.writes)
+
+
+def test_an_edit_during_the_reads_is_picked_up(monkeypatch):
+    from issue_summary import summary
+
+    reads = iter(
+        [
+            {"title": "t", "body": "a", "updated_at": "1"},
+            {"title": "t2", "body": "b", "updated_at": "2"},
+            {"title": "t2", "body": "b", "updated_at": "2"},
+        ]
+    )
+    monkeypatch.setattr(summary, "gh", lambda *a: json.dumps(next(reads)))
+    assert summary.fresh_issue("o/r", 1)["body"] == "b"
