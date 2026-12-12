@@ -21,7 +21,7 @@
 - [x] 1.6 New areas in the game, the report schemas and the relay; the AI's area becomes the
       `area:` label, "filed as" kept; `needs-triage` no longer added; `area:unsure` under 0.85
       confidence (the summary schema gains `confidence`); tests
-- [ ] 1.7 Re-run the summary on the open reports; `scripts/ci-local.sh`; relay deploy
+- [x] 1.7 Re-run the summary on the open reports; `scripts/ci-local.sh`; relay deploy
 - [ ] 1.8 **Stop: the human files a report from the Deck and reads the issue**
 
 ## 2. Stage 2: the form (scheduled)

@@ -571,3 +571,9 @@ def test_an_edit_during_the_reads_is_picked_up(monkeypatch):
     )
     monkeypatch.setattr(summary, "gh", lambda *a: json.dumps(next(reads)))
     assert summary.fresh_issue("o/r", 1)["body"] == "b"
+
+
+def test_the_headline_is_asked_without_the_place():
+    from issue_summary.summary import INSTRUCTIONS
+
+    assert "no street or place name" in INSTRUCTIONS

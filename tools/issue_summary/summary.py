@@ -110,7 +110,7 @@ SCHEMA = {
     "properties": {
         "headline": {
             "type": "STRING",
-            "description": "What is wrong in a few words, for the issue title; no full stop.",
+            "description": "What is wrong in a few words, for the issue title; no full stop, no place.",
         },
         "summary": {"type": "STRING", "description": "One sentence: what is wrong."},
         "what_happened": {"type": "STRING", "description": "What the player saw, plainly."},
@@ -163,7 +163,8 @@ Fields:
 - what_happened: what the player most likely saw, read through the game above and the \
 screenshot if there is one; fix typos.
 - headline: what is wrong in at most eight plain words, for the issue's title, with no \
-full stop (for example "Officers shoot through the hospital walls").
+full stop and no street or place name, since the title adds the place itself (for example \
+"Officers shoot through the hospital walls", not "... on Elgin Street").
 - suggested_area: the area that best fits (the player's pick may be wrong):
 {AREA_LINES}
 - confidence: how likely your suggested_area is right, from 0 (a guess) to 1 (certain).
