@@ -9,11 +9,13 @@
 - [ ] 1.4 `scenario_player.tscn`: plays a scenario once per style, saves marked stills, quits; works with `--write-movie`; test
 
 ## 2. The first cut (shots that work today)
-- [ ] 2.1 Character preset for the player in every scene
-- [ ] 2.2 Scenarios: aerial, street pan, police swarm, ambulance, end card
-- [ ] 2.3 `trailer/edit.json` and `scripts/trailer.sh` (render what's missing, ffmpeg cut with wipes and text cards)
-- [ ] 2.4 Comparison stills script (styles side by side; this release beside the last)
-- [ ] 2.5 **Stop: the human watches the first cut and the stills**
+- [ ] 2.1 `trailer/cast.json` and the first pair of player characters
+- [ ] 2.2 Scenarios: the intro (aerial, skyline, street pan with a car and walkers, style changes), the bust in three styles, the end card
+- [ ] 2.3 Voice: a local text-to-speech model with a commercial-use licence (licence checked and recorded); the voice script; samples for the human
+- [ ] 2.4 Music: a public-domain or CC0 waltz-time track with its receipt; beat times
+- [ ] 2.5 `trailer/edit.json` and `scripts/trailer.sh` (render what's missing, ffmpeg cut on the beats, wipes, captions, voice); the clean-only cut
+- [ ] 2.6 Comparison stills script (styles side by side; this release beside the last)
+- [ ] 2.7 **Stop: the human watches the first cut, the clean cut and the stills**
 
 ## 3. Splash
 - [ ] 3.1 `splash_card.gd`: optional darkened background frame; `render-splash.sh`; test
@@ -22,8 +24,9 @@
 ## 4. Release flow
 - [ ] 4.1 `docs/releasing.md`: render the trailer and stills, attach them to the draft release; README poster frame
 
-## 5. Later shots (each when its feature lands)
-- [ ] 5.1 Clean: the dog (needs an animal model and behaviour)
-- [ ] 5.2 Gritty: the bank job (needs a bank interior)
-- [ ] 5.3 Dystopia: the graffiti on the Ministry board (needs `update-dystopia-style`)
-- [ ] 5.4 Gritty: the gang corner (needs gang turf on the Ottawa map)
+## 5. The mission (each part when its feature lands)
+- [ ] 5.1 The "bone" mission with variants per style (needs `add-story-pack`)
+- [ ] 5.2 Gangs on the Ottawa map (gritty street gang, dystopia repo-men, clean cat gang)
+- [ ] 5.3 The dog and the cats (animal models and behaviour)
+- [ ] 5.4 The grab locations (a back-room interior per style)
+- [ ] 5.5 Scenarios: the job, the grab, the getaway, in three styles; into the edit list

@@ -37,8 +37,13 @@ Today screenshots come from about twenty one-off testbed flags (`--wanted=N`, `-
 - **The cut** (`scripts/trailer.sh`): renders every scenario × style, then joins the clips with
   ffmpeg using an edit list (`trailer/edit.json`): cuts, wipes between styles, text cards and the
   end card. One command per release; the output and the stills go on the GitHub release.
-- **Same person, three stories:** one character preset is the player in every scene; the world
-  around them changes with the style (the storyboard is in `design.md`).
+- **One shared mission in three styles:** two co-op players run the same mission ("steal back the
+  bone") in gritty, then dystopia, then clean; one is busted by the police, the other makes it.
+  The cast changes each version (`trailer/cast.json`). The storyboard is in `design.md`.
+- **Voice and music:** an AI movie-trailer voice from a local text-to-speech model with a
+  commercial-use licence, the game's radio in the intro, then a public-domain or CC0 waltz-time
+  track that the cuts follow.
+- **Two versions:** the full trailer and a clean-only cut.
 - **Splash from the end card:** the splash card gains an optional background frame from the
   trailer's last shot, behind the existing wordmark, credits and "Help us improve it".
 
@@ -46,14 +51,15 @@ Today screenshots come from about twenty one-off testbed flags (`--wanted=N`, `-
 - The features some shots need: a dog (an animal model and behaviour), a bank interior, gang turf
   on the Ottawa map, the Ministry board and its graffiti (`update-dystopia-style`). Those shots
   are in the storyboard, marked as waiting; each joins the trailer when its feature lands.
-- Voice-over and licensed music. Posting outside GitHub (YouTube and the like) is the human's call.
+- Paid voices or licensed music. Posting outside GitHub: the human will set up a YouTube channel.
+- A clean-only lock for parents (start in clean with the setting locked): its own proposal later.
 
 ## Impact
 - Affected specs: a new capability, `scenario-capture` (ADDED Scenario Files, ADDED Directed
-  Actions, ADDED Styles per Scenario, ADDED Movie Rendering, ADDED Comparison Stills, ADDED Trailer
-  Cut, ADDED Splash Background).
+  Actions, ADDED Styles per Scenario, ADDED Movie Rendering, ADDED Comparison Stills, ADDED Cast per Version,
+  ADDED Trailer Cut, ADDED Clean Cut, ADDED Splash Background).
 - Affected code: `game/scenes/scenario_player.*`, `game/core/scenario/` (loader, action runner,
-  camera track), `docs/scenario-format/scenario.schema.v1.json`, `trailer/`, `scripts/trailer.sh`,
+  camera track), `docs/scenario-format/scenario.schema.v1.json`, `trailer/` (scenarios, cast, edit list, voice script), `scripts/trailer.sh`,
   `game/ui/splash/splash_card.gd` (optional background). The testbed's screenshot flags stay; new
   screenshots move to scenarios over time.
 - Related: `add-story-pack` (its objective types, `go_to`, `enter_vehicle`, `follow`, are close to
