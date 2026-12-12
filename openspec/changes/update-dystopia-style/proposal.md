@@ -27,6 +27,9 @@ that look until they can show pictures.
 - **A first-party ad pack, `code430-ads`**, with the dystopia ads: implant clinics, companion
   services, designer drugs, subscription medicine, citizen-score credit, and Ministry propaganda
   ("THE EYE PROTECTS"). Each ad has a picture and a slogan, and every picture carries a receipt.
+- **Defaced Ministry boards:** some Ministry ads carry a graffiti layer that finishes the
+  slogan ("OBEDIENCE IS FREEDOM" + *with extra steps*), drawn as a second text line in a spray
+  style over the picture, more often in rough areas and on gang turf.
 - **Two ways to make the pictures, both free and licence-clean:**
   - **Our own characters, rendered in Blender** (`tools/ad_kit`): Quaternius people (CC0) posed
     and lit in neon. This matches the game's look exactly. Two tests are in `screenshots/`.

@@ -15,6 +15,10 @@
   leaves free. Art is made with that space empty: "no text in the image" is a hard rule for both
   pipelines, because image models misspell lettering and because this lets one picture carry
   several slogans.
+- **Graffiti.** A variant may carry `graffiti` (a short line) drawn as a second `Label3D` in a
+  spray-paint font, tilted, over the slogan. A board picks the defaced form deterministically
+  from its id and seed, with a higher chance on gang turf (the turf data) and in areas the map
+  marks as rough; the plain form otherwise.
 - **Schema.** `image` (a path inside the pack) and `text_anchor` are optional additions to
   `ads.schema.v0.json`. Every existing ad file stays valid; a pack using them needs this game
   version or later, noted in the pack-format README.

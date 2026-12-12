@@ -13,6 +13,15 @@ often, the same frame.
 | Where | Government and civic buildings, junction cameras, Ministry billboards | Billboards everywhere, shopfronts, clinic signs |
 | Mood | Cold, still, watching | Warm, loud, selling |
 
+## The Ministry's slogans, and the answer on the wall
+The state talks in *1984*'s rhythm: two words that shouldn't go together, said as fact.
+"COMPLIANCE IS COMFORT", "PRIVACY IS ISOLATION", "ATTENTION IS PROTECTION", "OBEDIENCE IS
+FREEDOM". The street answers in spray paint: a Ministry board **defaced**, its slogan finished by
+someone else ("OBEDIENCE IS FREEDOM" + *with extra steps*). The resistance has no story, no
+faction and no speeches, only paint. Defaced boards are more common in rough areas and on gang
+turf. (The human: "I would LOOOOOOVE to see 'OBEDIENCE IS FREEDOM' and then spray painted behind
+it 'with extra steps'.")
+
 ## Palette
 - Ground: near-black and deep blue (`#05060f`, `#0d1030`), wet reflective surfaces.
 - **Government red** (`#ff1a0d`): only the state uses it. The eye, cameras, Ministry ads.

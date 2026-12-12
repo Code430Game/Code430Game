@@ -7,6 +7,7 @@
 - [ ] 2.1 `ads.schema.v0.json`: optional `image` and `text_anchor` on a variant; pack-format README note
 - [ ] 2.2 `suggestive` in `content-descriptors.v0.json`; mode maxima (clean none, gritty mild, dystopia strong); test
 - [ ] 2.3 `billboards.gd`: a `Texture2DArray` of the session's pictures, per-panel layer in custom data, text at the anchor; tests (same seed same pictures; no picture leaks into gritty)
+- [ ] 2.3a Defaced boards: an optional `graffiti` line on a variant, drawn in a spray style over the slogan; chosen more often in rough areas and on turf; test
 - [ ] 2.4 Receipts: `receipts.v0.json` schema and a pack check that fails a picture without one; test
 
 ## 3. The pictures
