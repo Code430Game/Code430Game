@@ -1,0 +1,189 @@
+{
+ "style_prefix": "Low-poly stylised 3D render, flat-shaded faceted characters, cinematic neon night, deep black and navy background, wet reflective surfaces,",
+ "style_suffix": "no text, no letters, no words, no logos, no signage, empty clear area on the {band} third for a slogan, 2:1 wide billboard composition, blank unlit signs, tasteful, not explicit.",
+ "size": [
+  1536,
+  768
+ ],
+ "steps": 4,
+ "quantize": 8,
+ "seeds": 4,
+ "first_seed": 1001,
+ "note": "The slogan and brand are drawn by the game, never in the image. Brands are placeholders the human may rename.",
+ "entries": [
+  {
+   "id": "ad.velvet_chrome",
+   "kind": "ad",
+   "about": "Implant clinic",
+   "slogan": "UPGRADE YOUR BODY",
+   "prompt": "An adult woman in a glossy black bodysuit with glowing cyan seams along her arm implants, hand on hip, other hand behind her head, confident sultry gaze, pink neon ring behind her, pink key light and cyan rim light",
+   "band": "bottom",
+   "descriptors": {
+    "suggestive": "strong",
+    "dystopia_tech": "strong"
+   }
+  },
+  {
+   "id": "ad.bliss",
+   "kind": "ad",
+   "about": "Designer drug sold as wellness",
+   "slogan": "YOU DESERVE BLISS",
+   "prompt": "An adult man reclining on a chrome lounge chair, eyes half closed in euphoria, a glowing pink capsule held between two fingers above his lips, soft pink haze, cyan rim light",
+   "band": "right",
+   "descriptors": {
+    "drugs": "strong",
+    "suggestive": "mild"
+   }
+  },
+  {
+   "id": "ad.companion",
+   "kind": "ad",
+   "about": "Companions for rent",
+   "slogan": "NEVER LONELY AGAIN. $9.99/HR",
+   "prompt": "Two adults, a man and a woman in sleek evening wear with chrome jewellery, leaning close and looking at the viewer with practised smiles, price-tag-like glowing tags on their wrists, pink neon",
+   "band": "bottom",
+   "descriptors": {
+    "sex_work": "strong",
+    "suggestive": "strong"
+   }
+  },
+  {
+   "id": "ad.vitalis_plus",
+   "kind": "ad",
+   "about": "Subscription emergency medicine",
+   "slogan": "SUBSCRIBERS LIVE LONGER",
+   "prompt": "A sleek white-and-red private medical hovercraft hovering over a rainy street at night, two armoured medics with rifles stepping out, searchlight cone, a person on the ground in the light",
+   "band": "left",
+   "descriptors": {
+    "violence": "mild",
+    "dystopia_tech": "strong"
+   }
+  },
+  {
+   "id": "ad.citizen_score",
+   "kind": "ad",
+   "about": "Credit by citizen score",
+   "slogan": "RAISE YOUR SCORE. RAISE YOUR LIFE",
+   "prompt": "A smiling adult couple in identical grey clothes holding hands, a giant glowing red eye watching from behind them in the sky, cold blue light on them",
+   "band": "bottom",
+   "descriptors": {
+    "dystopia_tech": "strong"
+   }
+  },
+  {
+   "id": "ad.ministry_eye",
+   "kind": "ad",
+   "about": "Ministry propaganda",
+   "slogan": "THE EYE PROTECTS",
+   "prompt": "A single giant red neon eye outline above a row of identical people in dark suits standing in perfect symmetry, red backlight, black stone wall",
+   "band": "bottom",
+   "descriptors": {
+    "dystopia_tech": "strong"
+   }
+  },
+  {
+   "id": "ad.ministry_report",
+   "kind": "ad",
+   "about": "Ministry propaganda",
+   "slogan": "REPORT IRREGULAR NEIGHBOURS",
+   "prompt": "Through a rain-streaked window, an adult in a dark coat watches the lit window of the apartment across the street, a small red camera light glowing beside them, cold blue and red light",
+   "band": "right",
+   "descriptors": {
+    "dystopia_tech": "strong"
+   }
+  },
+  {
+   "id": "ad.synth_meat",
+   "kind": "ad",
+   "about": "Food that isn't",
+   "slogan": "100% MEAT-ADJACENT",
+   "prompt": "A glossy perfect burger on a chrome pedestal, glowing pink and cyan, an adult woman in a latex apron biting her lip suggestively behind it",
+   "band": "left",
+   "descriptors": {
+    "suggestive": "mild"
+   }
+  },
+  {
+   "id": "ad.memory_wipe",
+   "kind": "ad",
+   "about": "Forget for a fee",
+   "slogan": "FORGET HIM. 2 FOR 1",
+   "prompt": "An adult woman in a chrome headset with cyan light streaming from her temples, eyes closed, serene, tears dried, soft pink glow",
+   "band": "right",
+   "descriptors": {
+    "dystopia_tech": "strong"
+   }
+  },
+  {
+   "id": "ad.organ_finance",
+   "kind": "ad",
+   "about": "Organ financing",
+   "slogan": "YOUR KIDNEYS ARE AN ASSET",
+   "prompt": "A chrome display case holding a glowing anatomical heart and kidneys like jewellery, an adult man in a sharp suit gesturing toward it with a salesman smile, cyan and pink light",
+   "band": "left",
+   "descriptors": {
+    "gore": "mild",
+    "dystopia_tech": "strong"
+   }
+  },
+  {
+   "id": "ad.lingerie_insurance",
+   "kind": "ad",
+   "about": "Lingerie ad selling home insurance",
+   "slogan": "PROTECT WHAT MATTERS",
+   "prompt": "An adult woman in elegant lingerie and a silk robe lounging on a velvet chaise in a luxury apartment, looking over her shoulder at the viewer, a small model house glowing on a side table",
+   "band": "right",
+   "descriptors": {
+    "suggestive": "strong"
+   }
+  },
+  {
+   "id": "ad.mood_pills",
+   "kind": "ad",
+   "about": "Mood by prescription",
+   "slogan": "FEEL ON TIME",
+   "prompt": "Rows of identical commuters on a subway platform, all with the same calm smile and glowing pink pupils, one adult in front looking straight at the viewer",
+   "band": "bottom",
+   "descriptors": {
+    "drugs": "mild",
+    "dystopia_tech": "strong"
+   }
+  },
+  {
+   "id": "mood.street_eye",
+   "kind": "mood",
+   "prompt": "A downtown street at night in the rain, a stone government building with a giant red neon eye on its facade, cameras on the street lights, pink and cyan billboards along the road, a few people with umbrellas",
+   "band": "bottom"
+  },
+  {
+   "id": "mood.junction_cams",
+   "kind": "mood",
+   "prompt": "A city junction at night from street level, traffic lights with surveillance cameras glowing red, wet asphalt reflecting neon billboards, a police drone with a red searchlight overhead",
+   "band": "bottom"
+  },
+  {
+   "id": "mood.billboard_row",
+   "kind": "mood",
+   "prompt": "A wide avenue lined with huge glowing billboards of glossy people and products, tiny pedestrians below, light rain, haze, pink and cyan dominating, one red Ministry eye far away",
+   "band": "bottom"
+  },
+  {
+   "id": "mood.medic_hovercraft",
+   "kind": "mood",
+   "prompt": "A wingless private medical hover vehicle on four ducted fans, no rotors, no emblems, landing on a rainy residential street at night, two armed medics guarding a patient on a stretcher, onlookers kept back, red and white lights",
+   "band": "bottom"
+  },
+  {
+   "id": "mood.ministry_plaza",
+   "kind": "mood",
+   "prompt": "A symmetrical plaza in front of a brutalist ministry building at night, red banners, rows of street lamps with cameras, a giant red eye emblem lit above the entrance",
+   "band": "bottom"
+  },
+  {
+   "id": "mood.alley_clinic",
+   "kind": "mood",
+   "prompt": "A narrow back alley at night with a glowing pink sign-shaped light above a back-door implant clinic, cables, steam, puddles, an adult in a hood waiting",
+   "band": "bottom"
+  }
+ ]
+}
