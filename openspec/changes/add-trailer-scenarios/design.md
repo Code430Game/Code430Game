@@ -9,7 +9,8 @@ the framework: the same story works in any style.
 ## Decisions so far (the human, 2026-12-12)
 - **Voice:** an AI movie-trailer voice ("In a world…"), played straight, because that's funny.
   Text cards stay as captions, since autoplaying video is often muted.
-- **Sound:** the radio in the intro car, then the trailer music starts when the mission does.
+- **Sound:** the car radio plays through the intro, and the driver skips through the stations; the
+  last skip lands on the trailer music, which carries the rest.
 - **One mission, three styles**, not three different jobs: "steal back the bone".
 - **Two players in co-op:** one gets busted by the police (the bad ending), the other makes it
   through (the good ending).
@@ -40,8 +41,8 @@ The exact matching is still open; the rule is that every row is the same objecti
 ## Storyboard (about 90 s; the bars are waltz bars)
 | Part | Shots | Sound | Needs |
 |---|---|---|---|
-| **Intro** | Aerial top-down over the terrain, descending into the Ottawa skyline. Then a street pan: a car drives down the street while pedestrians walk on the near sidewalk under the billboards and shop signs. The style changes as the camera passes, gritty → dystopia → clean, with the signs flipping. | Radio from the car; voice: *"In a world… built from real maps…"* | today |
-| **The mission** | The two players get the job (one shot per style, oom-pa-pa). They head for the turf. | Trailer music starts | the mission (`add-story-pack`), gangs on the Ottawa map, the cat gang |
+| **Intro** | Aerial top-down over the terrain, descending into the Ottawa skyline. Then a street pan: a car drives down the street while pedestrians walk on the near sidewalk under the billboards and shop signs. Each time the driver skips a radio station, the style changes, gritty → dystopia → clean, and the signs flip. The last skip lands on the trailer music. | The car radio from the aerial shot on; station skips; voice: *"In a world… built from real maps…"* | today (the radio and its stations exist) |
+| **The mission** | The two players get the job (one shot per style, oom-pa-pa). They head for the turf. | Trailer music | the mission (`add-story-pack`), gangs on the Ottawa map, the cat gang |
 | **The grab** | The grab in each style: the gang's corner, the clinic back room, the cat yard. | Music builds | a bank or back-room interior, the dog and cats |
 | **The bust** | Player 2 is caught: knocked down (gritty), drone swarm (dystopia), tagged out (clean). | | today (police outcomes per style exist) |
 | **The getaway** | Player 1 makes it out: the car, the chip, the dog with its bone. | | the ending beats |
@@ -97,7 +98,8 @@ is slower than real time, so it's a background job on a Mac, not CI (GitHub's ru
   version's lines are easy to change. No paid service, and no model with a non-commercial licence.
 - **Music:** a public-domain or CC0 waltz-time trailer track (for example from FreePD, which
   publishes public-domain music; to check), or one made for us. The edit list places cuts on its
-  beats. The intro uses the game's own radio.
+  beats. The intro uses the game's own radio: a `radio_skip` action changes station and style
+  together, and the last skip hands over to the trailer track.
 
 ## Stills and comparisons
 A scenario marks frames by name. The player saves a PNG at each mark for each style, and a
