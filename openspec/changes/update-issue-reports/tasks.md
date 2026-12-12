@@ -3,7 +3,7 @@
       a table in this change for the human to skim (`answer-key.md`)
 - [x] 0.2 The new area list (police; fights and gangs with weapons and pickups; HUD with
       controls and menus) checked against the key: every report has a fitting area
-- [ ] 0.3 Replay the key through the summary step with free models (`--dry-run`); record how
+- [x] 0.3 Replay the key through the summary step with free models (`--dry-run`); record how
       often its area matches; the threshold for letting it set labels agreed with the human
 
 ## 1. Stage 1: the issue page
@@ -19,12 +19,16 @@
       markers (no comment), re-running replaces it, and the edit keeps the report-id marker
       (the relay's duplicate check) and the report data the summary step reads back; tests
 - [ ] 1.6 New areas in the game, the report schemas and the relay; the AI's area becomes the
-      `area:` label, "filed as" kept; `needs-triage` no longer added; tests
+      `area:` label, "filed as" kept; `needs-triage` no longer added; `area:unsure` under 0.85
+      confidence (the summary schema gains `confidence`); tests
 - [ ] 1.7 Re-run the summary on the open reports; `scripts/ci-local.sh`; relay deploy
 - [ ] 1.8 **Stop: the human files a report from the Deck and reads the issue**
 
 ## 2. Stage 2: the form (scheduled)
 - [ ] 2.1 Two or three mock-ups (toggles, icon buttons, less text); the human picks one
+- [ ] 2.1a The form starts blank each time: area, severity and tags are not carried over from the
+      last report (the human: "I forget to update these sometimes, so they use the previous
+      items' settings"); the area may be left unset, and the AI's area labels it
 - [ ] 2.2 Build the chosen form; every control on a controller; tests
 - [ ] 2.3 Screenshots in each tone; `scripts/ci-local.sh`; Deck build
 - [ ] 2.4 **Stop: the human files a report with the new form on the Deck**

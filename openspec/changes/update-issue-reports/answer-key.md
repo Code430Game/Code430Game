@@ -53,8 +53,21 @@ the map, the HUD, the player character) · **audio** · **crash** · **other**.
 | 290 | pedestrians | world | combat | a gang member through a wall in a fight |
 | 291 | visuals | | visuals | paintballs stick as flat shapes |
 | 292 | visuals | | visuals | a yellow mark and a green object look wrong |
+| 305 | roads | controls | controls | weather mark misplaced on the big map |
+| 320 | traffic | | traffic | a traffic car stuck in the air outside the ammo shop |
+| 324 | visuals | vehicles | controls | the player left tilted after getting out of a leaning car (#340) |
+| 325 | roads | controls | controls | the minimap should show paths (a request) |
+| 330 | roads | | roads | fell through (choppy and doubled audio were two game copies running, #333) |
+| 331 | roads | | roads | fell through, no words (the tag and the state only) |
+| 343 | roads | | roads | an intersection's pavement looks warped |
+| 344 | roads | | roads | a sidewalk and path over the road surface |
+| 345 | roads | | roads | a floating concrete wall along a bridge |
+| 346 | roads | | roads | a gap at the walls under a bridge |
+| 347 | roads | | roads | sidewalks don't meet, one floating |
 
-## Tally
+Added 2026-12-11: the 11 reports filed since (#332 left out, a double submission of #331).
+
+## Tally (the first 39)
 - The player's pick was right on **20 of 39**; 27 were filed as roads, of which 16 were roads.
 - The AI suggested a different area on 13; it was right on **3** of those (261, 275, 280).
   Seven were "other" because the list had no police, fights or HUD.
