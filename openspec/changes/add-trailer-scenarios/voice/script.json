@@ -1,0 +1,28 @@
+{
+  "about": "The trailer narration, v1 (approved by ear 2026-12-12). Each line is spoken on its own and joined with the pause after it; the pause, not punctuation, makes the drama (trailing dots made Kokoro close words with a stop: 'oned', 'worlt').",
+  "model": "Kokoro-82M v1.0 (Apache-2.0), ONNX: kokoro-v1.0.onnx sha256 7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5, voices-v1.0.bin sha256 bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+  "pitch_note": "semitones down, done by resampling only (no time-stretch, which caused tearing); the voice speaks faster to make up for it",
+  "voices": {
+    "narrator": {"voice": "am_michael", "lang": "en-us", "speed": 0.88},
+    "product":  {"voice": "bf_emma", "lang": "en-gb", "speed": 1.22, "gain": 0.95}
+  },
+  "lines": [
+    {"text": "In a world", "voice": "narrator", "semitones": 1, "pause": 0.9},
+    {"text": "built from real maps", "voice": "narrator", "semitones": 1, "pause": 1.7},
+    {"text": "Every street.", "voice": "narrator", "semitones": 1, "pause": 0.6},
+    {"text": "Every sign.", "voice": "narrator", "semitones": 1, "pause": 0.6},
+    {"text": "Three different worlds.", "voice": "narrator", "semitones": 1, "pause": 1.7},
+    {"text": "One dog.", "voice": "narrator", "semitones": 1.5, "pause": 1.1},
+    {"text": "One bone.", "voice": "narrator", "semitones": 1.5, "pause": 1.3},
+    {"text": "One", "voice": "narrator", "semitones": 1.5, "pause": 0.55},
+    {"text": "very", "voice": "narrator", "semitones": 2.0, "pause": 0.55},
+    {"text": "bad", "voice": "narrator", "semitones": 2.5, "pause": 0.55},
+    {"text": "day.", "voice": "narrator", "semitones": 3.0, "pause": 1.8},
+    {"text": "This summer", "voice": "narrator", "semitones": 1, "pause": 0.9},
+    {"text": "somebody took the wrong bone.", "voice": "narrator", "semitones": 1, "pause": 1.7},
+    {"text": "Code four thirty.", "voice": "product", "semitones": 0, "pause": 0.7},
+    {"text": "Make your own open-world stories.", "voice": "product", "semitones": 0, "pause": 0.5}
+  ],
+  "fade_tail_s": 0.06,
+  "master": "bass=g=3:f=110,aecho=0.8:0.5:50:0.12,loudnorm=I=-16"
+}

@@ -96,10 +96,15 @@ One render per scenario × style, at 1920 × 1080 with the `high` graphics prese
 is slower than real time, so it's a background job on a Mac, not CI (GitHub's runners have no GPU).
 
 ## Voice and music
-- **Voice:** a text-to-speech model run locally, with a licence that allows commercial use. The
-  first candidate is Kokoro (82M parameters, Apache 2.0; to check before use), with its deepest
-  voice pitched down for the trailer sound. The script is a text file in `trailer/`, so each
-  version's lines are easy to change. No paid service, and no model with a non-commercial licence.
+- **Voice (chosen by ear, 2026-12-12; to tweak once there's footage):** Kokoro (82M, Apache-2.0)
+  run locally. The narrator is `am_michael` at 88% speed, a semitone down, lower still and
+  stepping down half a semitone a word on "One… very… bad… day". The product line ("Code four
+  thirty. Make your own open-world stories.") is a second voice, `bf_emma` (British), faster and
+  at 95% volume. Each line is spoken on its own and joined with set pauses: the pauses, not
+  punctuation, make the drama. `voice/script.json` holds the lines, voices, pitches and pauses;
+  `voice/make_voice.py` rebuilds the track. Lessons: pitch by resampling only (time-stretching
+  tore the sound); no trailing "…" (it closed words with a stop: "oned", "worlt"); slower than
+  about 85% sounds mechanical.
 - **Music:** a public-domain or CC0 waltz-time trailer track (for example from FreePD, which
   publishes public-domain music; to check), or one made for us. The edit list places cuts on its
   beats. The intro uses the game's own radio: a `radio_skip` action changes station and style
