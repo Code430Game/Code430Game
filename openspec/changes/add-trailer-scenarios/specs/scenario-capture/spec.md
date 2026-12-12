@@ -18,6 +18,10 @@ Scenario actions SHALL be goals carried out by the game's own navigation, drivin
 - **WHEN** a scenario's timeline reaches `drive_route` with three waypoints and the player is in a car
 - **THEN** the car drives along the road graph through the waypoints and the timeline continues when it reaches the last one
 
+#### Scenario: A helicopter already in the air
+- **WHEN** a scenario starts with `fly_route` from a point 150 m up over the river toward downtown
+- **THEN** the helicopter appears there already flying, with no take-off, and flies the path while the camera follows
+
 #### Scenario: Waiting for an event
 - **WHEN** a timeline step is `until` the player is arrested
 - **THEN** the next step starts only after the arrest has happened

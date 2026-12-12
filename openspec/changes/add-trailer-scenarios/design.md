@@ -36,12 +36,21 @@ to explain missions or stories; it just shows one.
 ## Storyboard (about 90 s; the bars are waltz bars)
 | Part | Shots | Sound | Needs |
 |---|---|---|---|
-| **Intro** | Aerial top-down over the terrain, descending into the Ottawa skyline. Then a street pan: a car drives down the street while pedestrians walk on the near sidewalk under the billboards and shop signs. Each time the driver skips a radio station, the style changes, gritty → dystopia → clean, and the signs flip. The last skip lands on the trailer music. | The car radio from the aerial shot on; station skips; voice: *"In a world… built from real maps…"* | today (the radio and its stations exist) |
+| **Intro** | A helicopter ride: the camera rides behind a helicopter already in the air, flying in toward the Ottawa skyline over the river, then peels off as it banks between towers and dives to the street. Then a street pan: a car drives down the street while pedestrians walk on the near sidewalk under the billboards and shop signs. Each time the driver skips a radio station, the style changes, gritty → dystopia → clean, and the signs flip. The last skip lands on the trailer music. | The car radio from the aerial shot on; station skips; voice: *"In a world… built from real maps…"* | today (the radio and its stations exist) |
 | **The mission** | The two players meet the dog and its owner (one shot per style, oom-pa-pa). They head for the turf. | Trailer music | The Bone (`add-story-pack`), the Alley Cats' turf on the Ottawa map, the dog and cats |
 | **The grab** | The bone grabbed in each style: from the gang, the repo-men, the cats (a cat trips player 2 and the bone goes flying). | Music builds | the same |
 | **The bust** | Player 2 is caught: knocked down (gritty), drone swarm (dystopia), tagged out (clean). | | today (police outcomes per style exist) |
 | **The getaway** | Player 1 picks up the dropped bone, gets away and brings it home; "Story complete: The Bone". | | the same |
 | **End card** | The last frame frozen, logo, the repo link. | Voice: *"Make your own open-world stories."* | today |
+
+**The helicopter ride** (the human, 2026-12-12: "I wonder if we script a ride in the helicopter
+as part of the intro"). No take-off: the helicopter's pad is near the edge of the map, so the
+scenario places the helicopter already flying, partway in, and the camera faces in toward
+downtown so the map edge stays behind it. For now it's the one helicopter the game has, the
+police one; when more helicopter models exist (a news or tour helicopter; their own proposal),
+the ride uses one of those, and the police helicopter keeps its job in the bust, sweeping its
+searchlight over player 2. Rotor noise carries the ride; the car radio starts when the camera
+reaches the car.
 
 **The intro camera:** first try the full street, with the far sidewalk and its walkers too.
 Godot has depth of field (blur near and far) in its camera settings, so the far side can be
