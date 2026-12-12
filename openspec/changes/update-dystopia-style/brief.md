@@ -70,6 +70,13 @@ and note it.
 - Medic scenes came out as helicopters with a red cross, a protected emblem: reject those.
 - v1 kept 13 of 112 (Art-Sources release `ad-sources-flux-v1`).
 
+## If the run stops or fails
+Write `HANDOFF-ERROR.md` into this folder straight away: what failed, the last lines of the log,
+how many images exist, and what you need from the human. Do this for any stop you can't fix
+yourself (an error, a licence prompt, the disk full, memory pressure turning red), so the session
+watching this folder knows within minutes instead of finding an idle run an hour later.
+Keep `run.log` appending one line per image, so a stall is visible from the image count too.
+
 ## Hand back
 1. Make `contact-sheet.jpg`: every kept image small, labelled with its file name.
 2. Zip `out/` (kept and rejected, with `receipts.jsonl`) as `code430-ad-sources-flux-v1.zip`.
