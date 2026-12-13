@@ -350,3 +350,41 @@ func test_the_testing_tab_holds_weather_and_fixes_the_hour() -> void:
 	assert_bool((menu.rows(PauseMenu.TESTING_TAB)[0] as Button).disabled).is_true()
 	menu.close()
 	_restore_settings()
+
+
+
+func _escape(pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_ESCAPE
+	ev.physical_keycode = KEY_ESCAPE
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+
+## add-story-pack: on the keyboard Escape is both pause and cancel. With a mission dialogue open
+## it declines the dialogue and doesn't pause; with none it pauses.
+func test_escape_declines_an_open_dialogue_and_pauses_otherwise() -> void:
+	var menu: PauseMenu = auto_free(PAUSE_SCENE.instantiate())
+	add_child(menu)
+	var layer: CanvasLayer = auto_free(CanvasLayer.new())
+	add_child(layer)
+	var box := DialogueBox.new()
+	layer.add_child(box)
+	var accepted := [false]
+	box.accepted.connect(func() -> void: accepted[0] = true)
+	box.open("Owner", PackedStringArray(["They took it."]))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_escape(true)
+	await get_tree().process_frame
+	_escape(false)
+	await get_tree().process_frame
+	assert_bool(box.visible).override_failure_message("Escape left the dialogue open").is_false()
+	assert_bool(accepted[0]).override_failure_message("Escape accepted the mission").is_false()
+	assert_bool(menu.visible).override_failure_message("Escape paused over the dialogue").is_false()
+	_escape(true)
+	await get_tree().process_frame
+	_escape(false)
+	await get_tree().process_frame
+	assert_bool(menu.visible).override_failure_message("Escape did not pause").is_true()
+	menu.close()

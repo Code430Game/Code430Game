@@ -78,3 +78,17 @@ func test_a_gate_counts_only_its_own_pack_and_declared_dependencies() -> void:
 	p._entry("other")["stories"]["main"] = true  # an unrelated pack's "main"
 	assert_int(p.offered(stories).size()).is_equal(0)
 	assert_int(p.offered(stories, func(_pack: String) -> Array: return ["other"]).size()).is_equal(1)
+
+
+
+func test_no_save_while_the_save_is_not_allowed() -> void:
+	var p := _progress()
+	var guest := [true]
+	p.may_save = func() -> bool: return not guest[0]
+	p.complete_mission("p", "one", _stories())
+	assert_bool(FileAccess.file_exists(PATH)).is_false()
+	p.load_saved()  # leaving the session: back to what's on disk
+	assert_bool(p.mission_done("p", "one")).is_false()
+	guest[0] = false
+	p.complete_mission("p", "one", _stories())
+	assert_bool(FileAccess.file_exists(PATH)).is_true()

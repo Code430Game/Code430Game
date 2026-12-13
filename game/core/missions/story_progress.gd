@@ -11,6 +11,8 @@ const PATH := "user://progress.json"
 
 var path: String = PATH
 var saving: bool = true  # false on a co-op guest
+## Asked at every save as well: the testbed answers false while this player is a guest or joining.
+var may_save: Callable = func() -> bool: return true
 var done: Dictionary = {}  # pack id -> {"missions": {id: true}, "stories": {id: true}}
 
 
@@ -28,7 +30,7 @@ func load_saved() -> void:
 
 
 func save() -> void:
-	if not saving:
+	if not saving or not bool(may_save.call()):
 		return
 	var packs := {}
 	for pack: String in done:

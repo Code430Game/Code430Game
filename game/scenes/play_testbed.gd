@@ -1235,9 +1235,13 @@ func _setup_missions() -> void:
 	_missions.in_turf = func(p: Vector3) -> bool: return _factions != null and _factions.in_turf(p)
 	_missions.hud_parent = $HUD
 	_missions.progress.saving = not Session.is_client()
-	# A guest's progress is the host's; their own save is kept for when they play alone
-	Session.joined.connect(func(_info: Dictionary) -> void: _missions.progress.saving = false)
-	Session.session_ended.connect(func() -> void: _missions.progress.saving = true)
+	# A guest's progress is the host's; their own save is kept for when they play alone. The role
+	# is asked at every save (it turns client before the join is accepted), and leaving reloads the
+	# save so nothing done as a guest is written later.
+	_missions.progress.may_save = func() -> bool: return not Session.is_client()
+	Session.session_ended.connect(func() -> void:
+		_missions.progress.load_saved()
+		_missions.refresh())
 	_world.add_child(_missions)
 	_missions.load_from_registry()
 	if _mission_at_start != "":
