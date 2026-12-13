@@ -71,7 +71,9 @@ so nothing else changes. Old renders keep their cast, so the progress reel shows
   has no entry, `scripts/trailer.sh` picks two random characters (`CharacterProfile.random`, seeded
   from the version number so a re-render gets the same pair) and writes them into the cast list.
   The human can still replace a pair by hand.
-- **Rule:** one male and one female (body A is male, body B female).
+- **Rule:** every trailer shows both sexes: one male and one female (body A is male, body B
+  female), whether the pair is picked by hand or automatically; a cast list breaking it is
+  refused. Beyond that the look is random.
 - **Later:** vary skin tones too (the human wants it "at some point"); skin is already a palette
   index, so it is one more rule in the picker.
 - **v0.5.0:** the human picked #2 (female: pink hair, the biker outfit) and #6 (male: red hair,

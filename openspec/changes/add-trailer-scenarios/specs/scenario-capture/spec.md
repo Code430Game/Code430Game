@@ -34,7 +34,7 @@ The scenario player SHALL play a scenario once for each style it lists, from the
 - **THEN** three renders are produced, each with that style's signage, billboards, mission dressing and responders, and the same two player characters
 
 ### Requirement: Cast per Version
-The trailer SHALL take its player characters from a cast list keyed by game version, and scenarios SHALL refer to players by role (player 1, player 2), so a new version's cast changes no scenario.
+The trailer SHALL take its player characters from a cast list keyed by game version, and scenarios SHALL refer to players by role (player 1, player 2), so a new version's cast changes no scenario. Every version's cast SHALL show both sexes: one male (body A) and one female (body B); everything else about them MAY be random.
 
 #### Scenario: A new cast for a new version
 - **WHEN** the trailer is rendered for v0.6 and the cast list gives v0.6 a different pair than v0.5
@@ -78,3 +78,7 @@ The splash card SHALL accept an optional background image, drawn darkened behind
 #### Scenario: Splash from the end card
 - **WHEN** the splash is rendered with the trailer's last frame as its background
 - **THEN** the boot splash shows that frame darkened, with the wordmark, the Godot and OpenStreetMap credits and "Help us improve it" on top
+
+#### Scenario: A cast without both sexes is refused
+- **WHEN** a version's cast list gives two males or two females
+- **THEN** the trailer render stops with an error naming the version, and nothing is rendered
