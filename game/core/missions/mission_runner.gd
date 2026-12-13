@@ -292,7 +292,7 @@ func caught(at: Vector3) -> void:
 
 ## Host: a guest accepted a mission.
 func remote_start(peer: int, key: String) -> void:
-	if not mirror:
+	if not mirror and offered_keys().has(key):  # a guest can't skip a gate or the story's order
 		_start_for(key, peer)
 
 
@@ -308,15 +308,25 @@ func remote_caught(peer: int, at: Vector3) -> void:
 		_remote_caught[peer] = at
 
 
-## Host: a guest left the session. If they held the item it drops where they were last.
-func remote_left(peer: int) -> void:
+## The heat a guest sends: rounded to 0.05 so it isn't sent every frame, but never rounded to
+## zero while there is any (the escape waits for none at all).
+static func status_heat(h: float) -> float:
+	return 0.0 if h <= 0.01 else maxf(snappedf(h, 0.05), 0.05)
+
+
+## Host: a guest left the session. If they held the item it drops where they were last: `at`
+## (their replica's place as it goes), else the last place a tick saw them, else by the host.
+func remote_left(peer: int, at: Vector3 = Vector3.INF) -> void:
 	_remote_status.erase(peer)
-	var at: Vector3 = _remote_at.get(peer, Vector3.INF)
+	if at == Vector3.INF:
+		at = _remote_at.get(peer, Vector3.INF)
 	_remote_at.erase(peer)
 	if mirror or state == null or not state.active() or state.holder != peer:
 		return
+	if at == Vector3.INF:
+		at = player.global_position if player != null else Vector3.ZERO
 	state.holder = 0
-	state.item_at = at if at != Vector3.INF else Vector3(state.mission.target(state.step).x, 0.0, state.mission.target(state.step).y)
+	state.item_at = at
 	var e := {"event": "dropped", "peer": peer, "at": state.item_at}
 	_on_event(e)
 	_broadcast([e])
@@ -333,6 +343,7 @@ func set_mirror(on: bool, peer: int) -> void:
 	mirror = on
 	local_peer = peer
 	state = null
+	_status_sent = []  # each session sends its first status, even if it hasn't changed
 	_host_offered = []
 	_sent = {}
 	_remote_status.clear()
@@ -394,7 +405,7 @@ func _physics_process(delta: float) -> void:
 	if mirror:
 		if state != null and state.active():
 			state.elapsed += delta  # the host's clock corrects it with every snapshot
-			var status := [int(stars.call()), snappedf(float(heat.call()), 0.05)]
+			var status := [int(stars.call()), status_heat(float(heat.call()))]
 			if status != _status_sent:
 				_status_sent = status
 				_send("status", status)

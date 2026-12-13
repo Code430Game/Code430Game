@@ -193,6 +193,49 @@ func test_a_holder_who_leaves_drops_the_bone_where_they_were() -> void:
 	assert_float(Vector2(host.state.item_at.x, host.state.item_at.z).distance_to(Vector2(15, 5))).is_less(0.01)
 
 
+func test_a_guest_cannot_start_a_mission_that_is_not_offered() -> void:
+	var s := _session()
+	var host: MissionRunner = s[0]
+	host.progress.saving = false
+	host.progress.complete_mission("p", "bone", host.stories)  # the story is done: nothing offered
+	host.refresh()
+	host.remote_start(GUEST, "p:bone")
+	assert_bool(host.state == null or not host.state.active()).is_true()
+
+
+func test_a_holder_who_leaves_before_a_tick_drops_it_where_their_replica_was() -> void:
+	var s := _session()
+	var host: MissionRunner = s[0]
+	host.start("p:bone")
+	host.state.holder = GUEST  # picked up and gone before the host ticked them
+	host.remote_left(GUEST, Vector3(12, 0, 34))
+	assert_that(host.state.item_at).is_equal(Vector3(12, 0, 34))
+
+
+func test_a_rejoining_guest_sends_its_status_again() -> void:
+	var s := _session()
+	var host: MissionRunner = s[0]
+	var guest: MissionRunner = s[2]
+	var sent: Array = []
+	guest.stars = func() -> int: return 2
+	guest.send = func(what: String, args: Array) -> void: if what == "status": sent.append(args)
+	host.start("p:bone")
+	await _ticks()
+	assert_int(sent.size()).is_equal(1)
+	guest.set_mirror(false, Players.LOCAL_PEER_ID)
+	guest.set_mirror(true, GUEST)
+	guest.apply_remote(host.snapshot(), [{"event": "started"}])
+	await _ticks()
+	assert_int(sent.size()).is_equal(2)  # the same 2 stars, sent again for the new session
+
+
+func test_a_little_heat_is_never_sent_as_none() -> void:
+	assert_float(MissionRunner.status_heat(0.0)).is_equal(0.0)
+	assert_float(MissionRunner.status_heat(0.005)).is_equal(0.0)
+	assert_float(MissionRunner.status_heat(0.02)).is_equal(0.05)
+	assert_float(MissionRunner.status_heat(0.62)).is_equal_approx(0.6, 0.001)
+
+
 func test_malformed_requests_are_ignored() -> void:
 	var s := _session()
 	var host: MissionRunner = s[0]

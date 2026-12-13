@@ -313,6 +313,8 @@ func _grant_helicopter(transform: Transform3D) -> void:
 ## (the replica's last place), and is anyone's to take. PlayerSync raises this before it frees
 ## the replica; Session.peer_left alone reached here after the replica was already gone.
 func _on_remote_leaving(id: int, r: RemotePlayer) -> void:
+	if Session.is_host() and missions != null:
+		missions.remote_left(id, r.controlled_position())  # before the replica goes
 	if not Session.is_host() or police == null:
 		return
 	if r.driving and r.vehicle_id() == RemotePlayer.HELICOPTER_ID:
