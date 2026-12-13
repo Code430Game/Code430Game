@@ -43,8 +43,8 @@ Today screenshots come from about twenty one-off testbed flags (`--wanted=N`, `-
   (`add-story-pack`), in gritty, then dystopia, then clean; one is busted by the police, the other makes it.
   The cast changes each version (`trailer/cast.json`). The storyboard is in `design.md`.
 - **Voice and music:** an AI movie-trailer voice from a local text-to-speech model with a
-  commercial-use licence, the game's radio in the intro, then a public-domain or CC0 waltz-time
-  track that the cuts follow.
+  commercial-use licence, the game's radio in the intro, then Redline (the racing station's
+  song) expanded into a full trailer mix, kept in the `Code430Game/music` repo; the cuts follow its beats.
 - **Two versions:** the full trailer and a clean-only cut.
 - **Splash from the end card:** the splash card gains an optional background frame from the
   trailer's last shot, behind the existing wordmark, credits and "Help us improve it".

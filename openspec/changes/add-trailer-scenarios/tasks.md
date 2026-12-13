@@ -10,9 +10,9 @@
 
 ## 2. The first cut (shots that work today)
 - [ ] 2.1 `trailer/cast.json` and the first pair of player characters
-- [ ] 2.2 Scenarios: the intro (aerial, skyline, street pan with a car and walkers; each radio station skip changes the style; the last skip lands on the trailer music), the bust in three styles, the end card
+- [ ] 2.2 Scenarios: the intro (aerial, skyline, street pan with a car and walkers; each radio station skip changes the style; the last skip lands on Redline FM), the bust in three styles, the end card
 - [ ] 2.3 Voice: a local text-to-speech model with a commercial-use licence (licence checked and recorded); the voice script; samples for the human
-- [ ] 2.4 Music: a public-domain or CC0 waltz-time track with its receipt; beat times
+- [x] 2.4 Music: Redline's trailer mix (`synth3`) and its beat times, in the `Code430Game/music` repo
 - [ ] 2.5 `trailer/edit.json` and `scripts/trailer.sh` (render what's missing, ffmpeg cut on the beats, captions, voice); the clean-only cut
 - [ ] 2.6 Comparison stills script (styles side by side; this release beside the last)
 - [ ] 2.7 **Stop: the human watches the first cut, the clean cut and the stills**

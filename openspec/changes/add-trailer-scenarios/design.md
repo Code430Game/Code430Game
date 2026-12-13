@@ -10,7 +10,8 @@ the framework: the same story works in any style.
 - **Voice:** an AI movie-trailer voice ("In a world…"), played straight, because that's funny.
   Text cards stay as captions, since autoplaying video is often muted.
 - **Sound:** the car radio plays through the intro, and the driver skips through the stations; the
-  last skip lands on the trailer music, which carries the rest.
+  last skip lands on Redline FM, the game's racing station, whose chiptune swells into the
+  full trailer mix of the same song, which carries the rest.
 - **One mission, three styles**, not three different jobs: The Bone, which is also the game's
   first mission. It's a bone in every style ("Simple is best").
 - **Style changes happen in the scene,** not in the edit: the scenario switches the style live
@@ -37,7 +38,7 @@ to explain missions or stories; it just shows one.
 | Part | Shots | Sound | Needs |
 |---|---|---|---|
 | **Intro** | A helicopter ride: the camera rides behind a helicopter already in the air, flying in toward the Ottawa skyline over the river, then peels off as it banks between towers and dives to the street. Then a street pan: a car drives down the street while pedestrians walk on the near sidewalk under the billboards and shop signs. Each time the driver skips a radio station, the style changes, gritty → dystopia → clean, and the signs flip. The last skip lands on the trailer music. | The car radio from the aerial shot on; station skips; voice: *"In a world… built from real maps…"* | today (the radio and its stations exist) |
-| **The mission** | The two players meet the dog and its owner (one shot per style, oom-pa-pa). They head for the turf. | Trailer music | The Bone (`add-story-pack`), the Alley Cats' turf on the Ottawa map, the dog and cats |
+| **The mission** | The two players meet the dog and its owner (one shot per style, cut on the beat: gritty longer, then dystopia and clean, about 2:1:1). They head for the turf. | Trailer music | The Bone (`add-story-pack`), the Alley Cats' turf on the Ottawa map, the dog and cats |
 | **The grab** | The bone grabbed in each style: from the gang, the repo-men, the cats (a cat trips player 2 and the bone goes flying). | Music builds | the same |
 | **The bust** | Player 2 is caught: knocked down (gritty), drone swarm (dystopia), tagged out (clean). | | today (police outcomes per style exist) |
 | **The getaway** | Player 1 picks up the dropped bone, gets away and brings it home; "Story complete: The Bone". | | the same |
@@ -105,10 +106,14 @@ is slower than real time, so it's a background job on a Mac, not CI (GitHub's ru
   `voice/make_voice.py` rebuilds the track. Lessons: pitch by resampling only (time-stretching
   tore the sound); no trailing "…" (it closed words with a stop: "oned", "worlt"); slower than
   about 85% sounds mechanical.
-- **Music:** a public-domain or CC0 waltz-time trailer track (for example from FreePD, which
-  publishes public-domain music; to check), or one made for us. The edit list places cuts on its
-  beats. The intro uses the game's own radio: a `radio_skip` action changes station and style
-  together, and the last skip hands over to the trailer track.
+- **Music (chosen 2026-12-13):** Redline, the game's racing chiptune, expanded into a full
+  trailer mix: the synth version, `synth3` (E minor, 156 BPM, 4/4, 52 bars, 83.5 s). It lives in
+  the `Code430Game/music` repo with its tools, notes and a `.beats.json` listing every bar and beat
+  time; the edit list places cuts on those beats. Style cycles use about 2:1:1 (gritty longer, then
+  two equal cuts for dystopia and clean) as a guide, and every cut lands on a beat. A rock version
+  exists as a demo; the human plans to redo its lead guitar and may swap it in later. The intro uses
+  the game's own radio: a `radio_skip` action changes station and style together, and the last skip
+  lands on Redline FM, whose chip version is the mix's opening four bars.
 
 ## Stills and comparisons
 A scenario marks frames by name. The player saves a PNG at each mark for each style, and a
@@ -133,9 +138,8 @@ renders it as today.
 
 ## Open questions for the human
 1. Voice: answered (Kokoro `am_michael` narrating, `bf_emma` on the product line; `voice/`).
-2. Music: Strauss's *The Blue Danube* (public domain), from a recording whose licence is
-   public domain or CC0 with its receipt kept (Musopen's is the first to check). The human can
-   swap it at the first-cut stop (2.7).
+2. Music: answered (Redline's trailer mix, `synth3`, from `Code430Game/music`; first-party, so
+   no receipt is needed). The rock version may replace it once its guitar is redone.
 3. The first cast: two characters picked by the human from a lineup sheet of candidate pairs
    (task 2.1), so it's a glance, not a design session.
 
