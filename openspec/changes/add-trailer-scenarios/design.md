@@ -67,6 +67,17 @@ about 40 s. Each later part joins when its feature lands, which is the progress 
 hair, outfit). A new version gets a new pair; the scenarios refer to "player 1" and "player 2",
 so nothing else changes. Old renders keep their cast, so the progress reel shows both.
 
+- **Picked automatically:** the human doesn't want to choose a cast every release. When a version
+  has no entry, `scripts/trailer.sh` picks two random characters (`CharacterProfile.random`, seeded
+  from the version number so a re-render gets the same pair) and writes them into the cast list.
+  The human can still replace a pair by hand.
+- **Rule:** the two players have different body types (body A and body B).
+- **Later:** vary skin tones too (the human wants it "at some point"); skin is already a palette
+  index, so it is one more rule in the picker.
+- **v0.5.0:** the human picked #2 (pink hair, body B, the biker outfit) and #6 (red hair, body A,
+  the red vest) from the 2026-12-12 lineup sheet. Their exact profiles are recovered from the
+  lineup's seeds when `cast.json` is written (task 2.1).
+
 ## Scenarios are goals, not recordings
 Recording stick input and playing it back is fragile: change car handling or a junction and the
 car ends up somewhere else, and the scene falls apart. Scenarios give **goals** the game carries
@@ -141,8 +152,8 @@ renders it as today.
 1. Voice: answered (Kokoro `am_michael` narrating, `bf_emma` on the product line; `voice/`).
 2. Music: answered (Redline's trailer mix, `synth3`, from `Code430Game/music`; first-party, so
    no receipt is needed). The rock version may replace it once its guitar is redone.
-3. The first cast: two characters picked by the human from a lineup sheet of candidate pairs
-   (task 2.1), so it's a glance, not a design session.
+3. The first cast: answered (#2 and #6 from the lineup; later versions are picked automatically,
+   two different body types; see "Cast per version").
 
 ## Releasing with the trailer
 v0.5.0, whose main feature is The Bone, is held until the first trailer is ready and ships with

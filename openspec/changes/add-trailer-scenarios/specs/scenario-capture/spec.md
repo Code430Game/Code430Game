@@ -40,6 +40,10 @@ The trailer SHALL take its player characters from a cast list keyed by game vers
 - **WHEN** the trailer is rendered for v0.6 and the cast list gives v0.6 a different pair than v0.5
 - **THEN** every scene shows the v0.6 pair, and the v0.5 renders keep the v0.5 pair
 
+#### Scenario: A version without a cast is cast automatically
+- **WHEN** the trailer is rendered for a version that has no entry in the cast list
+- **THEN** two random characters with different body types are picked, seeded from the version number, and written into the cast list, so rendering again gives the same pair
+
 ### Requirement: Movie Rendering
 The scenario player SHALL work under Godot's Movie Maker mode at a fixed frame rate, so every frame is rendered regardless of machine speed and a scenario's timing is the same on every run of one build.
 
