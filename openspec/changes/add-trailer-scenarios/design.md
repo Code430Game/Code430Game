@@ -45,6 +45,36 @@ to explain missions or stories; it just shows one.
 | **The getaway** | Player 1 picks up the dropped bone, gets away and brings it home; "Story complete: The Bone". | | the same |
 | **End card** | The last frame frozen, logo, the repo link. | Voice: *"Make your own open-world stories."* | today |
 
+### Timed storyboard (draft, on Redline synth3's beats)
+Times are trailer time. The music starts at 0:12 (its `radio` section is the car radio landing on
+Redline FM); before that, 12 s of pre-roll carries the helicopter (rotor noise) and the first two
+station skips, so the trailer runs about 96 s. One bar is 1.54 s; cuts land on bar lines.
+
+| # | Time | Music (bars) | Shot | Style | Scenario |
+|---|---|---|---|---|---|
+| 1 | 0:00-0:08 | pre-roll | Helicopter ride in over the river, banking between towers, diving to the street | gritty | `helicopter` |
+| 2 | 0:08-0:12 | pre-roll | Street pan: a car under the billboards; skip 1 (signs flip), skip 2 | gritty, dystopia | `street` |
+| 3 | 0:12-0:18 | radio (4) | Skip 3 lands on Redline FM; the pan goes on; voice "In a world... built from real maps..." | clean | `street` |
+| 4 | 0:18-0:21 | swell (2) | The radio swells into the full mix; title card "Your stories. Your rules." over the street | clean | `street` |
+| 5 | 0:21-0:27 | verse (4) | The two players meet the owner and the dog | gritty | `meet` |
+| 6 | 0:27-0:30 | verse (2) | The same moment | dystopia | `meet` |
+| 7 | 0:30-0:33 | verse (2) | The same moment; they head for the turf | clean | `meet` |
+| 8 | 0:33-0:40 | chorus (4) | The grab from the Alley Cats | gritty | `grab` |
+| 9 | 0:40-0:43 | chorus (2) | The grab from the repo-men | dystopia | `grab` |
+| 10 | 0:43-0:46 | chorus (2) | The grab: a cat trips player 2, the bone flies | clean | `grab` |
+| 11 | 0:46-0:52 | break (4) | Player 2 busted: knocked down, the helicopter's searchlight | gritty | `bust` |
+| 12 | 0:52-0:55 | break (2) | Player 2 busted: the drone swarm | dystopia | `bust` |
+| 13 | 0:55-0:58 | break (2) | Player 2 tagged out | clean | `bust` |
+| 14 | 0:58-1:01 | build (2) | Player 1 scoops up the dropped bone | gritty | `getaway` |
+| 15 | 1:01-1:14 | final (8) | The getaway: the chase out of the turf | gritty | `getaway` |
+| 16 | 1:14-1:20 | final (4) | The getaway | dystopia | `getaway` |
+| 17 | 1:20-1:26 | final (4) | Home with the bone; "Story complete: The Bone" | clean | `getaway` |
+| 18 | 1:26-1:36 | end (4) + ring-out | The last frame frozen, logo, repo link; voice "Make your own open-world stories." | clean | none (a still) |
+
+**Six scenarios, fourteen renders:** `helicopter` and `street` render once each (the street
+switches style live); `meet`, `grab`, `bust` and `getaway` render once per style. The clean-only
+cut reuses the clean renders and the clean half of the street.
+
 **The helicopter ride** (the human, 2026-12-12: "I wonder if we script a ride in the helicopter
 as part of the intro"). No take-off: the helicopter's pad is near the edge of the map, so the
 scenario places the helicopter already flying, partway in, and the camera faces in toward
