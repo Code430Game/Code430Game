@@ -309,6 +309,9 @@ func test_body_labels_follow_the_tone() -> void:
 	assert_str(CharacterProfile.label({"body": 0}, "body")).is_equal("Male")
 	assert_str(CharacterProfile.label({"body": 1}, "body")).is_equal("Female")
 	assert_str(ContentMode.text("body.label")).is_equal("Body")
+	ContentMode.set_mode("dystopia", false)
+	assert_str(CharacterProfile.label({"body": 0}, "body")).is_equal("Male")
+	assert_str(CharacterProfile.label({"body": 1}, "body")).is_equal("Female")
 	ContentMode.set_mode(before, false)
 
 
