@@ -75,6 +75,12 @@ station skips, so the trailer runs about 96 s. One bar is 1.54 s; cuts land on b
 switches style live); `meet`, `grab`, `bust` and `getaway` render once per style. The clean-only
 cut reuses the clean renders and the clean half of the street.
 
+**Shoot long, cut later** (the human, 2026-12-13: "Let's see what the shots look like before
+we go to that. More footage is always good."): every render plays its whole moment, start to
+finish, at least two or three times the slot it fills, so the edit has room to choose and to
+condense. The times above are the first cut, not the length of the footage; the trailer will
+likely be condensed once the shots are seen.
+
 **The helicopter ride** (the human, 2026-12-12: "I wonder if we script a ride in the helicopter
 as part of the intro"). No take-off: the helicopter's pad is near the edge of the map, so the
 scenario places the helicopter already flying, partway in, and the camera faces in toward
