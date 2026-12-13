@@ -126,6 +126,8 @@ var _holdout: bool = false  # --holdout: a code-built firing range and scripted 
 var _fists_at_start: String = ""  # --fists=punch|kick: hold a punch or kick mid-move (screenshots)
 var _officer_at_start: String = ""  # --officer=stagger|down|tagged: an officer in front, hit into that state (screenshots)
 var _factions: FactionManager  # hostile crews on their turf (add-hostile-gang)
+var _missions: MissionRunner  # story-pack missions (add-story-pack)
+var _mission_at_start: String = ""  # --mission=pack:id starts it at spawn (screenshots, tests)
 var _pickups: PickupManager  # health and armour lying about (add-pickups)
 var _pickups_near: bool = false  # --pickups-near: one of each kind beside the start (screenshots)
 var _pickups_under: bool = false  # --pickups-near=under: the health kit at the player's feet
@@ -736,6 +738,8 @@ func _log_net_release(held_s: float, taps: int, escaped: bool) -> void:
 ## Busted or wasted: a banner, the wanted level and the police cleared, health and weapons
 ## refilled, and the player respawned on foot.
 func _caught(how: String) -> void:
+	if _missions != null:
+		_missions.caught(_player.global_position)  # the carried item drops here
 	var fields: Dictionary = {}
 	if how == "busted":
 		fields = {"netted": _police.arrest_was_netted(), "reach_s": _police.arrest_reach_seconds()}
@@ -1086,6 +1090,7 @@ func _setup_wanted() -> void:
 	_police.air_bounds = Rect2(b.x, b.y, b.z - b.x, b.w - b.y)
 	_police.aircraft_taken.connect(func(heli: FlyableHelicopter) -> void: _wanted.report("aircraft_theft", heli.global_position, true))
 	_setup_factions()
+	_setup_missions()
 	_player.exit_refused.connect(func(_reason: String) -> void: _land_first_s = 2.0)
 	_banner = Label.new()
 	_banner.name = "Banner"
@@ -1131,6 +1136,9 @@ func _setup_factions() -> void:
 	_factions.name = "Factions"
 	_factions.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_factions.load_data(_pack.pack_dir)
+	for path in PackLoader.content_paths("factions"):  # story packs bring their own crews
+		if not path.begins_with(_pack.pack_dir):
+			_factions.merge_factions_file(path)
 	_factions.holder = _world
 	_factions.targets = [_player]
 	_factions.graph = _pack.graph
@@ -1159,10 +1167,20 @@ func _setup_factions() -> void:
 	_factions.ground = _pack.ground_height
 	_factions.mirror = Session.is_client()
 	add_child(_factions)
-	_factions.setup_turfs(_pack.turfs)
+	_factions.setup_turfs(_story_turfs(_pack.turfs))
 	_shooter.factions = _factions
 	_police.factions = _factions
 	_factions.player_hit.connect(_receive_player_hit)
+	# A cat's trip (add-story-pack): the player goes down a moment and the carried item flies
+	# forward, beyond the pickup reach.
+	_factions.tripped.connect(func(at: Vector3) -> void:
+		var cat_cfg: Dictionary = _factions.config.get("cat", {})
+		_player.tumble(float(cat_cfg.get("trip_lock_s", 1.0)))
+		if _missions != null:
+			var ahead := -_player.aim_transform().basis.z
+			ahead.y = 0.0
+			ahead = ahead.normalized() if not ahead.is_zero_approx() else Vector3.FORWARD
+			_missions.tripped(_toss_landing(at, ahead * float(cat_cfg.get("trip_toss_m", 3.0)))))
 	# A gang member run down by the player's car is `run_down` where someone sees it
 	# (add-car-strikes-on-foot); a stagger from a slow nudge is no crime.
 	_factions.member_struck.connect(func(m: GangMember, vehicle: Node3D, result: String) -> void:
@@ -1195,6 +1213,57 @@ func _setup_factions() -> void:
 	if _gang_at_start >= 0:
 		get_tree().create_timer(1.5).timeout.connect(func() -> void:
 			_factions.add_turf_around(_player.global_position, 45.0, _gang_at_start))
+
+
+## The map's turfs plus those of enabled story packs placed on it (add-story-pack).
+func _story_turfs(map_turfs: Array[Turf]) -> Array[Turf]:
+	var out: Array[Turf] = map_turfs.duplicate()
+	var seen := {}
+	for t in map_turfs:
+		seen[t.id] = true
+	for path in PackLoader.content_paths("turf"):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if not (parsed is Dictionary):
+			continue
+		for d: Variant in parsed.get("turfs", []):
+			if d is Dictionary and d.get("ring") is Array and not seen.has(str(d.get("id", ""))):
+				seen[str(d.get("id", ""))] = true
+				out.append(Turf.from_dict(d))
+	return out
+
+
+## Story-pack missions (add-story-pack): the runner places the givers of offered missions,
+## takes interact near them or the mission item, and reads the world around the player.
+func _setup_missions() -> void:
+	_missions = MissionRunner.new()
+	_missions.name = "Missions"
+	_missions.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_missions.player = _player
+	_missions.ground = _pack.ground_height
+	_missions.stars = func() -> int: return _wanted.stars if _wanted != null else 0
+	_missions.heat = func() -> float: return _factions.heat_shown() if _factions != null else 0.0
+	_missions.in_turf = func(p: Vector3) -> bool: return _factions != null and _factions.in_turf(p)
+	_missions.hud_parent = $HUD
+	_missions.progress.saving = not Session.is_client()
+	_missions.follow_session()
+	_world.add_child(_missions)
+	_missions.load_from_registry()
+	if _mission_at_start != "":
+		get_tree().create_timer(1.0).timeout.connect(func() -> void:
+			if not _missions.start(_mission_at_start):
+				push_warning("--mission=%s: no such mission available in this mode" % _mission_at_start))
+
+
+## Where a tossed item lands: `toss` from `at`, or short of the first wall or car in the way.
+func _toss_landing(at: Vector3, toss: Vector3) -> Vector3:
+	var from := at + Vector3.UP * 0.5
+	var q := PhysicsRayQueryParameters3D.create(from, from + toss)
+	q.exclude = [_player.get_rid()]
+	var hit := _player.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return at + toss
+	var back: Vector3 = (hit["position"] as Vector3) - toss.normalized() * 0.4
+	return Vector3(back.x, at.y, back.z)
 
 
 ## Pickups (add-pickups stage 1): the pack's placed health and armour, and health a downed
@@ -1255,6 +1324,7 @@ func _setup_net() -> void:
 	_world_sync.take_granted.connect(_on_take_granted)
 	_world_sync.police = _police
 	_world_sync.factions = _factions
+	_world_sync.missions = _missions
 	if _factions != null:
 		_factions.on_guest_hit = func(turf: int, seed: int, weapon_id: String, pos: Vector3, from: Vector3) -> void:
 			_world_sync.report_member_hit(turf, seed, weapon_id, pos, from)
@@ -1712,6 +1782,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			_officer_at_start = arg.get_slice("=", 1)
 		elif arg.begins_with("--gang="):
 			_gang_at_start = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--mission="):
+			_mission_at_start = arg.get_slice("=", 1)
 		elif arg == "--turf-log":
 			_turf_log = true
 		elif arg == "--fly":
@@ -1848,6 +1920,8 @@ func _interior_target() -> InteriorDoors.Door:
 func _on_interact_requested() -> void:
 	if not map_loaded or _player.input_locked:
 		return
+	if _missions != null and _missions.interact():
+		return
 	var door: InteriorDoors.Door = _interior_target()
 	if door == null:
 		return
@@ -1899,6 +1973,9 @@ func _update_action_prompt() -> void:
 		_prompt.text = ""
 	elif _player.nearest_vehicle() != null or _player.nearest_traffic_car() != null:
 		_prompt.text = _hint("Y  get in", "E  get in")
+	elif _missions != null and _missions.prompt(_player.global_position) != "":
+		var what := _missions.prompt(_player.global_position)
+		_prompt.text = _hint("Y  " + what, "E  " + what)
 	elif _interior_target() == null:
 		_prompt.text = ""
 	elif _interior_loader.is_inside():
@@ -1973,6 +2050,9 @@ func _physics_process(delta: float) -> void:
 		_police.register_occupancy(grid)
 	if _factions != null:
 		_factions.register_occupancy(grid)
+	if _missions != null:
+		for giver: Node3D in _missions.givers.values():
+			grid.add_body(giver, WorldOccupancy.Kind.PLAYER_FOOT)  # walkers stop for a giver as for a player
 
 
 func _record_occupancy_cost(grid: WorldOccupancy, lanes: LaneOccupancy) -> void:
@@ -2127,6 +2207,12 @@ func _process(delta: float) -> void:
 		if _pickups != null and _player != null:
 			for pk: Dictionary in _pickups.nearby(_player.global_position):
 				blips.append({"at": pk["at"], "shape": "pickup", "kind": pk["kind"], "color": ContentMode.hud_accent(), "useful": pk["useful"]})
+		if _missions != null:
+			var marks := _missions.map_markers()
+			for mk: Dictionary in marks:
+				var xz: Vector2 = mk["at"]
+				blips.append({"at": Vector3(xz.x, 0.0, xz.y), "shape": mk["shape"]})
+			_overview.mission_markers = marks
 		_minimap.blips = blips
 	if _vitals != null and _player != null:
 		_vitals.show_vitals(_player.health, _player.max_health, _player.armour, _player.max_armour)

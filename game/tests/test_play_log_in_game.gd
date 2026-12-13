@@ -70,6 +70,22 @@ func after() -> void:
 	ContentMode.set_mode(_mode, false)
 
 
+## A one-step story completed where the player stands: mission_start, mission_end and
+## story_complete (add-story-pack). Nothing is saved.
+func _exercise_missions(player: Player) -> void:
+	var runner: MissionRunner = _bed.get("_missions")
+	runner.progress.saving = false
+	var here := player.global_position
+	var m := Mission.from_dict({"id": "log-test", "descriptors": {}, "giver": {"x": here.x, "z": here.z},
+		"objectives": [{"id": "a", "type": "go_to", "x": here.x, "z": here.z, "radius_m": 50}],
+		"variants": {"fallback": {"title": "Log test", "objectives": {"a": "Here"}}}}, "test.log")
+	runner.missions[m.key()] = m
+	runner.stories.append({"pack_id": "test.log", "id": "log-story", "kind": "side", "missions": ["log-test"], "variants": {"fallback": {"title": "Log story"}}})
+	assert_bool(runner.start(m.key())).is_true()
+	for i in range(4):
+		await get_tree().physics_frame
+
+
 func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	var session_path := PlayLog.directory.path_join(PlayLog._session + ".jsonl")
 	var player: Player = _bed.get("_player")
@@ -88,6 +104,7 @@ func test_events_from_the_existing_scene_and_systems(timeout := 30000) -> void:
 	var doors: InteriorDoors = _bed.get("_interior_doors")
 	var loader: InteriorLoader = _bed.get("_interior_loader")
 	assert_bool(loader.enter(player, doors.doors[0])).is_true()
+	await _exercise_missions(player)
 
 	PlayLog.flush()
 	var rows := await _read_when_flushed(session_path)

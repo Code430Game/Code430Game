@@ -306,6 +306,7 @@ func _draw_view() -> void:
 			pts.append(centre + world_to_screen(p.x, p.z))
 		_view.draw_polyline(pts, Color(1.0, 0.9, 0.2), maxf(3.0, MapRenderer.road_width_px(hovered_edge.road_class) * zoom + 2.0), true)
 	_draw_places(centre)
+	_draw_mission_markers(centre)
 	if player != null:
 		var heading := heading_vector()
 		var angle := atan2(heading.x, -heading.z)  # 0 = north (up on the map)
@@ -323,6 +324,25 @@ func _draw_view() -> void:
 	_view.draw_arc(c, 9.0, 0.0, TAU, 24, Color(1, 1, 1, 0.9), 2.0, true)
 	_view.draw_line(c + Vector2(-14, 0), c + Vector2(14, 0), Color(1, 1, 1, 0.6), 1.0)
 	_view.draw_line(c + Vector2(0, -14), c + Vector2(0, 14), Color(1, 1, 1, 0.6), 1.0)
+
+
+## Mission markers (add-story-pack) set by the scene: [{"at": Vector2 xz, "shape": "objective"
+## or "giver"}]. The objective is a pulsing gold ring, givers small blue rings.
+var mission_markers: Array = []
+
+
+func _draw_mission_markers(centre: Vector2) -> void:
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU / 0.9)
+	for m: Dictionary in mission_markers:
+		var xz: Vector2 = m["at"]
+		var at := centre + world_to_screen(xz.x, xz.y)
+		if str(m.get("shape", "")) == "objective":
+			_view.draw_arc(at, 12.0 + 3.0 * pulse, 0.0, TAU, 32, Color(0, 0, 0, 0.6), 5.0, true)
+			_view.draw_arc(at, 12.0 + 3.0 * pulse, 0.0, TAU, 32, Minimap.OBJECTIVE_GOLD, 3.0, true)
+			_view.draw_circle(at, 3.5, Minimap.OBJECTIVE_GOLD)
+		else:
+			_view.draw_circle(at, 8.0, Color(1, 1, 1, 0.9))
+			_view.draw_circle(at, 6.0, Minimap.GIVER_BLUE)
 
 
 ## Every place at screen size, the focused one last with a pulsing ring in the tone's accent

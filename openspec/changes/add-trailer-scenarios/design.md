@@ -132,5 +132,15 @@ renders it as today.
   locked. That's its own proposal, `add-style-lock`, later.
 
 ## Open questions for the human
-1. Which voice and music, once there are samples to hear.
-2. The first cast: which two characters for v0.5?
+1. Voice: answered (Kokoro `am_michael` narrating, `bf_emma` on the product line; `voice/`).
+2. Music: Strauss's *The Blue Danube* (public domain), from a recording whose licence is
+   public domain or CC0 with its receipt kept (Musopen's is the first to check). The human can
+   swap it at the first-cut stop (2.7).
+3. The first cast: two characters picked by the human from a lineup sheet of candidate pairs
+   (task 2.1), so it's a glance, not a design session.
+
+## Releasing with the trailer
+v0.5.0, whose main feature is The Bone, is held until the first trailer is ready and ships with
+it, whatever `release-due.sh` says (the human, 2026-12-13). From then on every release
+re-renders the trailer from the scenario files on the tagged build and attaches it, with the
+stills, to the draft release before it is published, so the video moves with the game.

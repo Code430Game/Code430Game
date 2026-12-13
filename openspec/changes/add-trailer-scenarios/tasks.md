@@ -22,8 +22,9 @@
 - [ ] 3.2 **Stop: the human sees the new splash on the Deck**
 
 ## 4. Release flow
-- [ ] 4.1 `docs/releasing.md`: render the trailer and stills, attach them to the draft release; README poster frame
+- [ ] 4.1 `docs/releasing.md`: render the trailer and stills on the tagged build, attach them to the draft release before publishing; README poster frame
+- [ ] 4.2 v0.5.0 (The Bone) is cut once the first trailer is approved, and ships with it
 
 ## 5. The mission (each part when its feature lands)
-- [ ] 5.1 The Bone ships (`add-story-pack`, with the Alley Cats, their turf, the dog and the cats)
+- [x] 5.1 The Bone ships (`add-story-pack`, with the Alley Cats, their turf, the dog and the cats)
 - [ ] 5.2 Scenarios: the job, the grab, the bust and the getaway in three styles, `until story_complete`; into the edit list

@@ -34,6 +34,7 @@ const IGNORED_NAMES: PackedStringArray = [".DS_Store", ".gitkeep"]
 const CONTENT_LIST_KEYS := {
 	"ads": "ads", "brands": "brands", "vehicles": "vehicles", "weapons": "weapons", "factions": "factions", "turf": "turfs",
 	"lap": "laps", "radio": "stations", "music": "tracks", "palettes": "", "presets": "presets", "missions": "missions",
+	"stories": "stories",
 }
 ## A v0 manifest has no index: these file names imply their type.
 const V0_CONTENT_FILES := {
@@ -694,6 +695,20 @@ func _registry_order() -> PackedStringArray:
 		order.remove_at(base_pos)
 		order.append(BASE_ID)
 	return order
+
+
+## The files of content `type` in the loaded packs, in registry order, without the tone
+## filter `items` applies (factions and turf carry their own per-tone variants).
+func content_paths(type: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in _registry_order():
+		var info: PackInfo = packs[id]
+		for entry: Dictionary in info.content:
+			if str(entry["type"]) == type:
+				var path := info.dir.path_join(str(entry["path"]))
+				if FileAccess.file_exists(path):
+					out.append(path)
+	return out
 
 
 # --- co-op summary ---

@@ -1,0 +1,10 @@
+Receipt: the licence as published on the model's Poly Pizza page, captured 2026-12-12.
+(The full saved page is in jtoastie-cat.zip in the jtoastie-cat-v1 release of
+https://github.com/Code430Packs/Art-Sources; this is an inert text copy of the parts that matter.)
+
+URL:     https://poly.pizza/m/DJ9rpAhrh3
+Title:   Cat - Free 3D Model By J-Toastie - Poly Pizza
+Creator: J-Toastie
+Text:    "Rigged and animated low poly cat ... Oct 29, 2023 • FBX/GLTF format • Creative Commons
+          Attribution", linking https://creativecommons.org/licenses/by/3.0
+Licence: CC-BY 3.0

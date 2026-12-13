@@ -23,6 +23,7 @@ const REPORT_IDS := {
 	"outcome": ["stagger", "down", "tagged", "shove", "painted"],
 	"kit": ["back_room"],
 	"via": ["door", "car", "walk"],
+	"result": ["succeeded", "deadline", "abandoned", "caught", "failed"],  # mission_end; mission and story ids stay local
 	"location": ["head", "torso", "legs"],
 }
 

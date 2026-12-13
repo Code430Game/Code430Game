@@ -37,6 +37,8 @@ Today screenshots come from about twenty one-off testbed flags (`--wanted=N`, `-
 - **The cut** (`scripts/trailer.sh`): renders every scenario × style, then joins the clips with
   ffmpeg using an edit list (`trailer/edit.json`): cuts on the beats (style changes happen live in the scene), text cards, the voice and the
   end card. One command per release; the output and the stills go on the GitHub release.
+  v0.5.0 (The Bone) waits for the first trailer and ships with it; every release after that
+  re-renders it.
 - **One shared mission in three styles:** two co-op players run the game's first mission, The Bone
   (`add-story-pack`), in gritty, then dystopia, then clean; one is busted by the police, the other makes it.
   The cast changes each version (`trailer/cast.json`). The storyboard is in `design.md`.
