@@ -42,7 +42,7 @@ def test_a_licence_other_than_cc0_or_cc_by_fails(tmp_path):
     assert any("License: CC0" in p for p in tpc.check(tmp_path))
 
 
-def test_cc_by_needs_its_credit_in_license_assets(tmp_path):
+def test_cc_by_needs_its_credit_in_license_assets(tmp_path: Path) -> None:
     files = {"Cat.glb": b"cat"}
     _pack(
         tmp_path,
@@ -54,7 +54,20 @@ def test_cc_by_needs_its_credit_in_license_assets(tmp_path):
     assert tpc.check(tmp_path) == []
 
 
-def test_cc_by_without_a_credit_line_fails(tmp_path):
+def test_cc_by_with_share_alike_or_non_commercial_fails(tmp_path: Path) -> None:
+    for licence in ("CC-BY-SA 4.0", "CC-BY-NC 4.0", "CC-BY-ND 3.0"):
+        files = {"Cat.glb": b"cat"}
+        repo = tmp_path / licence.replace(" ", "_")
+        _pack(
+            repo,
+            files,
+            f"License: {licence}\n- Credit: Cat by Someone\n## Receipt\n{_listing(files)}\n",
+        )
+        (repo / "LICENSE-ASSETS").write_text("- Cat by Someone\n", encoding="utf-8")
+        assert any("License: CC0" in p for p in tpc.check(repo)), licence
+
+
+def test_cc_by_without_a_credit_line_fails(tmp_path: Path) -> None:
     files = {"Cat.glb": b"cat"}
     _pack(tmp_path, files, f"License: CC-BY 3.0\n## Receipt\n{_listing(files)}\n")
     assert any("without a '- Credit:' line" in p for p in tpc.check(tmp_path))

@@ -1180,7 +1180,7 @@ func _setup_factions() -> void:
 			var ahead := -_player.aim_transform().basis.z
 			ahead.y = 0.0
 			ahead = ahead.normalized() if not ahead.is_zero_approx() else Vector3.FORWARD
-			_missions.tripped(at + ahead * float(cat_cfg.get("trip_toss_m", 3.0))))
+			_missions.tripped(_toss_landing(at, ahead * float(cat_cfg.get("trip_toss_m", 3.0)))))
 	# A gang member run down by the player's car is `run_down` where someone sees it
 	# (add-car-strikes-on-foot); a stagger from a slow nudge is no crime.
 	_factions.member_struck.connect(func(m: GangMember, vehicle: Node3D, result: String) -> void:
@@ -1252,6 +1252,18 @@ func _setup_missions() -> void:
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
 			if not _missions.start(_mission_at_start):
 				push_warning("--mission=%s: no such mission available in this mode" % _mission_at_start))
+
+
+## Where a tossed item lands: `toss` from `at`, or short of the first wall or car in the way.
+func _toss_landing(at: Vector3, toss: Vector3) -> Vector3:
+	var from := at + Vector3.UP * 0.5
+	var q := PhysicsRayQueryParameters3D.create(from, from + toss)
+	q.exclude = [_player.get_rid()]
+	var hit := _player.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return at + toss
+	var back: Vector3 = (hit["position"] as Vector3) - toss.normalized() * 0.4
+	return Vector3(back.x, at.y, back.z)
 
 
 ## Pickups (add-pickups stage 1): the pack's placed health and armour, and health a downed

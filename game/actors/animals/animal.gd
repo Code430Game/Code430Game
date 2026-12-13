@@ -21,6 +21,7 @@ var clip: String = ""  # the clip playing
 var _player: AnimationPlayer
 
 
+## A new animal of `animal_kind` ("pug", "cat") in `animal_coat`, not yet in the tree.
 static func make(animal_kind: String, animal_coat: String = "") -> Animal:
 	var a := Animal.new()
 	a.kind = animal_kind
@@ -55,6 +56,7 @@ func play(name_: String, blend_s: float = 0.15) -> void:
 	clip = name_
 
 
+## The clips the model carries (empty until it is in the tree).
 func clips() -> PackedStringArray:
 	return _player.get_animation_list() if _player != null else PackedStringArray()
 

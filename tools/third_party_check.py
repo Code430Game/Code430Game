@@ -4,7 +4,7 @@
 
 Rules (adopt-art-kit, design.md "Licensing"):
 - every pack folder under art/<author>/<pack>/ has a SOURCE.md that says "License: CC0" (or
-  "License: CC-BY" with a "Credit:" line that LICENSE-ASSETS repeats word for word) and either
+  "License: CC-BY 3.0" or "4.0", plain, with a "Credit:" line that LICENSE-ASSETS repeats word for word) and either
   carries the pack's own License.txt or a "## Receipt" section with the links;
 - every other file in the folder is listed in SOURCE.md with its sha256, and the hash matches,
   so a file can't be swapped or added without a record;
@@ -36,7 +36,9 @@ def check_pack(folder: Path, repo: Path) -> list[str]:
         return [f"{rel}: no SOURCE.md"]
     text = source.read_text(encoding="utf-8")
     problems = []
-    if re.search(r"License:\s*CC-BY", text):
+    if re.search(
+        r"License:\s*CC-BY (?:3\.0|4\.0)(?![-\w.])", text
+    ):  # plain CC-BY: not -SA, -NC, -ND
         credit = re.search(r"^- Credit:\s*(.+?)\s*$", text, re.MULTILINE)
         assets = repo / "LICENSE-ASSETS"
         if credit is None:

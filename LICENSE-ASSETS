@@ -45,7 +45,8 @@ Quaternius Universal Animation Library 1 and 2 (Standard)
 Animals (add-story-pack)
 - art/quaternius/farm_animals/ and game/assets/animals/pug.glb: the Pug from LowPoly Animated
   Animals by Quaternius (https://quaternius.com), CC0 1.0 Universal.
-- art/j_toastie/cat/, game/assets/animals/cat.glb and game/assets/animals/cat_coats/:
+- art/j_toastie/cat/, game/assets/animals/cat.glb, game/assets/animals/cat_cat_albedo.png
+  and game/assets/animals/cat_coats/:
   Cat by J-Toastie (https://poly.pizza/m/DJ9rpAhrh3), licensed under CC-BY 3.0
   (https://creativecommons.org/licenses/by/3.0/). Changed: scaled, recoloured, coats added,
   and new animations.

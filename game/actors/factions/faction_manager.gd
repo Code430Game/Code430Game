@@ -817,7 +817,8 @@ func _one_shot(m: GangMember, clip: String, hold_s: float) -> void:
 ## and it counts as a tag, as paint does: no damage, and no crime to report.
 func _trip(m: GangMember, target: Node3D) -> void:
 	_one_shot(m, "Pounce", float((config.get("cat", {}) as Dictionary).get("pounce_hold_s", 0.8)))
-	if targets.size() > 0 and target == targets[0]:
+	var driving := target != null and target.has_method("is_driving") and bool(target.call("is_driving"))
+	if targets.size() > 0 and target == targets[0] and not driving:  # nobody trips over a car
 		tags += 1
 		tagged.emit(tags)
 		var hit := PlayerHit.new("gang", "fist", m.global_position, 0.0, 0.0, tags, m)
@@ -837,7 +838,9 @@ func _dodge(m: GangMember, from: Vector3) -> void:
 	var away := m.global_position - from
 	away.y = 0.0
 	var side := Vector3(-away.z, 0.0, away.x).normalized() * (1.0 if m.seed % 2 == 0 else -1.0)
-	m.global_position += side * float(cat_cfg.get("dodge_m", 1.4))
+	var space := m.get_world_3d().direct_space_state if m.is_inside_tree() else null
+	m.global_position += FootBlock.clip(space, m.global_position, side * float(cat_cfg.get("dodge_m", 1.4)),
+		float(cat_cfg.get("body_radius_m", 0.2)), _walk_exclude())  # never into a wall
 	if m.dodges >= int(cat_cfg.get("dodges_before_sitting", 3)):
 		_sit_out(m)
 
@@ -864,10 +867,11 @@ func _step_sitting_out(m: GangMember, delta: float) -> void:
 		return
 	_animate(m, delta, 0.0)
 	m.sit_t -= delta
-	if m.sit_t <= 0.0:  # a startled cat has paused long enough: back to the turf
+	if m.sit_t <= 0.0:  # a startled cat has paused long enough: back to the turf, and the fight
 		m.sit_at = Vector3.INF
 		m.sit_t = INF
 		m.goal = Vector3.INF
+		_set_state(m, _member_state_for(int(_crews[m.turf_index]["state"])))
 
 
 ## Something burst at `at` (a paint balloon, once there are thrown weapons): every cat within
@@ -1579,7 +1583,7 @@ func snapshot(around: Vector3, radius: float) -> PackedFloat32Array:
 		if not is_instance_valid(m) or m.global_position.distance_to(around) > radius:
 			continue
 		var fwd := -m.global_basis.z
-		out.append_array(PackedFloat32Array([float(m.turf_index), float(m.faction_index), float(m.seed), 1.0 if m.leader else 0.0, m.global_position.x, m.global_position.y, m.global_position.z, atan2(fwd.x, fwd.z), float(m.state), 1.0 if m.in_car else 0.0]))
+		out.append_array(PackedFloat32Array([float(m.turf_index), float(m.faction_index), float(m.seed), 1.0 if m.leader else 0.0, m.global_position.x, m.global_position.y, m.global_position.z, atan2(fwd.x, fwd.z), float(m.state), float((1 if m.in_car else 0) | (2 if m.sit_at != Vector3.INF and m.sit_at.is_finite() else 0))]))
 	return out
 
 
@@ -1613,8 +1617,11 @@ func apply_snapshot(data: PackedFloat32Array) -> void:
 			else:
 				_release_pose(m)
 			m.rig.visible = state != GangMember.State.DOWN and m.animal == null
-		m.in_car = data[k + 9] > 0.5
+		var flags := int(data[k + 9])  # 1: riding the car; 2: a cat sitting out
+		m.in_car = flags & 1 != 0
 		m.visible = not m.in_car
+		if m.animal != null:
+			m.sit_at = pos if flags & 2 != 0 else Vector3.INF
 		_animate(m, 1.0 / 15.0, moved * 15.0)
 		k += SNAPSHOT_STRIDE
 	for m in members.duplicate():

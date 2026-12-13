@@ -14,11 +14,11 @@ original: scaled, the inner ears and nose recoloured from purple to pink, the gr
 for other coats, and the Walk, Run, Pounce, Flinch, Leap and Sit animations added.
 
 ## Receipt
-The model's Poly Pizza page, saved on 2026-12-12 as `poly-pizza-page-2026-12-12.html`
+The model's Poly Pizza page, captured on 2026-12-12 as an inert text copy in `receipt-2026-12-12.txt` (the full saved page is in the release zip)
 (it names J-Toastie and the licence "CC-BY 3.0, Creative Commons Attribution").
 
 ## Files (sha256)
 ```
 2ed030946f552f2b46433294391628a37583ae74a496d3164c003e1f95b24e4e  Cat.glb
-a057bc170951e02583014fc0c8590629fa9f30897a3fba2385e1a9568dd731b8  poly-pizza-page-2026-12-12.html
+d309fc602613830fb29eb78a647b9987dbc0955cae524a59fff4a1ae8e05f789  receipt-2026-12-12.txt
 ```

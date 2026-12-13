@@ -143,3 +143,90 @@ func test_a_burst_sends_nearby_cats_leaping_away_to_pause_and_come_back() -> voi
 func test_a_burst_startles_no_people() -> void:
 	var r := _setup("gritty")
 	assert_int(r.factions.startle(r.factions.members[0].global_position)).is_equal(0)
+
+
+func test_a_dodge_stops_at_a_wall() -> void:
+	var r := _setup()
+	var m: GangMember = r.factions.members[0]
+	if m.seed % 2 != 0:
+		m = r.factions.members[1]  # an even seed hops to +X when the paint comes from +Z
+	var at := m.global_position
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.2, 3, 6)
+	shape.shape = box
+	wall.add_child(shape)
+	r.holder.add_child(wall)
+	wall.global_position = at + Vector3(0.6, 1.5, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	r.factions.hit_member(m, PAINT, at, at + Vector3(0, 0, 6))
+	assert_float(m.global_position.x).is_less(at.x + 0.6)  # short of the wall, not through it
+
+
+func test_a_startled_cat_comes_back_into_the_fight_the_crew_started() -> void:
+	var r := _setup()
+	var m: GangMember = r.factions.members[0]
+	r.factions.startle(m.global_position)
+	assert_bool(r.factions.in_fight(m)).is_false()
+	r.factions._set_crew(r.turf, FactionManager.Crew.ATTACK)  # a fight starts while it's away
+	assert_int(m.state).is_not_equal(GangMember.State.ATTACK)
+	for k in range(60 * 12):  # there, a 4 s pause, and back: look the moment it returns
+		_steps(r, 1)
+		if not m.sit_at.is_finite():
+			break
+	assert_bool(r.factions.in_fight(m)).is_true()
+	assert_int(m.state).is_equal(FactionManager._member_state_for(r.factions.crew_state(r.turf)))
+	assert_int(m.state).is_not_equal(GangMember.State.PATROL)
+
+
+func test_nobody_trips_over_a_car() -> void:
+	var r := _setup("clean", Vector3(4, 1, 0))
+	var trips: Array[Vector3] = []
+	r.factions.tripped.connect(func(at: Vector3) -> void: trips.append(at))
+	var car := StubDriver.new()
+	r.holder.add_child(car)
+	car.global_position = Vector3(1, 0, 0)
+	r.factions._trip(r.factions.members[0], car)  # not the target: nothing
+	r.factions.targets = [car]
+	r.factions._trip(r.factions.members[0], car)
+	assert_int(trips.size()).is_equal(0)
+	car.queue_free()
+
+
+class StubDriver:
+	extends Node3D
+	func is_driving() -> bool:
+		return true
+
+
+func test_a_guest_sees_a_sitting_cat_sit() -> void:
+	var r := _setup()
+	var m: GangMember = r.factions.members[0]
+	r.factions.strike_member(m, null, Vector3(12, 0, 0))  # off to sit out
+	m.global_position = m.sit_at  # already there
+	var data := r.factions.snapshot(Vector3.ZERO, 500.0)
+	var guest: FactionManager = auto_free(FactionManager.new())
+	guest.holder = r.holder
+	guest.mirror = true
+	add_child(guest)
+	guest.factions = r.factions.factions
+	guest.setup_turfs(r.factions.turfs)
+	guest.apply_snapshot(data)
+	var replica: GangMember = null
+	for g in guest.members:
+		if g.seed == m.seed:
+			replica = g
+	assert_object(replica).is_not_null()
+	assert_object(replica.animal).is_not_null()
+	assert_bool(replica.sit_at.is_finite()).is_true()
+	assert_str(replica.animal.clip).is_equal("Sit")
+
+
+func test_a_tumble_holds_the_player_but_is_no_net() -> void:
+	var r := _setup()
+	r.player.tumble(1.0)
+	assert_float(r.player.stuck_s).is_equal(0.0)  # the police see no net
+	assert_bool(r.player.can_be_netted()).is_true()
+	assert_float(r.player.tumble_s).is_equal(1.0)

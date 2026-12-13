@@ -13,12 +13,12 @@ Used by `tools/animal_kit/build_pug.py` (add-story-pack), which builds `game/ass
 Biscuit, the dog in The Bone.
 
 ## Receipt
-The pack's itch.io page, saved on 2026-12-12 as `itch-page-2026-12-12.html`:
+The pack's itch.io page, captured on 2026-12-12 as an inert text copy in `receipt-2026-12-12.txt` (the full saved page is in the release zip):
 https://quaternius.itch.io/lowpoly-animated-animals ("6 Animated Animals with Death, Idle, Jump,
 Run and Walk animations in FBX, OBJ and Blend format. CC0 License"; checked by the maintainer on 2026-12-12).
 
 ## Files (sha256)
 ```
 7d24c54f881e3ac531fefd2619e52ca95388b17080496c227e0bedc5ce9b0242  Pug.blend
-d89c803f4618dffb037c223e8af956c2f2f0aac4508f9b6c48e61841ede53b46  itch-page-2026-12-12.html
+fe92744be07328c77dac4f860e21d75e4fbbaaf56bb804585af068ee8d305c89  receipt-2026-12-12.txt
 ```

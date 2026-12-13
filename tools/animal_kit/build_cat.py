@@ -38,7 +38,7 @@ TAIL = ("tail1", "tail2", "tail3", "tail4")
 
 
 class Rig:
-    def __init__(self, obj: bpy.types.Object):
+    def __init__(self, obj: bpy.types.Object) -> None:
         self.obj = obj
         inv = obj.matrix_world.to_3x3().inverted()
         self.fwd = (inv @ Vector((1, 0, 0))).normalized()
@@ -80,7 +80,13 @@ def bend(rig: Rig, deg: float) -> tuple:
     return (rig.lat, -deg)
 
 
-def legs(rig: Rig, front_l, front_r, back_l, back_r) -> dict:
+def legs(
+    rig: Rig,
+    front_l: tuple[float, float],
+    front_r: tuple[float, float],
+    back_l: tuple[float, float],
+    back_r: tuple[float, float],
+) -> dict:
     """Each argument (upper swing, lower bend) in degrees."""
     out = {}
     for side, (up, low) in (
