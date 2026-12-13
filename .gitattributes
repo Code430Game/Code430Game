@@ -1,0 +1,4 @@
+
+# Receipts and other hashed art files keep their exact bytes (tools/third_party_check.py)
+art/**/*.txt -text
+art/**/*.html -text

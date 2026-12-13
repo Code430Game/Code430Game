@@ -19,6 +19,7 @@ extends Node
 signal player_hit(hit: PlayerHit)  ## accepted hit on the locally owned target
 signal hurt(damage: float)  ## a member landed a lethal hit on the local player
 signal tagged(count: int)  ## a non-lethal hit (paint, water) marked the local player; the running count
+signal tripped(at: Vector3)  ## a cat tripped the local player at `at` (add-story-pack): a tumble, and a tag
 signal warned(text: String, at: Vector3)  ## the crew's shout at the start of a warning
 signal member_down(at: Vector3)
 ## A vehicle struck member `m` (add-car-strikes-on-foot): "stagger", "down" or "tagged".
@@ -236,18 +237,26 @@ func _make_member(f: Dictionary, turf_i: int, leader: bool, at: Vector3, seed: i
 	m.rig = CharacterRig.new()
 	m.rig.profile = p
 	m.add_child(m.rig)
+	var cat := str(variant(f).get("body", "")) == "cat"
+	if cat:
+		m.rig.visible = false  # kept for the code that poses people; the cat is what shows
+		m.animal = Animal.make("cat", Animal.coat_for(seed))
+		m.add_child(m.animal)
 	m.toughness = float(tun(f, "toughness", 100.0)) * (float((f.get("crew", {}) as Dictionary).get("leader_health", 2.0)) if leader else 1.0)
 	m.hp = m.toughness
 	var v := variant(f)
 	var share := float(v.get("ranged_share", 0.34))
-	m.role_ranged = str(v.get("ranged", "")) != "" and (leader or rng.randf() < share)
+	m.role_ranged = str(v.get("ranged", "")) != "" and (leader or rng.randf() < share) and not cat
 	m.held = HeldWeapon.new()
 	m.held.name = "HeldWeapon"
 	m.held.rig = m.rig
 	m.add_child(m.held)
-	m.weapon = weapon(str(v.get("ranged" if m.role_ranged else "melee", "")))
+	m.weapon = {} if cat else weapon(str(v.get("ranged" if m.role_ranged else "melee", "")))
 	m.held.set_weapon(m.weapon)
-	m.body = FactionBody.new(float(config.get("body_radius_m", 0.32)), float(config.get("body_height_m", 1.8)))
+	m.held.visible = not cat
+	var cat_cfg: Dictionary = config.get("cat", {})
+	m.body = FactionBody.new(float(cat_cfg.get("body_radius_m", 0.2)) if cat else float(config.get("body_radius_m", 0.32)),
+		float(cat_cfg.get("body_height_m", 0.4)) if cat else float(config.get("body_height_m", 1.8)))
 	m.body.member = m
 	m.add_child(m.body)
 	m.body.sensor.min_speed = float(config.get("strike_min_mps", 1.0))
@@ -535,6 +544,9 @@ func _step_member(m: GangMember, target: Node3D, delta: float) -> void:
 		return
 	m.state_t += delta
 	m.cooldown -= delta
+	if m.animal != null and m.sit_at != Vector3.INF:
+		_step_sitting_out(m, delta)
+		return
 	if _step_stagger(m, delta):
 		return
 	var t := turfs[m.turf_index]
@@ -545,12 +557,12 @@ func _step_member(m: GangMember, target: Node3D, delta: float) -> void:
 		GangMember.State.ALERT:
 			if target != null:
 				_face(m, target.global_position)
-			m.rig.advance(delta, 0.0)
+			_animate(m, delta, 0.0)
 		GangMember.State.ATTACK:
 			if target != null:
 				_attack(m, target, f, delta)
 			else:
-				m.rig.advance(delta, 0.0)
+				_animate(m, delta, 0.0)
 		GangMember.State.FLEE:
 			_go_to(m, home(t), float(config.get("run_speed_mps", 4.0)), delta)
 		GangMember.State.REGROUP:
@@ -558,13 +570,13 @@ func _step_member(m: GangMember, target: Node3D, delta: float) -> void:
 			if m.global_position.distance_to(h) > 2.5:
 				_go_to(m, h, float(config.get("patrol_speed_mps", 1.4)), delta)
 			else:
-				m.rig.advance(delta, 0.0)
+				_animate(m, delta, 0.0)
 
 
 func _patrol(m: GangMember, t: Turf, delta: float) -> void:
 	if m.pause_t > 0.0:
 		m.pause_t -= delta
-		m.rig.advance(delta, 0.0)
+		_animate(m, delta, 0.0)
 		return
 	if m.goal == Vector3.INF or m.global_position.distance_to(m.goal) <= float(config.get("waypoint_reach_m", 1.5)):
 		if m.goal != Vector3.INF:
@@ -611,7 +623,7 @@ func _go_to(m: GangMember, goal: Vector3, speed: float, delta: float) -> void:
 	m.global_position = at
 	if moving:
 		_face(m, goal)
-	m.rig.advance(delta, speed if moving else 0.0)
+	_animate(m, delta, speed if moving else 0.0)
 
 
 func _face(m: GangMember, at: Vector3) -> void:
@@ -638,7 +650,7 @@ func _attack(m: GangMember, target: Node3D, f: Dictionary, delta: float) -> void
 			_face(m, target.global_position)
 		else:
 			_face(m, target.global_position)
-			m.rig.advance(delta, 0.0)
+			_animate(m, delta, 0.0)
 		m.held.aiming = d <= float(config.get("fire_range_m", 24.0))
 		if m.cooldown <= 0.0 and d <= float(config.get("fire_range_m", 24.0)):
 			if _sees(m, target) and not _friend_in_line(m, target):
@@ -652,7 +664,7 @@ func _attack(m: GangMember, target: Node3D, f: Dictionary, delta: float) -> void
 		_go_to(m, target.global_position, float(config.get("run_speed_mps", 4.0)), delta)
 	else:
 		_face(m, target.global_position)
-		m.rig.advance(delta, 0.0)
+		_animate(m, delta, 0.0)
 		if m.cooldown <= 0.0:
 			_swing(m, target, f, w)
 
@@ -717,6 +729,9 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 
 func _swing(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 	m.cooldown = float(config.get("melee_rate_s", 0.9))
+	if m.animal != null:  # a cat pounces and trips instead
+		_trip(m, target)
+		return
 	if m.held != null:
 		if w.is_empty():
 			m.held.punch(0)
@@ -776,6 +791,115 @@ func _report_crime(m: GangMember, kind: String) -> void:
 		police.engage_gang(m)
 
 
+## ---- cats (add-story-pack: the clean Alley Cats) ----
+
+
+## Poses the rig as before; a cat also plays the clip for its movement, unless a one-shot
+## (Pounce, Flinch, Leap) is still on.
+func _animate(m: GangMember, delta: float, speed: float) -> void:
+	m.rig.advance(delta, speed)
+	if m.animal == null:
+		return
+	if m.clip_hold_t > 0.0:
+		m.clip_hold_t -= delta
+		return
+	var clip := "Run" if speed > 2.5 else ("Walk" if speed > 0.1 else ("Sit" if m.sit_at != Vector3.INF else "Idle"))
+	if m.animal.clip != clip:
+		m.animal.play(clip)
+
+
+func _one_shot(m: GangMember, clip: String, hold_s: float) -> void:
+	m.animal.play(clip, 0.05)
+	m.clip_hold_t = hold_s
+
+
+## A cat's attack: it pounces between the target's legs. The local player tumbles (`tripped`)
+## and it counts as a tag, as paint does: no damage, and no crime to report.
+func _trip(m: GangMember, target: Node3D) -> void:
+	_one_shot(m, "Pounce", float((config.get("cat", {}) as Dictionary).get("pounce_hold_s", 0.8)))
+	var driving := target != null and target.has_method("is_driving") and bool(target.call("is_driving"))
+	if targets.size() > 0 and target == targets[0] and not driving:  # nobody trips over a car
+		tags += 1
+		tagged.emit(tags)
+		var hit := PlayerHit.new("gang", "fist", m.global_position, 0.0, 0.0, tags, m)
+		hit.location = "legs"
+		player_hit.emit(hit)
+		tripped.emit(target.global_position)
+
+
+## Paint or water never lands on a cat: it flinches and dodges sideways. After
+## `dodges_before_sitting` dodges it runs to the turf's edge and sits there, out of the fight.
+func _dodge(m: GangMember, from: Vector3) -> void:
+	var cat_cfg: Dictionary = config.get("cat", {})
+	var hold := float(cat_cfg.get("flinch_hold_s", 0.4))
+	m.dodges += 1
+	_one_shot(m, "Flinch", hold)
+	m.cooldown = maxf(m.cooldown, hold + 0.3)
+	var away := m.global_position - from
+	away.y = 0.0
+	var side := Vector3(-away.z, 0.0, away.x).normalized() * (1.0 if m.seed % 2 == 0 else -1.0)
+	var space := m.get_world_3d().direct_space_state if m.is_inside_tree() else null
+	m.global_position += FootBlock.clip(space, m.global_position, side * float(cat_cfg.get("dodge_m", 1.4)),
+		float(cat_cfg.get("body_radius_m", 0.2)), _walk_exclude())  # never into a wall
+	if m.dodges >= int(cat_cfg.get("dodges_before_sitting", 3)):
+		_sit_out(m)
+
+
+## The cat leaves the fight for a spot on the turf's edge (the backup's edge point when there
+## is one out of sight, else straight out from the turf's middle).
+func _sit_out(m: GangMember) -> void:
+	var edge := _edge_point(m.turf_index)
+	if edge == Vector3.INF:
+		var r := turfs[m.turf_index].bounds()
+		var c := r.get_center()
+		var out := Vector2(m.global_position.x, m.global_position.z) - c
+		if out.is_zero_approx():
+			out = Vector2.RIGHT
+		var e := c + out.normalized() * maxf(r.size.x, r.size.y) * 0.5
+		edge = Vector3(e.x, m.global_position.y, e.y)
+	m.sit_at = edge
+	m.sit_t = INF
+
+
+func _step_sitting_out(m: GangMember, delta: float) -> void:
+	if Vector2(m.global_position.x, m.global_position.z).distance_to(Vector2(m.sit_at.x, m.sit_at.z)) > 0.8:
+		_go_to(m, m.sit_at, float((config.get("cat", {}) as Dictionary).get("run_mps", 3.6)), delta)
+		return
+	_animate(m, delta, 0.0)
+	m.sit_t -= delta
+	if m.sit_t <= 0.0:  # a startled cat has paused long enough: back to the turf, and the fight
+		m.sit_at = Vector3.INF
+		m.sit_t = INF
+		m.goal = Vector3.INF
+		_set_state(m, _member_state_for(int(_crews[m.turf_index]["state"])))
+
+
+## Something burst at `at` (a paint balloon, once there are thrown weapons): every cat within
+## `startle_m` leaps away from it to a spot `startle_leap_m` off, pauses `startle_pause_s` and
+## comes back. Returns how many cats it startled. People are not startled.
+func startle(at: Vector3, radius: float = -1.0) -> int:
+	if mirror:
+		return 0
+	var cat_cfg: Dictionary = config.get("cat", {})
+	if radius < 0.0:
+		radius = float(cat_cfg.get("startle_m", 6.0))
+	var n := 0
+	for m in members:
+		if m.animal == null or m.in_car or not m.in_fight():
+			continue
+		var away := m.global_position - at
+		away.y = 0.0
+		if away.length() > radius:
+			continue
+		if away.is_zero_approx():
+			away = Vector3.RIGHT.rotated(Vector3.UP, float(m.seed))
+		_one_shot(m, "Leap", 0.7)
+		m.sit_at = at + away.normalized() * float(cat_cfg.get("startle_leap_m", 8.0))
+		m.sit_t = float(cat_cfg.get("startle_pause_s", 4.0))
+		n += 1
+	return n
+
+
 ## ---- hits on members ----
 
 
@@ -793,6 +917,12 @@ func hit_member(m: GangMember, w: Dictionary, pos: Vector3, from: Vector3, cue: 
 		return "sent"
 	if not in_fight(m):
 		return ""
+	if m.animal != null:  # a cat dodges; the crew still turns on whoever threw it
+		var cs := int(_crews[m.turf_index]["state"])
+		if cs != Crew.FLEE and cs != Crew.REGROUP:
+			_set_crew(m.turf_index, Crew.ATTACK)
+		_dodge(m, from)
+		return "dodged"
 	var kind := str(w.get("impact", ""))
 	var key := "kick" if str(w.get("move", "")) == "kick" else kind
 	var crew := _crews[m.turf_index]
@@ -851,6 +981,10 @@ func strike_member(m: GangMember, vehicle: Node3D, velocity: Vector3, closing: f
 		return ""
 	if not in_fight(m):
 		return ""
+	if m.animal != null:  # a cat leaps clear of a car and doesn't come back
+		_one_shot(m, "Leap", 0.7)
+		_sit_out(m)
+		return "leapt"
 	# The crew turns on a driver it can fight: one of its targets. A guest is not one yet (the
 	# crews fight only the host's player in co-op, add-coop-multiplayer 6.9), so a guest's
 	# strike (`by_guest`) does not send them at the host.
@@ -1449,7 +1583,7 @@ func snapshot(around: Vector3, radius: float) -> PackedFloat32Array:
 		if not is_instance_valid(m) or m.global_position.distance_to(around) > radius:
 			continue
 		var fwd := -m.global_basis.z
-		out.append_array(PackedFloat32Array([float(m.turf_index), float(m.faction_index), float(m.seed), 1.0 if m.leader else 0.0, m.global_position.x, m.global_position.y, m.global_position.z, atan2(fwd.x, fwd.z), float(m.state), 1.0 if m.in_car else 0.0]))
+		out.append_array(PackedFloat32Array([float(m.turf_index), float(m.faction_index), float(m.seed), 1.0 if m.leader else 0.0, m.global_position.x, m.global_position.y, m.global_position.z, atan2(fwd.x, fwd.z), float(m.state), float((1 if m.in_car else 0) | (2 if m.sit_at != Vector3.INF and m.sit_at.is_finite() else 0))]))
 	return out
 
 
@@ -1482,10 +1616,13 @@ func apply_snapshot(data: PackedFloat32Array) -> void:
 				_hold_pose(m, _hand_up_pose(), {})
 			else:
 				_release_pose(m)
-			m.rig.visible = state != GangMember.State.DOWN
-		m.in_car = data[k + 9] > 0.5
+			m.rig.visible = state != GangMember.State.DOWN and m.animal == null
+		var flags := int(data[k + 9])  # 1: riding the car; 2: a cat sitting out
+		m.in_car = flags & 1 != 0
 		m.visible = not m.in_car
-		m.rig.advance(1.0 / 15.0, moved * 15.0)
+		if m.animal != null:
+			m.sit_at = pos if flags & 2 != 0 else Vector3.INF
+		_animate(m, 1.0 / 15.0, moved * 15.0)
 		k += SNAPSHOT_STRIDE
 	for m in members.duplicate():
 		if not seen.has(m.seed):

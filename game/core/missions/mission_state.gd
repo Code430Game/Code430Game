@@ -64,6 +64,11 @@ func tick(world: MissionWorld, delta: float) -> Array[Dictionary]:
 				everyone = false
 		if everyone:
 			return out + _fail("caught")
+	# Tripped by a cat: the item flies a few metres; it's no catch, so nothing fails
+	if holder != 0 and world.tripped.has(holder):
+		item_at = world.tripped[holder]
+		out.append({"event": "dropped", "peer": holder, "at": item_at})
+		holder = 0
 	# A dropped item is picked up again by anyone in reach
 	var g := mission.grab_index()
 	if holder == 0 and item_at != Vector3.INF and (g < 0 or step > g):

@@ -1,0 +1,10 @@
+Receipt: the licence as published on the pack's itch.io page, captured 2026-12-12.
+(The full saved page is in farm-animals-pug.zip in the farm-animals-pug-v1 release of
+https://github.com/Code430Packs/Art-Sources; this is an inert text copy of the parts that matter.)
+
+URL:     https://quaternius.itch.io/lowpoly-animated-animals
+Title:   LowPoly Animated Animals by Quaternius
+Creator: Quaternius (https://quaternius.com)
+Text:    "6 Animated Animals with Death, Idle, Jump, Run and Walk animations in FBX, OBJ and
+          Blend format. CC0 License https://creativecommons.org/publicdomain/zero/1.0/"
+Licence: CC0 1.0 Universal

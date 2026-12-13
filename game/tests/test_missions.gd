@@ -169,6 +169,28 @@ func test_the_bone_drops_when_its_carrier_is_busted_and_the_other_player_finishe
 	assert_array(_events(s.tick(w, 0.1))).contains_exactly(["succeeded"])
 
 
+func test_a_cats_trip_throws_the_bone_ahead_and_fails_nothing() -> void:
+	var s := _grab_escape()
+	var w := MissionWorld.new()
+	w.positions = {1: Vector3(100, 0, 0)}
+	w.interacting = [1]
+	s.tick(w, 0.1)
+	w.interacting = []
+	assert_int(s.holder).is_equal(1)
+	w.tripped = {1: Vector3(103, 0, 0)}
+	var ev := s.tick(w, 0.1)
+	assert_array(_events(ev)).contains(["dropped"])
+	assert_bool(s.active()).is_true()  # alone and tripped: still going, unlike a catch
+	assert_that(s.item_at).is_equal(Vector3(103, 0, 0))
+	w.tripped = {}
+	w.interacting = [1]
+	s.tick(w, 0.1)
+	assert_int(s.holder).is_equal(0)  # 3 m off: beyond reach from where they fell
+	w.positions[1] = Vector3(102.5, 0, 0)
+	s.tick(w, 0.1)
+	assert_int(s.holder).is_equal(1)  # a step to it and it's theirs again
+
+
 func test_everyone_caught_at_once_fails() -> void:
 	var s := _grab_escape()
 	var w := MissionWorld.new()

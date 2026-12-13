@@ -64,6 +64,7 @@ var look_locked: bool = false
 var input_locked: bool = false
 ## Seconds left held in place (a police net in clean): no moving, no weapons.
 var stuck_s: float = 0.0
+var tumble_s: float = 0.0  # down after a cat's trip (add-story-pack): no moving or jumping; not a net
 var _net_wrap: PoliceNetVisual
 var _net_duration_s: float = 0.0
 var _net_tap_cut_s: float = 0.0
@@ -225,6 +226,13 @@ func apply_police_net(seconds: float, tap_cut_s: float, immunity_s: float) -> bo
 	_fit_net_wrap()
 	_net_wrap.show()
 	return true
+
+
+## A cat tripped the player (add-story-pack): down for `seconds` (no net, no damage; the hit
+## feedback shows the fall). A net already holding them is left alone.
+func tumble(seconds: float) -> void:
+	if not is_driving():
+		tumble_s = maxf(tumble_s, seconds)
 
 
 ## The fraction of the original net timer remaining, for the local HUD.
@@ -404,10 +412,11 @@ func _move(delta: float) -> void:
 	var wading := is_wading()
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif jump_pressed and not was_netted and not wading:
+	elif jump_pressed and not was_netted and not wading and tumble_s <= 0.0:
 		velocity.y = config.jump_velocity(_gravity)
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if stuck_s > 0.0:
+	tumble_s = maxf(0.0, tumble_s - delta)
+	if stuck_s > 0.0 or tumble_s > 0.0:
 		input = Vector2.ZERO
 		velocity.x = 0.0
 		velocity.z = 0.0

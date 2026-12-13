@@ -29,11 +29,19 @@ var held: HeldWeapon
 var body: FactionBody
 var ragdoll: CharacterRagdoll
 var foot_ground: FootGround
+## A cat (add-story-pack): the Animal shown instead of the rig (which stays, hidden, for the
+## code that poses people), how many times it has dodged, and where it sits out once it has
+## dodged enough (INF while it is still in it).
+var animal: Animal
+var dodges: int = 0
+var sit_at: Vector3 = Vector3.INF
+var sit_t: float = INF  # seconds left sitting out once there (INF: for good)
+var clip_hold_t: float = 0.0  # a one-shot clip (Pounce, Flinch, Leap) is playing
 
 
 ## True while the member is still in the fight (not down, tagged out or walking back).
 func in_fight() -> bool:
-	return state <= State.REGROUP
+	return state <= State.REGROUP and sit_at == Vector3.INF
 
 
 func state_name() -> String:

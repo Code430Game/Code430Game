@@ -1,7 +1,7 @@
 class_name MissionItem
 extends RefCounted
-## Simple stand-in meshes for mission things (add-story-pack): the bone, a package, and a dog
-## until the pug model lands. Built in code, so a story pack names a model and ships no mesh.
+## Simple meshes for mission things (add-story-pack): the bone and a package. Built in code, so a
+## story pack names a model and ships no mesh. (The dog is an Animal: the Quaternius pug.)
 
 
 static func make(model: String) -> Node3D:
@@ -18,16 +18,6 @@ static func make(model: String) -> Node3D:
 			var box := BoxMesh.new()
 			box.size = Vector3(0.35, 0.25, 0.3)
 			root.add_child(_part(box, _mat(Color(0.6, 0.45, 0.28)), Vector3.ZERO))
-		"dog":
-			# A sitting pug-ish shape until the Quaternius pug is imported
-			var fur := _mat(Color(0.78, 0.66, 0.48))
-			var face := _mat(Color(0.2, 0.17, 0.15))
-			root.add_child(_part(_sphere(0.17), fur, Vector3(0, 0.2, 0.05)))
-			root.add_child(_part(_sphere(0.13), fur, Vector3(0, 0.42, -0.06)))
-			root.add_child(_part(_sphere(0.07), face, Vector3(0, 0.4, -0.17)))
-			for x in [-0.08, 0.08]:
-				root.add_child(_part(_sphere(0.045), face, Vector3(x, 0.53, -0.04)))
-				root.add_child(_part(_cyl(0.03, 0.18), fur, Vector3(x, 0.09, -0.08)))
 	return root
 
 

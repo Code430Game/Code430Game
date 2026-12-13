@@ -27,7 +27,7 @@ func _ready() -> void:
 	_rig.profile = profile
 	add_child(_rig)
 	if companion == "dog":
-		var dog := MissionItem.make("dog")
+		var dog := Animal.make("pug")
 		dog.name = "Companion"
 		dog.position = Vector3(0.7, 0.0, 0.2)
 		add_child(dog)
