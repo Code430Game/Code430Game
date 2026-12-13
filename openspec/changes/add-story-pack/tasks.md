@@ -3,7 +3,7 @@
 - [x] 1.1a `stories.schema.v1.json`; validator: gates name known ids, no cycles, at most one main story per pack; tests
 - [x] 1.2 `packs/code430-story-the-bone`: manifest (v1, story section, dependency on the Ottawa pack, `supported_modes` all three), one main story with "The Bone" (clean, gritty and dystopia variants); validator green
 - [x] 1.3 The Alley Cats: the pack's `factions.v0.json` (gritty street gang, dystopia Alley Cat Recovery, clean cats) and their turf in Centretown; validator green (data done; the cat bodies arrive with 1.4 and 1.5)
-- [ ] 1.4 The dog: Quaternius's Pug (Farm Animals Animated, CC0) with its receipt; the cat: J-Toastie's Cat (CC-BY, credited in `LICENSE-ASSETS`), animated by us in Blender: walk, run, pounce, flinch, leap, sit; the inner ears recoloured from purple to a natural pink, and a few coat colours so a gang isn't identical
+- [x] 1.4 The dog: Quaternius's Pug (Farm Animals Animated, CC0) with its receipt; the cat: J-Toastie's Cat (CC-BY, credited in `LICENSE-ASSETS`), animated by us in Blender: walk, run, pounce, flinch, leap, sit; the inner ears recoloured from purple to a natural pink, and a few coat colours so a gang isn't identical (`scripts/build-animals.sh`, `tools/animal_kit/`; five coats; sources in Art-Sources `farm-animals-pug-v1` and `jtoastie-cat-v1`)
 - [ ] 1.5 Animal crews: cats trip (tumble, no damage, the item drops, counts as a tag); paint and water make a cat flinch and dodge, then run after a few; a paint balloon nearby sends cats leaping to a clean spot to pause; tests
 
 ## 2. Runner

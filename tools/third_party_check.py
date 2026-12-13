@@ -3,8 +3,9 @@
     uv run python third_party_check.py <repo>
 
 Rules (adopt-art-kit, design.md "Licensing"):
-- every pack folder under art/<author>/<pack>/ has a SOURCE.md that says "License: CC0" and
-  either carries the pack's own License.txt or a "## Receipt" section with the links;
+- every pack folder under art/<author>/<pack>/ has a SOURCE.md that says "License: CC0" (or
+  "License: CC-BY" with a "Credit:" line that LICENSE-ASSETS repeats word for word) and either
+  carries the pack's own License.txt or a "## Receipt" section with the links;
 - every other file in the folder is listed in SOURCE.md with its sha256, and the hash matches,
   so a file can't be swapped or added without a record;
 - every folder in game/assets/ holding models (.glb, .gltf) has a SOURCE.md saying where they
@@ -35,7 +36,14 @@ def check_pack(folder: Path, repo: Path) -> list[str]:
         return [f"{rel}: no SOURCE.md"]
     text = source.read_text(encoding="utf-8")
     problems = []
-    if not re.search(r"License:\s*CC0", text):
+    if re.search(r"License:\s*CC-BY", text):
+        credit = re.search(r"^- Credit:\s*(.+?)\s*$", text, re.MULTILINE)
+        assets = repo / "LICENSE-ASSETS"
+        if credit is None:
+            problems.append(f"{rel}/SOURCE.md: CC-BY without a '- Credit:' line")
+        elif not assets.exists() or credit.group(1) not in assets.read_text(encoding="utf-8"):
+            problems.append(f"{rel}: the credit '{credit.group(1)}' is not in LICENSE-ASSETS")
+    elif not re.search(r"License:\s*CC0", text):
         problems.append(f"{rel}/SOURCE.md: no 'License: CC0' line")
     has_licence = any((folder / n).exists() for n in RECEIPT_FILES - {"SOURCE.md"})
     if not has_licence and "## Receipt" not in text:

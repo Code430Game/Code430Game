@@ -17,6 +17,22 @@
       "asset": "universal-animation-library-2-standard.zip",
       "sha256": "73bbe9efb5e72c347b269b494483f44c85a7820ef439e9cb9efe9a6915f2a624",
       "files": ["UAL2_Standard.glb"]
+    },
+    {
+      "folder": "art/quaternius/farm_animals",
+      "repo": "Code430Packs/Art-Sources",
+      "tag": "farm-animals-pug-v1",
+      "asset": "farm-animals-pug.zip",
+      "sha256": "7b9f0e3c9331bfeeb42d7a56b755068792112d39aae2826b65d31947204b65f8",
+      "files": ["Pug.blend"]
+    },
+    {
+      "folder": "art/j_toastie/cat",
+      "repo": "Code430Packs/Art-Sources",
+      "tag": "jtoastie-cat-v1",
+      "asset": "jtoastie-cat.zip",
+      "sha256": "8c3a52f1119d5aa3dd93199b51dfda80230dd4d00b4c5c23d6196d8c91075eb4",
+      "files": ["Cat.glb"]
     }
   ]
 }

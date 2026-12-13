@@ -78,3 +78,5 @@ packs/.fetched/
 # Source art fetched from Code430Packs/Art-Sources (art-sources.lock.json, scripts/fetch-art.sh);
 # its SOURCE.md and licence stay committed
 art/quaternius/universal_animation_library*/*.glb
+art/quaternius/farm_animals/*.blend
+art/j_toastie/cat/*.glb
