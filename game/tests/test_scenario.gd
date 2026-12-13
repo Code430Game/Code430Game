@@ -172,3 +172,41 @@ func test_an_orbit_circles_the_actor_and_looks_at_it() -> void:
 	var at1: Dictionary = CameraTrack.sample([key], 1.0, resolve)  # a quarter turn on
 	assert_vector(at1["pos"]).is_equal_approx(Vector3(15, 2, 10), Vector3.ONE * 0.01)
 	assert_array(Array(Scenario.from_dict({"schema_version": 1, "id": "o", "length_s": 1, "steps": [], "camera": [key]}).errors())).is_empty()
+
+
+func test_the_other_player_is_a_stand_in_dressed_as_their_part() -> void:
+	var p2 := {"body": 1, "hair_colour": 2}
+	var s := _scenario([], [], {"plays_as": "player2"})
+	var r := _runner(s)
+	var local: Node3D = auto_free(Node3D.new())
+	r.world.add_child(local)
+	r.world.set("_player", local)
+	r.cast = {"player1": CharacterProfile.normalise({"body": 0}), "player2": CharacterProfile.normalise(p2)}
+	assert_object(r.resolve("player2")).is_same(local)
+	var stand_in := r.resolve("player1")
+	assert_object(stand_in).is_instanceof(RemotePlayer)
+	assert_object(r.resolve("player1")).is_same(stand_in)  # built once
+
+
+func test_the_stand_in_runs_to_its_goal_then_the_route_is_done() -> void:
+	var r := _runner(_scenario([
+		{"do": "place", "actor": "player2", "at": [0, 0, 0]},
+		{"do": "run_to", "actor": "player2", "to": [0, 0, -9.6], "wait": true},
+		{"do": "set_style", "style": "dystopia"},
+	]))
+	ContentMode.set_mode("clean", false)
+	for i in range(60):  # one second
+		r._physics_process(1.0 / 60.0)
+	assert_float(r._partner_at.z).is_equal_approx(-4.8, 0.05)
+	assert_float(r._partner_yaw).is_equal_approx(0.0, 0.01)  # facing -z, where it runs
+	for i in range(70):
+		r._physics_process(1.0 / 60.0)
+	r._process(0.0)
+	assert_vector(r._partner_at).is_equal_approx(Vector3(0, 0, -9.6), Vector3.ONE * 0.01)
+	assert_str(ContentMode.current).is_equal("dystopia")  # the wait ended with the run
+
+
+func test_the_local_player_is_not_walked_by_the_scenario() -> void:
+	var r := _runner(_scenario([{"do": "walk_to", "actor": "player1", "to": [5, 0, 5]}]))
+	assert_str(r.lines[r.lines.size() - 1]).contains("skipped")
+	assert_bool(r._routes.is_empty()).is_true()

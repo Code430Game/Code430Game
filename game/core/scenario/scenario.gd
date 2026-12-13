@@ -14,6 +14,8 @@ const ACTIONS := {
 	"place": ["actor", "at"],
 	"fly_route": ["points"],
 	"drive_route": ["points"],
+	"walk_to": ["actor", "to"],
+	"run_to": ["actor", "to"],
 	"radio": ["station"],
 	"radio_skip": [],
 	"wanted": ["stars"],
@@ -24,7 +26,7 @@ const ACTIONS := {
 ## Events `until` can wait for.
 const EVENTS: PackedStringArray = ["busted", "route_done", "arrived"]
 ## Actors a step or the camera can name.
-const ACTORS: PackedStringArray = ["player1", "car", "helicopter"]
+const ACTORS: PackedStringArray = ["player1", "player2", "car", "helicopter"]
 
 var data: Dictionary = {}
 var path: String = ""

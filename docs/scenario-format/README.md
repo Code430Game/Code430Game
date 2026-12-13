@@ -31,13 +31,17 @@ are instant. The render ends when every step is done, or at `length_s`.
 | `place` | `actor`, `at`, `yaw_deg` or `face` | Puts an actor there, turned by `yaw_deg` or toward `face`; the helicopter is held in the air |
 | `fly_route` | `points`, `speed_mps`, `wait` | The helicopter flies a smooth path through the points, banking into turns |
 | `drive_route` | `points`, `speed_kph`, `stop`, `wait` | The car drives through the points, then stops |
+| `walk_to` / `run_to` | `actor`, `to`, `speed_mps`, `wait` | The other player (not the one the scenario `plays_as`) walks or runs straight there on the ground |
 | `radio` | `station` | Tunes the car radio |
 | `radio_skip` | `by`, `style` | Skips stations; with `style`, the style flips with the skip |
 | `wanted` | `stars` | Sets the wanted level |
 | `enter_vehicle` / `exit_vehicle` | `vehicle` | Player 1 gets in or out |
 | `still` | `name` | Saves the frame as `<name>.png` in `--stills` |
 
-Actors are `player1`, `car` (the start car) and `helicopter`.
+Actors are `player1`, `player2`, `car` (the start car) and `helicopter`. The player the
+scenario `plays_as` (default `player1`) is the local player, whom the game moves (the police
+catch them, the car carries them); the other is a stand-in, dressed as their part of the cast,
+that only the scenario moves (`place`, `walk_to`, `run_to`).
 
 ## Camera
 

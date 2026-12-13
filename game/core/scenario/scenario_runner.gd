@@ -3,6 +3,8 @@ extends Node
 ## Plays a Scenario in a running world (add-trailer-scenarios): its steps one after another,
 ## each a goal the game carries out with its own systems, and its camera track alongside.
 ## `wait`, `until` and routes with `"wait": true` hold the next step; everything else is instant.
+## Steps name the players by part: the one the scenario `plays_as` is the local player, run by
+## the game; the other is a stand-in (a co-op replica body) the runner walks and runs itself.
 ## `world` is the play testbed (or a stand-in in tests): `_player`, `_car`, `_police`, `_radio`,
 ## `_wanted`, `_day_night`, `_fixed_cam`, `hud_hidden`, `scenario_anchors`.
 
@@ -32,6 +34,13 @@ var _cam: Camera3D
 var _heli: FlyableHelicopter
 var _routes: Dictionary = {}  # actor -> route state
 var _stills: PackedStringArray = PackedStringArray()
+var cast: Dictionary = {}  # player1/player2 -> character profile (TrailerCast); empty: a seeded stand-in
+var _partner: RemotePlayer
+var _partner_at := Vector3.ZERO  # where the stand-in is now (its body shows a little behind)
+var _partner_yaw := 0.0
+const WALK_MPS := 1.5
+const RUN_MPS := 4.8
+const STEP_UP_M := 0.6  # the stand-in steps up at most this much at once
 
 
 func setup(w: Node, s: Scenario) -> void:
@@ -74,13 +83,53 @@ func camera() -> Camera3D:
 ## The node a step or camera key names, or null.
 func resolve(actor: String) -> Node3D:
 	match actor:
-		"player1":
-			return world.get("_player")
+		"player1", "player2":
+			return world.get("_player") if actor == scenario.plays_as() else _partner_body(actor)
 		"car":
 			return world.get("_car")
 		"helicopter":
 			return _helicopter()
 	return null
+
+
+## The other player's stand-in: built on first use, dressed as their part of the cast.
+func _partner_body(role: String) -> RemotePlayer:
+	if _partner == null:
+		var profile: Dictionary = cast.get(role, {})
+		if profile.is_empty():
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash("scenario-partner-" + role)
+			profile = CharacterProfile.random(rng)
+		_partner = RemotePlayer.new()
+		_partner.name = "ScenarioPartner"
+		world.add_child(_partner)
+		_partner.setup(2, Color.WHITE, profile)
+		var p: Node3D = world.get("_player")
+		var at: Vector3 = p.global_position + Vector3(1.5, 0.0, 0.0) if p != null else Vector3.ZERO
+		_partner.global_position = at
+		_set_partner(at, 0.0)
+	return _partner
+
+
+## Puts the stand-in at `at` facing `yaw`; it shows where its newest sample says.
+func _set_partner(at: Vector3, yaw: float) -> void:
+	_partner_at = at
+	_partner_yaw = yaw
+	_partner.push_state(false, Transform3D(Basis(Vector3.UP, yaw), at), Transform3D.IDENTITY)
+
+
+## The ground under `p`: the first surface down from a step's height above it (so a kerb or
+## stair is climbed but a roof or tree overhead is not), else `p`.
+func _ground(p: Vector3) -> Vector3:
+	if not world is Node3D or not (world as Node3D).is_inside_tree():
+		return p
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * STEP_UP_M, p + Vector3.DOWN * 30.0)
+	var player: Node = world.get("_player")
+	if player is CollisionObject3D:
+		q.exclude = [(player as CollisionObject3D).get_rid()]
+	var hit := space.intersect_ray(q)
+	return hit["position"] if not hit.is_empty() else p
 
 
 func _helicopter() -> FlyableHelicopter:
@@ -113,14 +162,19 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _partner != null and not _routes.has(_partner_role()):
+		_set_partner(_partner_at, _partner_yaw)
 	if not playing:
 		return
 	for actor: String in _routes.keys():
 		var r: Dictionary = _routes[actor]
-		if str(r["kind"]) == "fly":
-			_step_fly(r, delta)
-		else:
-			_step_drive(r)
+		match str(r["kind"]):
+			"fly":
+				_step_fly(r, delta)
+			"foot":
+				_step_foot(r, delta)
+			_:
+				_step_drive(r)
 		if bool(r.get("done", false)):
 			_routes.erase(actor)
 			_events["route_done"] = true
@@ -193,6 +247,16 @@ func _do(s: Dictionary) -> void:
 			_routes[actor] = {"kind": "drive", "points": _points(s["points"]), "i": 0, "kph": float(s.get("speed_kph", 40.0)), "stop": bool(s.get("stop", true))}
 			if bool(s.get("wait", false)):
 				_hold_route = actor
+		"walk_to", "run_to":
+			var actor := str(s["actor"])
+			if actor == scenario.plays_as():
+				log_line("%s: the local player is the game's to move; skipped" % s["do"])
+			else:
+				_partner_body(actor)
+				var mps := float(s.get("speed_mps", WALK_MPS if str(s["do"]) == "walk_to" else RUN_MPS))
+				_routes[actor] = {"kind": "foot", "to": Scenario.vec3(s["to"]), "mps": mps}
+				if bool(s.get("wait", false)):
+					_hold_route = actor
 		"radio":
 			var radio: Node = world.get("_radio")
 			if radio != null:
@@ -233,8 +297,11 @@ func _place(actor: String, at: Vector3, yaw: float) -> void:
 				car.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
 				if car is RigidBody3D:
 					(car as RigidBody3D).linear_velocity = Vector3.ZERO
-		"player1":
-			if world.has_method("_place_player"):
+		"player1", "player2":
+			if actor != scenario.plays_as():
+				_partner_body(actor)
+				_set_partner(_ground(at), yaw)
+			elif world.has_method("_place_player"):
 				world.call("_place_player", at, yaw)
 			else:
 				var p: Node3D = world.get("_player")
@@ -324,6 +391,23 @@ func _step_fly(r: Dictionary, delta: float) -> void:
 		r["done"] = true
 
 
+## The stand-in walks or runs straight to its goal on the ground, turning to face where it goes.
+func _step_foot(r: Dictionary, delta: float) -> void:
+	if _partner == null:
+		r["done"] = true
+		return
+	var here := _partner_at
+	var to: Vector3 = r["to"]
+	var flat := Vector3(to.x - here.x, 0.0, to.z - here.z)
+	var step := float(r["mps"]) * delta
+	if flat.length() <= step:
+		_set_partner(_ground(Vector3(to.x, here.y, to.z)), _partner_yaw)
+		r["done"] = true
+		return
+	var next := here + flat.normalized() * step
+	_set_partner(_ground(next), atan2(-flat.x, -flat.z))
+
+
 ## Steers the car to each waypoint in turn at the route's speed, then stops there.
 func _step_drive(r: Dictionary) -> void:
 	var car: Node3D = world.get("_car")
@@ -351,6 +435,10 @@ func _step_drive(r: Dictionary) -> void:
 		car.set("override_brake", 0.4)
 
 
+func _partner_role() -> String:
+	return "player1" if scenario.plays_as() == "player2" else "player2"
+
+
 ## The streamer and traffic build around the camera as well as the player.
 func _anchor() -> void:
 	if _cam == null:
@@ -358,6 +446,8 @@ func _anchor() -> void:
 	var anchors := PackedVector3Array([_cam.global_position])
 	if _heli != null:
 		anchors.append(_heli.global_position)
+	if _partner != null:
+		anchors.append(_partner_at)
 	world.set("scenario_anchors", anchors)
 
 

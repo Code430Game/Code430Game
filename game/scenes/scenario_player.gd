@@ -24,6 +24,7 @@ var _dry_run: bool = false
 var _cast_version: String = ""
 var _trace: float = 0.0
 var _sidecar_data: Dictionary = {}
+var _cast: Dictionary = {}
 var _watchdog: Thread
 var _cast_file: String = ""
 
@@ -79,15 +80,16 @@ func _play() -> void:
 		return
 	if _cast_version != "":
 		var file := _cast_file if _cast_file != "" else ProjectSettings.globalize_path("res://../trailer/cast.json")
-		var cast := TrailerCast.for_version(file, _cast_version)
-		if cast.is_empty():
+		_cast = TrailerCast.for_version(file, _cast_version)
+		if _cast.is_empty():
 			_fail("no valid cast for %s in %s" % [_cast_version, file])
 			return
 		var player: Node = bed.get("_player")
-		player.apply_profile(cast[scenario.plays_as()])
+		player.apply_profile(_cast[scenario.plays_as()])
 	runner = ScenarioRunner.new()
 	runner.name = "ScenarioRunner"
 	runner.stills_dir = _stills
+	runner.cast = _cast
 	runner.trace_every_s = _trace
 	runner.setup(bed, scenario)
 	add_child(runner)

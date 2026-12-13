@@ -74,6 +74,7 @@
     "actor": {
       "enum": [
         "player1",
+        "player2",
         "car",
         "helicopter"
       ]
@@ -101,6 +102,8 @@
             "place",
             "fly_route",
             "drive_route",
+            "walk_to",
+            "run_to",
             "radio",
             "radio_skip",
             "wanted",
@@ -147,6 +150,10 @@
         "at": {
           "$ref": "#/$defs/point"
         },
+        "to": {
+          "$ref": "#/$defs/point",
+          "description": "walk_to / run_to: where to go (a straight line on the ground)."
+        },
         "yaw_deg": {
           "type": "number"
         },
@@ -163,7 +170,7 @@
         },
         "speed_mps": {
           "type": "number",
-          "description": "fly_route speed."
+          "description": "fly_route, walk_to, run_to: speed (defaults 30, 1.5, 4.8)."
         },
         "speed_kph": {
           "type": "number",
