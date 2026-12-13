@@ -12,7 +12,7 @@
 - [x] 2.3 Markers: map renderer overlay, minimap edge-clamped ring, overview map ring, world beam; tests on the clamping maths (drawn by the minimap and overview map over the renderer's texture; givers show as small blue rings)
 - [x] 2.3a `grab` and `escape` steps; the item drops when its holder is busted or downed; tests (in single player, busted alone fails the mission: everyone is caught)
 - [x] 2.3b `story_progress.gd`: gates, story-complete card, play-log event, `story_completed` signal, `user://progress.json`; tests
-- [ ] 2.4 Co-op: host-owned state, reliable `mission_state`, `mission_interact`, holder-leaves fails; test with two sessions in the existing coop test harness
+- [x] 2.4 Co-op: host-owned state, reliable `mission_state`, `mission_interact`, holder-leaves fails; test with two sessions in the existing coop test harness (host and guest runners joined in `test_mission_coop.gd`, plus a real host and guest on the Mac; as the design says, a holder who leaves drops the item where they were and the others can finish)
 
 ## 3. Verification
 - [ ] 3.1 Mac screenshots: the owner and dog, dialogue box, beam over the turf, minimap ring, the story-complete card; the same mission in all three tones

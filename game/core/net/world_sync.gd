@@ -22,6 +22,8 @@ var police: PoliceManager
 ## The factions (add-hostile-gang): the host's members ride to guests as snapshots.
 var factions: FactionManager
 var player_sync: PlayerSync
+## Story missions (add-story-pack 2.4): the host runs them; guests mirror. Set before _ready.
+var missions: MissionRunner
 var day_night: DayNight
 var weather: WeatherController  # the host's goes out with the clock; a guest's mirrors it
 var config: Dictionary = {}
@@ -37,6 +39,11 @@ func _ready() -> void:
 	Session.peer_left.connect(_on_peer_left)
 	if player_sync != null:
 		player_sync.remote_leaving.connect(_on_remote_leaving)
+	if missions != null:
+		missions.send = _mission_send
+		missions.remotes = _mission_remotes
+		Session.joined.connect(func(_info: Dictionary) -> void: missions.set_mirror(true, multiplayer.get_unique_id()))
+		Session.session_ended.connect(func() -> void: missions.set_mirror(false, Players.LOCAL_PEER_ID))
 
 
 func _process(delta: float) -> void:
@@ -148,6 +155,8 @@ func _stall_taken(key: String) -> void:
 ## Host: a guest joined; send it the stalls already emptied this session (after its welcome,
 ## on the same reliable channel).
 func _on_peer_joined(id: int, _info: Dictionary) -> void:
+	if Session.is_host() and id != 1 and missions != null:
+		_mission_state.rpc_id(id, missions.snapshot(), [])
 	if not Session.is_host() or id == 1 or parked == null:
 		return
 	var keys := taken_stalls()
@@ -304,6 +313,8 @@ func _grant_helicopter(transform: Transform3D) -> void:
 ## (the replica's last place), and is anyone's to take. PlayerSync raises this before it frees
 ## the replica; Session.peer_left alone reached here after the replica was already gone.
 func _on_remote_leaving(id: int, r: RemotePlayer) -> void:
+	if Session.is_host() and missions != null:
+		missions.remote_left(id, r.controlled_position())  # before the replica goes
 	if not Session.is_host() or police == null:
 		return
 	if r.driving and r.vehicle_id() == RemotePlayer.HELICOPTER_ID:
@@ -314,5 +325,64 @@ func _on_remote_leaving(id: int, r: RemotePlayer) -> void:
 
 ## Host: whatever the replica said, the leaving peer no longer flies anything.
 func _on_peer_left(id: int) -> void:
+	if Session.is_host() and missions != null:
+		missions.remote_left(id)
 	if Session.is_host() and police != null and police.guest_pilot_peer == id:
 		police.guest_pilot_peer = 0
+
+
+# --- story missions (add-story-pack 2.4) ---
+
+## The runner's `send`: the host sends the state to every guest; a guest sends its requests
+## ("start", "interact", "caught", "status") to the host. Nothing goes out when alone.
+func _mission_send(what: String, args: Array) -> void:
+	if not Session.connected:
+		return
+	if what == "state":
+		if Session.is_host():
+			_mission_state.rpc(args[0], args[1])
+	elif Session.is_client():
+		_mission_request.rpc_id(1, what, args)
+
+
+## The runner's `remotes`: every guest's controlled position and whether they drive.
+func _mission_remotes() -> Dictionary:
+	var out := {}
+	if player_sync == null:
+		return out
+	for id: int in player_sync.remotes:
+		var r: RemotePlayer = player_sync.remotes[id]
+		out[id] = {"at": r.controlled_position(), "driving": r.driving}
+	return out
+
+
+@rpc("any_peer", "reliable")
+func _mission_request(what: String, args: Array) -> void:
+	if not Session.is_host() or missions == null:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if not Session.peers.has(sender):
+		return
+	apply_mission_request(sender, what, args)
+
+
+## Host: a guest's request, checked for shape (they come off the network).
+func apply_mission_request(sender: int, what: String, args: Array) -> void:
+	match what:
+		"start":
+			if args.size() == 1 and args[0] is String:
+				missions.remote_start(sender, args[0])
+		"interact":
+			missions.remote_interact(sender)
+		"caught":
+			if args.size() == 1 and args[0] is Vector3:
+				missions.remote_caught(sender, args[0])
+		"status":
+			if args.size() == 2 and (args[0] is int or args[0] is float) and (args[1] is int or args[1] is float):
+				missions.remote_status(sender, int(args[0]), float(args[1]))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _mission_state(snap: Dictionary, events: Array) -> void:
+	if missions != null and missions.mirror:
+		missions.apply_remote(snap, events)
