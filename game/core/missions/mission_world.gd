@@ -10,6 +10,7 @@ var heat: Dictionary = {}  # peer -> float gang heat (0 when none)
 var caught: Array[int] = []  # peers busted or downed on this tick
 var interacting: Array[int] = []  # peers who pressed interact on this tick
 var traffic: Dictionary = {}  # agent id -> Vector3, for `follow`
+var traffic_kind: Dictionary = {}  # agent id -> vehicle id ("bus", ...), for a `follow` target
 var in_turf: Callable = func(_p: Vector3) -> bool: return false
 
 

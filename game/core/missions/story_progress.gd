@@ -62,20 +62,18 @@ func story_done(pack: String, id: String) -> bool:
 	return done.has(pack) and (done[pack]["stories"] as Dictionary).has(id)
 
 
-## A gate's id is met when a story or mission by that id is complete in this pack or, for ids
-## from a dependency, in any pack.
-func gate_met(pack: String, id: String) -> bool:
-	if story_done(pack, id) or mission_done(pack, id):
-		return true
-	for other: String in done:
-		if story_done(other, id) or mission_done(other, id):
+## A gate's id is met when a story or mission by that id is complete in this pack or in one of
+## its declared dependencies (`deps`, pack ids); another pack's id of the same name doesn't count.
+func gate_met(pack: String, id: String, deps: Array = []) -> bool:
+	for p: Variant in [pack] + deps:
+		if story_done(str(p), id) or mission_done(str(p), id):
 			return true
 	return false
 
 
 ## The missions to place now: one per open story, {pack_id, story_id, mission_id}. `stories` are
-## registry items (each with `pack_id`).
-func offered(stories: Array) -> Array[Dictionary]:
+## registry items (each with `pack_id`). `deps_of` gives a pack's declared dependency ids.
+func offered(stories: Array, deps_of: Callable = func(_p: String) -> Array: return []) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for st: Variant in stories:
 		if not (st is Dictionary):
@@ -86,7 +84,7 @@ func offered(stories: Array) -> Array[Dictionary]:
 			continue
 		var open := true
 		for r: Variant in (st.get("gates", {}) as Dictionary).get("requires", []):
-			if not gate_met(pack, str(r)):
+			if not gate_met(pack, str(r), deps_of.call(pack)):
 				open = false
 		if not open:
 			continue

@@ -164,10 +164,91 @@ func test_no_variant_for_the_mode_places_no_giver() -> void:
 	var data := _mission_data()
 	data["variants"] = {"gritty": data["variants"]["fallback"]}
 	var m := Mission.from_dict(data, "p")
-	r.missions = {m.key(): m}
 	ContentMode.set_mode("clean", false)
+	r.missions = {m.key(): m}  # a tone change re-reads the registry; this mission is the test's own
+	r.stories = [{"pack_id": "p", "id": "the-bone", "kind": "main", "missions": ["bone"], "variants": {"fallback": {"title": "The Bone"}}}]
 	r.refresh()
 	assert_bool(r.givers.is_empty()).is_true()
 	ContentMode.set_mode("gritty", false)
+	r.missions = {m.key(): m}
+	r.stories = [{"pack_id": "p", "id": "the-bone", "kind": "main", "missions": ["bone"], "variants": {"fallback": {"title": "The Bone"}}}]
 	r.refresh()
 	assert_bool(r.givers.has("p:bone")).is_true()
+
+
+# --- review fixes (#382) ---
+
+func test_a_tone_change_closes_the_dialogue_and_rewords_the_objective() -> void:
+	ContentMode.set_mode("gritty", false)
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	var data := _mission_data()
+	data["variants"]["clean"] = data["variants"]["fallback"].duplicate(true)
+	data["variants"]["clean"]["objectives"] = {"grab": "Grab the toy", "home": "Bring it home"}
+	data["variants"]["clean"]["giver_lines"] = ["The cats took it."]
+	var m := Mission.from_dict(data, "p")
+	r.missions = {m.key(): m}
+	r.interact()
+	var box: DialogueBox = r.find_child("DialogueBox", true, false)
+	assert_bool(box.visible).is_true()
+	ContentMode.mode_changed.emit("clean")
+	assert_bool(box.visible).is_false()  # its lines were gritty's
+	r.missions = {m.key(): m}  # the registry has no such pack in a test
+	r.start("p:bone")
+	ContentMode.set_mode("clean", false)
+	r._on_mode_changed("clean")
+	var hud: MissionHud = r.find_child("MissionHud", true, false)
+	assert_str(hud.objective_text()).is_equal("Grab the toy")
+
+
+func test_the_grab_prompt_uses_the_grab_radius() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	var data := _mission_data()
+	data["objectives"][0]["radius_m"] = 10
+	var m := Mission.from_dict(data, "p")
+	r.missions = {m.key(): m}
+	r.start("p:bone")
+	assert_str(r.prompt(Vector3(25, 0, 0))).is_equal("grab")  # 5 m off, inside its 10 m
+
+
+func test_a_grab_with_marker_false_shows_no_beam() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	var data := _mission_data()
+	data["objectives"][0]["marker"] = false
+	var m := Mission.from_dict(data, "p")
+	r.missions = {m.key(): m}
+	r.start("p:bone")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_that(r.marker_xz()).is_equal(Vector2.INF)
+
+
+func test_the_item_is_rebuilt_when_the_next_mission_carries_something_else() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	r.start("p:bone")
+	await get_tree().physics_frame
+	var bone: Node3D = r._item
+	assert_str(str(bone.get_meta("model"))).is_equal("bone")
+	r.state.phase = MissionState.Phase.SUCCEEDED
+	var data := _mission_data()
+	data["id"] = "parcel"
+	data["item"] = {"model": "package"}
+	var m := Mission.from_dict(data, "p")
+	r.missions[m.key()] = m
+	r.start("p:parcel")
+	await get_tree().physics_frame
+	assert_str(str(r._item.get_meta("model"))).is_equal("package")
+
+
+func test_escape_answers_an_open_dialogue_before_pausing() -> void:
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	if not (esc.is_action_pressed("pause") and esc.is_action_pressed("ui_cancel")):
+		return  # bindings changed: the conflict this guards against is gone
+	assert_bool(PauseMenu.defers_to_dialogue(esc, true)).is_true()
+	assert_bool(PauseMenu.defers_to_dialogue(esc, false)).is_false()

@@ -69,3 +69,12 @@ func test_a_guest_does_not_write_the_save() -> void:
 	p.saving = false
 	p.complete_mission("p", "one", _stories())
 	assert_bool(FileAccess.file_exists(PATH)).is_false()
+
+
+func test_a_gate_counts_only_its_own_pack_and_declared_dependencies() -> void:
+	var p := _progress()
+	p.saving = false
+	var stories := [{"pack_id": "q", "id": "side", "kind": "side", "missions": ["x"], "gates": {"requires": ["main"]}}]
+	p._entry("other")["stories"]["main"] = true  # an unrelated pack's "main"
+	assert_int(p.offered(stories).size()).is_equal(0)
+	assert_int(p.offered(stories, func(_pack: String) -> Array: return ["other"]).size()).is_equal(1)

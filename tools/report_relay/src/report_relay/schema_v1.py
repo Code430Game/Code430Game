@@ -203,9 +203,7 @@ SCHEMA_JSON = r"""
             "helicopter": {"type": "boolean"},
             "kind": {"enum": ["auto", "clear", "overcast", "rain", "snow", "fog", "map", "character", "story", "system", "helicopter", "health", "armour"]},
             "tone": {"enum": ["clean", "gritty", "dystopia"]},
-            "mission": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$", "description": "A story-pack mission id (add-story-pack)."},
-            "result": {"enum": ["succeeded", "deadline", "abandoned", "caught", "failed"], "description": "How a mission ended."},
-            "story": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$", "description": "A story id from a story pack."}
+            "result": {"enum": ["succeeded", "deadline", "abandoned", "caught", "failed"], "description": "How a mission ended."}
           }
         }
       }

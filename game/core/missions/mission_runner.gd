@@ -61,25 +61,54 @@ func _ready() -> void:
 	_beam.visible = false
 	add_child(_beam)
 	progress.story_completed.connect(_on_story_completed)
-	ContentMode.mode_changed.connect(func(_id: String) -> void: refresh())
+	ContentMode.mode_changed.connect(_on_mode_changed)
 
 
 ## Reads the enabled story packs' stories and missions and places the offered givers.
 func load_from_registry() -> void:
+	_read_registry()
+	progress.load_saved()
+	refresh()
+
+
+## The registry is filtered by tone, so each change re-reads it (a mission whose fallback is
+## too strong for clean appears in gritty). The running mission keeps going.
+func _read_registry() -> void:
 	stories = PackLoader.items("stories")
 	missions = {}
 	for d: Dictionary in PackLoader.items("missions"):
 		var m := Mission.from_dict(d, str(d.get("pack_id", "")))
 		missions[m.key()] = m
-	progress.load_saved()
+	if state != null and state.mission != null and not missions.has(state.mission.key()):
+		missions[state.mission.key()] = state.mission
+
+
+## A tone change: re-read the definitions, close an open dialogue (its lines were the old
+## tone's), and show the running objective in the new tone's words.
+func _on_mode_changed(_id: String) -> void:
+	if _dialogue.visible:
+		_dialogue.cancel()
+	_read_registry()
+	if state != null and state.active():
+		_hud.show_objective(state.mission.objective_text(state.step))
 	refresh()
+
+
+## A pack's declared dependency ids, for gates.
+static func dependencies_of(pack_id: String) -> Array:
+	var out := []
+	var info: Variant = PackLoader.packs.get(pack_id)
+	if info != null:
+		for d: Dictionary in info.dependencies:
+			out.append(str(d.get("id", "")))
+	return out
 
 
 ## Places the givers of the offered missions (and removes the rest) unless a mission is running.
 func refresh() -> void:
 	var want: Dictionary = {}
 	if state == null or not state.active():
-		for o: Dictionary in progress.offered(stories):
+		for o: Dictionary in progress.offered(stories, dependencies_of):
 			var key := "%s:%s" % [o["pack_id"], o["mission_id"]]
 			var m: Mission = missions.get(key)
 			if m != null and m.available():
@@ -135,8 +164,10 @@ func prompt(at: Vector3) -> String:
 		return "talk"
 	if state != null and state.active() and state.holder == 0 and state.item_at != Vector3.INF:
 		var item := Vector2(state.item_at.x, state.item_at.z)
-		if Vector2(at.x, at.z).distance_to(item) <= MissionState.PICKUP_M:
-			return "grab" if state.step == state.mission.grab_index() else "pick up"
+		var grabbing: bool = state.mission.objectives[state.step].get("type") == "grab"
+		var reach := float(state.mission.objectives[state.step].get("radius_m", 0.0)) if grabbing else MissionState.PICKUP_M
+		if Vector2(at.x, at.z).distance_to(item) <= reach:
+			return "grab" if grabbing else "pick up"
 	return ""
 
 
@@ -277,8 +308,13 @@ func _update_item() -> void:
 		if _item != null:
 			_item.visible = false
 		return
+	var model := state.mission.item_model()
+	if _item != null and _item.get_meta("model", "") != model:
+		_item.queue_free()  # the next mission carries something else
+		_item = null
 	if _item == null:
-		_item = MissionItem.make(state.mission.item_model())
+		_item = MissionItem.make(model)
+		_item.set_meta("model", model)
 		add_child(_item)
 	_item.visible = true
 	_item.global_position = where
@@ -290,8 +326,9 @@ func _update_beam() -> void:
 		_beam.visible = false
 		return
 	var t := Vector2.INF
-	if state.holder == 0 and state.item_at != Vector3.INF:
-		t = Vector2(state.item_at.x, state.item_at.z)
+	var grabbing: bool = state.mission.objectives[state.step].get("type") == "grab"
+	if state.holder == 0 and state.item_at != Vector3.INF and (not grabbing or state.mission.shows_marker(state.step)):
+		t = Vector2(state.item_at.x, state.item_at.z)  # a dropped item is always marked
 	elif state.mission.shows_marker(state.step):
 		t = state.mission.target(state.step)
 	_beam.visible = t != Vector2.INF

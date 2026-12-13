@@ -16,7 +16,11 @@ var _hint: Label
 var _opened_frame: int = -1
 
 
+const GROUP := "mission_dialogue"  # the pause menu leaves Escape to an open dialogue
+
+
 func _ready() -> void:
+	add_to_group(GROUP)
 	visible = false
 	anchor_left = 0.5
 	anchor_right = 0.5

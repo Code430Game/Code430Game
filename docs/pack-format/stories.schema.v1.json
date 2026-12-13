@@ -31,7 +31,8 @@
     "properties": {
      "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]*$"
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "maxLength": 128
      },
      "kind": {
       "enum": [
@@ -45,7 +46,8 @@
       "uniqueItems": true,
       "items": {
        "type": "string",
-       "pattern": "^[a-z0-9][a-z0-9-]*$"
+       "pattern": "^[a-z0-9][a-z0-9-]*$",
+       "maxLength": 128
       }
      },
      "gates": {
@@ -57,7 +59,8 @@
         "uniqueItems": true,
         "items": {
          "type": "string",
-         "pattern": "^[a-z0-9][a-z0-9-]*$"
+         "pattern": "^[a-z0-9][a-z0-9-]*$",
+         "maxLength": 128
         }
        }
       }

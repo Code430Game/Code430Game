@@ -185,3 +185,89 @@ func test_state_round_trips_for_co_op() -> void:
 	copy.apply_dict(s.to_dict())
 	assert_that(copy.item_at).is_equal(Vector3(1, 2, 3))
 	assert_bool(copy.active()).is_true()
+
+
+# --- review fixes (#382) ---
+
+func test_a_mission_without_usable_steps_is_not_offered() -> void:
+	assert_bool(_mission([]).available()).is_false()
+	assert_bool(_mission([{"id": "a", "type": "teleport"}]).available()).is_false()
+
+
+func test_an_item_dropped_in_a_mission_without_a_grab_can_be_picked_up() -> void:
+	var m := _mission([{"id": "a", "type": "deliver", "x": 100, "z": 0, "radius_m": 4}])
+	var s := MissionState.new(m)
+	s.start(1)
+	var w := _world(Vector3(10, 0, 0))
+	w.positions[2] = Vector3(50, 0, 0)
+	w.caught = [1]
+	s.tick(w, 0.1)
+	assert_int(s.holder).is_equal(0)
+	w = _world(Vector3(10, 0, 0))
+	w.positions[2] = Vector3(10.5, 0, 0)
+	w.interacting = [2]
+	assert_array(_events(s.tick(w, 0.1))).contains(["picked"])
+	assert_int(s.holder).is_equal(2)
+
+
+func test_a_second_grab_places_a_new_item_out_of_hand() -> void:
+	var m := _mission([
+		{"id": "a", "type": "grab", "x": 10, "z": 0, "radius_m": 2},
+		{"id": "b", "type": "grab", "x": 40, "z": 0, "radius_m": 2},
+		{"id": "c", "type": "deliver", "x": 0, "z": 0, "radius_m": 4}])
+	var s := MissionState.new(m)
+	s.start(1)
+	var w := _world(Vector3(10, 0, 0))
+	w.interacting = [1]
+	s.tick(w, 0.1)
+	assert_int(s.step).is_equal(1)
+	assert_int(s.holder).is_equal(0)
+	assert_that(s.item_at).is_equal(Vector3(40, 0, 0))
+
+
+func test_the_first_grab_uses_the_authored_radius() -> void:
+	var m := _mission([{"id": "a", "type": "grab", "x": 10, "z": 0, "radius_m": 1},
+		{"id": "b", "type": "go_to", "x": 90, "z": 0, "radius_m": 2}])
+	var s := MissionState.new(m)
+	s.start(1)
+	var w := _world(Vector3(12, 0, 0))  # 2 m off: inside the pickup reach, outside the radius
+	w.interacting = [1]
+	s.tick(w, 0.1)
+	assert_int(s.step).is_equal(0)
+	w = _world(Vector3(10.5, 0, 0))
+	w.interacting = [1]
+	s.tick(w, 0.1)
+	assert_int(s.step).is_equal(1)
+
+
+func test_losing_the_followed_agent_restarts_the_clock() -> void:
+	var m := _mission([{"id": "a", "type": "follow", "target": "nearest_traffic", "keep_within_m": 20, "for_s": 3},
+		{"id": "b", "type": "go_to", "x": 900, "z": 0, "radius_m": 2}])
+	var s := MissionState.new(m)
+	s.start(1)
+	var w := _world(Vector3.ZERO)
+	w.traffic = {7: Vector3(5, 0, 0)}
+	s.tick(w, 2.0)
+	w.traffic = {}
+	s.tick(w, 0.1)
+	w.traffic = {8: Vector3(6, 0, 0)}
+	s.tick(w, 1.0)
+	assert_int(s.step).is_equal(0)
+	s.tick(w, 2.5)
+	assert_int(s.step).is_equal(1)
+
+
+func test_follow_a_bus_ignores_other_traffic() -> void:
+	var m := _mission([{"id": "a", "type": "follow", "target": "bus", "keep_within_m": 20, "for_s": 1},
+		{"id": "b", "type": "go_to", "x": 900, "z": 0, "radius_m": 2}])
+	var s := MissionState.new(m)
+	s.start(1)
+	var w := _world(Vector3.ZERO)
+	w.traffic = {1: Vector3(3, 0, 0), 2: Vector3(200, 0, 0)}
+	w.traffic_kind = {1: "sedan", 2: "bus"}
+	s.tick(w, 0.5)
+	assert_that(s.follow_id).is_equal(2)
+	w.traffic_kind = {1: "sedan"}
+	w.traffic = {1: Vector3(3, 0, 0)}
+	s.tick(w, 5.0)
+	assert_int(s.step).is_equal(0)  # no bus: nothing to follow

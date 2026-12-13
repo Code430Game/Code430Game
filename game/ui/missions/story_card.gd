@@ -16,6 +16,7 @@ func _ready() -> void:
 	offset_right = 0.0
 	offset_top = -70.0
 	offset_bottom = 70.0
+	grow_vertical = Control.GROW_DIRECTION_BOTH  # a wrapped title grows it both ways
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.02, 0.02, 0.04, 0.82)
 	style.set_content_margin_all(18)
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_title = Label.new()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 54)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long title wraps inside the card
 	_title.add_theme_color_override("font_color", Color.WHITE)
 	box.add_child(_title)
 

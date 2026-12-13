@@ -22,6 +22,8 @@ static func from_dict(d: Dictionary, pack: String = "") -> Mission:
 	for o: Variant in d.get("objectives", []):
 		if o is Dictionary and STEP_TYPES.has(str(o.get("type", ""))):
 			m.objectives.append(o)
+	if m.objectives.is_empty():
+		push_warning("Mission %s: no usable objectives; it is not offered" % m.key())
 	var fail: Dictionary = d.get("fail", {})
 	m.deadline_s = float(fail.get("deadline_s", 0.0))
 	m.abandon_radius_m = float(fail.get("abandon_radius_m", 0.0))
@@ -75,7 +77,7 @@ func variant() -> Dictionary:
 
 
 func available() -> bool:
-	return not variant().is_empty()
+	return not objectives.is_empty() and not variant().is_empty()
 
 
 func title() -> String:

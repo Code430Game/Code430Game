@@ -66,7 +66,7 @@ func tick(world: MissionWorld, delta: float) -> Array[Dictionary]:
 			return out + _fail("caught")
 	# A dropped item is picked up again by anyone in reach
 	var g := mission.grab_index()
-	if holder == 0 and item_at != Vector3.INF and step > g and g >= 0:
+	if holder == 0 and item_at != Vector3.INF and (g < 0 or step > g):
 		var p := _peer_in_reach(world, Vector2(item_at.x, item_at.z), PICKUP_M, true)
 		if p != 0:
 			holder = p
@@ -104,6 +104,7 @@ func _enter_step() -> void:
 	if o.get("type") == "grab":
 		var t := mission.target(step)
 		item_at = Vector3(t.x, 0.0, t.y)
+		holder = 0  # each grab places its own item; a later grab is not already in hand
 
 
 func _step_done(world: MissionWorld, delta: float, out: Array[Dictionary]) -> bool:
@@ -128,7 +129,7 @@ func _step_done(world: MissionWorld, delta: float, out: Array[Dictionary]) -> bo
 		"follow":
 			return _follow(world, o, delta)
 		"grab":
-			var p := _peer_in_reach(world, t, maxf(r, PICKUP_M), true)
+			var p := _peer_in_reach(world, t, r, true)
 			if p != 0:
 				holder = p
 				item_at = Vector3.INF
@@ -147,9 +148,13 @@ func _follow(world: MissionWorld, o: Dictionary, delta: float) -> bool:
 	var keep := float(o.get("keep_within_m", 20.0))
 	if follow_id == null or not world.traffic.has(follow_id):
 		follow_id = null
+		step_t = 0.0  # the agent was lost: time with it doesn't carry to another
+		var kind := str(o.get("target", "nearest_traffic"))
 		var best := INF
 		for p: int in world.peers():
 			for aid: Variant in world.traffic:
+				if kind != "nearest_traffic" and str(world.traffic_kind.get(aid, "")) != kind:
+					continue
 				var d: float = world.pos(p).distance_to(world.traffic[aid])
 				if d < best:
 					best = d
