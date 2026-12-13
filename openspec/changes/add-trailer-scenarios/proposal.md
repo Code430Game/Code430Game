@@ -1,6 +1,6 @@
 # Change: Trailer scenarios: scripted scenes replayed in every style
 
-**Status: discussion draft, 2026-12-12. Not approved; nothing is built from it yet.** The human:
+**Status: approved 2026-12-13 (the human: "Let's approve it. We can always add updates of revisions later."); drafted 2026-12-12.** The human:
 "instead of a repo photo, it would be good to get a trailer. I feel like we could script a couple
 scenarios, replay them in different tones, and since we will be updating features replaying the
 different scenarios will show progress in the video. We could reuse these scenarios to generate
