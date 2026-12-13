@@ -40,10 +40,25 @@
       "t": 0,
       "follow": "player1",
       "offset": [
-        2.5,
-        1.9,
-        4.5
+        1.6,
+        1.7,
+        3.2
       ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.3,
+        0
+      ],
+      "fov": 45
+    },
+    {
+      "t": 5,
+      "orbit": "player1",
+      "radius": 4.5,
+      "height": 1.8,
+      "start_deg": 20,
+      "deg_per_s": 9,
       "look_at": "player1",
       "look_offset": [
         0,
@@ -53,36 +68,20 @@
       "fov": 50
     },
     {
-      "t": 8,
-      "follow": "player1",
-      "offset": [
-        -3.5,
-        2.4,
-        6
-      ],
-      "look_at": "player1",
-      "look_offset": [
-        0,
-        1.0,
-        0
-      ],
-      "fov": 55
-    },
-    {
       "t": 40,
-      "follow": "player1",
-      "offset": [
-        -4,
-        3.0,
-        8
-      ],
+      "orbit": "player1",
+      "radius": 7,
+      "height": 3.0,
+      "start_deg": 20,
+      "deg_per_s": 9,
       "look_at": "player1",
       "look_offset": [
         0,
-        0.8,
+        0.9,
         0
       ],
-      "fov": 55
+      "fov": 55,
+      "ease": "linear"
     }
   ]
 }

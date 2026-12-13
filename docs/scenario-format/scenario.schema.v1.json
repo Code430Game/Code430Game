@@ -217,6 +217,26 @@
           "$ref": "#/$defs/point",
           "description": "follow: in the actor's heading frame (x right, y up, z behind)."
         },
+        "orbit": {
+          "$ref": "#/$defs/actor",
+          "description": "Circle this actor (looking at it unless look or look_at is given)."
+        },
+        "radius": {
+          "type": "number",
+          "description": "orbit: metres out (default 6)."
+        },
+        "height": {
+          "type": "number",
+          "description": "orbit: metres up (default 2)."
+        },
+        "start_deg": {
+          "type": "number",
+          "description": "orbit: angle at time 0; 0 is due south (+z)."
+        },
+        "deg_per_s": {
+          "type": "number",
+          "description": "orbit: degrees per second of scenario time (default 10)."
+        },
         "look": {
           "$ref": "#/$defs/point"
         },

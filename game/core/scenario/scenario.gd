@@ -124,11 +124,11 @@ func errors() -> PackedStringArray:
 		if t < last:
 			out.append("%s: keys must be in time order" % at)
 		last = t
-		if not (c.has("pos") or c.has("follow")):
-			out.append("%s: needs pos or follow" % at)
-		if not (c.has("look") or c.has("look_at")):
+		if not (c.has("pos") or c.has("follow") or c.has("orbit")):
+			out.append("%s: needs pos, follow or orbit" % at)
+		if not (c.has("look") or c.has("look_at") or c.has("orbit")):
 			out.append("%s: needs look or look_at" % at)
-		for name in ["follow", "look_at"]:
+		for name in ["follow", "look_at", "orbit"]:
 			if c.has(name) and not str(c[name]) in ACTORS:
 				out.append("%s: unknown actor %s" % [at, c[name]])
 	return out

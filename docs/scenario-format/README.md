@@ -43,4 +43,6 @@ Actors are `player1`, `car` (the start car) and `helicopter`.
 
 Keys in time order. Each places the camera at `pos`, or behind an actor (`follow` + `offset`,
 in the actor's heading frame: x right, y up, z behind), and aims it at `look` or an actor
-(`look_at` + `look_offset`). Between keys the camera eases (`ease`: `smooth` or `linear`).
+(`look_at` + `look_offset`). An `orbit` key circles an actor instead (`radius`, `height`,
+`start_deg`, `deg_per_s`; 0 degrees is due south of it). Between keys the camera eases
+(`ease`: `smooth` or `linear`).

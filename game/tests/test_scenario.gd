@@ -158,3 +158,17 @@ func test_a_flown_path_passes_through_its_points_at_an_even_speed() -> void:
 	var a := ScenarioRunner.path_at(samples, along, 50.0)
 	var b := ScenarioRunner.path_at(samples, along, 60.0)
 	assert_float(a.distance_to(b)).is_equal_approx(10.0, 0.3)
+
+
+func test_an_orbit_circles_the_actor_and_looks_at_it() -> void:
+	var actor: Node3D = auto_free(Node3D.new())
+	add_child(actor)
+	actor.global_position = Vector3(10, 0, 10)
+	var resolve := func(a: String) -> Node3D: return actor if a == "player1" else null
+	var key := {"t": 0, "orbit": "player1", "radius": 5, "height": 2, "start_deg": 0, "deg_per_s": 90}
+	var at0: Dictionary = CameraTrack.sample([key], 0.0, resolve)
+	assert_vector(at0["pos"]).is_equal_approx(Vector3(10, 2, 15), Vector3.ONE * 0.01)
+	assert_vector(at0["look"]).is_equal_approx(Vector3(10, 1, 10), Vector3.ONE * 0.01)
+	var at1: Dictionary = CameraTrack.sample([key], 1.0, resolve)  # a quarter turn on
+	assert_vector(at1["pos"]).is_equal_approx(Vector3(15, 2, 10), Vector3.ONE * 0.01)
+	assert_array(Array(Scenario.from_dict({"schema_version": 1, "id": "o", "length_s": 1, "steps": [], "camera": [key]}).errors())).is_empty()
