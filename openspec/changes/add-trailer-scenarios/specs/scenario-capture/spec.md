@@ -44,6 +44,10 @@ The trailer SHALL take its player characters from a cast list keyed by game vers
 - **WHEN** the trailer is rendered for a version that has no entry in the cast list
 - **THEN** two random characters, one male (body A) and one female (body B), are picked, seeded from the version number, and written into the cast list, so rendering again gives the same pair
 
+#### Scenario: A new cast doesn't repeat the last ones
+- **WHEN** a version is cast automatically and the cast list holds earlier versions
+- **THEN** neither new character has the outfit or hair colour of the same-sex character in either of the two previous versions, nor the skin tone of the same-sex character in the previous version
+
 ### Requirement: Movie Rendering
 The scenario player SHALL work under Godot's Movie Maker mode at a fixed frame rate, so every frame is rendered regardless of machine speed and a scenario's timing is the same on every run of one build.
 

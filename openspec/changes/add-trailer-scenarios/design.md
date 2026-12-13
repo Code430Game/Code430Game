@@ -70,15 +70,20 @@ so nothing else changes. Old renders keep their cast, so the progress reel shows
 - **Picked automatically:** the human doesn't want to choose a cast every release. When a version
   has no entry, `scripts/trailer.sh` picks two random characters (`CharacterProfile.random`, seeded
   from the version number so a re-render gets the same pair) and writes them into the cast list.
-  The human can still replace a pair by hand.
+  Every version is picked this way, v0.5.0 included; the human can still replace a pair by hand.
 - **Rule:** every trailer shows both sexes: one male and one female (body A is male, body B
   female), whether the pair is picked by hand or automatically; a cast list breaking it is
   refused. Beyond that the look is random.
-- **Later:** vary skin tones too (the human wants it "at some point"); skin is already a palette
-  index, so it is one more rule in the picker.
-- **v0.5.0:** the human picked #2 (female: pink hair, the biker outfit) and #6 (male: red hair,
-  the red vest) from the 2026-12-12 lineup sheet. Their exact profiles are recovered from the
-  lineup's seeds when `cast.json` is written (task 2.1).
+- **No obvious repeats:** `cast.json` keeps every version's pair, so it is already the record of
+  who was used; nothing else is tracked. A full look almost never repeats (per body: 7 everyday
+  outfits x 6 hair styles x 6 hair colours x 6 skin tones, about 1,500 looks), but the parts a
+  viewer remembers do: one outfit in seven. So the picker draws again (still seeded, so it is
+  repeatable) while a character shares their **outfit or hair colour** with the same-sex
+  character of either of the last two versions, or their **skin tone** with the last version's.
+  That also gives the skin-tone variety the human wants.
+- **One look across the three styles:** each player keeps the same outfit in gritty, dystopia
+  and clean, so viewers can follow the same two people through the mission; the styles already
+  change the world around them.
 
 ## Scenarios are goals, not recordings
 Recording stick input and playing it back is fragile: change car handling or a junction and the
@@ -154,8 +159,8 @@ renders it as today.
 1. Voice: answered (Kokoro `am_michael` narrating, `bf_emma` on the product line; `voice/`).
 2. Music: answered (Redline's trailer mix, `synth3`, from `Code430Game/music`; first-party, so
    no receipt is needed). The rock version may replace it once its guitar is redone.
-3. The first cast: answered (#2 and #6 from the lineup; later versions are picked automatically,
-   one male and one female; see "Cast per version").
+3. The cast: answered (random every version, v0.5.0 included, always one male and one female,
+   avoiding recent outfits, hair colours and skin tones; see "Cast per version").
 
 ## Releasing with the trailer
 v0.5.0, whose main feature is The Bone, is held until the first trailer is ready and ships with
