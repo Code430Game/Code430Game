@@ -1302,6 +1302,7 @@ func _setup_net() -> void:
 	_world_sync.take_granted.connect(_on_take_granted)
 	_world_sync.police = _police
 	_world_sync.factions = _factions
+	_world_sync.missions = _missions
 	if _factions != null:
 		_factions.on_guest_hit = func(turf: int, seed: int, weapon_id: String, pos: Vector3, from: Vector3) -> void:
 			_world_sync.report_member_hit(turf, seed, weapon_id, pos, from)

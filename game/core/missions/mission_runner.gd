@@ -5,6 +5,13 @@ extends Node3D
 ## physics tick from the world around the player, shows the objective, its beam and the
 ## outcome, drops the item where its carrier is caught, and completes stories.
 ## The testbed fills the providers; nothing here reads tone mode ids.
+##
+## Co-op (add-story-pack 2.4): the host runs every mission. Guests' positions come from
+## `remotes`, their interact presses, catches and accepts arrive through `remote_interact`,
+## `remote_caught` and `remote_start`, and after every change the host calls `send` with
+## ("state", [snapshot, events]). A guest runs in `mirror` mode: it sends its presses with
+## `send` ("start", "interact", "caught") and shows what `apply_remote` gives it. The host's
+## progress decides what is offered; a guest's own save is not changed.
 
 signal mission_started(key: String)
 signal mission_ended(key: String, succeeded: bool)
@@ -15,6 +22,7 @@ const OUTCOME_S := 4.0
 const STORY_CARD_S := 5.0
 const BEAM_HEIGHT_M := 40.0
 const GIVER_BEAM_HEIGHT_M := 6.0
+const RESYNC_S := 2.0  # the host resends the state this often even when nothing changed
 
 ## Providers, filled by the testbed (tests fill what they need).
 var player: Node3D  # the local player (a Player)
@@ -23,6 +31,12 @@ var stars: Callable = func() -> int: return 0
 var heat: Callable = func() -> float: return 0.0
 var in_turf: Callable = func(_p: Vector3) -> bool: return false
 var hud_parent: Node  # a CanvasLayer for the panels; the runner makes its own when null
+## Co-op. `remotes` returns the other players as peer -> {"at": Vector3, "driving": bool,
+## "stars": int, "heat": float}; `send` is (what: String, args: Array) -> void.
+var mirror: bool = false
+var local_peer: int = Players.LOCAL_PEER_ID
+var remotes: Callable = func() -> Dictionary: return {}
+var send: Callable = Callable()
 
 var progress := StoryProgress.new()
 var stories: Array = []  # registry items of type stories
@@ -38,6 +52,14 @@ var _item: Node3D
 var _talking: String = ""  # mission key in the dialogue
 var _interact_pending: bool = false
 var _caught_at: Vector3 = Vector3.INF
+var _remote_interacting: Array[int] = []  # host: guests who pressed interact since the last tick
+var _remote_caught: Dictionary = {}  # host: guest peer -> where they were caught
+var _sent: Dictionary = {}  # host: the last snapshot sent, without its clock
+var _resync_t: float = 0.0
+var _host_offered: Array = []  # guest: the mission keys the host offers
+var _remote_status: Dictionary = {}  # host: guest peer -> [stars, heat] (each peer keeps its own police)
+var _status_sent: Array = []  # guest: the last [stars, heat] sent
+var _remote_at: Dictionary = {}  # host: each guest's last place, for a holder who leaves
 
 
 func _ready() -> void:
@@ -122,8 +144,7 @@ static func dependencies_of(pack_id: String) -> Array:
 func refresh() -> void:
 	var want: Dictionary = {}
 	if state == null or not state.active():
-		for o: Dictionary in progress.offered(stories, dependencies_of):
-			var key := "%s:%s" % [o["pack_id"], o["mission_id"]]
+		for key: String in offered_keys():
 			var m: Mission = missions.get(key)
 			if m != null and m.available():
 				want[key] = m
@@ -134,6 +155,16 @@ func refresh() -> void:
 	for key: String in want:
 		if not givers.has(key):
 			_place_giver(want[key])
+
+
+## The keys of the missions offered now: from this player's progress, or a guest's host's.
+func offered_keys() -> Array:
+	if mirror:
+		return _host_offered
+	var out := []
+	for o: Dictionary in progress.offered(stories, dependencies_of):
+		out.append("%s:%s" % [o["pack_id"], o["mission_id"]])
+	return out
 
 
 func _place_giver(m: Mission) -> void:
@@ -197,7 +228,10 @@ func interact() -> bool:
 		_dialogue.open(m.giver_name(), m.lines())
 		return true
 	if what != "":
-		_interact_pending = true
+		if mirror:
+			_send("interact", [])
+		else:
+			_interact_pending = true
 		return true
 	return false
 
@@ -224,49 +258,192 @@ func _set_player_locked(on: bool) -> void:
 		player.input_locked = on
 
 
-## Starts a mission by key for the local player (the dialogue's accept, or --mission=).
+## Starts a mission by key for the local player (the dialogue's accept, or --mission=). A guest
+## asks the host, which starts it for the session.
 func start(key: String) -> bool:
+	if mirror:
+		_send("start", [key])
+		return missions.has(key)
+	return _start_for(key, local_peer)
+
+
+func _start_for(key: String, peer: int) -> bool:
 	var m: Mission = missions.get(key)
-	if m == null or not m.available():
+	if m == null or not m.available() or (state != null and state.active()):
 		return false
 	state = MissionState.new(m)
-	state.start(Players.LOCAL_PEER_ID)
-	refresh()
-	_hud.show_objective(m.objective_text(0))
-	_update_item()
-	mission_started.emit(key)
-	PlayLog.event("mission_start", {"mission": m.id})
+	state.start(peer)
+	_on_event({"event": "started"})
+	_broadcast([{"event": "started"}])
 	return true
 
 
 ## The local player was busted or downed at `at` (called before they're moved).
 func caught(at: Vector3) -> void:
-	if state != null and state.active():
+	if state == null or not state.active():
+		return
+	if mirror:
+		_send("caught", [at])
+	else:
 		_caught_at = at
+
+
+# --- co-op ---
+
+## Host: a guest accepted a mission.
+func remote_start(peer: int, key: String) -> void:
+	if not mirror:
+		_start_for(key, peer)
+
+
+## Host: a guest pressed interact by the item.
+func remote_interact(peer: int) -> void:
+	if not mirror and state != null and state.active() and not _remote_interacting.has(peer):
+		_remote_interacting.append(peer)
+
+
+## Host: a guest was busted or downed at `at`.
+func remote_caught(peer: int, at: Vector3) -> void:
+	if not mirror and state != null and state.active():
+		_remote_caught[peer] = at
+
+
+## Host: a guest left the session. If they held the item it drops where they were last.
+func remote_left(peer: int) -> void:
+	_remote_status.erase(peer)
+	var at: Vector3 = _remote_at.get(peer, Vector3.INF)
+	_remote_at.erase(peer)
+	if mirror or state == null or not state.active() or state.holder != peer:
+		return
+	state.holder = 0
+	state.item_at = at if at != Vector3.INF else Vector3(state.mission.target(state.step).x, 0.0, state.mission.target(state.step).y)
+	var e := {"event": "dropped", "peer": peer, "at": state.item_at}
+	_on_event(e)
+	_broadcast([e])
+
+
+## Host: a guest's own wanted level and gang heat, for their escape.
+func remote_status(peer: int, peer_stars: int, peer_heat: float) -> void:
+	_remote_status[peer] = [peer_stars, peer_heat]
+
+
+## Joining or leaving a session: a guest mirrors the host (its own mission, if any, ends
+## without a result); back alone, it runs its own again.
+func set_mirror(on: bool, peer: int) -> void:
+	mirror = on
+	local_peer = peer
+	state = null
+	_host_offered = []
+	_sent = {}
+	_remote_status.clear()
+	_hud.show_objective("")
+	_hud.show_countdown(-1.0)
+	_update_item()
+	_update_beam()
+	refresh()
+
+
+## Host: what a guest needs to catch up (on joining).
+func snapshot() -> Dictionary:
+	var d := state.to_dict() if state != null else {"mission": "", "phase": MissionState.Phase.IDLE}
+	d["offered"] = offered_keys()
+	return d
+
+
+## Guest: the host's snapshot and what happened since the last one.
+func apply_remote(snap: Dictionary, events: Array) -> void:
+	_host_offered = snap.get("offered", [])
+	var key := str(snap.get("mission", ""))
+	var m: Mission = missions.get(key)
+	if m != null and (state == null or state.mission != m or events.any(func(e: Dictionary) -> bool: return e.get("event") == "started")):
+		state = MissionState.new(m)
+	if state != null and (m == null or state.mission == m):
+		state.apply_dict(snap)
+	for e: Variant in events:
+		if e is Dictionary and state != null:
+			_on_event(e)
+	if events.is_empty():
+		refresh()
+	if state != null and state.active():
+		_hud.show_objective(state.mission.objective_text(state.step))  # a guest who joined mid-mission
+
+
+func _send(what: String, args: Array) -> void:
+	if send.is_valid():
+		send.call(what, args)
+
+
+## Host: sends the state when it changed, when there are events, or every RESYNC_S.
+func _broadcast(events: Array, delta: float = 0.0) -> void:
+	if mirror or not send.is_valid():
+		return
+	_resync_t += delta
+	var snap := snapshot()
+	var bare := snap.duplicate()
+	bare.erase("elapsed")
+	if events.is_empty() and bare == _sent and _resync_t < RESYNC_S:
+		return
+	_sent = bare
+	_resync_t = 0.0
+	_send("state", [snap, events])
 
 
 # --- the tick ---
 
 func _physics_process(delta: float) -> void:
+	if mirror:
+		if state != null and state.active():
+			state.elapsed += delta  # the host's clock corrects it with every snapshot
+			var status := [int(stars.call()), snappedf(float(heat.call()), 0.05)]
+			if status != _status_sent:
+				_status_sent = status
+				_send("status", status)
+		_update_item()
+		_update_beam()
+		_hud.show_countdown(state.deadline_left() if state != null and state.active() else -1.0)
+		return
 	if state == null or not state.active() or player == null:
 		_interact_pending = false
 		_caught_at = Vector3.INF
+		_remote_interacting.clear()
+		_remote_caught.clear()
 		return
 	var w := MissionWorld.new()
-	var peer := Players.LOCAL_PEER_ID
+	var peer := local_peer
 	w.positions[peer] = _caught_at if _caught_at != Vector3.INF else player.global_position
 	w.driving[peer] = bool(player.call("is_driving")) if player.has_method("is_driving") else false
 	w.stars[peer] = int(stars.call())
 	w.heat[peer] = float(heat.call())
 	w.in_turf = in_turf
 	if _caught_at != Vector3.INF:
-		w.caught = [peer]
+		w.caught.append(peer)
 		_caught_at = Vector3.INF
 	if _interact_pending:
-		w.interacting = [peer]
+		w.interacting.append(peer)
 		_interact_pending = false
-	for e: Dictionary in state.tick(w, delta):
+	var others: Dictionary = remotes.call()
+	for p: int in others:
+		var r: Dictionary = others[p]
+		w.positions[p] = _remote_caught.get(p, r.get("at", Vector3.INF))
+		_remote_at[p] = w.positions[p]
+		w.driving[p] = bool(r.get("driving", false))
+		var st: Array = _remote_status.get(p, [r.get("stars", 0), r.get("heat", 0.0)])
+		w.stars[p] = int(st[0])
+		w.heat[p] = float(st[1])
+	for p: int in _remote_caught:
+		if w.positions.has(p):
+			w.caught.append(p)
+	for p: int in _remote_interacting:
+		if w.positions.has(p):
+			w.interacting.append(p)
+	_remote_caught.clear()
+	_remote_interacting.clear()
+	var events: Array[Dictionary] = state.tick(w, delta)
+	var sent: Array = []
+	for e: Dictionary in events:
 		_on_event(e)
+		sent.append(e)
+	_broadcast(sent, delta)
 	_update_item()
 	_update_beam()
 	_hud.show_countdown(state.deadline_left() if state.active() else -1.0)
@@ -275,19 +452,28 @@ func _physics_process(delta: float) -> void:
 func _on_event(e: Dictionary) -> void:
 	var m := state.mission
 	match str(e["event"]):
+		"started":
+			refresh()
+			_hud.show_objective(m.objective_text(state.step))
+			_update_item()
+			mission_started.emit(m.key())
+			PlayLog.event("mission_start", {"mission": m.id})
+		"story_complete":
+			_on_story_completed(str(e.get("pack", "")), str(e.get("story", "")))
 		"advanced":
 			_hud.show_objective(m.objective_text(state.step))
 		"picked":
 			if state.active() and state.step < m.objectives.size():
 				_hud.show_objective(m.objective_text(state.step))
 		"dropped":
-			_hud.flash("You dropped %s." % m.item_name() if m.item_name() != "" else "Dropped it.", OUTCOME_S)
+			_hud.flash(dropped_text(m.item_name(), int(e.get("peer", 0)) == local_peer), OUTCOME_S)
 		"succeeded":
 			_hud.show_objective("")
 			_hud.flash(m.success_text(), OUTCOME_S)
 			PlayLog.event("mission_end", {"mission": m.id, "result": "succeeded"})
 			mission_ended.emit(m.key(), true)
-			progress.complete_mission(m.pack_id, m.id, stories)
+			if not mirror:
+				progress.complete_mission(m.pack_id, m.id, stories)  # may complete a story
 			refresh()
 		"failed":
 			_hud.show_objective("")
@@ -305,6 +491,16 @@ func _on_story_completed(pack_id: String, story_id: String) -> void:
 	_story_card.show_story(title, STORY_CARD_S)
 	PlayLog.event("story_complete", {"story": story_id})
 	story_completed.emit(pack_id, story_id)
+	if not mirror:
+		_broadcast([{"event": "story_complete", "pack": pack_id, "story": story_id}])
+
+
+## The flash when the item drops: "You dropped the bone." for the holder, else "Your partner
+## dropped the bone."
+static func dropped_text(item: String, mine: bool) -> String:
+	if item == "":
+		return "You dropped it." if mine else "Your partner dropped it."
+	return ("You dropped %s." if mine else "Your partner dropped %s.") % item
 
 
 # --- the item and the beam ---
@@ -313,8 +509,9 @@ func _update_item() -> void:
 	var where := Vector3.INF
 	var carried := false
 	if state != null and state.active() and state.mission.item_model() != "":
-		if state.holder != 0 and player != null:
-			where = player.global_position + Vector3(0, 1.15, 0)
+		var at := holder_position()
+		if at != Vector3.INF:
+			where = at + Vector3(0, 1.15, 0)
 			carried = true
 		elif state.item_at != Vector3.INF:
 			where = Vector3(state.item_at.x, _ground_y(state.item_at.x, state.item_at.z) + 0.15, state.item_at.z)
@@ -333,6 +530,16 @@ func _update_item() -> void:
 	_item.visible = true
 	_item.global_position = where
 	_item.rotate_y(0.0 if carried else 0.03)
+
+
+## Where the holder is: the local player, or a remote one from `remotes`; INF when nobody holds it.
+func holder_position() -> Vector3:
+	if state == null or state.holder == 0:
+		return Vector3.INF
+	if state.holder == local_peer:
+		return player.global_position if player != null else Vector3.INF
+	var r: Dictionary = remotes.call().get(state.holder, {})
+	return r.get("at", Vector3.INF)
 
 
 func _update_beam() -> void:
