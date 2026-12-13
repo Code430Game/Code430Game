@@ -41,6 +41,10 @@ DebugOverlay="*res://core/debug/debug_overlay.tscn"
 window/size/viewport_width=1280
 window/size/viewport_height=800
 window/stretch/aspect="expand"
+window/size/viewport_width.movie=1920
+window/size/viewport_height.movie=1080
+window/stretch/mode.movie="viewport"
+window/stretch/aspect.movie="keep"
 
 [editor_plugins]
 

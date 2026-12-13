@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Code430Game/Code430Game/docs/scenario-format/scenario.schema.v1.json",
+  "title": "Code 430 trailer scenario",
+  "description": "A scripted scene (add-trailer-scenarios): where it starts, the goals its actors carry out, and a camera track. Rendered by game/scenes/scenario_player.tscn.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "length_s",
+    "steps",
+    "camera"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "args": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^--"
+      },
+      "description": "Testbed command-line arguments: --pack, --spawn, --drive, --time, --weather, --traffic..."
+    },
+    "styles": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "clean",
+          "gritty",
+          "dystopia"
+        ]
+      },
+      "description": "One render per style; empty when the scenario switches style live."
+    },
+    "plays_as": {
+      "enum": [
+        "player1",
+        "player2"
+      ],
+      "description": "Which of the version's cast (trailer/cast.json) the player is dressed as (default player1)."
+    },
+    "length_s": {
+      "type": "number",
+      "description": "The render stops by then, in seconds of game time, even if steps remain."
+    },
+    "settle_s": {
+      "type": "number",
+      "description": "Seconds to let the world stream in at the first camera key before playing (default 3)."
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "camera": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/key"
+      }
+    }
+  },
+  "$defs": {
+    "actor": {
+      "enum": [
+        "player1",
+        "car",
+        "helicopter"
+      ]
+    },
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "[x, y, z] in metres, or [x, z] on the ground."
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "do"
+      ],
+      "properties": {
+        "do": {
+          "enum": [
+            "wait",
+            "until",
+            "set_style",
+            "set_time",
+            "place",
+            "fly_route",
+            "drive_route",
+            "radio",
+            "radio_skip",
+            "wanted",
+            "enter_vehicle",
+            "exit_vehicle",
+            "still"
+          ]
+        },
+        "s": {
+          "type": "number",
+          "description": "wait: seconds."
+        },
+        "event": {
+          "enum": [
+            "busted",
+            "route_done",
+            "arrived"
+          ],
+          "description": "until: what to wait for."
+        },
+        "timeout_s": {
+          "type": "number",
+          "description": "until: give up after this."
+        },
+        "style": {
+          "enum": [
+            "clean",
+            "gritty",
+            "dystopia"
+          ],
+          "description": "set_style; radio_skip: also switch to this style."
+        },
+        "hour": {
+          "type": "number",
+          "description": "set_time: 0-24."
+        },
+        "actor": {
+          "$ref": "#/$defs/actor"
+        },
+        "vehicle": {
+          "$ref": "#/$defs/actor",
+          "description": "enter_vehicle: which one (default car)."
+        },
+        "at": {
+          "$ref": "#/$defs/point"
+        },
+        "yaw_deg": {
+          "type": "number"
+        },
+        "face": {
+          "$ref": "#/$defs/point",
+          "description": "place: turn the actor toward this point (instead of yaw_deg)."
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          },
+          "minItems": 2
+        },
+        "speed_mps": {
+          "type": "number",
+          "description": "fly_route speed."
+        },
+        "speed_kph": {
+          "type": "number",
+          "description": "drive_route speed."
+        },
+        "stop": {
+          "type": "boolean",
+          "description": "drive_route: hold at the last point (default true)."
+        },
+        "wait": {
+          "type": "boolean",
+          "description": "Routes: hold the next step until the route ends."
+        },
+        "station": {
+          "type": "string",
+          "description": "radio: a station id, or off."
+        },
+        "by": {
+          "type": "integer",
+          "description": "radio_skip: stations to step (default 1)."
+        },
+        "stars": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "description": "still: the PNG's name."
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t"
+      ],
+      "properties": {
+        "t": {
+          "type": "number"
+        },
+        "pos": {
+          "$ref": "#/$defs/point"
+        },
+        "follow": {
+          "$ref": "#/$defs/actor"
+        },
+        "offset": {
+          "$ref": "#/$defs/point",
+          "description": "follow: in the actor's heading frame (x right, y up, z behind)."
+        },
+        "look": {
+          "$ref": "#/$defs/point"
+        },
+        "look_at": {
+          "$ref": "#/$defs/actor"
+        },
+        "look_offset": {
+          "$ref": "#/$defs/point",
+          "description": "look_at: in world axes from the actor."
+        },
+        "fov": {
+          "type": "number"
+        },
+        "ease": {
+          "enum": [
+            "smooth",
+            "linear"
+          ],
+          "description": "How the camera moves from the previous key to this one."
+        }
+      }
+    }
+  }
+}

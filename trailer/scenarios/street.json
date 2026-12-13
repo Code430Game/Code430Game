@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "id": "street",
+  "description": "The street pan: a car drives down Bank Street under the shop signs while people walk the near sidewalk. Each radio skip changes the style (gritty, dystopia, clean); the last lands on Redline FM.",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-245,288",
+    "--drive",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [],
+  "length_s": 40,
+  "settle_s": 4,
+  "steps": [
+    {
+      "do": "place",
+      "actor": "car",
+      "at": [
+        -240.4,
+        72.6,
+        296.4
+      ],
+      "face": [
+        -224.5,
+        323.1
+      ]
+    },
+    {
+      "do": "set_style",
+      "style": "gritty"
+    },
+    {
+      "do": "radio",
+      "station": "code430.base.chatter"
+    },
+    {
+      "do": "drive_route",
+      "actor": "car",
+      "speed_kph": 30,
+      "points": [
+        [
+          -224,
+          323
+        ],
+        [
+          -206,
+          353
+        ],
+        [
+          -156,
+          438
+        ],
+        [
+          -107,
+          520
+        ],
+        [
+          -27,
+          655
+        ],
+        [
+          -2,
+          698
+        ]
+      ]
+    },
+    {
+      "do": "wait",
+      "s": 6
+    },
+    {
+      "do": "radio",
+      "station": "code430.base.crypt"
+    },
+    {
+      "do": "set_style",
+      "style": "dystopia"
+    },
+    {
+      "do": "wait",
+      "s": 6
+    },
+    {
+      "do": "radio",
+      "station": "code430.base.redline"
+    },
+    {
+      "do": "set_style",
+      "style": "clean"
+    },
+    {
+      "do": "wait",
+      "s": 14
+    },
+    {
+      "do": "still",
+      "name": "street-clean"
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "follow": "car",
+      "offset": [
+        9,
+        1.7,
+        -4
+      ],
+      "look_at": "car",
+      "look_offset": [
+        0,
+        1.0,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 36,
+      "follow": "car",
+      "offset": [
+        9,
+        1.7,
+        2
+      ],
+      "look_at": "car",
+      "look_offset": [
+        0,
+        1.0,
+        0
+      ],
+      "fov": 50,
+      "ease": "linear"
+    }
+  ]
+}

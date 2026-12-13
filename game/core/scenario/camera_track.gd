@@ -1,0 +1,62 @@
+class_name CameraTrack
+extends RefCounted
+## A scenario's camera (add-trailer-scenarios): keys in time order, each placing the camera at a
+## world point (`pos`) or behind an actor (`follow` + `offset`, in the actor's heading frame), and
+## aiming it at a point (`look`) or an actor (`look_at` + `look_offset`). Between two keys the
+## camera eases from one to the next (`ease`: "smooth", the default, or "linear").
+
+const DEFAULT_FOV := 60.0
+
+
+## {pos, look, fov} at time `t`. `resolve` maps an actor name to its Node3D, or null.
+static func sample(keys: Array, t: float, resolve: Callable) -> Dictionary:
+	if keys.is_empty():
+		return {}
+	if keys.size() == 1 or t <= float(keys[0].get("t", 0.0)):
+		return _key(keys[0], resolve)
+	for i in range(keys.size() - 1):
+		var a: Dictionary = keys[i]
+		var b: Dictionary = keys[i + 1]
+		var ta := float(a.get("t", 0.0))
+		var tb := float(b.get("t", 0.0))
+		if t < tb:
+			var u := clampf((t - ta) / maxf(tb - ta, 0.0001), 0.0, 1.0)
+			if str(b.get("ease", "smooth")) == "smooth":
+				u = smoothstep(0.0, 1.0, u)
+			var ka := _key(a, resolve)
+			var kb := _key(b, resolve)
+			return {
+				"pos": (ka["pos"] as Vector3).lerp(kb["pos"], u),
+				"look": (ka["look"] as Vector3).lerp(kb["look"], u),
+				"fov": lerpf(float(ka["fov"]), float(kb["fov"]), u),
+			}
+	return _key(keys[keys.size() - 1], resolve)
+
+
+## One key's camera, its actors resolved where they stand now.
+static func _key(k: Dictionary, resolve: Callable) -> Dictionary:
+	var pos := Scenario.vec3(k.get("pos"))
+	if k.has("follow"):
+		var n: Node3D = resolve.call(str(k["follow"]))
+		if n != null:
+			var yaw := Basis(Vector3.UP, n.global_rotation.y)
+			pos = n.global_position + yaw * Scenario.vec3(k.get("offset"), Vector3(0.0, 3.0, 8.0))
+	var look := Scenario.vec3(k.get("look"))
+	if k.has("look_at"):
+		var n: Node3D = resolve.call(str(k["look_at"]))
+		if n != null:
+			look = n.global_position + Scenario.vec3(k.get("look_offset"), Vector3(0.0, 1.0, 0.0))
+	return {"pos": pos, "look": look, "fov": float(k.get("fov", DEFAULT_FOV))}
+
+
+## Places `cam` from a sample; a look point on the camera itself leaves its aim alone.
+static func apply(cam: Camera3D, s: Dictionary) -> void:
+	if s.is_empty():
+		return
+	cam.global_position = s["pos"]
+	var look: Vector3 = s["look"]
+	var dir := look - cam.global_position
+	if dir.length() > 0.01:
+		var up := Vector3.UP if absf(dir.normalized().dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
+		cam.look_at(look, up)
+	cam.fov = float(s["fov"])

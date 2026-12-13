@@ -148,6 +148,8 @@ var _report_tags: PackedStringArray = []  # --report-tags=stuck,police: quick ta
 var _junction_report := false  # --junction-report: print bulging, gapped and hull junctions with x, z once loaded
 var _free_camera: PackedFloat64Array = PackedFloat64Array()  # --camera=px,py,pz,tx,ty,tz: fixed camera for screenshots
 var _fixed_cam: Camera3D = null
+var hud_hidden: bool = false  # a scenario render (add-trailer-scenarios): no HUD in the shot
+var scenario_anchors: PackedVector3Array = PackedVector3Array()  # where a scenario's camera and actors are: streamed in too
 var _bus_share_override: float = -1.0  # --bus-share=0..1: fraction of traffic spawned as buses (screenshots)
 enum Headlights { AUTO, ON, OFF }
 var _headlights: int = Headlights.AUTO  # D-pad right / H cycles auto (dusk to dawn), on, off
@@ -2074,7 +2076,7 @@ func _process(delta: float) -> void:
 	_catch_fallen_player()
 	if _player != null and (get_tree().paused or _player.is_driving() or not _keyboard) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	($HUD as CanvasLayer).visible = not menu_open()
+	($HUD as CanvasLayer).visible = not menu_open() and not hud_hidden
 	var indoors := _interior_loader != null and _interior_loader.is_inside()
 	_minimap.visible = not indoors
 	if _car != null and map_loaded:  # not while the map is still being set up
@@ -2095,6 +2097,7 @@ func _process(delta: float) -> void:
 			anchors.append(ChunkStreamer.look_ahead(heli.global_position, heli.linear_velocity, heli.altitude_m(), heli.tun("lookahead_s"), heli.tun("lookahead_per_height"), reach))
 		if Session.is_host() and _player_sync != null:
 			anchors.append_array(_player_sync.remote_positions())
+		anchors.append_array(scenario_anchors)
 		if _streamer != null:
 			_streamer.anchors = anchors
 		if _weather != null:

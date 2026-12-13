@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "bust",
+  "description": "Player 2 is caught near the Alley Cats' turf: knocked down in gritty, the drone swarm in dystopia, tagged out in clean. The scene ends as the bust completes (the game then moves the player to the station).",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-560,560",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [
+    "gritty",
+    "dystopia",
+    "clean"
+  ],
+  "plays_as": "player2",
+  "length_s": 45,
+  "settle_s": 4,
+  "steps": [
+    {
+      "do": "exit_vehicle"
+    },
+    {
+      "do": "wait",
+      "s": 1
+    },
+    {
+      "do": "wanted",
+      "stars": 3
+    },
+    {
+      "do": "until",
+      "event": "busted",
+      "timeout_s": 38
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "follow": "player1",
+      "offset": [
+        2.5,
+        1.9,
+        4.5
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 8,
+      "follow": "player1",
+      "offset": [
+        -3.5,
+        2.4,
+        6
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.0,
+        0
+      ],
+      "fov": 55
+    },
+    {
+      "t": 40,
+      "follow": "player1",
+      "offset": [
+        -4,
+        3.0,
+        8
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        0.8,
+        0
+      ],
+      "fov": 55
+    }
+  ]
+}

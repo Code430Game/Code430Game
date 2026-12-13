@@ -1,0 +1,46 @@
+# Scenario format (v1)
+
+A scenario is one scripted scene for the trailer and the comparison stills
+(`add-trailer-scenarios`). It names where the world starts, the goals its actors carry out with
+the game's own systems, and a camera track. The schema is `scenario.schema.v1.json`; the trailer's
+scenarios are in `trailer/scenarios/`.
+
+## Rendering one
+
+```sh
+godot --path game --windowed --resolution 1920x1080 --write-movie out.avi --fixed-fps 60 \
+  res://scenes/scenario_player.tscn -- --scenario=../trailer/scenarios/bust.json --style=gritty \
+  --sidecar=out.json --stills=out-stills
+```
+
+Movie Maker steps the game exactly 1/60 s a frame however slow the drawing is, so the video is
+smooth on any machine. The sidecar records the frame the scenario starts on (the frames before it
+are the world loading). Add any testbed flag after `--` (`--preset=high`, `--mute`).
+
+## Steps
+
+Steps run in order. `wait`, `until`, and routes with `"wait": true` hold the next step; the rest
+are instant. The render ends when every step is done, or at `length_s`.
+
+| Step | Keys | Does |
+|---|---|---|
+| `wait` | `s` | Holds for `s` seconds |
+| `until` | `event`, `timeout_s` | Holds until `busted`, `route_done` or `arrived` (the car's route ended) |
+| `set_style` | `style` | Switches the style live (signs and billboards redraw) |
+| `set_time` | `hour` | Sets the time of day |
+| `place` | `actor`, `at`, `yaw_deg` or `face` | Puts an actor there, turned by `yaw_deg` or toward `face`; the helicopter is held in the air |
+| `fly_route` | `points`, `speed_mps`, `wait` | The helicopter flies a smooth path through the points, banking into turns |
+| `drive_route` | `points`, `speed_kph`, `stop`, `wait` | The car drives through the points, then stops |
+| `radio` | `station` | Tunes the car radio |
+| `radio_skip` | `by`, `style` | Skips stations; with `style`, the style flips with the skip |
+| `wanted` | `stars` | Sets the wanted level |
+| `enter_vehicle` / `exit_vehicle` | `vehicle` | Player 1 gets in or out |
+| `still` | `name` | Saves the frame as `<name>.png` in `--stills` |
+
+Actors are `player1`, `car` (the start car) and `helicopter`.
+
+## Camera
+
+Keys in time order. Each places the camera at `pos`, or behind an actor (`follow` + `offset`,
+in the actor's heading frame: x right, y up, z behind), and aims it at `look` or an actor
+(`look_at` + `look_offset`). Between keys the camera eases (`ease`: `smooth` or `linear`).

@@ -1,0 +1,384 @@
+class_name ScenarioRunner
+extends Node
+## Plays a Scenario in a running world (add-trailer-scenarios): its steps one after another,
+## each a goal the game carries out with its own systems, and its camera track alongside.
+## `wait`, `until` and routes with `"wait": true` hold the next step; everything else is instant.
+## `world` is the play testbed (or a stand-in in tests): `_player`, `_car`, `_police`, `_radio`,
+## `_wanted`, `_day_night`, `_fixed_cam`, `hud_hidden`, `scenario_anchors`.
+
+signal finished
+
+const FLY_PITCH := -0.10  # nose a little down in forward flight
+const FLY_BANK_PER_TURN := 0.9  # bank (rad) per rad/s of turning
+const FLY_BANK_MAX := 0.45
+const DRIVE_REACH_M := 9.0  # a drive waypoint counts as passed within this
+const STEER_GAIN := 1.6
+
+var world: Node
+var scenario: Scenario
+var t: float = 0.0
+var stills_dir: String = ""
+var playing: bool = false
+var trace_every_s: float = 0.0  # above 0: log where the camera and actors are this often
+var _trace_t: float = 0.0
+
+var _step: int = 0
+var _hold_until: float = -1.0  # wait: the time it ends
+var _hold_event: String = ""  # until: the event it waits for
+var _hold_timeout: float = 0.0  # until: give up waiting then
+var _hold_route: String = ""  # a route with wait: its actor
+var _events: Dictionary = {}
+var _cam: Camera3D
+var _heli: FlyableHelicopter
+var _routes: Dictionary = {}  # actor -> route state
+var _stills: PackedStringArray = PackedStringArray()
+
+
+func setup(w: Node, s: Scenario) -> void:
+	world = w
+	scenario = s
+
+
+## Puts the camera where the track starts, so the world streams in there before playing.
+func prepare() -> void:
+	_cam = Camera3D.new()
+	_cam.name = "ScenarioCamera"
+	_cam.near = 0.2
+	_cam.far = 9000.0
+	world.add_child(_cam)
+	_cam.make_current()
+	world.set("_fixed_cam", _cam)
+	world.set("hud_hidden", true)
+	# Leading `place` steps happen now, so the world streams in where the scene starts.
+	var steps := scenario.steps()
+	while _step < steps.size() and str((steps[_step] as Dictionary).get("do", "")) == "place":
+		_do(steps[_step])
+		_step += 1
+	CameraTrack.apply(_cam, CameraTrack.sample(scenario.camera(), 0.0, resolve))
+	_anchor()
+	var police: Node = world.get("_police")
+	if police != null and police.has_signal("busted"):
+		police.busted.connect(func() -> void: _events["busted"] = true)
+
+
+func start() -> void:
+	t = 0.0
+	playing = true
+	_run_steps()  # the steps at time 0 (placing actors) happen before the first frame
+
+
+func camera() -> Camera3D:
+	return _cam
+
+
+## The node a step or camera key names, or null.
+func resolve(actor: String) -> Node3D:
+	match actor:
+		"player1":
+			return world.get("_player")
+		"car":
+			return world.get("_car")
+		"helicopter":
+			return _helicopter()
+	return null
+
+
+func _helicopter() -> FlyableHelicopter:
+	if _heli == null:
+		var police: Node = world.get("_police")
+		if police != null and police.has_method("park_helicopter"):
+			_heli = police.park_helicopter()
+	return _heli
+
+
+func _process(delta: float) -> void:
+	if not playing:
+		return
+	t += delta
+	_run_steps()
+	if _cam != null:
+		CameraTrack.apply(_cam, CameraTrack.sample(scenario.camera(), t, resolve))
+		_anchor()
+	if trace_every_s > 0.0 and t >= _trace_t:
+		_trace_t = t + trace_every_s
+		var where := PackedStringArray()
+		for a in Scenario.ACTORS:
+			var n := resolve(a) if a != "helicopter" or _heli != null else null
+			if n != null:
+				where.append("%s %s" % [a, n.global_position.round()])
+		log_line("camera %s | %s" % [_cam.global_position.round() if _cam != null else Vector3.ZERO, ", ".join(where)])
+	if t >= scenario.length_s() or _all_done():
+		playing = false
+		finished.emit()
+
+
+func _physics_process(delta: float) -> void:
+	if not playing:
+		return
+	for actor: String in _routes.keys():
+		var r: Dictionary = _routes[actor]
+		if str(r["kind"]) == "fly":
+			_step_fly(r, delta)
+		else:
+			_step_drive(r)
+		if bool(r.get("done", false)):
+			_routes.erase(actor)
+			_events["route_done"] = true
+			if actor == "car":
+				_events["arrived"] = true
+
+
+## Every step has run and none is holding: the scene is over.
+func _all_done() -> bool:
+	return _step >= scenario.steps().size() and _hold_until < 0.0 and _hold_event == "" and _hold_route == ""
+
+
+## Steps until one holds, or none are left.
+func _run_steps() -> void:
+	var steps := scenario.steps()
+	while _release_holds() and _step < steps.size():
+		var step: Dictionary = steps[_step]
+		_step += 1
+		_do(step)
+
+
+## Clears whatever hold has ended; false while one still holds.
+func _release_holds() -> bool:
+	if _hold_until >= 0.0:
+		if t < _hold_until:
+			return false
+		_hold_until = -1.0
+	if _hold_event != "":
+		var happened := bool(_events.get(_hold_event, false))
+		if not happened and t < _hold_timeout:
+			return false
+		log_line("%s %s" % [_hold_event, "happened" if happened else "timed out"])
+		_events.erase(_hold_event)
+		_hold_event = ""
+	if _hold_route != "":
+		if _routes.has(_hold_route):
+			return false
+		_hold_route = ""
+	return true
+
+
+func _do(s: Dictionary) -> void:
+	log_line(str(s.get("do", "")))
+	match str(s.get("do", "")):
+		"wait":
+			_hold_until = t + float(s["s"])
+		"until":
+			_hold_event = str(s["event"])
+			_hold_timeout = t + float(s.get("timeout_s", 1.0e9))
+		"set_style":
+			ContentMode.set_mode(str(s["style"]), false)
+		"set_time":
+			var dn: Node = world.get("_day_night")
+			if dn != null:
+				dn.set("hour", float(s["hour"]))
+		"place":
+			var at := Scenario.vec3(s["at"])
+			var yaw := deg_to_rad(float(s.get("yaw_deg", 0.0)))
+			if s.has("face"):
+				var to := Scenario.vec3(s["face"]) - at
+				yaw = atan2(-to.x, -to.z)
+			_place(str(s["actor"]), at, yaw)
+		"fly_route":
+			var actor := str(s.get("actor", "helicopter"))
+			_routes[actor] = _fly_plan(s)
+			if bool(s.get("wait", false)):
+				_hold_route = actor
+		"drive_route":
+			var actor := str(s.get("actor", "car"))
+			_routes[actor] = {"kind": "drive", "points": _points(s["points"]), "i": 0, "kph": float(s.get("speed_kph", 40.0)), "stop": bool(s.get("stop", true))}
+			if bool(s.get("wait", false)):
+				_hold_route = actor
+		"radio":
+			var radio: Node = world.get("_radio")
+			if radio != null:
+				radio.select(str(s["station"]))
+		"radio_skip":
+			var radio: Node = world.get("_radio")
+			if radio != null:
+				radio.cycle(int(s.get("by", 1)))
+			if s.has("style"):
+				ContentMode.set_mode(str(s["style"]), false)
+		"wanted":
+			var wanted: Node = world.get("_wanted")
+			if wanted != null:
+				wanted.set_stars(int(s["stars"]))
+		"enter_vehicle":
+			var p: Node = world.get("_player")
+			var car: Node = resolve(str(s.get("vehicle", "car")))
+			if p != null and car != null and not p.is_driving():
+				p.enter_vehicle(car)
+		"exit_vehicle":
+			var p: Node = world.get("_player")
+			if p != null and p.is_driving():
+				p.try_exit_vehicle()
+		"still":
+			_save_still(str(s["name"]))
+
+
+func _place(actor: String, at: Vector3, yaw: float) -> void:
+	match actor:
+		"helicopter":
+			var heli := _helicopter()
+			if heli != null:
+				heli.place_at(Transform3D(Basis(Vector3.UP, yaw), at))
+				_hold_in_air(heli)
+		"car":
+			var car: Node3D = world.get("_car")
+			if car != null:
+				car.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
+				if car is RigidBody3D:
+					(car as RigidBody3D).linear_velocity = Vector3.ZERO
+		"player1":
+			if world.has_method("_place_player"):
+				world.call("_place_player", at, yaw)
+			else:
+				var p: Node3D = world.get("_player")
+				p.global_position = at
+	_anchor()
+
+
+## A scripted helicopter flies on rails: frozen against physics, rotor at full.
+func _hold_in_air(heli: FlyableHelicopter) -> void:
+	heli.freeze = true
+	heli.settled = true
+	heli.engine = 1.0
+
+
+func _points(raw: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for p: Variant in raw:
+		out.append(Scenario.vec3(p))
+	return out
+
+
+## A Catmull-Rom path through the points, sampled by distance so the speed is even.
+func _fly_plan(s: Dictionary) -> Dictionary:
+	var pts := _points(s["points"])
+	var samples := PackedVector3Array()
+	var along := PackedFloat32Array()
+	var total := 0.0
+	for i in range(pts.size() - 1):
+		var p0 := pts[maxi(i - 1, 0)]
+		var p1 := pts[i]
+		var p2 := pts[i + 1]
+		var p3 := pts[mini(i + 2, pts.size() - 1)]
+		for k in range(24):
+			var p := _catmull(p0, p1, p2, p3, float(k) / 24.0)
+			if not samples.is_empty():
+				total += p.distance_to(samples[samples.size() - 1])
+			samples.append(p)
+			along.append(total)
+	total += pts[pts.size() - 1].distance_to(samples[samples.size() - 1])
+	samples.append(pts[pts.size() - 1])
+	along.append(total)
+	return {"kind": "fly", "samples": samples, "along": along, "d": 0.0, "mps": float(s.get("speed_mps", 30.0)), "yaw": NAN, "bank": 0.0}
+
+
+static func _catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: float) -> Vector3:
+	var u2 := u * u
+	var u3 := u2 * u
+	return 0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u3)
+
+
+## The point `d` metres along a sampled path.
+static func path_at(samples: PackedVector3Array, along: PackedFloat32Array, d: float) -> Vector3:
+	if d <= 0.0:
+		return samples[0]
+	for i in range(1, samples.size()):
+		if along[i] >= d:
+			var span := maxf(along[i] - along[i - 1], 0.0001)
+			return samples[i - 1].lerp(samples[i], (d - along[i - 1]) / span)
+	return samples[samples.size() - 1]
+
+
+func _step_fly(r: Dictionary, delta: float) -> void:
+	var heli := _helicopter()
+	if heli == null:
+		r["done"] = true
+		return
+	_hold_in_air(heli)
+	var along: PackedFloat32Array = r["along"]
+	var total := along[along.size() - 1]
+	var d := minf(float(r["d"]) + float(r["mps"]) * delta, total)
+	r["d"] = d
+	var here := path_at(r["samples"], along, d)
+	var ahead := path_at(r["samples"], along, minf(d + 8.0, total))
+	var dir := ahead - here
+	var yaw := float(r["yaw"])
+	if Vector2(dir.x, dir.z).length() > 0.05:
+		var want := atan2(-dir.x, -dir.z)
+		var turn := 0.0 if is_nan(yaw) else wrapf(want - yaw, -PI, PI) / maxf(delta, 0.0001)
+		yaw = want
+		r["bank"] = lerpf(float(r["bank"]), clampf(-turn * FLY_BANK_PER_TURN, -FLY_BANK_MAX, FLY_BANK_MAX), 0.08)
+	if is_nan(yaw):
+		yaw = heli.global_rotation.y
+	r["yaw"] = yaw
+	heli.global_transform = Transform3D(Basis.from_euler(Vector3(FLY_PITCH, yaw, float(r["bank"]))), here)
+	heli.heading = yaw
+	if d >= total:
+		r["done"] = true
+
+
+## Steers the car to each waypoint in turn at the route's speed, then stops there.
+func _step_drive(r: Dictionary) -> void:
+	var car: Node3D = world.get("_car")
+	if car == null:
+		r["done"] = true
+		return
+	var pts: PackedVector3Array = r["points"]
+	var i := int(r["i"])
+	var here := car.global_position
+	while i < pts.size() and Vector2(pts[i].x - here.x, pts[i].z - here.z).length() < DRIVE_REACH_M:
+		i += 1
+	r["i"] = i
+	if i >= pts.size():
+		if bool(r["stop"]):
+			car.set("override_throttle", 0.0)
+			car.set("override_hold", true)
+		r["done"] = true
+		return
+	var local := car.to_local(Vector3(pts[i].x, here.y, pts[i].z))
+	car.set("override_steer", clampf(atan2(-local.x, -local.z) * STEER_GAIN, -1.0, 1.0))
+	var speed := float(car.call("speed_kph")) if car.has_method("speed_kph") else 0.0
+	var kph := float(r["kph"])
+	car.set("override_throttle", 1.0 if speed < kph - 2.0 else (0.3 if speed < kph else 0.0))
+	if speed > kph + 6.0:
+		car.set("override_brake", 0.4)
+
+
+## The streamer and traffic build around the camera as well as the player.
+func _anchor() -> void:
+	if _cam == null:
+		return
+	var anchors := PackedVector3Array([_cam.global_position])
+	if _heli != null:
+		anchors.append(_heli.global_position)
+	world.set("scenario_anchors", anchors)
+
+
+func _save_still(name: String) -> void:
+	if stills_dir == "":
+		return
+	DirAccess.make_dir_recursive_absolute(stills_dir)
+	var img := get_viewport().get_texture().get_image()
+	var file := stills_dir.path_join("%s.png" % name)
+	if img != null and img.save_png(file) == OK:
+		_stills.append(file)
+
+
+var lines: PackedStringArray = PackedStringArray()
+
+
+func log_line(what: String) -> void:
+	var line := "%.2f %s" % [t, what]
+	lines.append(line)
+	print("scenario: " + line)
+
+
+func stills() -> PackedStringArray:
+	return _stills

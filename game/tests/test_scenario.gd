@@ -1,0 +1,160 @@
+extends GdUnitTestSuite
+## add-trailer-scenarios: the scenario format, the camera track and the step runner.
+
+const SCHEMA := "res://../docs/scenario-format/scenario.schema.v1.json"
+const TRAILER := "res://../trailer/scenarios"
+
+var _mode_before: String
+
+
+## Stands in for the play testbed: what the runner reads and writes.
+class FakeWorld extends Node3D:
+	var _player: Node3D = null
+	var _car: Node3D = null
+	var _police: Node = null
+	var _radio: Node = null
+	var _wanted: Node = null
+	var _day_night: Node = null
+	var _fixed_cam: Camera3D = null
+	var hud_hidden := false
+	var scenario_anchors := PackedVector3Array()
+
+
+func before_test() -> void:
+	_mode_before = ContentMode.current
+
+
+func after_test() -> void:
+	ContentMode.set_mode(_mode_before, false)
+
+
+func _scenario(steps: Array, camera: Array = [], extra: Dictionary = {}) -> Scenario:
+	var d := {"schema_version": 1, "id": "test", "length_s": 60.0, "steps": steps, "camera": camera}
+	d.merge(extra, true)
+	return Scenario.from_dict(d)
+
+
+func _runner(s: Scenario) -> ScenarioRunner:
+	var w: FakeWorld = auto_free(FakeWorld.new())
+	add_child(w)
+	var r: ScenarioRunner = auto_free(ScenarioRunner.new())
+	r.setup(w, s)
+	w.add_child(r)
+	r.set_process(false)
+	r.set_physics_process(false)
+	r.start()
+	return r
+
+
+func test_trailer_scenarios_are_valid() -> void:
+	var dir := ProjectSettings.globalize_path(TRAILER)
+	var files := DirAccess.get_files_at(dir)
+	assert_int(files.size()).is_greater(0)
+	for f in files:
+		if f.ends_with(".json"):
+			var s := Scenario.load_file(dir.path_join(f))
+			assert_array(Array(s.errors())).override_failure_message("%s: %s" % [f, s.errors()]).is_empty()
+			assert_str(s.id()).is_equal(f.get_basename())
+
+
+func test_the_schema_lists_the_runners_actions_events_and_actors() -> void:
+	var schema: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path(SCHEMA)))
+	var step: Dictionary = schema["$defs"]["step"]["properties"]
+	assert_array(step["do"]["enum"]).contains_exactly_in_any_order(Scenario.ACTIONS.keys())
+	assert_array(step["event"]["enum"]).contains_exactly_in_any_order(Array(Scenario.EVENTS))
+	assert_array(schema["$defs"]["actor"]["enum"]).contains_exactly_in_any_order(Array(Scenario.ACTORS))
+
+
+func test_errors_name_what_is_wrong() -> void:
+	var s := _scenario([
+		{"do": "dance"},
+		{"do": "wait"},
+		{"do": "place", "actor": "dog", "at": [0, 0]},
+		{"do": "until", "event": "lunch"},
+		{"do": "fly_route", "points": [[0, 0, 0]]},
+	], [{"t": 2, "pos": [0, 0, 0], "look": [1, 0, 0]}, {"t": 1, "follow": "player1"}], {"styles": ["noir"]})
+	var e := " | ".join(s.errors())
+	for bit in ["unknown action dance", "wait needs s", "unknown actor dog", "unknown event lunch", "two points", "time order", "needs look", "unknown style noir"]:
+		assert_str(e).contains(bit)
+
+
+func test_camera_eases_between_keys() -> void:
+	var keys := [
+		{"t": 0, "pos": [0, 0, 0], "look": [0, 0, -10], "fov": 40},
+		{"t": 10, "pos": [10, 0, 0], "look": [10, 0, -10], "fov": 60, "ease": "linear"},
+		{"t": 20, "pos": [20, 0, 0], "look": [20, 0, -10], "fov": 60},
+	]
+	var none := func(_a: String) -> Node3D: return null
+	var half: Dictionary = CameraTrack.sample(keys, 5.0, none)
+	assert_vector(half["pos"]).is_equal_approx(Vector3(5, 0, 0), Vector3.ONE * 0.001)
+	assert_float(half["fov"]).is_equal_approx(50.0, 0.001)
+	var early: Dictionary = CameraTrack.sample(keys, 12.0, none)
+	assert_float((early["pos"] as Vector3).x).is_less(12.0)  # smooth: slow out of the key
+	assert_vector(CameraTrack.sample(keys, 99.0, none)["pos"]).is_equal(Vector3(20, 0, 0))
+	assert_vector(CameraTrack.sample(keys, -1.0, none)["pos"]).is_equal(Vector3.ZERO)
+
+
+func test_camera_follows_in_the_actors_heading_frame() -> void:
+	var actor: Node3D = auto_free(Node3D.new())
+	add_child(actor)
+	actor.global_position = Vector3(100, 0, 50)
+	actor.global_rotation.y = PI / 2.0  # facing -x
+	var resolve := func(a: String) -> Node3D: return actor if a == "car" else null
+	var s := CameraTrack.sample([{"t": 0, "follow": "car", "offset": [0, 2, 8], "look_at": "car", "look_offset": [0, 1, 0]}], 0.0, resolve)
+	assert_vector(s["pos"]).is_equal_approx(Vector3(108, 2, 50), Vector3.ONE * 0.01)  # behind it is +x now
+	assert_vector(s["look"]).is_equal_approx(Vector3(100, 1, 50), Vector3.ONE * 0.01)
+
+
+func test_steps_hold_on_wait_then_run_on() -> void:
+	ContentMode.set_mode("gritty", false)
+	var r := _runner(_scenario([
+		{"do": "wait", "s": 2.0},
+		{"do": "set_style", "style": "clean"},
+		{"do": "wait", "s": 1.0},
+	]))
+	r._process(1.0)
+	assert_str(ContentMode.current).is_equal("gritty")
+	r._process(1.5)
+	assert_str(ContentMode.current).is_equal("clean")
+	assert_bool(r.playing).is_true()
+	r._process(1.0)
+	assert_bool(r.playing).is_false()  # every step done: the scene is over
+
+
+func test_until_waits_for_the_event_or_times_out() -> void:
+	var r := _runner(_scenario([{"do": "until", "event": "busted", "timeout_s": 10.0}, {"do": "set_style", "style": "dystopia"}]))
+	ContentMode.set_mode("gritty", false)
+	r._process(1.0)
+	assert_str(ContentMode.current).is_equal("gritty")
+	r._events["busted"] = true
+	r._process(0.1)
+	assert_str(ContentMode.current).is_equal("dystopia")
+	assert_str(r.lines[r.lines.size() - 2]).contains("busted happened")
+	var late := _runner(_scenario([{"do": "until", "event": "busted", "timeout_s": 3.0}]))
+	late._process(2.0)
+	assert_bool(late.playing).is_true()
+	late._process(1.5)
+	assert_bool(late.playing).is_false()
+	assert_str(late.lines[late.lines.size() - 1]).contains("busted timed out")
+
+
+func test_the_render_stops_at_its_length() -> void:
+	var r := _runner(_scenario([{"do": "wait", "s": 100.0}], [], {"length_s": 5.0}))
+	r._process(4.0)
+	assert_bool(r.playing).is_true()
+	r._process(1.5)
+	assert_bool(r.playing).is_false()
+
+
+func test_a_flown_path_passes_through_its_points_at_an_even_speed() -> void:
+	var r := _runner(_scenario([]))
+	var plan := r._fly_plan({"points": [[0, 100, 0], [0, 100, -100], [100, 100, -200]], "speed_mps": 20.0})
+	var samples: PackedVector3Array = plan["samples"]
+	var along: PackedFloat32Array = plan["along"]
+	assert_vector(samples[0]).is_equal(Vector3(0, 100, 0))
+	assert_vector(samples[samples.size() - 1]).is_equal(Vector3(100, 100, -200))
+	var total := along[along.size() - 1]
+	assert_float(total).is_between(240.0, 260.0)
+	var a := ScenarioRunner.path_at(samples, along, 50.0)
+	var b := ScenarioRunner.path_at(samples, along, 60.0)
+	assert_float(a.distance_to(b)).is_equal_approx(10.0, 0.3)
