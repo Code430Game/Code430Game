@@ -71,10 +71,10 @@ so nothing else changes. Old renders keep their cast, so the progress reel shows
   has no entry, `scripts/trailer.sh` picks two random characters (`CharacterProfile.random`, seeded
   from the version number so a re-render gets the same pair) and writes them into the cast list.
   The human can still replace a pair by hand.
-- **Rule:** the two players have different body types (body A and body B).
+- **Rule:** one man and one woman (body A is a man, body B a woman).
 - **Later:** vary skin tones too (the human wants it "at some point"); skin is already a palette
   index, so it is one more rule in the picker.
-- **v0.5.0:** the human picked #2 (pink hair, body B, the biker outfit) and #6 (red hair, body A,
+- **v0.5.0:** the human picked #2 (a woman: pink hair, the biker outfit) and #6 (a man: red hair,
   the red vest) from the 2026-12-12 lineup sheet. Their exact profiles are recovered from the
   lineup's seeds when `cast.json` is written (task 2.1).
 
@@ -153,7 +153,7 @@ renders it as today.
 2. Music: answered (Redline's trailer mix, `synth3`, from `Code430Game/music`; first-party, so
    no receipt is needed). The rock version may replace it once its guitar is redone.
 3. The first cast: answered (#2 and #6 from the lineup; later versions are picked automatically,
-   two different body types; see "Cast per version").
+   one man and one woman; see "Cast per version").
 
 ## Releasing with the trailer
 v0.5.0, whose main feature is The Bone, is held until the first trailer is ready and ships with
