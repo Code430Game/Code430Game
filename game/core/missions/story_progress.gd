@@ -64,10 +64,11 @@ func story_done(pack: String, id: String) -> bool:
 	return done.has(pack) and (done[pack]["stories"] as Dictionary).has(id)
 
 
-## A gate's id is met when a story or mission by that id is complete in this pack or in one of
-## its declared dependencies (`deps`, pack ids); another pack's id of the same name doesn't count.
-func gate_met(pack: String, id: String, deps: Array = []) -> bool:
-	for p: Variant in [pack] + deps:
+## A gate's id is met when a story or mission by that id is complete in this pack or, for an id
+## this pack doesn't define (`local` false), in one of its declared dependencies (`deps`, pack
+## ids). A local id is never met by a dependency's story or mission of the same name.
+func gate_met(pack: String, id: String, deps: Array = [], local: bool = false) -> bool:
+	for p: Variant in ([pack] if local else [pack] + deps):
 		if story_done(str(p), id) or mission_done(str(p), id):
 			return true
 	return false
@@ -77,6 +78,13 @@ func gate_met(pack: String, id: String, deps: Array = []) -> bool:
 ## registry items (each with `pack_id`). `deps_of` gives a pack's declared dependency ids.
 func offered(stories: Array, deps_of: Callable = func(_p: String) -> Array: return []) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var local := {}  # pack -> {id: true}: the story and mission ids each pack defines
+	for st: Variant in stories:
+		if st is Dictionary:
+			var ids: Dictionary = local.get_or_add(str(st.get("pack_id", "")), {})
+			ids[str(st.get("id", ""))] = true
+			for mid: Variant in st.get("missions", []):
+				ids[str(mid)] = true
 	for st: Variant in stories:
 		if not (st is Dictionary):
 			continue
@@ -86,7 +94,7 @@ func offered(stories: Array, deps_of: Callable = func(_p: String) -> Array: retu
 			continue
 		var open := true
 		for r: Variant in (st.get("gates", {}) as Dictionary).get("requires", []):
-			if not gate_met(pack, str(r), deps_of.call(pack)):
+			if not gate_met(pack, str(r), deps_of.call(pack), (local[pack] as Dictionary).has(str(r))):
 				open = false
 		if not open:
 			continue

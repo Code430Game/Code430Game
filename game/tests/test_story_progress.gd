@@ -92,3 +92,18 @@ func test_no_save_while_the_save_is_not_allowed() -> void:
 	guest[0] = false
 	p.complete_mission("p", "one", _stories())
 	assert_bool(FileAccess.file_exists(PATH)).is_true()
+
+
+
+func test_a_local_gate_id_is_not_met_by_a_dependency_of_the_same_name() -> void:
+	var p := _progress()
+	p.saving = false
+	var stories := [
+		{"pack_id": "q", "id": "main", "kind": "main", "missions": ["m1"]},
+		{"pack_id": "q", "id": "side", "kind": "side", "missions": ["x"], "gates": {"requires": ["main"]}},
+	]
+	p._entry("base")["stories"]["main"] = true  # the dependency's own "main" is done; q's isn't
+	var deps := func(_pack: String) -> Array: return ["base"]
+	assert_array(_ids(p.offered(stories, deps))).contains_exactly(["m1"])
+	p._entry("q")["stories"]["main"] = true
+	assert_array(_ids(p.offered(stories, deps))).contains_exactly(["x"])
