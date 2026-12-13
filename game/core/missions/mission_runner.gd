@@ -94,6 +94,20 @@ func _on_mode_changed(_id: String) -> void:
 	refresh()
 
 
+## A guest's progress is the host's; their own save is kept for when they play alone. The role is
+## asked at every save (it turns client before a join is accepted), and leaving a session, or a
+## join that fails or is refused, reloads the save so nothing done meanwhile is written later.
+func follow_session() -> void:
+	progress.may_save = func() -> bool: return not Session.is_client()
+	Session.session_ended.connect(_back_on_own_save)
+	Session.refused.connect(func(_reason: String) -> void: _back_on_own_save())
+
+
+func _back_on_own_save() -> void:
+	progress.load_saved()
+	refresh()
+
+
 ## A pack's declared dependency ids, for gates.
 static func dependencies_of(pack_id: String) -> Array:
 	var out := []

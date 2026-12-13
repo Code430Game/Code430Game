@@ -252,3 +252,27 @@ func test_escape_answers_an_open_dialogue_before_pausing() -> void:
 		return  # bindings changed: the conflict this guards against is gone
 	assert_bool(PauseMenu.defers_to_dialogue(esc, true)).is_true()
 	assert_bool(PauseMenu.defers_to_dialogue(esc, false)).is_false()
+
+
+
+func test_a_refused_or_ended_session_drops_what_was_done_meanwhile() -> void:
+	var got := _runner()
+	var r: MissionRunner = got[0]
+	r.follow_session()
+	var guest := [true]
+	r.progress.may_save = func() -> bool: return not guest[0]  # as while joining
+	r.progress.complete_mission("p", "bone", r.stories)
+	assert_bool(r.progress.mission_done("p", "bone")).is_true()
+	guest[0] = false  # the join failed: offline again
+	Session.refused.emit("could not reach the host")
+	assert_bool(r.progress.mission_done("p", "bone")).is_false()
+	assert_bool(FileAccess.file_exists(PATH)).is_false()
+	assert_bool(r.givers.has("p:bone")).is_true()  # offered again
+	guest[0] = true
+	r.progress.complete_mission("p", "bone", r.stories)
+	guest[0] = false
+	Session.session_ended.emit()
+	assert_bool(r.progress.mission_done("p", "bone")).is_false()
+	r.progress.complete_mission("p", "bone", r.stories)  # alone: saved
+	assert_bool(FileAccess.file_exists(PATH)).is_true()
+	Session.session_ended.disconnect(r._back_on_own_save)
