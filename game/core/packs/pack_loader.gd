@@ -697,6 +697,20 @@ func _registry_order() -> PackedStringArray:
 	return order
 
 
+## The files of content `type` in the loaded packs, in registry order, without the tone
+## filter `items` applies (factions and turf carry their own per-tone variants).
+func content_paths(type: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in _registry_order():
+		var info: PackInfo = packs[id]
+		for entry: Dictionary in info.content:
+			if str(entry["type"]) == type:
+				var path := info.dir.path_join(str(entry["path"]))
+				if FileAccess.file_exists(path):
+					out.append(path)
+	return out
+
+
 # --- co-op summary ---
 
 ## SHA-256 over pack.json plus every file's relative path and contents, leaving out the GLB

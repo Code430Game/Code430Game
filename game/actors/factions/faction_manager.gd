@@ -87,6 +87,11 @@ func load_data(pack_dir: String = "") -> void:
 	_weapons = _weapon_set.defs
 
 
+## Adds the factions in another file (a story pack's), the same id replacing.
+func merge_factions_file(path: String) -> void:
+	_merge_factions(path)
+
+
 func _merge_factions(path: String) -> void:
 	if not FileAccess.file_exists(path):
 		return

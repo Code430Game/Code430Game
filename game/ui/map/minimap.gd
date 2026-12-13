@@ -23,6 +23,9 @@ const POLICE_FLASH_S := 0.25  # half a red-blue flash cycle
 const BLIP_EDGE_PX := 6.0  # markers keep this far inside the border
 const DASHES := 6  # dashes in the searching helicopter's ring
 
+const OBJECTIVE_GOLD := Color(1.0, 0.82, 0.2)
+const GIVER_BLUE := Color(0.3, 0.8, 1.0)
+
 var renderer: MapRenderer
 var player: Node3D
 ## Where "up" comes from: a Callable returning a world xz forward vector (the scene gives the
@@ -36,6 +39,8 @@ var heading_source: Callable = Callable()
 ## otherwise; `searching`: the helicopter's ring is dashed while it circles where it lost them
 ## (update-police-pursuit 1.3). "pickup" (add-pickups): a pulsing diamond in the tone's
 ## accent with a cross for health or a bar for armour; never pinned to the edge.
+## "objective" (add-story-pack): the active mission's place, a pulsing gold ring pinned to
+## the edge when out of view; "giver": where a mission is offered, a small blue ring, only in view.
 var blips: Array = []
 ## Fixed places (Services.Place: services and garages), drawn with PlaceIcons, upright, only
 ## while inside the map (add-map-legend).
@@ -103,6 +108,18 @@ func _draw() -> void:
 		var px := centre + off.rotated(rot)
 		var shape := str(b.get("shape", "cross"))
 		var inner := Rect2(Vector2.ZERO, size).grow(-BLIP_EDGE_PX)
+		if shape == "objective":
+			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU / 0.9)
+			px = pin_to_edge(px, centre, inner)
+			draw_circle(px, 7.0 + 1.5 * pulse, Color(0, 0, 0, 0.55), false, 4.0)
+			draw_circle(px, 7.0 + 1.5 * pulse, OBJECTIVE_GOLD, false, 2.5)
+			draw_circle(px, 2.5, OBJECTIVE_GOLD)
+			continue
+		if shape == "giver":
+			if inner.has_point(px):
+				draw_circle(px, 6.0, Color(1, 1, 1, 0.9), false, 2.0)
+				draw_circle(px, 4.5, GIVER_BLUE)
+			continue
 		if shape == "pickup":
 			if inner.has_point(px):
 				_draw_pickup(px, str(b.get("kind", "")), b.get("color", Color.WHITE), bool(b.get("useful", true)))

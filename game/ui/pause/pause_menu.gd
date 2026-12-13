@@ -151,6 +151,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if _address.has_focus() and visible and not event.is_action_pressed("pause"):
 		return  # typing an address: keys go to the field, B leaves it
+	if not visible and defers_to_dialogue(event, _dialogue_open()):
+		return  # Escape answers an open dialogue (it is also cancel); Start still pauses
 	if event.is_action_pressed("pause"):
 		var opening := not visible
 		toggle()
@@ -838,3 +840,16 @@ func close() -> void:
 	capturing = ""
 	get_tree().paused = false
 	resumed.emit()
+
+
+## True when a press that would pause should go to an open dialogue instead: on the keyboard
+## Escape is both pause and cancel, and cancel declines the dialogue (add-story-pack).
+static func defers_to_dialogue(event: InputEvent, dialogue_open: bool) -> bool:
+	return dialogue_open and event.is_action_pressed("pause") and event.is_action_pressed("ui_cancel")
+
+
+func _dialogue_open() -> bool:
+	for n: Node in get_tree().get_nodes_in_group(DialogueBox.GROUP):
+		if n is CanvasItem and (n as CanvasItem).is_visible_in_tree():
+			return true
+	return false

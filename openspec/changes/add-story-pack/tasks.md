@@ -7,11 +7,11 @@
 - [ ] 1.5 Animal crews: cats trip (tumble, no damage, the item drops, counts as a tag); paint and water make a cat flinch and dodge, then run after a few; a paint balloon nearby sends cats leaping to a clean spot to pause; tests
 
 ## 2. Runner
-- [ ] 2.1 `mission.gd`: parse a definition, pick the variant, step evaluators with unit tests on a fake world (positions, driving, timer, deadline, abandonment)
-- [ ] 2.2 `mission_runner.gd`: registry load, giver placement with `PlacedCharacter`, interact and dialogue, HUD line and countdown, success and failure, re-offer; `--mission=` flag; tests
-- [ ] 2.3 Markers: map renderer overlay, minimap edge-clamped ring, overview map ring, world beam; tests on the clamping maths
-- [ ] 2.3a `grab` and `escape` steps; the item drops when its holder is busted or downed; tests
-- [ ] 2.3b `story_progress.gd`: gates, story-complete card, play-log event, `story_completed` signal, `user://progress.json`; tests
+- [x] 2.1 `mission.gd`: parse a definition, pick the variant, step evaluators with unit tests on a fake world (positions, driving, timer, deadline, abandonment) (`follow` is evaluated and tested; the runner feeds it traffic positions when a mission first uses it)
+- [x] 2.2 `mission_runner.gd`: registry load, giver placement with `PlacedCharacter`, interact and dialogue, HUD line and countdown, success and failure, re-offer; `--mission=` flag; tests
+- [x] 2.3 Markers: map renderer overlay, minimap edge-clamped ring, overview map ring, world beam; tests on the clamping maths (drawn by the minimap and overview map over the renderer's texture; givers show as small blue rings)
+- [x] 2.3a `grab` and `escape` steps; the item drops when its holder is busted or downed; tests (in single player, busted alone fails the mission: everyone is caught)
+- [x] 2.3b `story_progress.gd`: gates, story-complete card, play-log event, `story_completed` signal, `user://progress.json`; tests
 - [ ] 2.4 Co-op: host-owned state, reliable `mission_state`, `mission_interact`, holder-leaves fails; test with two sessions in the existing coop test harness
 
 ## 3. Verification
