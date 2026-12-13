@@ -21,8 +21,9 @@ the framework: the same story works in any style.
 - **A new cast every version:** v0.5 has one pair of player characters, v0.6 another.
 - **Style order: gritty, then dystopia, then clean.** What you'd expect, then a level up, then a
   comic break. The pattern repeats through the trailer, with gritty getting the most screen time.
-- **Cut to a waltz (oom-pa-pa):** each bar is one beat of the mission in three styles: the long
-  "oom" is gritty, the two short "pa"s are dystopia and clean.
+- **Cut on the beat (4/4, 156 BPM):** each moment of the mission is shown in three styles: a longer
+  gritty cut, then two equal, shorter cuts for dystopia and clean (about 2:1:1, a guide rather than
+  a rule; how many beats a cycle takes stays open per section). Every cut lands on a beat.
 - **Two versions:** the full trailer and a **clean-only cut**.
 - **Not scripted move by move:** scenarios give goals and let the game play.
 - **Publishing:** the GitHub release and README; the human will set up a YouTube channel.
@@ -34,7 +35,7 @@ is the joke; the thieves are the Alley Cats in every style: a street gang in gri
 Recovery's repo-men in dystopia, actual alley cats in clean (who trip you rather than fight). Because it's a real mission the player can play, the trailer doesn't have
 to explain missions or stories; it just shows one.
 
-## Storyboard (about 90 s; the bars are waltz bars)
+## Storyboard (about 85 s, the length of the music)
 | Part | Shots | Sound | Needs |
 |---|---|---|---|
 | **Intro** | A helicopter ride: the camera rides behind a helicopter already in the air, flying in toward the Ottawa skyline over the river, then peels off as it banks between towers and dives to the street. Then a street pan: a car drives down the street while pedestrians walk on the near sidewalk under the billboards and shop signs. Each time the driver skips a radio station, the style changes, gritty → dystopia → clean, and the signs flip. The last skip lands on the trailer music. | The car radio from the aerial shot on; station skips; voice: *"In a world… built from real maps…"* | today (the radio and its stations exist) |
