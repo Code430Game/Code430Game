@@ -60,6 +60,7 @@ var _host_offered: Array = []  # guest: the mission keys the host offers
 var _remote_status: Dictionary = {}  # host: guest peer -> [stars, heat] (each peer keeps its own police)
 var _status_sent: Array = []  # guest: the last [stars, heat] sent
 var _remote_at: Dictionary = {}  # host: each guest's last place, for a holder who leaves
+var _tripped_at: Vector3 = Vector3.INF  # set by tripped(), used on the next tick
 
 
 func _ready() -> void:
@@ -278,6 +279,13 @@ func _start_for(key: String, peer: int) -> bool:
 	return true
 
 
+## A cat tripped the local player: what they carry lands at `at` (a few metres off, beyond
+## the pickup reach, so it takes a step back to get it).
+func tripped(at: Vector3) -> void:
+	if state != null and state.active() and not mirror:  # the host runs the mission
+		_tripped_at = at
+
+
 ## The local player was busted or downed at `at` (called before they're moved).
 func caught(at: Vector3) -> void:
 	if state == null or not state.active():
@@ -418,6 +426,7 @@ func _physics_process(delta: float) -> void:
 		_caught_at = Vector3.INF
 		_remote_interacting.clear()
 		_remote_caught.clear()
+		_tripped_at = Vector3.INF
 		return
 	var w := MissionWorld.new()
 	var peer := local_peer
@@ -429,6 +438,9 @@ func _physics_process(delta: float) -> void:
 	if _caught_at != Vector3.INF:
 		w.caught.append(peer)
 		_caught_at = Vector3.INF
+	if _tripped_at != Vector3.INF:
+		w.tripped[peer] = _tripped_at
+		_tripped_at = Vector3.INF
 	if _interact_pending:
 		w.interacting.append(peer)
 		_interact_pending = false

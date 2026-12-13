@@ -577,6 +577,9 @@ func _hit_member(body: FactionBody, w: Dictionary, pos: Vector3, from: Vector3, 
 		return
 	var cue: PersonHit = _rig_contact("gang", member, body, member.rig, pos, toward, w)
 	var result: String = factions.hit_member(member, w, pos, from, cue)
+	if result == "dodged":  # a cat (add-story-pack): nothing lands on it
+		_finish_person(null, w, result, null, false)
+		return
 	_finish_person(cue, w, result, member.ragdoll, true)
 
 

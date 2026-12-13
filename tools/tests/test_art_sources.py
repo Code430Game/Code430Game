@@ -54,5 +54,7 @@ def test_every_locked_source_has_its_receipts() -> None:
     for s in json.loads(art_sources.LOCK.read_text())["sources"]:
         folder = art_sources.ROOT / s["folder"]
         assert (folder / "SOURCE.md").exists(), s["folder"]
-        assert (folder / "License.txt").exists(), s["folder"]
+        # the pack's own licence file, or (when the download had none) a receipt section
+        receipt = "## Receipt" in (folder / "SOURCE.md").read_text(encoding="utf-8")
+        assert (folder / "License.txt").exists() or receipt, s["folder"]
         assert set(s["files"]) <= set(art_sources.expected_hashes(folder)), s["folder"]

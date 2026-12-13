@@ -227,6 +227,13 @@ func apply_police_net(seconds: float, tap_cut_s: float, immunity_s: float) -> bo
 	return true
 
 
+## A cat tripped the player (add-story-pack): down for `seconds` (no net, no damage; the hit
+## feedback shows the fall). A net already holding them is left alone.
+func tumble(seconds: float) -> void:
+	if not is_driving() and stuck_s <= 0.0:
+		stuck_s = seconds
+
+
 ## The fraction of the original net timer remaining, for the local HUD.
 func net_time_fraction() -> float:
 	return stuck_s / _net_duration_s if _net_duration_s > 0.0 else 0.0

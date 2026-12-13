@@ -1171,6 +1171,16 @@ func _setup_factions() -> void:
 	_shooter.factions = _factions
 	_police.factions = _factions
 	_factions.player_hit.connect(_receive_player_hit)
+	# A cat's trip (add-story-pack): the player goes down a moment and the carried item flies
+	# forward, beyond the pickup reach.
+	_factions.tripped.connect(func(at: Vector3) -> void:
+		var cat_cfg: Dictionary = _factions.config.get("cat", {})
+		_player.tumble(float(cat_cfg.get("trip_lock_s", 1.0)))
+		if _missions != null:
+			var ahead := -_player.aim_transform().basis.z
+			ahead.y = 0.0
+			ahead = ahead.normalized() if not ahead.is_zero_approx() else Vector3.FORWARD
+			_missions.tripped(at + ahead * float(cat_cfg.get("trip_toss_m", 3.0))))
 	# A gang member run down by the player's car is `run_down` where someone sees it
 	# (add-car-strikes-on-foot); a stagger from a slow nudge is no crime.
 	_factions.member_struck.connect(func(m: GangMember, vehicle: Node3D, result: String) -> void:
