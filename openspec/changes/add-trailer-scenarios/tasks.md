@@ -9,7 +9,7 @@
 - [ ] 1.4 `scenario_player.tscn`: plays a scenario once per style, saves marked stills, quits; works with `--write-movie`; test
 
 ## 2. The first cut (shots that work today)
-- [ ] 2.1 `trailer/cast.json` with v0.5.0's pair (#2 and #6 from the lineup); the automatic pick for later versions (seeded by version, one man and one woman)
+- [ ] 2.1 `trailer/cast.json` with v0.5.0's pair (#2 and #6 from the lineup); the automatic pick for later versions (seeded by version, one male and one female)
 - [ ] 2.2 Scenarios: the intro (aerial, skyline, street pan with a car and walkers; each radio station skip changes the style; the last skip lands on Redline FM), the bust in three styles, the end card
 - [ ] 2.3 Voice: a local text-to-speech model with a commercial-use licence (licence checked and recorded); the voice script; samples for the human
 - [x] 2.4 Music: Redline's trailer mix (`synth3`) and its beat times, in the `Code430Game/music` repo
