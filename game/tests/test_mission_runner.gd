@@ -281,3 +281,30 @@ func test_a_refused_or_ended_session_drops_what_was_done_meanwhile() -> void:
 	r.progress.complete_mission("p", "bone", r.stories)  # alone: saved
 	assert_bool(FileAccess.file_exists(PATH)).is_true()
 	Session.session_ended.disconnect(r._back_on_own_save)
+
+
+func test_a_giver_placed_before_its_ground_streams_in_stands_on_it_once_it_does() -> void:
+	# fix/giver-stands-on-late-ground: placed at the player's height (a street 4 m below the
+	# park), the owner and the pug stood underground until the mission started.
+	var holder: Node3D = auto_free(Node3D.new())
+	add_child(holder)
+	var player: Player = PLAYER_SCENE.instantiate()
+	holder.add_child(player)
+	player.global_position = Vector3(1, -4, 0)
+	var r := MissionRunner.new()
+	r.player = player
+	r.progress.path = PATH
+	var streamed := [false]
+	r.ground = func(_x: float, _z: float) -> float: return 0.0 if streamed[0] else NAN
+	holder.add_child(r)
+	r.stories = [{"pack_id": "p", "id": "the-bone", "kind": "main", "missions": ["bone"], "variants": {"fallback": {"title": "The Bone"}}}]
+	var m := Mission.from_dict(_mission_data(), "p")
+	r.missions = {m.key(): m}
+	r.progress.load_saved()
+	r.refresh()
+	var g: Node3D = r.givers["p:bone"]
+	assert_float(g.global_position.y).is_equal(-4.0)  # a guess, for now
+	streamed[0] = true  # the park loads
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_float(g.global_position.y).is_equal(0.0)
