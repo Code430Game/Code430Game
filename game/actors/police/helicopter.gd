@@ -62,7 +62,7 @@ var _shadow: MeshInstance3D
 func _ready() -> void:
 	_build()
 	voice = RotorVoice.new()
-	voice.name = "Rotor"
+	voice.name = "RotorVoice"
 	voice.level = 1.0
 	add_child(voice)
 

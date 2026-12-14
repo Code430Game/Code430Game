@@ -497,3 +497,21 @@ func test_the_outside_rotor_beats_and_thumps() -> void:
 	assert_float(RotorVoice.sample(-PI / 2.0, PI / 2.0, 1.0)).is_equal(0.0)
 	assert_float(RotorVoice.sample(PI / 2.0, PI / 2.0, 1.0)).is_equal_approx(0.85, 0.001)
 	assert_float(absf(RotorVoice.sample(PI / 2.0, 0.0, -1.0))).is_equal_approx(0.45, 0.001)
+
+
+func test_a_guests_helicopter_is_heard_by_the_other_players_while_flown() -> void:
+	# CodeRabbit on #399: the replica other peers see had no rotor, so a guest's flight was silent.
+	var r: RemotePlayer = auto_free(RemotePlayer.new())
+	add_child(r)
+	r.set_process(false)  # stepped by hand: the replica shows state INTERP_DELAY_S late
+	r.setup(2, Color.RED)
+	r.set_vehicle(RemotePlayer.HELICOPTER_ID, Color.WHITE)
+	var up := Transform3D(Basis(), Vector3(0, 40, 0))
+	r.push_state(true, up, up)  # received: the peer is flying it
+	r._process(0.5)
+	assert_float(r.rotor_level()).is_equal(1.0)
+	r.push_state(false, up, up)  # they got out
+	r._process(0.5)
+	assert_float(r.rotor_level()).is_equal(0.0)
+	r.set_vehicle(VehicleCatalogue.default_player, Color.WHITE)  # in a car now: no rotor at all
+	assert_float(r.rotor_level()).is_equal(0.0)
