@@ -141,7 +141,8 @@ static func dependencies_of(pack_id: String) -> Array:
 	return out
 
 
-## Places the givers of the offered missions (and removes the rest) unless a mission is running.
+## Places the givers of the offered missions (and removes the rest); while a mission runs,
+## only its giver stays, waiting for the item, without the beam that offers a job.
 func refresh() -> void:
 	var want: Dictionary = {}
 	if state == null or not state.active():
@@ -149,6 +150,8 @@ func refresh() -> void:
 			var m: Mission = missions.get(key)
 			if m != null and m.available():
 				want[key] = m
+	elif state.mission != null:
+		want[state.mission.key()] = state.mission  # the giver waits for the item to come home
 	for key: String in givers.keys():
 		if not want.has(key):
 			givers[key].queue_free()
@@ -156,6 +159,10 @@ func refresh() -> void:
 	for key: String in want:
 		if not givers.has(key):
 			_place_giver(want[key])
+	for key: String in givers:
+		var beam: Node3D = (givers[key] as Node).get_node_or_null("GiverBeam")
+		if beam != null:
+			beam.visible = not _waiting(key)
 
 
 ## The keys of the missions offered now: from this player's progress, or a guest's host's.
@@ -180,7 +187,9 @@ func _place_giver(m: Mission) -> void:
 	add_child(placed)
 	placed.global_position = Vector3(at.x, _ground_y(at.x, at.y), at.y)
 	placed.rotation.y = -deg_to_rad(float(g.get("facing_deg", 0.0)))
-	placed.add_child(_make_beam(GIVER_BEAM_HEIGHT_M, Color(0.3, 0.85, 1.0, 0.3)))
+	var beam := _make_beam(GIVER_BEAM_HEIGHT_M, Color(0.3, 0.85, 1.0, 0.3))
+	beam.name = "GiverBeam"
+	placed.add_child(beam)
 	givers[m.key()] = placed
 
 
@@ -237,8 +246,16 @@ func interact() -> bool:
 	return false
 
 
+## The giver of the mission under way: still there (the item comes home to them), but with
+## nothing to offer, so no talk prompt and no giver ring on the map.
+func _waiting(key: String) -> bool:
+	return state != null and state.active() and state.mission != null and state.mission.key() == key
+
+
 func _giver_near(at: Vector3) -> String:
 	for key: String in givers:
+		if _waiting(key):
+			continue
 		var g: Node3D = givers[key]
 		if Vector2(at.x, at.z).distance_to(Vector2(g.global_position.x, g.global_position.z)) <= TALK_M:
 			return key
@@ -588,6 +605,8 @@ func map_markers() -> Array[Dictionary]:
 	if t != Vector2.INF:
 		out.append({"at": t, "shape": "objective"})
 	for key: String in givers:
+		if _waiting(key):
+			continue
 		var g: Node3D = givers[key]
 		out.append({"at": Vector2(g.global_position.x, g.global_position.z), "shape": "giver"})
 	return out

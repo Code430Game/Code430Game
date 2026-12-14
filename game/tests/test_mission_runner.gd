@@ -63,7 +63,8 @@ func test_talk_accept_grab_drop_and_bring_it_home() -> void:
 	box.advance()  # the last line accepts
 	assert_bool(r.state.active()).is_true()
 	assert_bool(player.input_locked).is_false()
-	assert_bool(r.givers.is_empty()).is_true()  # no giver while it runs
+	assert_array(r.givers.keys()).contains_exactly(["p:bone"])  # the giver waits for the bone
+	assert_str(r.prompt(player.global_position)).is_not_equal("talk")  # with nothing more to say
 	var hud: MissionHud = r.find_child("MissionHud", true, false)
 	assert_str(hud.objective_text()).is_equal("Grab the bone")
 	await get_tree().physics_frame
