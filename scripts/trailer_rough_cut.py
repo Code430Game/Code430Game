@@ -21,12 +21,13 @@ PRE = 5.0  # the music comes in here, as the last radio skip lands on Redline FM
 m = lambda bars: bars * BAR
 # The music is cut to the picture (it is music for a video): Redline synth3's sections, in
 # music time, are radio 0, swell 6.15, verse 9.23, chorus 21.54, break 33.85, build 46.15,
-# final 49.23, end 73.85-83.54. The final's last 8 bars go.
-MUSIC_KEEP = [(0.0, 49.23 + m(8)), (73.846, 83.54)]
-END_S = 83.54 - 73.846  # the end card runs with the music's end section
+# final 49.23, end 73.85-83.54. Cut on bar lines to about 60 s: the chorus to 4 bars, the
+# break to 6, the final to 6, the end to 4.
+MUSIC_KEEP = [(0.0, 21.538 + m(4)), (33.846, 33.846 + m(6)), (46.154, 49.231 + m(6)), (73.846, 73.846 + m(4))]
+END_S = m(4)  # the end card runs with the music's end
 # The narration, line by line (make_voice.py's parts dir, line-NN.wav), placed on its scene:
 # (first line, last line, trailer seconds).
-NARRATION = [(1, 2, 5.0), (3, 5, 10.3), (6, 7, 17.0), (8, 11, 39.3), (12, 13, 51.4)]
+NARRATION = [(1, 2, 5.0), (3, 5, 10.3), (6, 11, 17.0), (12, 13, 42.2)]  # one dog... one bad day: together
 PRODUCT_AFTER_END_CARD_S = 0.8  # lines 14-15 on the end card
 
 
@@ -72,14 +73,13 @@ segs = [
     ("meet-gritty", t_meet - m(4), m(4), []),               # verse: they walk up to Biscuit
     ("meet-gritty", t_meet, m(2), [FLASH]),                  # the job
     ("meet-gritty", t_meet + 2.7, m(2), [FLASH]),            # off to the turf
-    ("grab-gritty", t_grab - m(4), m(4), []),               # chorus: into the turf
-    ("grab-gritty", t_grab - 1.0, m(2), [FLASH]),            # the grab
-    ("grab-gritty", t_grab + 1.5, m(2), [FLASH]),            # they bolt
-    ("bust-gritty", 14.0, m(4), []),                         # break: she cuts away
+    ("grab-gritty", t_grab - m(2) - 0.4, m(2), []),         # chorus (4 bars): into the turf
+    ("grab-gritty", t_grab - 0.4, m(2), [FLASH]),            # the grab, and they bolt
+    ("bust-gritty", 14.0, m(2), []),                         # break (6 bars): she cuts away
     ("bust-dystopia", ev("bust-dystopia", "busted") - m(2) + 0.8, m(2), [FLASH]),  # he is caught
     ("bust-clean", ev("bust-clean", "busted") - 0.5, m(2), [FLASH]),  # tagged out; the bone drops
     ("getaway-gritty", t_pick - 2.0, m(2), []),             # build: she scoops up the bone
-    ("getaway-gritty", t_pick + 1.0, m(4), []),             # final (cut to 8 bars): away with it
+    ("getaway-gritty", t_pick + 1.0, m(2), []),             # final (6 bars): away with it
     ("home-gritty", t_arrive - m(4) + 2.5, m(4), [FLASH, title("Story complete: The Bone", 90, start=m(4) - 2.4)]),
     (None, 0, END_S, [title("CODE430", 170, "h/2-190"),
                            title("Make your own open-world stories.", 56, "h/2+20"),
