@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "id": "meet",
+  "description": "The meet. Players 1 and 2 walk up to Biscuit's owner and the dog in Dundonald Park, take the job, and run off north-west toward the Alley Cats' turf.",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-403,781",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [
+    "gritty"
+  ],
+  "length_s": 28,
+  "steps": [
+    {
+      "do": "exit_vehicle"
+    },
+    {
+      "do": "place",
+      "actor": "player1",
+      "at": [
+        -475,
+        78.5,
+        791
+      ],
+      "face": [
+        -471,
+        778
+      ]
+    },
+    {
+      "do": "place",
+      "actor": "player2",
+      "at": [
+        -472.5,
+        78.5,
+        791.5
+      ],
+      "face": [
+        -469.5,
+        779
+      ]
+    },
+    {
+      "do": "walk_to",
+      "actor": "player1",
+      "to": [
+        -471.8,
+        78.5,
+        778.6
+      ]
+    },
+    {
+      "do": "walk_to",
+      "actor": "player2",
+      "to": [
+        -469.4,
+        78.5,
+        779.0
+      ],
+      "wait": true
+    },
+    {
+      "do": "wait",
+      "s": 1
+    },
+    {
+      "do": "start_mission",
+      "mission": "code430.story-the-bone:the-bone"
+    },
+    {
+      "do": "wait",
+      "s": 3
+    },
+    {
+      "do": "run_to",
+      "actor": "player1",
+      "points": [
+        [
+          -488,
+          78.5,
+          752
+        ],
+        [
+          -505,
+          78.5,
+          741
+        ],
+        [
+          -532,
+          78.5,
+          757
+        ]
+      ]
+    },
+    {
+      "do": "run_to",
+      "actor": "player2",
+      "points": [
+        [
+          -486,
+          78.5,
+          753.5
+        ],
+        [
+          -503,
+          78.5,
+          743
+        ],
+        [
+          -530,
+          78.5,
+          759
+        ]
+      ]
+    },
+    {
+      "do": "wait",
+      "s": 9
+    },
+    {
+      "do": "still",
+      "name": "meet"
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "pos": [
+        -458,
+        80.6,
+        786
+      ],
+      "look": [
+        -472,
+        78.4,
+        781
+      ],
+      "fov": 50
+    },
+    {
+      "t": 11,
+      "pos": [
+        -460,
+        80.2,
+        783
+      ],
+      "look": [
+        -471,
+        78.6,
+        779
+      ],
+      "fov": 44
+    },
+    {
+      "t": 13.5,
+      "pos": [
+        -460,
+        80.2,
+        783
+      ],
+      "look": [
+        -471,
+        78.6,
+        779
+      ],
+      "fov": 44
+    },
+    {
+      "t": 16,
+      "follow": "player1",
+      "offset": [
+        -1.8,
+        1.6,
+        -4.5
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 28,
+      "follow": "player1",
+      "offset": [
+        -2.6,
+        1.9,
+        -5.5
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 52,
+      "ease": "linear"
+    }
+  ]
+}

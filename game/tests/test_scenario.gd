@@ -283,3 +283,18 @@ func test_camera_hold_frames_the_target_once_it_exists_then_holds() -> void:
 	r._partner.global_position = Vector3(50, 0, 0)  # framed once: it does not follow
 	r._process(0.1)
 	assert_vector(r.camera().global_position).is_equal_approx(Vector3(0, 1.5, 3), Vector3.ONE * 0.01)
+
+
+func test_a_stuck_scripted_run_sidesteps_then_carries_on() -> void:
+	var r := _runner(_scenario([{"do": "wait", "s": 30}]))
+	var p: StickPlayer = auto_free(StickPlayer.new())
+	r.world.add_child(p)
+	r.world.set("_player", p)
+	r._do({"do": "run_to", "actor": "player1", "to": [0, 0, -20]})
+	for i in range(45):  # 0.75 s without moving: stuck
+		r._physics_process(1.0 / 60.0)
+	assert_float(absf(p.scripted_wish.x)).is_greater(0.8)  # sideways
+	for i in range(40):
+		p.global_position.x += 0.1  # it moves again
+		r._physics_process(1.0 / 60.0)
+	assert_vector(p.scripted_wish).is_equal_approx(Vector3(0, 0, -1), Vector3(0.3, 0.01, 0.1))  # on toward the goal

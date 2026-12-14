@@ -1,7 +1,8 @@
 """scripts/trailer_rough_cut.py <clips dir> <music> <out.mp4> [--vo <dir>]
 
-Rough cut of the v0.5.0 trailer: one style (gritty) where per-style shots are planned,
-stand-ins or slates for scenes not shot yet. The radio skips open it and Redline synth3 comes
+Rough cut of the v0.5.0 trailer from the renders in <clips dir> (and their logs beside it,
+for when things happen): where the plan has one shot per style it uses the gritty render
+again, with a white flash for the style change. The radio skips open it and Redline synth3 comes
 in at PRE. Optional narration: --vo <dir> with world.wav, rules.wav, make.wav."""
 import argparse, os, subprocess
 
@@ -34,22 +35,44 @@ def title(text, size=96, y="(h-text_h)/2", start=0.0):
             f"fontcolor=white:borderw=4:bordercolor=black@0.7:enable='gte(t,{start})'")
 
 
-# (clip or None, in, duration, filters). Pre-roll first: helicopter, then two radio skips.
+FLASH = "fade=t=in:st=0:d=0.35:color=white"  # a style change, mocked with one style
+
+
+def ev(name, word):
+    """When `word` (a step, or "busted") first shows in a render's log, in clip time."""
+    for line in open(os.path.join(a.clips, "..", name + ".log")):
+        f = line.split()
+        if len(f) >= 3 and f[0] == "scenario:" and f[2] == word:
+            return float(f[1])
+    raise SystemExit(f"{name}: no {word} in its log")
+
+
+t_meet = ev("meet-gritty", "start_mission")
+t_grab = ev("grab-gritty", "interact")
+t_pick = ev("getaway-gritty", "interact")
+t_home = ev("getaway-gritty", "still") - 3.0
+
+# (clip or None, in, duration, filters). Each style slot of the plan (gritty, dystopia, clean)
+# is the gritty render for now, with a white flash where the style would change; the bust has
+# all three. Pre-roll first: helicopter, then two radio skips.
 segs = [
     ("helicopter-gritty", 16.0, 2.0, []),
     ("street-live", 5.0, 2.0, []),        # skip 1: gritty -> dystopia, the signs flip
     ("street-live", 11.0, 1.0, []),       # skip 2 lands on Redline FM: clean
     ("street-live", 12.0, m(6), [title("Your stories. Your rules.", start=m(4))]),
-    ("bust-gritty", 1.5, m(4), [label("STAND-IN: the meet (not shot yet)")]),
-    ("bust-gritty", 8.5, m(2), [label("STAND-IN: the meet (not shot yet)")]),
-    ("bust-gritty", 12.0, m(2), [label("STAND-IN: they head for the turf")]),
-    ("bust-gritty", 14.5, m(4), [label("STAND-IN: the grab (not shot yet)")]),
-    (None, 0, m(4), [title("THE GRAB", 110, "h/2-120"), title("not shot yet", 50, "h/2+20")]),
-    ("bust-gritty", -m(8), m(8), []),     # the bust and the dropped bone: the clip's last 8 bars
-    (None, 0, m(2), [title("Player 1 scoops up the bone", 70, "h/2-60"), title("not shot yet", 44, "h/2+40")]),
-    ("street-live", 13.0, m(6), [label("STAND-IN: the getaway (not shot yet)")]),
-    ("helicopter-gritty", 20.0, m(6), [label("STAND-IN: the getaway (not shot yet)")]),
-    (None, 0, m(4), [title("Story complete: The Bone", 90)]),
+    ("meet-gritty", t_meet - m(4), m(4), []),               # verse: they walk up to Biscuit
+    ("meet-gritty", t_meet, m(2), [FLASH]),                  # the job
+    ("meet-gritty", t_meet + 2.7, m(2), [FLASH]),            # off to the turf
+    ("grab-gritty", t_grab - m(4), m(4), []),               # chorus: into the turf
+    ("grab-gritty", t_grab - 1.0, m(2), [FLASH]),            # the grab
+    ("grab-gritty", t_grab + 1.5, m(2), [FLASH]),            # they bolt
+    ("bust-gritty", 14.0, m(4), []),                         # break: she cuts away
+    ("bust-dystopia", ev("bust-dystopia", "busted") - m(2) + 0.8, m(2), [FLASH]),  # he is caught
+    ("bust-clean", ev("bust-clean", "busted") - 0.5, m(2), [FLASH]),  # tagged out; the bone drops
+    ("getaway-gritty", t_pick - 2.0, m(2), []),             # build: she scoops up the bone
+    ("getaway-gritty", t_pick + 1.0, m(8), []),             # final: the getaway
+    ("getaway-gritty", t_pick + 3.0 + m(8), m(4), [FLASH]),
+    ("getaway-gritty", t_home - m(4) + 1.5, m(4), [FLASH, title("Story complete: The Bone", 90, start=m(4) - 2.6)]),
     (None, 0, m(4) + 4.0, [title("CODE430", 170, "h/2-190"),
                            title("Make your own open-world stories.", 56, "h/2+20"),
                            title("github.com/Code430Game", 44, "h/2+120")]),

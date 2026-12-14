@@ -18,6 +18,8 @@ const ACTIONS := {
 	"run_to": ["actor"],
 	"camera_hold": [],
 	"carry_item": ["mission", "actor"],
+	"start_mission": ["mission"],
+	"interact": ["actor"],
 	"radio": ["station"],
 	"radio_skip": [],
 	"wanted": ["stars"],

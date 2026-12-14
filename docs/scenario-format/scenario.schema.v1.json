@@ -111,7 +111,9 @@
             "exit_vehicle",
             "still",
             "camera_hold",
-            "carry_item"
+            "carry_item",
+            "start_mission",
+            "interact"
           ]
         },
         "s": {
@@ -172,7 +174,7 @@
         },
         "speed_mps": {
           "type": "number",
-          "description": "fly_route, walk_to, run_to: speed (defaults 30, 1.5, 6.0)."
+          "description": "fly_route, walk_to, run_to: speed (defaults 30, 2.5, 6.0)."
         },
         "speed_kph": {
           "type": "number",
@@ -215,7 +217,7 @@
         "mission": {
           "type": "string",
           "pattern": "^[a-z0-9.-]+:[a-z0-9-]+$",
-          "description": "carry_item: the story mission, pack:id; it starts past its grab with actor carrying the item."
+          "description": "carry_item / start_mission: the story mission, pack:id."
         },
         "frame": {
           "type": "string",
@@ -229,6 +231,19 @@
         "height_m": {
           "type": "number",
           "description": "camera_hold with frame: how high above it (default 1.6)."
+        },
+        "objective": {
+          "type": "string",
+          "description": "start_mission: start at this objective (its id) instead of the first."
+        },
+        "item_at": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "start_mission: the mission's item lies here, nobody carrying it."
         }
       }
     },

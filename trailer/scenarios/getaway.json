@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "id": "getaway",
+  "description": "The getaway. Player 1 doubles back for the bone where player 2 dropped it, scoops it up, and runs it home down Lyon Street to Biscuit in Dundonald Park.",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-573,487",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [
+    "gritty"
+  ],
+  "length_s": 80,
+  "steps": [
+    {
+      "do": "exit_vehicle"
+    },
+    {
+      "do": "start_mission",
+      "mission": "code430.story-the-bone:the-bone",
+      "objective": "escape",
+      "item_at": [
+        -528,
+        74,
+        566
+      ]
+    },
+    {
+      "do": "place",
+      "actor": "player1",
+      "at": [
+        -506,
+        74,
+        612
+      ],
+      "face": [
+        -528,
+        566
+      ]
+    },
+    {
+      "do": "wait",
+      "s": 1
+    },
+    {
+      "do": "run_to",
+      "actor": "player1",
+      "to": [
+        -528,
+        74,
+        566
+      ],
+      "wait": true
+    },
+    {
+      "do": "interact",
+      "actor": "player1"
+    },
+    {
+      "do": "wait",
+      "s": 0.6
+    },
+    {
+      "do": "run_to",
+      "actor": "player1",
+      "points": [
+        [
+          -512,
+          74,
+          595
+        ],
+        [
+          -491,
+          74,
+          631
+        ],
+        [
+          -452,
+          74,
+          700
+        ],
+        [
+          -449,
+          74,
+          707
+        ],
+        [
+          -462,
+          74,
+          716
+        ],
+        [
+          -470.5,
+          74,
+          777
+        ]
+      ],
+      "wait": true
+    },
+    {
+      "do": "wait",
+      "s": 3
+    },
+    {
+      "do": "still",
+      "name": "getaway"
+    },
+    {
+      "do": "wait",
+      "s": 1
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "follow": "player1",
+      "offset": [
+        -2.2,
+        1.6,
+        -4.5
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 5,
+      "follow": "player1",
+      "offset": [
+        -1.6,
+        1.4,
+        -3.8
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 46
+    },
+    {
+      "t": 9,
+      "follow": "player1",
+      "offset": [
+        -2.0,
+        1.6,
+        -4.5
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 60,
+      "follow": "player1",
+      "offset": [
+        -3.0,
+        2.2,
+        -6.0
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 54,
+      "ease": "linear"
+    }
+  ]
+}

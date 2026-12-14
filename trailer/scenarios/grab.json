@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "id": "grab",
+  "description": "The grab. Players 1 and 2 run into the Alley Cats' turf at Lisgar Parkette; player 2 snatches the bone and they bolt for Lisgar Street (where the bust picks up).",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-653,625",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [
+    "gritty"
+  ],
+  "plays_as": "player2",
+  "length_s": 32,
+  "steps": [
+    {
+      "do": "exit_vehicle"
+    },
+    {
+      "do": "start_mission",
+      "mission": "code430.story-the-bone:the-bone",
+      "objective": "grab"
+    },
+    {
+      "do": "place",
+      "actor": "player2",
+      "at": [
+        -562,
+        74,
+        573.5
+      ],
+      "face": [
+        -595,
+        592
+      ]
+    },
+    {
+      "do": "place",
+      "actor": "player1",
+      "at": [
+        -561,
+        74,
+        576
+      ],
+      "face": [
+        -594,
+        594
+      ]
+    },
+    {
+      "do": "wait",
+      "s": 1.5
+    },
+    {
+      "do": "run_to",
+      "actor": "player1",
+      "points": [
+        [
+          -594,
+          74,
+          594.5
+        ],
+        [
+          -609,
+          74,
+          584
+        ]
+      ]
+    },
+    {
+      "do": "run_to",
+      "actor": "player2",
+      "wait": true,
+      "points": [
+        [
+          -595,
+          74,
+          592
+        ],
+        [
+          -613,
+          74,
+          580
+        ]
+      ]
+    },
+    {
+      "do": "interact",
+      "actor": "player2"
+    },
+    {
+      "do": "wait",
+      "s": 0.6
+    },
+    {
+      "do": "run_to",
+      "actor": "player2",
+      "points": [
+        [
+          -596,
+          74,
+          591
+        ],
+        [
+          -565,
+          74,
+          573
+        ],
+        [
+          -540,
+          74,
+          560
+        ]
+      ]
+    },
+    {
+      "do": "run_to",
+      "actor": "player1",
+      "points": [
+        [
+          -597,
+          74,
+          594
+        ],
+        [
+          -566,
+          74,
+          576
+        ],
+        [
+          -541,
+          74,
+          563
+        ]
+      ]
+    },
+    {
+      "do": "wait",
+      "s": 12
+    },
+    {
+      "do": "still",
+      "name": "grab"
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "follow": "player2",
+      "offset": [
+        -2.2,
+        1.6,
+        -4.5
+      ],
+      "look_at": "player2",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 9,
+      "follow": "player2",
+      "offset": [
+        -1.6,
+        1.4,
+        -3.8
+      ],
+      "look_at": "player2",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 46
+    },
+    {
+      "t": 12,
+      "follow": "player2",
+      "offset": [
+        -1.6,
+        1.4,
+        -3.8
+      ],
+      "look_at": "player2",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 46
+    },
+    {
+      "t": 15,
+      "follow": "player2",
+      "offset": [
+        -2.4,
+        1.7,
+        -5.0
+      ],
+      "look_at": "player2",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 32,
+      "follow": "player2",
+      "offset": [
+        -3.0,
+        2.2,
+        -6.0
+      ],
+      "look_at": "player2",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 54,
+      "ease": "linear"
+    }
+  ]
+}

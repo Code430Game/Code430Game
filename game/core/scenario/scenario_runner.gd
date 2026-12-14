@@ -38,10 +38,13 @@ var cast: Dictionary = {}  # player1/player2 -> character profile (TrailerCast);
 var _partner: RemotePlayer
 var _partner_at := Vector3.ZERO  # where the stand-in is now (its body shows a little behind)
 var _partner_yaw := 0.0
-const WALK_MPS := 1.5
+const WALK_MPS := 2.5  # the player's walk (player_config.tres), so the two keep pace
 const RUN_MPS := 6.0  # the player's run (player_config.tres), so the two keep pace
 const STEP_UP_M := 0.6  # the stand-in steps up at most this much at once
 const PLACE_SEARCH_M := 3.0  # `place` finds the ground from this far above the given height
+const STUCK_MPS := 0.5  # a scripted run slower than this is stuck...
+const STUCK_AFTER_S := 0.6  # ...for this long, so it sidesteps
+const DODGE_S := 0.5
 const FOOT_REACH_M := 1.2  # a foot goal counts as reached within this
 const PARTNER_PEER := 2  # the stand-in's peer id to the mission runner
 var _cam_held := false  # camera_hold: the camera stays where it is
@@ -88,31 +91,64 @@ func _on_busted() -> void:
 		p.set("scripted_wish", Vector3.INF)
 
 
-## Starts a story mission part-way, with `actor` already carrying its item (the escape with
-## the bone). The stand-in counts as the co-op partner, so a bust drops the item for them to
-## pick up rather than failing the mission.
-func _carry(key: String, actor: String) -> void:
+## Starts a story mission: from the beginning, or at `objective` (its id) with the item lying
+## at `item_at` if given. The stand-in counts as the co-op partner (peer PARTNER_PEER), so it
+## can grab and carry, and a bust drops the item rather than failing the mission. Null if the
+## mission did not start.
+func _start_mission(key: String, objective: String = "", item_at: Variant = null) -> MissionState:
 	var missions: Node = world.get("_missions")
 	if missions == null or not missions.call("start", key):
-		log_line("carry_item: %s did not start" % key)
-		return
+		log_line("start_mission: %s did not start" % key)
+		return null
 	var state: MissionState = missions.get("state")
-	var g := state.mission.grab_index()
-	if g >= 0:
-		state.step = g + 1
-		state.step_t = 0.0
-	state.item_at = Vector3.INF
-	if actor == scenario.plays_as():
-		state.holder = int(missions.get("local_peer"))
-	else:
-		_partner_body(actor)
-		state.holder = PARTNER_PEER
+	if objective != "":
+		for i in range(state.mission.objectives.size()):
+			if str(state.mission.objectives[i].get("id")) == objective:
+				state.step = i
+				state.step_t = 0.0
+				state.call("_enter_step")
+				break
+	if item_at != null:
+		state.item_at = Scenario.vec3(item_at)
+		state.holder = 0
 	var own: Callable = missions.get("remotes")
 	missions.set("remotes", func() -> Dictionary:
 		var out: Dictionary = own.call().duplicate()
 		if _partner != null:
 			out[PARTNER_PEER] = {"at": _partner_at, "driving": false, "stars": 0, "heat": 0.0}
 		return out)
+	return state
+
+
+## Starts a story mission past its grab, with `actor` already carrying its item (the escape
+## with the bone).
+func _carry(key: String, actor: String) -> void:
+	var state := _start_mission(key)
+	if state == null:
+		return
+	var g := state.mission.grab_index()
+	if g >= 0:
+		state.step = g + 1
+		state.step_t = 0.0
+	state.item_at = Vector3.INF
+	if actor == scenario.plays_as():
+		state.holder = int(world.get("_missions").get("local_peer"))
+	else:
+		_partner_body(actor)
+		state.holder = PARTNER_PEER
+
+
+## `actor` presses interact: grabs or picks up the mission item in reach (or talks).
+func _interact(actor: String) -> void:
+	var missions: Node = world.get("_missions")
+	if missions == null:
+		return
+	if actor == scenario.plays_as():
+		if not missions.call("interact"):
+			log_line("interact: nothing in reach")
+	else:
+		_partner_body(actor)
+		missions.call("remote_interact", PARTNER_PEER)
 
 
 ## Where a camera_hold frames: "item" is the story mission's item on the ground (it appears
@@ -235,7 +271,10 @@ func _process(delta: float) -> void:
 		_trace_t = t + trace_every_s
 		var where := PackedStringArray()
 		for a in Scenario.ACTORS:
-			var n := resolve(a) if a != "helicopter" or _heli != null else null
+			var made := a != "helicopter" or _heli != null
+			if a in ["player1", "player2"] and a != scenario.plays_as():
+				made = _partner != null  # tracing must not bring a stand-in into the shot
+			var n := resolve(a) if made else null
 			if n != null:
 				where.append("%s %s" % [a, n.global_position.round()])
 		log_line("camera %s | %s" % [_cam.global_position.round() if _cam != null else Vector3.ZERO, ", ".join(where)])
@@ -257,7 +296,7 @@ func _physics_process(delta: float) -> void:
 			"foot":
 				_step_foot(r, delta)
 			"local_foot":
-				_step_local_foot(r)
+				_step_local_foot(r, delta)
 			_:
 				_step_drive(r)
 		if bool(r.get("done", false)):
@@ -353,6 +392,10 @@ func _do(s: Dictionary) -> void:
 					"height": float(s.get("height_m", 1.6))}
 		"carry_item":
 			_carry(str(s["mission"]), str(s["actor"]))
+		"start_mission":
+			_start_mission(str(s["mission"]), str(s.get("objective", "")), s.get("item_at"))
+		"interact":
+			_interact(str(s["actor"]))
 		"radio":
 			var radio: Node = world.get("_radio")
 			if radio != null:
@@ -398,10 +441,10 @@ func _place(actor: String, at: Vector3, yaw: float) -> void:
 				_partner_body(actor)
 				_set_partner(_ground(at, PLACE_SEARCH_M), yaw)  # a placed height may be off
 			elif world.has_method("_place_player"):
-				world.call("_place_player", at, yaw)
+				world.call("_place_player", _ground(at, PLACE_SEARCH_M), yaw)
 			else:
 				var p: Node3D = world.get("_player")
-				p.global_position = at
+				p.global_position = _ground(at, PLACE_SEARCH_M)
 	_anchor()
 
 
@@ -527,7 +570,7 @@ func _step_foot(r: Dictionary, delta: float) -> void:
 ## The local player runs or walks through the goals by the game's own movement (the scripted
 ## stick), so the police, walls and kerbs treat them as ever; within FOOT_REACH_M of the last
 ## they stop and the stick is theirs again.
-func _step_local_foot(r: Dictionary) -> void:
+func _step_local_foot(r: Dictionary, delta: float = 0.0) -> void:
 	var p: Node3D = world.get("_player")
 	if p == null or not "scripted_wish" in p:
 		r["done"] = true
@@ -542,7 +585,20 @@ func _step_local_foot(r: Dictionary) -> void:
 		p.set("scripted_wish", Vector3.INF)
 		r["done"] = true
 		return
-	p.set("scripted_wish", Vector3(pts[i].x - here.x, 0.0, pts[i].z - here.z).normalized())
+	var wish := Vector3(pts[i].x - here.x, 0.0, pts[i].z - here.z).normalized()
+	# Stuck on a pole, a parked car or a kerb: sidestep a moment, alternating sides, then on.
+	var moved := Vector2(here.x, here.z).distance_to(r.get("last", Vector2(here.x, here.z)))
+	r["last"] = Vector2(here.x, here.z)
+	r["stuck_s"] = float(r.get("stuck_s", 0.0)) + delta if delta > 0.0 and moved < STUCK_MPS * delta else 0.0
+	if float(r["stuck_s"]) >= STUCK_AFTER_S:
+		r["stuck_s"] = 0.0
+		r["dodge_s"] = DODGE_S
+		r["dodge_side"] = -float(r.get("dodge_side", -1.0))
+	if float(r.get("dodge_s", 0.0)) > 0.0:
+		r["dodge_s"] = float(r["dodge_s"]) - delta
+		var side := Vector3(-wish.z, 0.0, wish.x) * float(r["dodge_side"])
+		wish = (side * 0.85 + wish * 0.15).normalized()
+	p.set("scripted_wish", wish)
 	p.set("scripted_run", bool(r["run"]))
 
 
