@@ -3,7 +3,7 @@
 Rough cut of the v0.5.0 trailer from the renders in <clips dir> (and their logs beside it,
 for when things happen): where the plan has one shot per style it uses the gritty render
 again, with a white flash for the style change. The radio skips open it and Redline synth3 comes
-in at PRE. Optional narration: --vo <dir> with world.wav, rules.wav, make.wav."""
+in at PRE. Optional narration: --vo <dir> holding make_voice.py's line-NN.wav parts."""
 import argparse, os, subprocess
 
 ap = argparse.ArgumentParser()
@@ -19,6 +19,15 @@ FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 BAR = 1.538462
 PRE = 5.0  # the music comes in here, as the last radio skip lands on Redline FM
 m = lambda bars: bars * BAR
+# The music is cut to the picture (it is music for a video): Redline synth3's sections, in
+# music time, are radio 0, swell 6.15, verse 9.23, chorus 21.54, break 33.85, build 46.15,
+# final 49.23, end 73.85-83.54. The final's last 8 bars go.
+MUSIC_KEEP = [(0.0, 49.23 + m(8)), (73.846, 83.54)]
+END_S = 83.54 - 73.846  # the end card runs with the music's end section
+# The narration, line by line (make_voice.py's parts dir, line-NN.wav), placed on its scene:
+# (first line, last line, trailer seconds).
+NARRATION = [(1, 2, 5.0), (3, 5, 10.3), (6, 7, 17.0), (8, 11, 39.3), (12, 13, 51.4)]
+PRODUCT_AFTER_END_CARD_S = 0.8  # lines 14-15 on the end card
 
 
 def esc(t):
@@ -50,7 +59,7 @@ def ev(name, word):
 t_meet = ev("meet-gritty", "start_mission")
 t_grab = ev("grab-gritty", "interact")
 t_pick = ev("getaway-gritty", "interact")
-t_home = ev("getaway-gritty", "still") - 3.0
+t_arrive = ev("home-gritty", "still") - 2.0  # she hands Biscuit the bone
 
 # (clip or None, in, duration, filters). Each style slot of the plan (gritty, dystopia, clean)
 # is the gritty render for now, with a white flash where the style would change; the bust has
@@ -70,10 +79,9 @@ segs = [
     ("bust-dystopia", ev("bust-dystopia", "busted") - m(2) + 0.8, m(2), [FLASH]),  # he is caught
     ("bust-clean", ev("bust-clean", "busted") - 0.5, m(2), [FLASH]),  # tagged out; the bone drops
     ("getaway-gritty", t_pick - 2.0, m(2), []),             # build: she scoops up the bone
-    ("getaway-gritty", t_pick + 1.0, m(8), []),             # final: the getaway
-    ("getaway-gritty", t_pick + 3.0 + m(8), m(4), [FLASH]),
-    ("getaway-gritty", t_home - m(4) + 1.5, m(4), [FLASH, title("Story complete: The Bone", 90, start=m(4) - 2.6)]),
-    (None, 0, m(4) + 4.0, [title("CODE430", 170, "h/2-190"),
+    ("getaway-gritty", t_pick + 1.0, m(4), []),             # final (cut to 8 bars): away with it
+    ("home-gritty", t_arrive - m(4) + 2.5, m(4), [FLASH, title("Story complete: The Bone", 90, start=m(4) - 2.4)]),
+    (None, 0, END_S, [title("CODE430", 170, "h/2-190"),
                            title("Make your own open-world stories.", 56, "h/2+20"),
                            title("github.com/Code430Game", 44, "h/2+120")]),
 ]
@@ -114,15 +122,33 @@ fc = ("[1:a]atrim=16:18,asetpts=PTS-STARTPTS[a1];"
       "[2:a]atrim=5:7,asetpts=PTS-STARTPTS[a2];"
       "[2:a]atrim=11:12,asetpts=PTS-STARTPTS,afade=t=out:st=0.7:d=0.3[a3];"
       "[a1][a2][a3]concat=n=3:v=0:a=1[pre];"
-      f"[3:a]adelay={int(PRE*1000)}|{int(PRE*1000)}[mus0];")
+      "")
+cuts = []
+for k, (s0, s1) in enumerate(MUSIC_KEEP):
+    fc += f"[3:a]atrim={s0:.3f}:{s1:.3f},asetpts=PTS-STARTPTS[mk{k}];"
+    cuts.append(f"[mk{k}]")
+music = cuts[0]
+for k in range(1, len(cuts)):
+    fc += f"{music}{cuts[k]}acrossfade=d=0.06[mx{k}];"
+    music = f"[mx{k}]"
+fc += f"{music}adelay={int(PRE*1000)}|{int(PRE*1000)}[mus0];"
 end_card = starts[-1]
 if a.vo:
-    # world over the radio intro, rules with the title, make on the end card
-    lines = [("world", PRE + 0.6), ("rules", starts[3] + m(4)), ("make", end_card + 0.8)]
-    for j, (name, at) in enumerate(lines):
-        inputs += ["-i", os.path.join(a.vo, name + ".wav")]
-        fc += f"[{4+j}:a]aformat=channel_layouts=stereo,volume=8dB,adelay={int(at*1000)}|{int(at*1000)}[v{j}];"
-    fc += ("[v0][v1][v2]amix=inputs=3:normalize=0:duration=longest[vo];[vo]asplit[vo1][vo2];"
+    # The approved narration (openspec/changes/add-trailer-scenarios/voice/script.json, built by
+    # make_voice.py with a parts dir), each group of lines on its scene, the product voice on
+    # the end card.
+    groups = NARRATION + [(14, 15, end_card + PRODUCT_AFTER_END_CARD_S)]
+    n_in = 4
+    for j, (first, last, at) in enumerate(groups):
+        names = [f"line-{n:02d}" for n in range(first, last + 1)]
+        for name in names:
+            inputs += ["-i", os.path.join(a.vo, name + ".wav")]
+        ins = "".join(f"[{n_in + k}:a]" for k in range(len(names)))
+        n_in += len(names)
+        fc += (f"{ins}concat=n={len(names)}:v=0:a=1,aformat=sample_rates=48000:channel_layouts=stereo,"
+               f"adelay={int(at*1000)}|{int(at*1000)}[v{j}];")
+    vs = "".join(f"[v{j}]" for j in range(len(groups)))
+    fc += (f"{vs}amix=inputs={len(groups)}:normalize=0:duration=longest[vo];[vo]asplit[vo1][vo2];"
            "[mus0][vo1]sidechaincompress=threshold=0.05:ratio=4:attack=30:release=500[mus];"
            "[pre][mus][vo2]amix=inputs=3:normalize=0:duration=longest")
 else:
