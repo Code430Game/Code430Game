@@ -404,8 +404,9 @@ func apply_remote(snap: Dictionary, events: Array) -> void:
 	for e: Variant in events:
 		if e is Dictionary and state != null:
 			_on_event(e)
-	if events.is_empty():
-		refresh()
+	if state != null and state.phase == MissionState.Phase.SUCCEEDED:
+		_lingering = state.mission.key()  # the giver stays to take the item, as on the host
+	refresh()  # every snapshot, events or not: the givers follow the host's state
 	if state != null and state.active():
 		_hud.show_objective(state.mission.objective_text(state.step))  # a guest who joined mid-mission
 
