@@ -22,6 +22,7 @@ const OUTCOME_S := 4.0
 const STORY_CARD_S := 5.0
 const BEAM_HEIGHT_M := 40.0
 const GIVER_BEAM_HEIGHT_M := 6.0
+const LINGER_M := 40.0  # a giver whose mission is done stays until the player is this far off
 const RESYNC_S := 2.0  # the host resends the state this often even when nothing changed
 
 ## Providers, filled by the testbed (tests fill what they need).
@@ -43,6 +44,7 @@ var stories: Array = []  # registry items of type stories
 var missions: Dictionary = {}  # "pack:id" -> Mission
 var state: MissionState  # the active (or last) mission
 var givers: Dictionary = {}  # "pack:id" -> PlacedCharacter
+var _lingering: String = ""  # a finished mission whose giver stays till the player leaves
 
 var _dialogue: DialogueBox
 var _hud: MissionHud
@@ -141,7 +143,8 @@ static func dependencies_of(pack_id: String) -> Array:
 	return out
 
 
-## Places the givers of the offered missions (and removes the rest) unless a mission is running.
+## Places the givers of the offered missions (and removes the rest); while a mission runs,
+## only its giver stays, waiting for the item, without the beam that offers a job.
 func refresh() -> void:
 	var want: Dictionary = {}
 	if state == null or not state.active():
@@ -149,6 +152,10 @@ func refresh() -> void:
 			var m: Mission = missions.get(key)
 			if m != null and m.available():
 				want[key] = m
+	elif state.mission != null:
+		want[state.mission.key()] = state.mission  # the giver waits for the item to come home
+	if _lingering != "" and not want.has(_lingering) and missions.has(_lingering):
+		want[_lingering] = missions[_lingering]  # and is still there when it does
 	for key: String in givers.keys():
 		if not want.has(key):
 			givers[key].queue_free()
@@ -156,6 +163,10 @@ func refresh() -> void:
 	for key: String in want:
 		if not givers.has(key):
 			_place_giver(want[key])
+	for key: String in givers:
+		var beam: Node3D = (givers[key] as Node).get_node_or_null("GiverBeam")
+		if beam != null:
+			beam.visible = not _waiting(key)
 
 
 ## The keys of the missions offered now: from this player's progress, or a guest's host's.
@@ -180,7 +191,9 @@ func _place_giver(m: Mission) -> void:
 	add_child(placed)
 	placed.global_position = Vector3(at.x, _ground_y(at.x, at.y), at.y)
 	placed.rotation.y = -deg_to_rad(float(g.get("facing_deg", 0.0)))
-	placed.add_child(_make_beam(GIVER_BEAM_HEIGHT_M, Color(0.3, 0.85, 1.0, 0.3)))
+	var beam := _make_beam(GIVER_BEAM_HEIGHT_M, Color(0.3, 0.85, 1.0, 0.3))
+	beam.name = "GiverBeam"
+	placed.add_child(beam)
 	givers[m.key()] = placed
 
 
@@ -237,8 +250,18 @@ func interact() -> bool:
 	return false
 
 
+## The giver of the mission under way, or of the one just done: still there (the item comes
+## home to them), but with nothing to offer, so no talk prompt and no giver ring on the map.
+func _waiting(key: String) -> bool:
+	if key == _lingering and not (state != null and state.active()):
+		return true
+	return state != null and state.active() and state.mission != null and state.mission.key() == key
+
+
 func _giver_near(at: Vector3) -> String:
 	for key: String in givers:
+		if _waiting(key):
+			continue
 		var g: Node3D = givers[key]
 		if Vector2(at.x, at.z).distance_to(Vector2(g.global_position.x, g.global_position.z)) <= TALK_M:
 			return key
@@ -381,8 +404,9 @@ func apply_remote(snap: Dictionary, events: Array) -> void:
 	for e: Variant in events:
 		if e is Dictionary and state != null:
 			_on_event(e)
-	if events.is_empty():
-		refresh()
+	if state != null and state.phase == MissionState.Phase.SUCCEEDED:
+		_lingering = state.mission.key()  # the giver stays to take the item, as on the host
+	refresh()  # every snapshot, events or not: the givers follow the host's state
 	if state != null and state.active():
 		_hud.show_objective(state.mission.objective_text(state.step))  # a guest who joined mid-mission
 
@@ -410,6 +434,11 @@ func _broadcast(events: Array, delta: float = 0.0) -> void:
 # --- the tick ---
 
 func _physics_process(delta: float) -> void:
+	if _lingering != "" and givers.has(_lingering) and player != null:
+		var g: Node3D = givers[_lingering]
+		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(g.global_position.x, g.global_position.z)) > LINGER_M:
+			_lingering = ""
+			refresh()
 	if mirror:
 		if state != null and state.active():
 			state.elapsed += delta  # the host's clock corrects it with every snapshot
@@ -497,6 +526,7 @@ func _on_event(e: Dictionary) -> void:
 			mission_ended.emit(m.key(), true)
 			if not mirror:
 				progress.complete_mission(m.pack_id, m.id, stories)  # may complete a story
+			_lingering = m.key()
 			refresh()
 		"failed":
 			_hud.show_objective("")
@@ -588,6 +618,8 @@ func map_markers() -> Array[Dictionary]:
 	if t != Vector2.INF:
 		out.append({"at": t, "shape": "objective"})
 	for key: String in givers:
+		if _waiting(key):
+			continue
 		var g: Node3D = givers[key]
 		out.append({"at": Vector2(g.global_position.x, g.global_position.z), "shape": "giver"})
 	return out
