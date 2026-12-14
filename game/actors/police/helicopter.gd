@@ -46,6 +46,7 @@ var night: float = 0.0  # 0 day .. 1 night, set by the manager each frame
 var _angle: float = 0.0
 var _rotor: Node3D
 var _tail_rotor: Node3D
+var voice: RotorVoice  # the police helicopter is heard from the ground
 var _searchlight: Node3D
 var _light: SpotLight3D
 var _lamp_material: StandardMaterial3D
@@ -60,6 +61,10 @@ var _shadow: MeshInstance3D
 
 func _ready() -> void:
 	_build()
+	voice = RotorVoice.new()
+	voice.name = "RotorVoice"
+	voice.level = 1.0
+	add_child(voice)
 
 
 ## True when nothing solid stands between the helicopter and its target.

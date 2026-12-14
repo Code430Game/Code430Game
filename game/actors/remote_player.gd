@@ -21,6 +21,7 @@ var _car_shape: CollisionShape3D
 var horn: Horn  # on the replica car, sounding while the peer holds theirs
 var _vehicle_id: String = ""
 var _heli_model: Node3D
+var _heli_rotor: RotorVoice  # a flown helicopter heard by the other players
 ## The replica's vehicle id while a peer flies the helicopter (sent as HELICOPTER_INDEX).
 const HELICOPTER_ID := "helicopter"
 const HELICOPTER_INDEX := -2
@@ -59,11 +60,17 @@ func set_vehicle(vehicle_id: String, car_color: Color) -> void:
 	if _heli_model != null:
 		_heli_model.queue_free()
 		_heli_model = null
+		_heli_rotor = null
 	if vehicle_id == HELICOPTER_ID:
 		_car_mesh.mesh = null
 		_heli_model = Node3D.new()
 		HelicopterModel.build(_heli_model)
 		_car.add_child(_heli_model)
+		_heli_rotor = RotorVoice.new()
+		_heli_rotor.name = "RotorVoice"
+		_heli_rotor.position.y = 2.0
+		_heli_model.add_child(_heli_rotor)
+		_heli_rotor.level = 1.0 if driving else 0.0
 		var hbox := BoxShape3D.new()
 		hbox.size = HelicopterModel.FUSELAGE_SIZE
 		_car_shape.shape = hbox
@@ -81,6 +88,11 @@ func set_vehicle(vehicle_id: String, car_color: Color) -> void:
 ## Where the replica's car (or helicopter) is now.
 func car_transform() -> Transform3D:
 	return _car.global_transform
+
+
+## How loud the replica's helicopter rotor is (0 when it shows no helicopter, or it's not flown).
+func rotor_level() -> float:
+	return _heli_rotor.level if _heli_rotor != null else 0.0
 
 
 ## The vehicle the replica currently shows.
@@ -156,5 +168,7 @@ func _process(delta: float) -> void:
 		_rig.advance(delta, speed)
 		_last_pos = global_position
 	_car.visible = driving
+	if _heli_rotor != null:
+		_heli_rotor.level = 1.0 if driving else 0.0  # flying while its peer drives it
 	car_target = car_t if driving else Transform3D(Basis(), Vector3(0, -1000, 0))
 	_car.global_transform = car_target

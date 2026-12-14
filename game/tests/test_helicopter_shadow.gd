@@ -69,3 +69,10 @@ func test_searchlight_lens_glows_only_while_the_spotlight_is_on() -> void:
 	h.state = PoliceHelicopter.State.TAKEOFF
 	h._update_light()
 	assert_bool(h._lamp_material.emission_enabled).is_false()
+
+
+func test_the_police_helicopter_is_heard_from_the_ground() -> void:
+	# fix/helicopter-heard-by-everyone: it had no sound at all.
+	var h := _helicopter()
+	assert_object(h.voice).is_not_null()
+	assert_float(h.voice.level).is_equal(1.0)
