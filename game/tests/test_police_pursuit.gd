@@ -76,7 +76,7 @@ func test_an_officer_stays_on_flat_ground_while_the_player_jumps() -> void:
 
 
 func test_an_officer_follows_the_slope_underfoot() -> void:
-	var pm := _foot_chase(Vector3(6.0, 3.0, 0.0))
+	var pm := _foot_chase(Vector3(5.1, 3.0, 0.0))  # the officer stops at arm's length, still on the slope
 	var tilt := atan(0.4)
 	var top := Vector3(2.0, 0.8, 0.0)
 	var normal := Vector3.UP.rotated(Vector3.FORWARD, -tilt)
@@ -197,7 +197,7 @@ func test_an_unhurt_officer_closes_in_each_tick_and_busts_a_netted_player() -> v
 	pm.wanted.config["police_per_star"] = [0, 0, 0, 0]
 	pm.wanted.set_stars(1)
 	var radius := float(pm.cfg("busted_m", 3.0))
-	var stop := radius * 0.6
+	var stop := float(pm.cfg("arrest_close_m", 0.9))
 	var officer := pm.place_officer(Vector3.RIGHT * (radius * 2.0))
 	var caught_while_netted: Array[bool] = []
 	pm.busted.connect(func() -> void: caught_while_netted.append(pm.player.stuck_s > 0.0))
@@ -551,3 +551,18 @@ func test_switching_cars_does_not_board_an_officer_short_of_the_patrol_door() ->
 		pm._officer_boards(officer, DT)
 	assert_bool(patrol.has_meta("officer_out")).is_false()
 	assert_bool(officer.is_queued_for_deletion()).is_true()
+
+
+func test_an_officer_walks_up_close_enough_to_touch_the_player() -> void:
+	# fix/officers-close-in-to-arrest: they used to stop 1.8 m off and reach at the air.
+	var pm := _foot_chase(Vector3.ZERO)
+	pm.wanted.config["police_per_star"] = [0, 0, 0, 0]
+	pm.wanted.set_stars(1)
+	var officer := pm.place_officer(Vector3.RIGHT * 6.0)
+	await get_tree().physics_frame
+	for i in range(240):
+		pm._step_officer(officer, DT)
+	var gap := Vector2(officer.global_position.x, officer.global_position.z).distance_to(
+		Vector2(pm.player.global_position.x, pm.player.global_position.z))
+	assert_float(gap).is_less(1.1)
+	assert_float(gap).is_greater(0.6)  # at arm's length, not inside the player

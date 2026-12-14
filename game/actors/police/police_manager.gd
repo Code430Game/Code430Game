@@ -622,9 +622,9 @@ func _step_officer(o: Node3D, delta: float) -> void:
 	var to := goal - o.global_position
 	to.y = 0.0
 	var d := to.length()
-	# Up to a player on foot, or to the driver's door of a stopped car; a hit officer goes to
-	# cover behind their car first.
-	var stop := float(cfg("busted_m", 3.0)) * 0.6 if not player.is_driving() else float(cfg("officer_at_car_m", 2.4))
+	# Up to a player on foot, close enough to lay a hand on them, or to the driver's door of a
+	# stopped car; a hit officer goes to cover behind their car first.
+	var stop := float(cfg("arrest_close_m", 0.9)) if not player.is_driving() else float(cfg("officer_at_car_m", 2.4))
 	var move_to := goal
 	var cover := cover_point(o)
 	if cover != Vector3.INF:

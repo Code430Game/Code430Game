@@ -266,3 +266,24 @@ func test_leaving_the_session_runs_missions_alone_again() -> void:
 	guest.progress.load_saved()
 	guest.refresh()
 	assert_bool(guest.givers.has("p:bone")).is_true()
+
+
+func test_a_guest_sees_the_finished_giver_wait_with_nothing_to_offer() -> void:
+	var s := _session()
+	var host: MissionRunner = s[0]
+	var guest: MissionRunner = s[2]
+	var guest_player: Player = s[3]
+	host.start("p:bone")
+	await _ticks()
+	guest_player.global_position = Vector3(30.5, 0, 0)
+	guest.interact()
+	await _ticks()
+	guest_player.global_position = Vector3(0, 0, 60)
+	await _ticks()
+	# A late guest gets the story_complete snapshot on its own (before succeeded)
+	# (here the fixture's home is 60 m from the giver, so stand a late guest by the giver)
+	var late: MissionRunner = _one(Vector3(0, 0, 2), true)[0]
+	late.apply_remote(host.snapshot(), [{"event": "story_complete", "pack": "p", "story": "the-bone"}])
+	assert_array(late.givers.keys()).contains_exactly(["p:bone"])
+	assert_str(late.prompt(Vector3(0, 0, 1))).is_not_equal("talk")  # nothing more to offer
+	assert_bool(late.map_markers().any(func(mk: Dictionary) -> bool: return mk["shape"] == "giver")).is_false()
