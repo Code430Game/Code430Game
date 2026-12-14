@@ -400,6 +400,12 @@ func reset_facing(local_yaw: float = NAN) -> void:
 	clear_hit_feedback()
 
 
+## Set by a scenario (add-trailer-scenarios): the world direction to move in instead of the
+## stick (ZERO stands still), running or walking; INF hands control back to the stick.
+var scripted_wish: Vector3 = Vector3.INF
+var scripted_run: bool = true
+
+
 func _move(delta: float) -> void:
 	var was_netted := stuck_s > 0.0
 	var jump_pressed := Input.is_action_just_pressed(NET_STRUGGLE_ACTION)
@@ -428,6 +434,9 @@ func _move(delta: float) -> void:
 	var cam_right := Vector3(-cam_forward.z, 0.0, cam_forward.x)
 	var wish := (cam_right * input.x + cam_forward * -input.y)
 	var speed := config.run_speed_mps if runs(Input.is_action_pressed("sprint"), left_stick_tilt(), config.run_stick_tilt) else config.walk_speed_mps
+	if scripted_wish != Vector3.INF:  # a scenario moves the player (add-trailer-scenarios)
+		wish = scripted_wish if stuck_s <= 0.0 and tumble_s <= 0.0 else Vector3.ZERO
+		speed = config.run_speed_mps if scripted_run else config.walk_speed_mps
 	if crouching:
 		speed = config.walk_speed_mps * config.crouch_speed_share
 	if is_low_health():

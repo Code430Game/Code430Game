@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "street",
-  "description": "The street pan: a car drives down Bank Street under the shop signs while people walk the near sidewalk. Each radio skip changes the style (gritty, dystopia, clean); the last lands on Redline FM.",
+  "description": "The street pan: a car drives down Bank Street in the right lane, between two traffic lights, under the shop signs while people walk the near sidewalk. Each radio change flips the style (gritty, dystopia, clean); the last lands on Redline FM. It ends pulling up at the next light.",
   "args": [
     "--pack=code430.ottawa-centretown",
     "--spawn=-245,288",
@@ -18,13 +18,13 @@
       "do": "place",
       "actor": "car",
       "at": [
-        -240.4,
+        -195.7,
         72.6,
-        296.4
+        375.0
       ],
       "face": [
-        -224.5,
-        323.1
+        -157.7,
+        439.0
       ]
     },
     {
@@ -38,33 +38,22 @@
     {
       "do": "drive_route",
       "actor": "car",
-      "speed_kph": 30,
+      "speed_kph": 26,
       "points": [
         [
-          -224,
-          323
-        ],
-        [
-          -206,
-          353
+          -194,
+          374
         ],
         [
           -156,
           438
         ],
         [
-          -107,
-          520
-        ],
-        [
-          -27,
-          655
-        ],
-        [
-          -2,
-          698
+          -117,
+          504
         ]
-      ]
+      ],
+      "lane_m": 2.0
     },
     {
       "do": "wait",

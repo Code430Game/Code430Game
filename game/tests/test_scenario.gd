@@ -8,6 +8,12 @@ var _mode_before: String
 
 
 ## Stands in for the play testbed: what the runner reads and writes.
+## A player with the scripted stick (Player's scenario hook), and nothing else.
+class StickPlayer extends Node3D:
+	var scripted_wish := Vector3.INF
+	var scripted_run := true
+
+
 class FakeWorld extends Node3D:
 	var _player: Node3D = null
 	var _car: Node3D = null
@@ -197,7 +203,7 @@ func test_the_stand_in_runs_to_its_goal_then_the_route_is_done() -> void:
 	ContentMode.set_mode("clean", false)
 	for i in range(60):  # one second
 		r._physics_process(1.0 / 60.0)
-	assert_float(r._partner_at.z).is_equal_approx(-4.8, 0.05)
+	assert_float(r._partner_at.z).is_equal_approx(-6.0, 0.05)
 	assert_float(r._partner_yaw).is_equal_approx(0.0, 0.01)  # facing -z, where it runs
 	for i in range(70):
 		r._physics_process(1.0 / 60.0)
@@ -206,7 +212,50 @@ func test_the_stand_in_runs_to_its_goal_then_the_route_is_done() -> void:
 	assert_str(ContentMode.current).is_equal("dystopia")  # the wait ended with the run
 
 
-func test_the_local_player_is_not_walked_by_the_scenario() -> void:
-	var r := _runner(_scenario([{"do": "walk_to", "actor": "player1", "to": [5, 0, 5]}]))
-	assert_str(r.lines[r.lines.size() - 1]).contains("skipped")
+func test_the_local_player_runs_by_the_scripted_stick_then_gets_it_back() -> void:
+	var r := _runner(_scenario([{"do": "run_to", "actor": "player1", "points": [[0, 0, -10], [10, 0, -10]]}]))
+	var p: StickPlayer = auto_free(StickPlayer.new())
+	r.world.add_child(p)
+	r.world.set("_player", p)
+	r._do({"do": "run_to", "actor": "player1", "points": [[0, 0, -10], [10, 0, -10]]})
+	r._physics_process(0.016)
+	assert_vector(p.scripted_wish).is_equal_approx(Vector3(0, 0, -1), Vector3.ONE * 0.001)
+	assert_bool(p.scripted_run).is_true()
+	p.global_position = Vector3(0, 0, -9.5)  # first goal reached: on to the next
+	r._physics_process(0.016)
+	assert_vector(p.scripted_wish).is_equal_approx(Vector3(1, 0, 0), Vector3.ONE * 0.06)
+	p.global_position = Vector3(9.5, 0, -10)
+	r._physics_process(0.016)
+	assert_vector(p.scripted_wish).is_equal(Vector3.INF)  # done: the stick is theirs again
 	assert_bool(r._routes.is_empty()).is_true()
+
+
+func test_a_bust_stops_the_scripted_run() -> void:
+	var r := _runner(_scenario([]))
+	var p: StickPlayer = auto_free(StickPlayer.new())
+	r.world.add_child(p)
+	r.world.set("_player", p)
+	r._do({"do": "run_to", "actor": "player1", "to": [0, 0, -50]})
+	r._physics_process(0.016)
+	r._on_busted()
+	assert_vector(p.scripted_wish).is_equal(Vector3.INF)
+	assert_bool(r._routes.is_empty()).is_true()
+	assert_bool(r._events.get("busted", false)).is_true()
+
+
+func test_camera_hold_keeps_the_camera_still() -> void:
+	var r := _runner(_scenario([], [{"t": 0, "pos": [0, 5, 0], "look": [0, 0, -10]}, {"t": 10, "pos": [100, 5, 0], "look": [100, 0, -10]}]))
+	r.prepare()
+	r._process(2.0)
+	var x := r.camera().global_position.x
+	r._do({"do": "camera_hold"})
+	r._process(3.0)
+	assert_float(r.camera().global_position.x).is_equal(x)
+
+
+func test_a_lane_offset_moves_a_route_to_the_right_of_travel() -> void:
+	var pts := PackedVector3Array([Vector3(0, 0, 0), Vector3(0, 0, -10), Vector3(0, 0, -20)])
+	var lane := ScenarioRunner.lane_offset(pts, 2.0)  # heading -z: right is +x
+	for p in lane:
+		assert_float(p.x).is_equal_approx(2.0, 0.001)
+	assert_array(Array(ScenarioRunner.lane_offset(pts, 0.0))).is_equal(Array(pts))

@@ -109,7 +109,9 @@
             "wanted",
             "enter_vehicle",
             "exit_vehicle",
-            "still"
+            "still",
+            "camera_hold",
+            "carry_item"
           ]
         },
         "s": {
@@ -152,7 +154,7 @@
         },
         "to": {
           "$ref": "#/$defs/point",
-          "description": "walk_to / run_to: where to go (a straight line on the ground)."
+          "description": "walk_to / run_to: where to go (straight on the ground; or give points for a path)."
         },
         "yaw_deg": {
           "type": "number"
@@ -170,11 +172,15 @@
         },
         "speed_mps": {
           "type": "number",
-          "description": "fly_route, walk_to, run_to: speed (defaults 30, 1.5, 4.8)."
+          "description": "fly_route, walk_to, run_to: speed (defaults 30, 1.5, 6.0)."
         },
         "speed_kph": {
           "type": "number",
           "description": "drive_route speed."
+        },
+        "lane_m": {
+          "type": "number",
+          "description": "drive_route: drive this far right of the points (a lane off a road's centre line; about 2 for one lane each way)."
         },
         "stop": {
           "type": "boolean",
@@ -201,6 +207,15 @@
           "type": "string",
           "pattern": "^[a-z0-9-]+$",
           "description": "still: the PNG's name."
+        },
+        "on": {
+          "type": "boolean",
+          "description": "camera_hold: true holds the camera where it is (default), false lets the track move it again."
+        },
+        "mission": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+:[a-z0-9-]+$",
+          "description": "carry_item: the story mission, pack:id; it starts past its grab with actor carrying the item."
         }
       }
     },

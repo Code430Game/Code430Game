@@ -30,8 +30,10 @@ are instant. The render ends when every step is done, or at `length_s`.
 | `set_time` | `hour` | Sets the time of day |
 | `place` | `actor`, `at`, `yaw_deg` or `face` | Puts an actor there, turned by `yaw_deg` or toward `face`; the helicopter is held in the air |
 | `fly_route` | `points`, `speed_mps`, `wait` | The helicopter flies a smooth path through the points, banking into turns |
-| `drive_route` | `points`, `speed_kph`, `stop`, `wait` | The car drives through the points, then stops |
-| `walk_to` / `run_to` | `actor`, `to`, `speed_mps`, `wait` | The other player (not the one the scenario `plays_as`) walks or runs straight there on the ground |
+| `drive_route` | `points`, `speed_kph`, `lane_m`, `stop`, `wait` | The car drives through the points (moved `lane_m` right of them: a lane off a road's centre line), then stops |
+| `walk_to` / `run_to` | `actor`, `to` or `points`, `speed_mps`, `wait` | A player walks or runs there: the local player by the game's own movement (a scripted stick; the police still catch them), the stand-in straight along the ground |
+| `camera_hold` | `on` | Holds the camera where it is (after a bust, the game moves the player away) |
+| `carry_item` | `mission`, `actor` | Starts a story mission past its grab, with `actor` carrying the item; the stand-in counts as the co-op partner, so a bust drops the item rather than failing the mission |
 | `radio` | `station` | Tunes the car radio |
 | `radio_skip` | `by`, `style` | Skips stations; with `style`, the style flips with the skip |
 | `wanted` | `stars` | Sets the wanted level |
@@ -41,7 +43,7 @@ are instant. The render ends when every step is done, or at `length_s`.
 Actors are `player1`, `player2`, `car` (the start car) and `helicopter`. The player the
 scenario `plays_as` (default `player1`) is the local player, whom the game moves (the police
 catch them, the car carries them); the other is a stand-in, dressed as their part of the cast,
-that only the scenario moves (`place`, `walk_to`, `run_to`).
+that only the scenario moves (`place`, `walk_to`, `run_to`). A bust ends the local player's run.
 
 ## Camera
 

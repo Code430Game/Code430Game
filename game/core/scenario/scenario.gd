@@ -14,8 +14,10 @@ const ACTIONS := {
 	"place": ["actor", "at"],
 	"fly_route": ["points"],
 	"drive_route": ["points"],
-	"walk_to": ["actor", "to"],
-	"run_to": ["actor", "to"],
+	"walk_to": ["actor"],
+	"run_to": ["actor"],
+	"camera_hold": [],
+	"carry_item": ["mission", "actor"],
 	"radio": ["station"],
 	"radio_skip": [],
 	"wanted": ["stars"],
@@ -111,6 +113,8 @@ func errors() -> PackedStringArray:
 			out.append("%s: unknown actor %s" % [at, d["actor"]])
 		if action == "until" and not str(d.get("event", "")) in EVENTS:
 			out.append("%s: unknown event %s" % [at, d.get("event")])
+		if action in ["walk_to", "run_to"] and not (d.has("to") or d.has("points")):
+			out.append("%s: %s needs to or points" % [at, action])
 		if action in ["fly_route", "drive_route"] and (d.get("points", []) as Array).size() < 2:
 			out.append("%s: a route needs two points or more" % at)
 	var last := -1.0

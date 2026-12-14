@@ -39,8 +39,12 @@ var _partner: RemotePlayer
 var _partner_at := Vector3.ZERO  # where the stand-in is now (its body shows a little behind)
 var _partner_yaw := 0.0
 const WALK_MPS := 1.5
-const RUN_MPS := 4.8
+const RUN_MPS := 6.0  # the player's run (player_config.tres), so the two keep pace
 const STEP_UP_M := 0.6  # the stand-in steps up at most this much at once
+const PLACE_SEARCH_M := 3.0  # `place` finds the ground from this far above the given height
+const FOOT_REACH_M := 1.2  # a foot goal counts as reached within this
+const PARTNER_PEER := 2  # the stand-in's peer id to the mission runner
+var _cam_held := false  # camera_hold: the camera stays where it is
 
 
 func setup(w: Node, s: Scenario) -> void:
@@ -67,7 +71,46 @@ func prepare() -> void:
 	_anchor()
 	var police: Node = world.get("_police")
 	if police != null and police.has_signal("busted"):
-		police.busted.connect(func() -> void: _events["busted"] = true)
+		police.busted.connect(_on_busted)
+
+
+## The local player was caught: the game takes them to the station, so the scenario stops
+## moving them (a route would carry on from there).
+func _on_busted() -> void:
+	_events["busted"] = true
+	var role := scenario.plays_as()
+	if _routes.has(role):
+		_routes.erase(role)
+	var p: Node = world.get("_player")
+	if p != null and "scripted_wish" in p:
+		p.set("scripted_wish", Vector3.INF)
+
+
+## Starts a story mission part-way, with `actor` already carrying its item (the escape with
+## the bone). The stand-in counts as the co-op partner, so a bust drops the item for them to
+## pick up rather than failing the mission.
+func _carry(key: String, actor: String) -> void:
+	var missions: Node = world.get("_missions")
+	if missions == null or not missions.call("start", key):
+		log_line("carry_item: %s did not start" % key)
+		return
+	var state: MissionState = missions.get("state")
+	var g := state.mission.grab_index()
+	if g >= 0:
+		state.step = g + 1
+		state.step_t = 0.0
+	state.item_at = Vector3.INF
+	if actor == scenario.plays_as():
+		state.holder = int(missions.get("local_peer"))
+	else:
+		_partner_body(actor)
+		state.holder = PARTNER_PEER
+	var own: Callable = missions.get("remotes")
+	missions.set("remotes", func() -> Dictionary:
+		var out: Dictionary = own.call().duplicate()
+		if _partner != null:
+			out[PARTNER_PEER] = {"at": _partner_at, "driving": false, "stars": 0, "heat": 0.0}
+		return out)
 
 
 func start() -> void:
@@ -118,18 +161,28 @@ func _set_partner(at: Vector3, yaw: float) -> void:
 	_partner.push_state(false, Transform3D(Basis(Vector3.UP, yaw), at), Transform3D.IDENTITY)
 
 
-## The ground under `p`: the first surface down from a step's height above it (so a kerb or
-## stair is climbed but a roof or tree overhead is not), else `p`.
-func _ground(p: Vector3) -> Vector3:
+## The ground under `p`: the first surface down from `up` above it (a step's height by default,
+## so a kerb or stair is climbed but a roof or tree overhead is not), else `p`.
+func _ground(p: Vector3, up: float = STEP_UP_M) -> Vector3:
 	if not world is Node3D or not (world as Node3D).is_inside_tree():
 		return p
 	var space := (world as Node3D).get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * STEP_UP_M, p + Vector3.DOWN * 30.0)
-	var player: Node = world.get("_player")
-	if player is CollisionObject3D:
-		q.exclude = [(player as CollisionObject3D).get_rid()]
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * up, p + Vector3.DOWN * 30.0)
+	var skip: Array[RID] = []
+	for body: Node in [world.get("_player"), _partner]:  # the ground, not a player or their car
+		_colliders(body, skip)
+	q.exclude = skip
 	var hit := space.intersect_ray(q)
 	return hit["position"] if not hit.is_empty() else p
+
+
+func _colliders(n: Node, out: Array[RID]) -> void:
+	if n == null:
+		return
+	if n is CollisionObject3D:
+		out.append((n as CollisionObject3D).get_rid())
+	for c in n.get_children():
+		_colliders(c, out)
 
 
 func _helicopter() -> FlyableHelicopter:
@@ -146,7 +199,8 @@ func _process(delta: float) -> void:
 	t += delta
 	_run_steps()
 	if _cam != null:
-		CameraTrack.apply(_cam, CameraTrack.sample(scenario.camera(), t, resolve))
+		if not _cam_held:
+			CameraTrack.apply(_cam, CameraTrack.sample(scenario.camera(), t, resolve))
 		_anchor()
 	if trace_every_s > 0.0 and t >= _trace_t:
 		_trace_t = t + trace_every_s
@@ -173,6 +227,8 @@ func _physics_process(delta: float) -> void:
 				_step_fly(r, delta)
 			"foot":
 				_step_foot(r, delta)
+			"local_foot":
+				_step_local_foot(r)
 			_:
 				_step_drive(r)
 		if bool(r.get("done", false)):
@@ -244,19 +300,26 @@ func _do(s: Dictionary) -> void:
 				_hold_route = actor
 		"drive_route":
 			var actor := str(s.get("actor", "car"))
-			_routes[actor] = {"kind": "drive", "points": _points(s["points"]), "i": 0, "kph": float(s.get("speed_kph", 40.0)), "stop": bool(s.get("stop", true))}
+			var pts := ScenarioRunner.lane_offset(_points(s["points"]), float(s.get("lane_m", 0.0)))
+			_routes[actor] = {"kind": "drive", "points": pts, "i": 0, "kph": float(s.get("speed_kph", 40.0)), "stop": bool(s.get("stop", true))}
 			if bool(s.get("wait", false)):
 				_hold_route = actor
 		"walk_to", "run_to":
 			var actor := str(s["actor"])
+			var run := str(s["do"]) == "run_to"
+			var goals := _points(s["points"]) if s.has("points") else PackedVector3Array([Scenario.vec3(s["to"])])
 			if actor == scenario.plays_as():
-				log_line("%s: the local player is the game's to move; skipped" % s["do"])
+				_routes[actor] = {"kind": "local_foot", "points": goals, "i": 0, "run": run}
 			else:
 				_partner_body(actor)
-				var mps := float(s.get("speed_mps", WALK_MPS if str(s["do"]) == "walk_to" else RUN_MPS))
-				_routes[actor] = {"kind": "foot", "to": Scenario.vec3(s["to"]), "mps": mps}
-				if bool(s.get("wait", false)):
-					_hold_route = actor
+				var mps := float(s.get("speed_mps", RUN_MPS if run else WALK_MPS))
+				_routes[actor] = {"kind": "foot", "points": goals, "i": 0, "mps": mps}
+			if bool(s.get("wait", false)):
+				_hold_route = actor
+		"camera_hold":
+			_cam_held = bool(s.get("on", true))
+		"carry_item":
+			_carry(str(s["mission"]), str(s["actor"]))
 		"radio":
 			var radio: Node = world.get("_radio")
 			if radio != null:
@@ -300,7 +363,7 @@ func _place(actor: String, at: Vector3, yaw: float) -> void:
 		"player1", "player2":
 			if actor != scenario.plays_as():
 				_partner_body(actor)
-				_set_partner(_ground(at), yaw)
+				_set_partner(_ground(at, PLACE_SEARCH_M), yaw)  # a placed height may be off
 			elif world.has_method("_place_player"):
 				world.call("_place_player", at, yaw)
 			else:
@@ -320,6 +383,24 @@ func _points(raw: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for p: Variant in raw:
 		out.append(Scenario.vec3(p))
+	return out
+
+
+## The points moved `m` to the right of the way they run (a lane off a road's centre line):
+## each by the average of the directions in and out of it.
+static func lane_offset(pts: PackedVector3Array, m: float) -> PackedVector3Array:
+	if is_zero_approx(m) or pts.size() < 2:
+		return pts
+	var out := PackedVector3Array()
+	for i in range(pts.size()):
+		var d := Vector3.ZERO
+		if i > 0:
+			d += (pts[i] - pts[i - 1]).normalized()
+		if i < pts.size() - 1:
+			d += (pts[i + 1] - pts[i]).normalized()
+		d.y = 0.0
+		d = d.normalized()
+		out.append(pts[i] + Vector3(-d.z, 0.0, d.x) * m)  # right of travel (forward -z, right +x)
 	return out
 
 
@@ -397,15 +478,39 @@ func _step_foot(r: Dictionary, delta: float) -> void:
 		r["done"] = true
 		return
 	var here := _partner_at
-	var to: Vector3 = r["to"]
+	var pts: PackedVector3Array = r["points"]
+	var to: Vector3 = pts[int(r["i"])]
 	var flat := Vector3(to.x - here.x, 0.0, to.z - here.z)
 	var step := float(r["mps"]) * delta
 	if flat.length() <= step:
 		_set_partner(_ground(Vector3(to.x, here.y, to.z)), _partner_yaw)
-		r["done"] = true
+		r["i"] = int(r["i"]) + 1
+		r["done"] = int(r["i"]) >= pts.size()
 		return
 	var next := here + flat.normalized() * step
 	_set_partner(_ground(next), atan2(-flat.x, -flat.z))
+
+
+## The local player runs or walks through the goals by the game's own movement (the scripted
+## stick), so the police, walls and kerbs treat them as ever; within FOOT_REACH_M of the last
+## they stop and the stick is theirs again.
+func _step_local_foot(r: Dictionary) -> void:
+	var p: Node3D = world.get("_player")
+	if p == null or not "scripted_wish" in p:
+		r["done"] = true
+		return
+	var pts: PackedVector3Array = r["points"]
+	var i := int(r["i"])
+	var here := p.global_position
+	while i < pts.size() and Vector2(pts[i].x - here.x, pts[i].z - here.z).length() < FOOT_REACH_M:
+		i += 1
+	r["i"] = i
+	if i >= pts.size():
+		p.set("scripted_wish", Vector3.INF)
+		r["done"] = true
+		return
+	p.set("scripted_wish", Vector3(pts[i].x - here.x, 0.0, pts[i].z - here.z).normalized())
+	p.set("scripted_run", bool(r["run"]))
 
 
 ## Steers the car to each waypoint in turn at the route's speed, then stops there.
