@@ -471,3 +471,29 @@ func test_holding_reset_while_flying_lifts_it_clear() -> void:
 	Input.action_release("reset_vehicle")
 	assert_bool(saw_ring).is_true()
 	assert_float(h.global_position.y).is_greater(30.0)
+
+
+func test_everyone_but_the_pilot_hears_the_rotor_from_the_helicopter() -> void:
+	# fix/helicopter-heard-by-everyone: the rotor used to play only for its pilot, so a
+	# helicopter flown by someone else (a co-op partner, a scripted trailer shot) was silent.
+	var world := _world()
+	var h := _heli(world, Vector3(0, 30, 0), 2)  # a remote pilot
+	h.engine = 1.0
+	await _frames(2)
+	assert_object(h.outside_voice).is_not_null()
+	assert_float(h.outside_voice.level).is_greater(0.9)
+	h.driver_peer_id = Players.LOCAL_PEER_ID  # the pilot hears the cockpit voice instead
+	await _frames(2)
+	assert_float(h.outside_voice.level).is_equal(0.0)
+	h.driver_peer_id = 0
+	h.engine = 0.0
+	h.freeze = true
+	await _frames(2)
+	assert_float(h.outside_voice.level).is_less(0.1)  # parked: quiet
+
+
+func test_the_outside_rotor_beats_and_thumps() -> void:
+	# Between beats it is silent; on a beat it carries the noise and the low thump.
+	assert_float(RotorVoice.sample(-PI / 2.0, PI / 2.0, 1.0)).is_equal(0.0)
+	assert_float(RotorVoice.sample(PI / 2.0, PI / 2.0, 1.0)).is_equal_approx(0.85, 0.001)
+	assert_float(absf(RotorVoice.sample(PI / 2.0, 0.0, -1.0))).is_equal_approx(0.45, 0.001)
