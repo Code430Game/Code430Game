@@ -87,9 +87,6 @@ var air_bounds: Rect2 = Rect2()
 var canopy: CanopyCover
 ## 0 day .. 1 night (the scene's day-night clock), for the helicopter's searchlight.
 var night: float = 0.0
-var _rotor_voice: AudioStreamPlayer
-var _rotor_phase: float = 0.0  # AI helicopter rotor beat phase, wrapped at TAU
-var _noise_state: Array = [0x1234567]
 var cars: Array[VehicleBody3D] = []
 var officers: Array[Node3D] = []
 ## Muzzle flashes and tracers for shots that miss (update-firefight-cover); optional.
@@ -137,9 +134,6 @@ func _ready() -> void:
 	_siren = Synth.make_player("SFX", -12.0)
 	add_child(_siren)
 	_siren.play()
-	_rotor_voice = Synth.make_player("SFX", -8.0)
-	add_child(_rotor_voice)
-	_rotor_voice.play()
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://actors/police/officer_weapon.json"))
 	_officer_weapon = data if data is Dictionary else {}
 	ContentMode.mode_changed.connect(func(_id: String) -> void: cancel_net_flight())
@@ -253,8 +247,7 @@ func _process(_delta: float) -> void:
 			if bar != null:
 				(bar.get_child(0) as MeshInstance3D).visible = on
 				(bar.get_child(1) as MeshInstance3D).visible = not on
-	_fill_siren()
-	_fill_rotor()
+	_fill_siren()  # (the helicopter's rotor is its own RotorVoice, heard from where it is)
 
 
 func _spawn_car(around: Vector3, backup_to: Vector3 = Vector3.INF) -> bool:
@@ -1703,21 +1696,3 @@ func _fill_siren() -> void:
 	pb.push_buffer(buf)
 	if _siren_phase > 1000.0 * TAU:
 		_siren_phase = fmod(_siren_phase, TAU)
-
-
-## The helicopter's rotor: a low noise thump at about 18 beats a second, louder as it nears.
-func _fill_rotor() -> void:
-	var pb := _rotor_voice.get_stream_playback() as AudioStreamGeneratorPlayback
-	if pb == null or helicopter == null or player == null:
-		return
-	var gain := clampf(1.0 - helicopter.global_position.distance_to(player.global_position) / 250.0, 0.0, 1.0)
-	var frames := pb.get_frames_available()
-	var buf := PackedVector2Array()
-	buf.resize(frames)
-	var step := FlyableHelicopter.rotor_phase_step(18.0, 1.0 / Synth.MIX_RATE)
-	for i in range(frames):
-		_rotor_phase = FlyableHelicopter.advance_phase(_rotor_phase, step)
-		var beat := pow(maxf(sin(_rotor_phase), 0.0), 3.0)
-		var s := Synth.noise(_noise_state) * beat * 0.5 * gain
-		buf[i] = Vector2(s, s)
-	pb.push_buffer(buf)

@@ -68,6 +68,7 @@ var _reset_hold_s: float = 0.0  # seconds the pilot has held reset; -1 once it f
 var _rotor: Node3D
 var _tail_rotor: Node3D
 var _rotor_voice: AudioStreamPlayer
+var outside_voice: RotorVoice  # what everyone but its pilot hears, from where it is
 var _rotor_phase: float = 0.0  # rotor beat phase in radians, wrapped at TAU so it never clicks
 var _noise_state: Array = [0x7531]
 
@@ -131,6 +132,10 @@ func _ready() -> void:
 	if is_inside_tree() and DisplayServer.get_name() != "headless":
 		_rotor_voice = Synth.make_player("SFX", -6.0)
 		add_child(_rotor_voice)
+	outside_voice = RotorVoice.new()
+	outside_voice.name = "OutsideRotor"
+	outside_voice.position = Vector3(0, 2.0, 0)
+	add_child(outside_voice)
 
 
 ## A tunable from `config`, or its default.
@@ -285,6 +290,7 @@ func _physics_process(delta: float) -> void:
 	var pilot_here := driver_peer_id == Players.LOCAL_PEER_ID and not disabled and not get_tree().paused
 	_step_reset_hold(pilot_here and Input.is_action_pressed("reset_vehicle"), delta)
 	_fill_rotor()
+	outside_voice.level = 0.0 if driver_peer_id == Players.LOCAL_PEER_ID else engine
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
