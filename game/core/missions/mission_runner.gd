@@ -190,6 +190,8 @@ func _place_giver(m: Mission) -> void:
 	placed.companion = str(g.get("companion", ""))
 	add_child(placed)
 	placed.global_position = Vector3(at.x, _ground_y(at.x, at.y), at.y)
+	if is_nan(float(ground.call(at.x, at.y))):
+		placed.set_meta("ungrounded", true)  # its ground isn't streamed in yet: stood on it when it is
 	placed.rotation.y = -deg_to_rad(float(g.get("facing_deg", 0.0)))
 	var beam := _make_beam(GIVER_BEAM_HEIGHT_M, Color(0.3, 0.85, 1.0, 0.3))
 	beam.name = "GiverBeam"
@@ -203,6 +205,17 @@ func _profile_for(id: String, rng: RandomNumberGenerator) -> Dictionary:
 			if str(p.get("id", "")) == id and p.get("profile") is Dictionary:
 				return p["profile"]
 	return CharacterProfile.random(rng)
+
+
+## Givers placed before their ground streamed in stood at a guess (the player's height, often a
+## street below a park): put them on the ground once it's there.
+func _ground_givers() -> void:
+	for g: Node3D in givers.values():
+		if g.has_meta("ungrounded"):
+			var h: float = ground.call(g.global_position.x, g.global_position.z)
+			if not is_nan(h):
+				g.global_position.y = h
+				g.remove_meta("ungrounded")
 
 
 ## The ground under (x, z): the provider's height, or the player's when the terrain has none.
@@ -434,6 +447,7 @@ func _broadcast(events: Array, delta: float = 0.0) -> void:
 # --- the tick ---
 
 func _physics_process(delta: float) -> void:
+	_ground_givers()
 	if _lingering != "" and givers.has(_lingering) and player != null:
 		var g: Node3D = givers[_lingering]
 		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(g.global_position.x, g.global_position.z)) > LINGER_M:
