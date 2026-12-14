@@ -149,6 +149,7 @@ var _junction_report := false  # --junction-report: print bulging, gapped and hu
 var _free_camera: PackedFloat64Array = PackedFloat64Array()  # --camera=px,py,pz,tx,ty,tz: fixed camera for screenshots
 var _fixed_cam: Camera3D = null
 var hud_hidden: bool = false  # a scenario render (add-trailer-scenarios): no HUD in the shot
+var mouse_free: bool = false  # a scenario render: never capture the mouse (the machine stays usable)
 var scenario_anchors: PackedVector3Array = PackedVector3Array()  # where a scenario's camera and actors are: streamed in too
 var _bus_share_override: float = -1.0  # --bus-share=0..1: fraction of traffic spawned as buses (screenshots)
 enum Headlights { AUTO, ON, OFF }
@@ -1885,7 +1886,7 @@ func _input(event: InputEvent) -> void:
 		_keyboard = true
 	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.3):
 		_keyboard = false
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and _player != null and not _player.is_driving() and not get_tree().paused:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and _player != null and not _player.is_driving() and not get_tree().paused and not mouse_free:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -2074,7 +2075,7 @@ func _record_occupancy_cost(grid: WorldOccupancy, lanes: LaneOccupancy) -> void:
 
 func _process(delta: float) -> void:
 	_catch_fallen_player()
-	if _player != null and (get_tree().paused or _player.is_driving() or not _keyboard) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if _player != null and (get_tree().paused or _player.is_driving() or not _keyboard or mouse_free) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	($HUD as CanvasLayer).visible = not menu_open() and not hud_hidden
 	var indoors := _interior_loader != null and _interior_loader.is_inside()

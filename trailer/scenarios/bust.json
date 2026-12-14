@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "bust",
-  "description": "The bust. Players 1 and 2 sprint down the Lisgar Street sidewalk from the Alley Cats' turf, player 2 carrying the bone, the police coming. At Lyon Street player 1 cuts off down the side street and gets away; player 2 runs on until he's cornered and caught (knocked down in gritty, the drone swarm in dystopia, tagged out in clean). The camera holds where he went down: the bone lies there.",
+  "description": "The bust. Players 1 and 2 sprint down the Lisgar Street sidewalk from the Alley Cats' turf, player 2 carrying the bone, the police coming. At Lyon Street player 1 cuts off down the side street and gets away; player 2 runs on until he's cornered and caught (knocked down in gritty, the drone swarm in dystopia, tagged out in clean). The camera turns to watch player 1 go as she cuts away, back to player 2, then moves in on the dropped bone.",
   "args": [
     "--pack=code430.ottawa-centretown",
     "--spawn=-600,600",
@@ -102,7 +102,10 @@
       "timeout_s": 55
     },
     {
-      "do": "camera_hold"
+      "do": "camera_hold",
+      "frame": "item",
+      "distance_m": 3.2,
+      "height_m": 1.4
     },
     {
       "do": "wait",
@@ -119,36 +122,84 @@
   ],
   "camera": [
     {
-      "t": 0,
       "follow": "player2",
       "offset": [
         -2.2,
         1.6,
         -4.5
       ],
-      "look_at": "player2",
       "look_offset": [
         0,
         1.1,
         0
       ],
-      "fov": 50
+      "fov": 50,
+      "t": 0,
+      "look_at": "player2"
     },
     {
-      "t": 12,
+      "follow": "player2",
+      "offset": [
+        -2.2,
+        1.6,
+        -4.5
+      ],
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50,
+      "t": 14.5,
+      "look_at": "player2"
+    },
+    {
+      "follow": "player2",
+      "offset": [
+        -2.2,
+        1.6,
+        -4.5
+      ],
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 45,
+      "t": 16.5,
+      "look_at": "player1"
+    },
+    {
+      "follow": "player2",
+      "offset": [
+        -2.2,
+        1.6,
+        -4.5
+      ],
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 45,
+      "t": 20.5,
+      "look_at": "player1"
+    },
+    {
       "follow": "player2",
       "offset": [
         -2.8,
         1.9,
         -5.5
       ],
-      "look_at": "player2",
       "look_offset": [
         0,
-        1.0,
+        1.1,
         0
       ],
-      "fov": 52
+      "fov": 52,
+      "t": 22.5,
+      "look_at": "player2"
     },
     {
       "t": 60,

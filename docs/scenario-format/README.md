@@ -32,7 +32,7 @@ are instant. The render ends when every step is done, or at `length_s`.
 | `fly_route` | `points`, `speed_mps`, `wait` | The helicopter flies a smooth path through the points, banking into turns |
 | `drive_route` | `points`, `speed_kph`, `lane_m`, `stop`, `wait` | The car drives through the points (moved `lane_m` right of them: a lane off a road's centre line), then stops |
 | `walk_to` / `run_to` | `actor`, `to` or `points`, `speed_mps`, `wait` | A player walks or runs there: the local player by the game's own movement (a scripted stick; the police still catch them), the stand-in straight along the ground |
-| `camera_hold` | `on` | Holds the camera where it is (after a bust, the game moves the player away) |
+| `camera_hold` | `on`, `frame`, `distance_m`, `height_m` | Holds the camera where it is (after a bust, the game moves the player away); with `frame` it first moves in on `item` (a dropped story item, as soon as it lies there) or an actor, from the side it already looks from |
 | `carry_item` | `mission`, `actor` | Starts a story mission past its grab, with `actor` carrying the item; the stand-in counts as the co-op partner, so a bust drops the item rather than failing the mission |
 | `radio` | `station` | Tunes the car radio |
 | `radio_skip` | `by`, `style` | Skips stations; with `style`, the style flips with the skip |

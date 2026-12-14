@@ -216,6 +216,19 @@
           "type": "string",
           "pattern": "^[a-z0-9.-]+:[a-z0-9-]+$",
           "description": "carry_item: the story mission, pack:id; it starts past its grab with actor carrying the item."
+        },
+        "frame": {
+          "type": "string",
+          "description": "camera_hold: move in once onto this, then hold: \"item\" (the story mission's item, once it lies on the ground) or an actor."
+        },
+        "distance_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "camera_hold with frame: how far from it (default 4)."
+        },
+        "height_m": {
+          "type": "number",
+          "description": "camera_hold with frame: how high above it (default 1.6)."
         }
       }
     },

@@ -6,7 +6,7 @@ extends Node
 ## Steps name the players by part: the one the scenario `plays_as` is the local player, run by
 ## the game; the other is a stand-in (a co-op replica body) the runner walks and runs itself.
 ## `world` is the play testbed (or a stand-in in tests): `_player`, `_car`, `_police`, `_radio`,
-## `_wanted`, `_day_night`, `_fixed_cam`, `hud_hidden`, `scenario_anchors`.
+## `_wanted`, `_day_night`, `_fixed_cam`, `hud_hidden`, `mouse_free`, `scenario_anchors`.
 
 signal finished
 
@@ -45,6 +45,7 @@ const PLACE_SEARCH_M := 3.0  # `place` finds the ground from this far above the 
 const FOOT_REACH_M := 1.2  # a foot goal counts as reached within this
 const PARTNER_PEER := 2  # the stand-in's peer id to the mission runner
 var _cam_held := false  # camera_hold: the camera stays where it is
+var _cam_frame: Dictionary = {}  # camera_hold with frame: moves in once onto the target, then holds
 
 
 func setup(w: Node, s: Scenario) -> void:
@@ -62,6 +63,7 @@ func prepare() -> void:
 	_cam.make_current()
 	world.set("_fixed_cam", _cam)
 	world.set("hud_hidden", true)
+	world.set("mouse_free", true)  # a render must not grab the cursor
 	# Leading `place` steps happen now, so the world streams in where the scene starts.
 	var steps := scenario.steps()
 	while _step < steps.size() and str((steps[_step] as Dictionary).get("do", "")) == "place":
@@ -111,6 +113,31 @@ func _carry(key: String, actor: String) -> void:
 		if _partner != null:
 			out[PARTNER_PEER] = {"at": _partner_at, "driving": false, "stars": 0, "heat": 0.0}
 		return out)
+
+
+## Where a camera_hold frames: "item" is the story mission's item on the ground (it appears
+## a moment after a bust), else an actor. INF while there is nothing to frame yet.
+func _frame_target(target: String) -> Vector3:
+	if target == "item":
+		var missions: Node = world.get("_missions")
+		var state: MissionState = missions.get("state") if missions != null else null
+		return state.item_at if state != null else Vector3.INF
+	var n := resolve(target)
+	return n.global_position if n != null else Vector3.INF
+
+
+## Moves the held camera in on the frame target from the side it already looks from: once,
+## as soon as the target exists, then it holds there.
+func _frame_hold() -> void:
+	var at := _frame_target(str(_cam_frame["target"]))
+	if at == Vector3.INF:
+		return
+	var away := _cam.global_position - at
+	away.y = 0.0
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector3.BACK
+	_cam.global_position = at + away * float(_cam_frame["distance"]) + Vector3.UP * float(_cam_frame["height"])
+	_cam.look_at(at + Vector3.UP * 0.2, Vector3.UP)
+	_cam_frame = {}
 
 
 func start() -> void:
@@ -201,6 +228,8 @@ func _process(delta: float) -> void:
 	if _cam != null:
 		if not _cam_held:
 			CameraTrack.apply(_cam, CameraTrack.sample(scenario.camera(), t, resolve))
+		elif not _cam_frame.is_empty():
+			_frame_hold()
 		_anchor()
 	if trace_every_s > 0.0 and t >= _trace_t:
 		_trace_t = t + trace_every_s
@@ -318,6 +347,10 @@ func _do(s: Dictionary) -> void:
 				_hold_route = actor
 		"camera_hold":
 			_cam_held = bool(s.get("on", true))
+			_cam_frame = {}
+			if _cam_held and s.has("frame"):
+				_cam_frame = {"target": str(s["frame"]), "distance": float(s.get("distance_m", 4.0)),
+					"height": float(s.get("height_m", 1.6))}
 		"carry_item":
 			_carry(str(s["mission"]), str(s["actor"]))
 		"radio":

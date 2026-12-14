@@ -23,6 +23,7 @@ class FakeWorld extends Node3D:
 	var _day_night: Node = null
 	var _fixed_cam: Camera3D = null
 	var hud_hidden := false
+	var mouse_free := false
 	var scenario_anchors := PackedVector3Array()
 
 
@@ -244,10 +245,12 @@ func test_a_bust_stops_the_scripted_run() -> void:
 
 
 func test_camera_hold_keeps_the_camera_still() -> void:
-	var r := _runner(_scenario([], [{"t": 0, "pos": [0, 5, 0], "look": [0, 0, -10]}, {"t": 10, "pos": [100, 5, 0], "look": [100, 0, -10]}]))
+	var r := _runner(_scenario([{"do": "wait", "s": 30}], [{"t": 0, "pos": [0, 5, 0], "look": [0, 0, -10]}, {"t": 10, "pos": [100, 5, 0], "look": [100, 0, -10]}]))
 	r.prepare()
+	r.start()
 	r._process(2.0)
 	var x := r.camera().global_position.x
+	assert_float(x).is_greater(0.0)  # the track moves it until the hold
 	r._do({"do": "camera_hold"})
 	r._process(3.0)
 	assert_float(r.camera().global_position.x).is_equal(x)
@@ -259,3 +262,24 @@ func test_a_lane_offset_moves_a_route_to_the_right_of_travel() -> void:
 	for p in lane:
 		assert_float(p.x).is_equal_approx(2.0, 0.001)
 	assert_array(Array(ScenarioRunner.lane_offset(pts, 0.0))).is_equal(Array(pts))
+
+
+func test_a_render_hides_the_hud_and_leaves_the_mouse_free() -> void:
+	var r := _runner(_scenario([]))
+	r.prepare()
+	assert_bool(r.world.get("hud_hidden")).is_true()
+	assert_bool(r.world.get("mouse_free")).is_true()
+
+
+func test_camera_hold_frames_the_target_once_it_exists_then_holds() -> void:
+	var r := _runner(_scenario([{"do": "wait", "s": 30}], [{"t": 0, "pos": [0, 5, 10], "look": [0, 0, 0]}, {"t": 10, "pos": [0, 5, 10], "look": [0, 0, 0]}]))
+	r.prepare()
+	r.start()
+	r._process(0.1)
+	r._do({"do": "camera_hold", "frame": "player2", "distance_m": 3.0, "height_m": 1.5})
+	r._partner_body("player2").global_position = Vector3(0, 0, 0)
+	r._process(0.1)
+	assert_vector(r.camera().global_position).is_equal_approx(Vector3(0, 1.5, 3), Vector3.ONE * 0.01)
+	r._partner.global_position = Vector3(50, 0, 0)  # framed once: it does not follow
+	r._process(0.1)
+	assert_vector(r.camera().global_position).is_equal_approx(Vector3(0, 1.5, 3), Vector3.ONE * 0.01)
