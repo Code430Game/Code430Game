@@ -23,6 +23,7 @@ const ACTIONS := {
 	"radio": ["station"],
 	"radio_skip": [],
 	"wanted": ["stars"],
+	"place_officer": ["at"],
 	"enter_vehicle": [],
 	"exit_vehicle": [],
 	"still": ["name"],

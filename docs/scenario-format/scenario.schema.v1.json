@@ -107,6 +107,7 @@
             "radio",
             "radio_skip",
             "wanted",
+            "place_officer",
             "enter_vehicle",
             "exit_vehicle",
             "still",

@@ -406,6 +406,10 @@ func _do(s: Dictionary) -> void:
 				radio.cycle(int(s.get("by", 1)))
 			if s.has("style"):
 				ContentMode.set_mode(str(s["style"]), false)
+		"place_officer":
+			var police: Node = world.get("_police")
+			if police != null and police.has_method("place_officer"):
+				police.place_officer(_ground(Scenario.vec3(s["at"]), PLACE_SEARCH_M))
 		"wanted":
 			var wanted: Node = world.get("_wanted")
 			if wanted != null:

@@ -298,3 +298,30 @@ func test_a_stuck_scripted_run_sidesteps_then_carries_on() -> void:
 		p.global_position.x += 0.1  # it moves again
 		r._physics_process(1.0 / 60.0)
 	assert_vector(p.scripted_wish).is_equal_approx(Vector3(0, 0, -1), Vector3(0.3, 0.01, 0.1))  # on toward the goal
+
+
+class OfficerPolice extends Node:
+	signal busted
+	var placed: Array = []
+
+	func place_officer(at: Vector3) -> Node3D:
+		placed.append(at)
+		return null
+
+
+func test_place_officer_puts_an_officer_where_it_says() -> void:
+	var s := _scenario([{"do": "place_officer", "at": [3, 0, 4]}, {"do": "wait", "s": 1.0}])
+	assert_array(Array(s.errors())).is_empty()
+	var w: FakeWorld = auto_free(FakeWorld.new())
+	add_child(w)
+	var police: OfficerPolice = auto_free(OfficerPolice.new())
+	w._police = police
+	var r: ScenarioRunner = auto_free(ScenarioRunner.new())
+	r.setup(w, s)
+	w.add_child(r)
+	r.start()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_int(police.placed.size()).is_equal(1)
+	assert_float(Vector2(police.placed[0].x, police.placed[0].z).distance_to(Vector2(3, 4))).is_less(0.01)
+	assert_array(Array(_scenario([{"do": "place_officer"}]).errors())).is_not_empty()  # needs at

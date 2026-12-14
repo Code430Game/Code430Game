@@ -17,6 +17,12 @@ os.makedirs(W, exist_ok=True)
 FF = "ffmpeg"  # on PATH
 FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 BAR = 1.538462
+# The game plays the rotor only for its pilot, so the scripted intro records none: it's made
+# here with the game's formula (flyable_helicopter.gd _fill_rotor: noise in sin^3 beats, ~18 a
+# second) plus a low thump. Loud beside the camera, fading as it flies off under the radio.
+ROTOR = ("aevalsrc=exprs='1.7*(2*random(0)-1)*pow(max(sin(2*PI*17.5*t),0),3)"
+         "+1.4*sin(2*PI*52*t)*pow(max(sin(2*PI*17.5*t),0),4)':s=48000:d={d}")
+ROTOR_IN_S, ROTOR_PEAK_S, ROTOR_OUT_S = 0.9, 1.4, 2.6  # from nothing, a brief peak beside the camera, then away
 PRE = 5.0  # the music comes in here, as the last radio skip lands on Redline FM
 m = lambda bars: bars * BAR
 # The music is cut to the picture (it is music for a video): Redline synth3's sections, in
@@ -46,6 +52,16 @@ def title(text, size=96, y="(h-text_h)/2", start=0.0):
 
 
 FLASH = "fade=t=in:st=0:d=0.35:color=white"  # a style change, mocked with one style
+FREEZE_S = 1.0  # the arrest photo holds this long
+
+
+def arrest_photo(stamp):
+    """The first frame held, as a booking photo: a camera flash, the colour drained, a stamp."""
+    return ["trim=end_frame=1", "loop=loop=-1:size=1:start=0", "setpts=N/60/TB",
+            "hue=s=0.12", "eq=contrast=1.2:brightness=-0.03",
+            "fade=t=in:st=0:d=0.25:color=white",
+            f"drawtext=fontfile='{FONT}':text='{esc(stamp)}':x=(w-text_w)/2:y=h*0.68:fontsize=150:"
+            "fontcolor=0xd8241c:borderw=6:bordercolor=white:enable='gte(t,0.12)'"]
 
 
 def ev(name, word):
@@ -76,7 +92,8 @@ segs = [
     ("grab-gritty", t_grab - m(2) - 0.4, m(2), []),         # chorus (4 bars): into the turf
     ("grab-gritty", t_grab - 0.4, m(2), [FLASH]),            # the grab, and they bolt
     ("bust-gritty", 14.0, m(2), []),                         # break (6 bars): she cuts away
-    ("bust-dystopia", ev("bust-dystopia", "busted") - m(2) + 0.8, m(2), [FLASH]),  # he is caught
+    ("bust-dystopia", ev("bust-dystopia", "busted") - (m(2) - FREEZE_S) - 0.1, m(2) - FREEZE_S, [FLASH]),  # caught
+    ("bust-dystopia", ev("bust-dystopia", "busted") - 0.1, FREEZE_S, arrest_photo("BUSTED")),  # the photo
     ("bust-clean", ev("bust-clean", "busted") - 0.5, m(2), [FLASH]),  # tagged out; the bone drops
     ("getaway-gritty", t_pick - 2.0, m(2), []),             # build: she scoops up the bone
     ("getaway-gritty", t_pick + 1.0, m(2), []),             # final (6 bars): away with it
@@ -104,7 +121,7 @@ for i, (clip, t0, d, vf) in enumerate(segs):
         src = ["-ss", f"{t0:.3f}", "-t", f"{d:.3f}", "-i", src_path]
     else:
         src = ["-f", "lavfi", "-t", f"{d:.3f}", "-i", "color=c=0x101418:s=1920x1080:r=60"]
-    subprocess.run([FF, "-v", "error", "-y", *src, "-vf", chain, "-an", "-c:v", "libx264",
+    subprocess.run([FF, "-v", "error", "-y", *src, "-vf", chain, "-t", f"{d:.3f}", "-an", "-c:v", "libx264",
                     "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", out], check=True)
     parts.append(out)
     starts.append(t)
@@ -118,11 +135,14 @@ subprocess.run([FF, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst
 heli = os.path.join(a.clips, "helicopter-gritty.mp4")
 street = os.path.join(a.clips, "street-live.mp4")
 inputs = ["-i", video, "-i", heli, "-i", street, "-i", a.music]
-fc = ("[1:a]atrim=16:18,asetpts=PTS-STARTPTS[a1];"
+fc = (f"[1:a]atrim=16:18,asetpts=PTS-STARTPTS[a1];"
       "[2:a]atrim=5:7,asetpts=PTS-STARTPTS[a2];"
       "[2:a]atrim=11:12,asetpts=PTS-STARTPTS,afade=t=out:st=0.7:d=0.3[a3];"
-      "[a1][a2][a3]concat=n=3:v=0:a=1[pre];"
-      "")
+      "[a1][a2][a3]concat=n=3:v=0:a=1[city];"
+      + ROTOR.format(d=PRE + 0.5) + ",lowpass=f=2400,aformat=channel_layouts=stereo,"
+      f"afade=t=in:d={ROTOR_IN_S}:curve=qsin,afade=t=out:st={ROTOR_PEAK_S}:d={ROTOR_OUT_S}:curve=exp,"
+      "alimiter=limit=0.89:level=false[rotor];"
+      "[city][rotor]amix=inputs=2:normalize=0:duration=longest[pre];")
 cuts = []
 for k, (s0, s1) in enumerate(MUSIC_KEEP):
     fc += f"[3:a]atrim={s0:.3f}:{s1:.3f},asetpts=PTS-STARTPTS[mk{k}];"

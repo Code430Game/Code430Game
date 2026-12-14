@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "arrest",
+  "description": "The arrest, close up for the trailer: player 2 stands on the Lisgar Street sidewalk with the bone, two officers walk in from either side and reach for him until he's caught (knocked down in gritty, the drone swarm in dystopia, tagged out in clean). A fixed side-on camera at head height.",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-600,600",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [
+    "gritty",
+    "dystopia",
+    "clean"
+  ],
+  "plays_as": "player2",
+  "length_s": 30,
+  "settle_s": 4,
+  "steps": [
+    {
+      "do": "exit_vehicle"
+    },
+    {
+      "do": "place",
+      "actor": "player2",
+      "at": [
+        -531,
+        74,
+        559.5
+      ],
+      "face": [
+        -608,
+        603.8
+      ]
+    },
+    {
+      "do": "place",
+      "actor": "player1",
+      "at": [
+        -560,
+        74,
+        575
+      ],
+      "face": [
+        -608,
+        603.8
+      ]
+    },
+    {
+      "do": "carry_item",
+      "mission": "code430.story-the-bone:the-bone",
+      "actor": "player2"
+    },
+    {
+      "do": "wanted",
+      "stars": 2
+    },
+    {
+      "do": "place_officer",
+      "at": [
+        -524.9,
+        74,
+        556.0
+      ]
+    },
+    {
+      "do": "place_officer",
+      "at": [
+        -536.6,
+        74,
+        562.7
+      ]
+    },
+    {
+      "do": "wait",
+      "s": 2.5
+    },
+    {
+      "do": "still",
+      "name": "arrest-reach"
+    },
+    {
+      "do": "until",
+      "event": "busted",
+      "timeout_s": 15
+    },
+    {
+      "do": "wait",
+      "s": 1.5
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "pos": [
+        -528.6,
+        75.7,
+        564.0
+      ],
+      "look": [
+        -531,
+        75.0,
+        559.5
+      ],
+      "fov": 48
+    },
+    {
+      "t": 30,
+      "pos": [
+        -529.2,
+        75.6,
+        563.2
+      ],
+      "look": [
+        -531,
+        75.0,
+        559.5
+      ],
+      "fov": 44,
+      "ease": "linear"
+    }
+  ]
+}
