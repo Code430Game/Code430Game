@@ -53,6 +53,7 @@
   "officer_jump_clearance_m": 0.03,
   "officer_jump_cooldown_s": 1.25,
   "busted_m": 3.0,
+  "arrest_close_m": 0.9,
   "busted_s": 1.5,
   "busted_netted_s": 1.0,
   "busted_speed_kph": 2.0,
