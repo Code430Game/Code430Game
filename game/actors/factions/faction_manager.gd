@@ -648,15 +648,34 @@ func _post_sentry(i: int) -> void:
 	c["guarding"] = g
 	if g == Vector3.INF or was != Vector3.INF or int(c["state"]) != Crew.PATROL:
 		return
+	var reach := float(tun(faction(t.faction), "alert_call_m", 40.0))
 	for m in _crew_members(i):
-		if m.leader and m.state == GangMember.State.PATROL:
+		if m.state != GangMember.State.PATROL or _seen_by_a_player(m, m.global_position):
+			continue
+		if m.leader:
 			var post := sentry_post(t, g)
-			for p in targets:
-				if p != null and is_instance_valid(p) and (_sees(m, p) or p.global_position.distance_to(post) <= float(tun(faction(t.faction), "sight_m", 28.0))):
-					return
-			m.global_position = post
-			m.goal = Vector3.INF
-			return
+			if not _seen_by_a_player(m, post):
+				m.global_position = post
+				m.goal = Vector3.INF
+		elif _flat_distance(m.global_position, g) > reach:
+			# Out of reach and out of sight: straight to a patrol point near the item.
+			var q := _waypoint(t)
+			if not _seen_by_a_player(m, q):
+				m.global_position = q
+				m.goal = Vector3.INF
+
+
+## Whether any player sees member `m`, or stands within its sight distance of `at`.
+func _seen_by_a_player(m: GangMember, at: Vector3) -> bool:
+	var sight := float(tun(faction(m.faction_id), "sight_m", 28.0))
+	for p in targets:
+		if p != null and is_instance_valid(p) and (_sees(m, p) or p.global_position.distance_to(at) <= sight):
+			return true
+	return false
+
+
+static func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 ## A patrol waypoint: a walk-graph point inside the turf when the pack has one near, else a

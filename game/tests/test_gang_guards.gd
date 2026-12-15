@@ -152,3 +152,12 @@ func test_the_mission_runner_reports_the_guarded_grab_until_the_item_is_taken() 
 	runner.state.holder = 1  # grabbed
 	assert_vector(runner.guarded_spot("alley-cats")).is_equal(Vector3.INF)
 	runner.free()
+
+
+func test_a_patrol_out_of_reach_moves_in_when_the_item_turns_up_out_of_sight() -> void:
+	_guard = Vector3.INF
+	var r := _setup()
+	_guard = ITEM
+	_steps(r, 1)
+	for m in r.factions._crew_members(r.turf, false):
+		assert_float(_flat(m.global_position, ITEM)).is_less_equal(20.0 + 0.5)
