@@ -74,6 +74,52 @@ func _ready() -> void:
 	_rng.seed = 430
 	_shot_rng.seed = 432
 	load_data()
+	ContentMode.mode_changed.connect(_on_mode_changed)
+
+
+## A tone change rebuilds every member where it stands in the new tone's body, look and weapon
+## (a gritty crew must not stay armed in clean; clean's crew is cats). Riders stay aboard.
+func _on_mode_changed(_id: String) -> void:
+	if holder == null:
+		return
+	for m in members.duplicate():
+		if not is_instance_valid(m):
+			members.erase(m)
+			continue
+		var f := faction(m.faction_id)
+		if f.is_empty():
+			continue
+		members.erase(m)
+		var n := _make_member(f, m.turf_index, m.leader, m.global_position, m.seed)
+		n.global_rotation = m.global_rotation
+		n.state = m.state
+		n.state_t = m.state_t
+		n.goal = m.goal
+		n.pause_t = m.pause_t
+		n.hp = n.toughness * clampf(m.hp / maxf(m.toughness, 0.001), 0.0, 1.0)
+		n.in_car = m.in_car
+		n.visible = m.visible
+		if n.in_car and n.body != null:
+			n.body.disable()
+		for car in _cars_with_riders():
+			var riders: Array = car.get_meta("riders", [])
+			var k := riders.find(m)
+			if k >= 0:
+				riders[k] = n
+				car.set_meta("riders", riders)
+		m.queue_free()
+
+
+func _cars_with_riders() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for c in _crews:
+		var car: Node3D = c.get("car")
+		if car != null and is_instance_valid(car) and car.has_meta("riders"):
+			out.append(car)
+	for car in _parked_cars:
+		if is_instance_valid(car) and car.has_meta("riders"):
+			out.append(car)
+	return out
 
 
 ## Reads the config and the base factions, then a pack's factions on top (same id replaces).
