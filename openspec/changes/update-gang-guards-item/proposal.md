@@ -1,8 +1,9 @@
 # Change: The crew guards the mission item in its turf
 
 **Status: proposed 2026-12-15 (human, watching the trailer's grab: "The gangs should be
-protecting the bone. Not on vacation across town." and "There's to be the gang in ALL tones.
-The gritty, the dystopian AND the cats in clean.")**
+protecting the bone. Not on vacation across town." "There's to be the gang in ALL tones.
+The gritty, the dystopian AND the cats in clean." and "Make sure the gang is patrolling their
+turf. That's what GANGS DO.")**
 
 ## Why
 The Alley Cats' bone sits at the middle of their turf, but the crew (a leader and four) walks
@@ -11,15 +12,17 @@ near the bone, so the player can take it with no crew in sight, and the trailer'
 nobody guarding it in any tone: no gang in gritty, no repo-men in dystopia, no cats in clean.
 
 ## What Changes
-- **A crew guards a mission item lying in its turf.** While an active mission's item lies on
-  the ground inside a turf (nobody carrying it), that crew's home is the item: the leader
-  stands by it, and the members patrol walk-graph points within a guard radius of it
-  (`guard_radius_m`, default 12 m, per faction like the other tunables), pausing as they do now.
+- **Guards on the item, patrol on the turf.** While an active mission's item lies on the
+  ground inside a turf (nobody carrying it), the crew splits: the leader stands by the item
+  and `guards` members (default 2) walk walk-graph points within `guard_radius_m` (default
+  12 m) of it; the rest keep patrolling the whole turf as now. Both are per-faction tunables.
+  The crew's home (where it regroups) is the item while it is guarded.
 - **Everything else stays.** Warning, attack, flee, regroup (to the item while guarding),
   heat, backup and the tone variants (gang in gritty, repo-men in dystopia, cats in clean) are
   unchanged. Once the item is carried or leaves the turf, the crew goes back to patrolling the
   whole turf; a dropped item back in the turf is guarded again.
-- **The crew spawns at the item** when a guarded item is already there as the turf is set up.
+- **The guards spawn at the item** when it is already there as the turf is set up; the
+  patrol spawns across the turf as now.
 
 ## Impact
 - Affected specs: factions (Turf And Patrol).
