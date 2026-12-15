@@ -1,21 +1,78 @@
 {
   "schema_version": 1,
   "id": "meet",
-  "description": "The meet. Players 1 and 2 walk up to Biscuit's owner and the dog in Dundonald Park, take the job, and run off north-west toward the Alley Cats' turf.",
+  "description": "The meet. Player 1 drives along Somerset Street and pulls up at Dundonald Park, where player 2 is waiting; cut to the two of them walking up to Biscuit's owner and the pug, who give them the job, and they run off toward the Alley Cats' turf.",
   "args": [
     "--pack=code430.ottawa-centretown",
-    "--spawn=-403,781",
     "--time=13",
     "--weather=clear",
-    "--weather-seed=430"
+    "--weather-seed=430",
+    "--spawn=-528,753",
+    "--drive"
   ],
   "styles": [
     "gritty"
   ],
-  "length_s": 28,
+  "length_s": 34,
   "steps": [
     {
-      "do": "exit_vehicle"
+      "do": "place",
+      "actor": "car",
+      "at": [
+        -527.7,
+        78.6,
+        753.4
+      ],
+      "face": [
+        -513.1,
+        744.9
+      ]
+    },
+    {
+      "do": "place",
+      "actor": "player2",
+      "at": [
+        -486.0,
+        78.3,
+        738.5
+      ],
+      "face": [
+        -500,
+        737
+      ]
+    },
+    {
+      "do": "drive_route",
+      "actor": "car",
+      "speed_kph": 22,
+      "points": [
+        [
+          -513.1,
+          744.9
+        ],
+        [
+          -485.0,
+          728.6
+        ]
+      ],
+      "lane_m": 5.0,
+      "wait": true
+    },
+    {
+      "do": "wait",
+      "s": 0.6
+    },
+    {
+      "do": "exit_vehicle",
+      "door": true
+    },
+    {
+      "do": "wait",
+      "s": 2.6
+    },
+    {
+      "do": "still",
+      "name": "meet-arrive"
     },
     {
       "do": "place",
@@ -129,77 +186,102 @@
     {
       "t": 0,
       "pos": [
-        -458,
-        80.6,
-        786
+        -473,
+        80.3,
+        731.5
       ],
       "look": [
-        -472,
-        78.4,
-        781
+        -505,
+        78.8,
+        744
       ],
-      "fov": 50
+      "fov": 42
     },
     {
-      "t": 11,
+      "t": 6.0,
       "pos": [
-        -460,
-        80.2,
-        783
+        -473,
+        80.3,
+        731.5
+      ],
+      "look": [
+        -488.5,
+        78.9,
+        735
+      ],
+      "fov": 40
+    },
+    {
+      "t": 11.95,
+      "pos": [
+        -473.3,
+        80.3,
+        731.8
+      ],
+      "look": [
+        -488,
+        78.9,
+        735
+      ],
+      "fov": 38,
+      "ease": "linear"
+    },
+    {
+      "t": 12.0,
+      "pos": [
+        -462.5,
+        80.1,
+        785.5
       ],
       "look": [
         -471,
-        78.6,
-        779
+        78.7,
+        780
       ],
-      "fov": 44
+      "fov": 46,
+      "ease": "linear"
     },
     {
-      "t": 13.5,
+      "t": 18,
       "pos": [
-        -460,
-        80.2,
-        783
+        -463.5,
+        80.0,
+        783.0
       ],
       "look": [
-        -471,
-        78.6,
-        779
+        -470.5,
+        78.7,
+        777.8
       ],
-      "fov": 44
+      "fov": 42
     },
     {
-      "t": 16,
-      "follow": "player1",
-      "offset": [
-        -1.8,
-        1.6,
-        -4.5
+      "t": 23,
+      "pos": [
+        -463.5,
+        80.0,
+        783.0
       ],
-      "look_at": "player1",
-      "look_offset": [
-        0,
-        1.1,
-        0
+      "look": [
+        -470.5,
+        78.7,
+        777.8
       ],
-      "fov": 50
+      "fov": 42
     },
     {
       "t": 28,
-      "follow": "player1",
-      "offset": [
-        -2.6,
-        1.9,
-        -5.5
+      "pos": [
+        -468,
+        80.6,
+        770
       ],
-      "look_at": "player1",
-      "look_offset": [
-        0,
-        1.1,
-        0
+      "look": [
+        -495,
+        78.6,
+        750
       ],
-      "fov": 52,
-      "ease": "linear"
+      "fov": 50
     }
   ]
 }

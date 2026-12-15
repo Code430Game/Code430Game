@@ -41,8 +41,9 @@ func _scenario(steps: Array, camera: Array = [], extra: Dictionary = {}) -> Scen
 	return Scenario.from_dict(d)
 
 
-func _runner(s: Scenario) -> ScenarioRunner:
+func _runner(s: Scenario, player: Node3D = null) -> ScenarioRunner:
 	var w: FakeWorld = auto_free(FakeWorld.new())
+	w._player = player
 	add_child(w)
 	var r: ScenarioRunner = auto_free(ScenarioRunner.new())
 	r.setup(w, s)
@@ -325,3 +326,73 @@ func test_place_officer_puts_an_officer_where_it_says() -> void:
 	assert_int(police.placed.size()).is_equal(1)
 	assert_float(Vector2(police.placed[0].x, police.placed[0].z).distance_to(Vector2(3, 4))).is_less(0.01)
 	assert_array(Array(_scenario([{"do": "place_officer"}]).errors())).is_not_empty()  # needs at
+
+
+class RollingDriver extends Node3D:
+	var driving := true
+	var slow := false
+	var door_used := false
+
+	func is_driving() -> bool:
+		return driving
+
+	func try_exit_vehicle(through_door: bool = false) -> bool:
+		if not slow:
+			return false  # the game refuses while the car rolls
+		driving = false
+		door_used = through_door
+		return true
+
+
+func test_exit_vehicle_waits_for_the_car_to_slow_then_gets_out_through_the_door() -> void:
+	var s := _scenario([{"do": "exit_vehicle", "door": true}, {"do": "still", "name": "out"}])
+	assert_array(Array(s.errors())).is_empty()
+	var p: RollingDriver = auto_free(RollingDriver.new())
+	var r := _runner(s, p)
+	r._process(0.1)
+	r._process(0.1)
+	assert_bool(p.driving).is_true()  # still rolling: held, the next step waits
+	assert_int(r._step).is_equal(1)
+	assert_float(r._exit_until).is_greater(0.0)
+	p.slow = true
+	r._process(0.1)
+	assert_bool(p.driving).is_false()
+	assert_bool(p.door_used).is_true()
+	assert_int(r._step).is_greater(1)  # and on to the next step
+
+
+func test_exit_vehicle_gives_up_on_a_car_that_never_slows() -> void:
+	var p: RollingDriver = auto_free(RollingDriver.new())
+	var r := _runner(_scenario([{"do": "exit_vehicle"}, {"do": "wait", "s": 30.0}]), p)
+	for i in range(int(ScenarioRunner.EXIT_WAIT_S / 0.5) + 3):
+		r._process(0.5)
+	assert_int(r._step).is_equal(2)  # moved on without them
+
+
+
+class CoastingCar extends Node3D:
+	var kph := 20.0
+	var override_throttle := -1.0
+	var override_brake := -1.0
+	var override_hold := false
+
+	func speed_kph() -> float:
+		return kph
+
+
+func test_a_stopped_drive_keeps_the_car_braked_and_then_held() -> void:
+	# The car's overrides last one physics frame, so a single handbrake let it coast 15 m.
+	var s := _scenario([{"do": "drive_route", "points": [[0, 0]], "speed_kph": 20}, {"do": "wait", "s": 10.0}])
+	var r := _runner(s)
+	var car: CoastingCar = auto_free(CoastingCar.new())
+	r.world._car = car
+	r.add_child(car)
+	r._physics_process(1.0 / 60.0)  # at the last point: the route ends
+	for i in range(3):
+		car.override_brake = -1.0
+		r._physics_process(1.0 / 60.0)
+		assert_float(car.override_brake).is_equal(1.0)  # braking every frame while it rolls
+	car.kph = 0.0
+	car.override_hold = false
+	r._physics_process(1.0 / 60.0)
+	assert_bool(car.override_hold).is_true()  # then held

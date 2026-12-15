@@ -245,6 +245,10 @@
           "minItems": 3,
           "maxItems": 3,
           "description": "start_mission: the mission's item lies here, nobody carrying it."
+        },
+        "door": {
+          "type": "boolean",
+          "description": "exit_vehicle: out through the driver's door (the get-out move)"
         }
       }
     },

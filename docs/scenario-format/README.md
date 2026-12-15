@@ -40,7 +40,7 @@ are instant. The render ends when every step is done, or at `length_s`.
 | `radio_skip` | `by`, `style` | Skips stations; with `style`, the style flips with the skip |
 | `wanted` | `stars` | Sets the wanted level |
 | `place_officer` | `at` | Puts a police officer on foot at `at` (grounded); they chase and arrest as usual. Set `wanted` first |
-| `enter_vehicle` / `exit_vehicle` | `vehicle` | Player 1 gets in or out |
+| `enter_vehicle` / `exit_vehicle` | `vehicle`, `door` | Player 1 gets in or out. Getting out waits (up to 4 s) for a rolling car to slow enough; `door: true` gets out through the driver's door with the get-out move |
 | `still` | `name` | Saves the frame as `<name>.png` in `--stills` |
 
 Actors are `player1`, `player2`, `car` (the start car) and `helicopter`. The player the

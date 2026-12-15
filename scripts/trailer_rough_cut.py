@@ -51,6 +51,12 @@ def title(text, size=96, y="(h-text_h)/2", start=0.0):
             f"fontcolor=white:borderw=4:bordercolor=black@0.7:enable='gte(t,{start})'")
 
 
+def says(who, line):
+    """The owner's line in that style (packs/code430-story-the-bone/missions.v1.json), as a subtitle."""
+    return (f"drawtext=fontfile='{FONT}':text='{esc(who + ': ' + line)}':x=(w-text_w)/2:y=h-150:"
+            "fontsize=46:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=18:enable='gte(t,0.3)'")
+
+
 FLASH = "fade=t=in:st=0:d=0.35:color=white"  # a style change, mocked with one style
 FREEZE_S = 1.0  # the arrest photo holds this long
 
@@ -86,15 +92,16 @@ segs = [
     ("street-live", 5.0, 2.0, []),        # skip 1: gritty -> dystopia, the signs flip
     ("street-live", 11.0, 1.0, []),       # skip 2 lands on Redline FM: clean
     ("street-live", 12.0, m(6), [title("Your stories. Your rules.", start=m(4))]),
-    ("meet-gritty", t_meet - m(4), m(4), []),               # verse: they walk up to Biscuit
-    ("meet-gritty", t_meet, m(2), [FLASH]),                  # the job
-    ("meet-gritty", t_meet + 2.7, m(2), [FLASH]),            # off to the turf
+    ("meet-gritty", ev("meet-gritty", "exit_vehicle") - 1.8, m(2), []),  # verse: she pulls up at the park
+    ("meet-gritty", t_meet - 1.6, m(2), [FLASH, says("Biscuit's owner", "They took his bone.")]),  # the job
+    ("meet-gritty", t_meet - 1.6, m(2), [FLASH, says("Biscuit's owner", "Repossessed. His bone. On a payment plan.")]),
+    ("meet-gritty", t_meet + 1.5, m(2), [FLASH, says("Biscuit's owner", "The cats took Biscuit's bone again!")]),  # and off
     ("grab-gritty", t_grab - m(2) - 0.4, m(2), []),         # chorus (4 bars): into the turf
     ("grab-gritty", t_grab - 0.4, m(2), [FLASH]),            # the grab, and they bolt
     ("bust-gritty", 14.0, m(2), []),                         # break (6 bars): she cuts away
-    ("bust-dystopia", ev("bust-dystopia", "busted") - (m(2) - FREEZE_S) - 0.1, m(2) - FREEZE_S, [FLASH]),  # caught
-    ("bust-dystopia", ev("bust-dystopia", "busted") - 0.1, FREEZE_S, arrest_photo("BUSTED")),  # the photo
-    ("bust-clean", ev("bust-clean", "busted") - 0.5, m(2), [FLASH]),  # tagged out; the bone drops
+    ("arrest-dystopia", ev("arrest-dystopia", "busted") - (m(2) - FREEZE_S) - 0.45, m(2) - FREEZE_S, [FLASH]),  # caught
+    ("arrest-dystopia", ev("arrest-dystopia", "busted") - 0.45, FREEZE_S, arrest_photo("BUSTED")),  # held: the photo
+    ("arrest-clean", ev("arrest-clean", "busted") - 1.4, m(2), [FLASH]),  # netted, tagged out; the bone drops
     ("getaway-gritty", t_pick - 2.0, m(2), []),             # build: she scoops up the bone
     ("getaway-gritty", t_pick + 1.0, m(2), []),             # final (6 bars): away with it
     ("home-gritty", t_arrive - m(4) + 2.5, m(4), [FLASH, title("Story complete: The Bone", 90, start=m(4) - 2.4)]),

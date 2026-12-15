@@ -29,6 +29,9 @@ var _hold_until: float = -1.0  # wait: the time it ends
 var _hold_event: String = ""  # until: the event it waits for
 var _hold_timeout: float = 0.0  # until: give up waiting then
 var _hold_route: String = ""  # a route with wait: its actor
+var _exit_until: float = -1.0  # getting out: held until out (the car has to slow first), or this time
+var _car_parked: bool = false  # a drive ended with stop: braked, then held, every frame till the next drive
+var _exit_door: bool = false  # out through the driver's door (the get-out move), not beside the car
 var _events: Dictionary = {}
 var _cam: Camera3D
 var _heli: FlyableHelicopter
@@ -46,6 +49,7 @@ const STUCK_MPS := 0.5  # a scripted run slower than this is stuck...
 const STUCK_AFTER_S := 0.6  # ...for this long, so it sidesteps
 const DODGE_S := 0.5
 const FOOT_REACH_M := 1.2  # a foot goal counts as reached within this
+const EXIT_WAIT_S := 4.0  # how long exit_vehicle waits for a rolling car to slow
 const PARTNER_PEER := 2  # the stand-in's peer id to the mission runner
 var _cam_held := false  # camera_hold: the camera stays where it is
 var _cam_frame: Dictionary = {}  # camera_hold with frame: moves in once onto the target, then holds
@@ -288,6 +292,8 @@ func _physics_process(delta: float) -> void:
 		_set_partner(_partner_at, _partner_yaw)
 	if not playing:
 		return
+	if _car_parked:
+		_hold_car()
 	for actor: String in _routes.keys():
 		var r: Dictionary = _routes[actor]
 		match str(r["kind"]):
@@ -308,7 +314,8 @@ func _physics_process(delta: float) -> void:
 
 ## Every step has run and none is holding: the scene is over.
 func _all_done() -> bool:
-	return _step >= scenario.steps().size() and _hold_until < 0.0 and _hold_event == "" and _hold_route == ""
+	return _step >= scenario.steps().size() and _hold_until < 0.0 and _hold_event == "" and _hold_route == "" \
+		and _exit_until < 0.0
 
 
 ## Steps until one holds, or none are left.
@@ -337,6 +344,14 @@ func _release_holds() -> bool:
 		if _routes.has(_hold_route):
 			return false
 		_hold_route = ""
+	if _exit_until >= 0.0:
+		var p: Node = world.get("_player")
+		var still_in: bool = p != null and p.is_driving()
+		if still_in and t < _exit_until and not p.try_exit_vehicle(_exit_door):
+			return false  # still rolling: try again next frame
+		if still_in and p.is_driving():
+			log_line("exit_vehicle timed out")
+		_exit_until = -1.0
 	return true
 
 
@@ -370,6 +385,7 @@ func _do(s: Dictionary) -> void:
 			var actor := str(s.get("actor", "car"))
 			var pts := ScenarioRunner.lane_offset(_points(s["points"]), float(s.get("lane_m", 0.0)))
 			_routes[actor] = {"kind": "drive", "points": pts, "i": 0, "kph": float(s.get("speed_kph", 40.0)), "stop": bool(s.get("stop", true))}
+			_car_parked = false
 			if bool(s.get("wait", false)):
 				_hold_route = actor
 		"walk_to", "run_to":
@@ -421,8 +437,9 @@ func _do(s: Dictionary) -> void:
 				p.enter_vehicle(car)
 		"exit_vehicle":
 			var p: Node = world.get("_player")
-			if p != null and p.is_driving():
-				p.try_exit_vehicle()
+			_exit_door = bool(s.get("door", false))
+			if p != null and p.is_driving() and not p.try_exit_vehicle(_exit_door):
+				_exit_until = t + EXIT_WAIT_S  # the car is still rolling: out once it's slow enough
 		"still":
 			_save_still(str(s["name"]))
 
@@ -620,8 +637,8 @@ func _step_drive(r: Dictionary) -> void:
 	r["i"] = i
 	if i >= pts.size():
 		if bool(r["stop"]):
-			car.set("override_throttle", 0.0)
-			car.set("override_hold", true)
+			_car_parked = true  # the car's overrides last a frame: _hold_car keeps it stopped
+			_hold_car()
 		r["done"] = true
 		return
 	var local := car.to_local(Vector3(pts[i].x, here.y, pts[i].z))
@@ -631,6 +648,20 @@ func _step_drive(r: Dictionary) -> void:
 	car.set("override_throttle", 1.0 if speed < kph - 2.0 else (0.3 if speed < kph else 0.0))
 	if speed > kph + 6.0:
 		car.set("override_brake", 0.4)
+
+
+## A stopped drive: brake to a stop, then the handbrake (brake alone reverses a still car),
+## so the car stays where the route left it, driver or not.
+func _hold_car() -> void:
+	var car: Node3D = world.get("_car")
+	if car == null:
+		return
+	var speed := absf(float(car.call("speed_kph"))) if car.has_method("speed_kph") else 0.0
+	car.set("override_throttle", 0.0)
+	if speed > 1.0:
+		car.set("override_brake", 1.0)
+	else:
+		car.set("override_hold", true)
 
 
 func _partner_role() -> String:
