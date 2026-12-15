@@ -98,7 +98,7 @@ segs = [
     ("grab-gritty", t_grab - m(2) - 0.4, m(2), []),         # chorus (4 bars): into the turf
     ("grab-clean", t_grab - 0.4, m(2), [FLASH]),            # the grab, and they bolt
     ("bust-gritty", 14.0, m(2), []),                         # break (6 bars): she cuts away
-    ("arrest-dystopia", ev("arrest-dystopia", "busted") - (m(2) - FREEZE_S) - 0.45, m(2) - FREEZE_S, [FLASH]),  # caught
+    ("arrest-dystopia", max(0.0, ev("arrest-dystopia", "busted") - (m(2) - FREEZE_S) - 0.45), m(2) - FREEZE_S, [FLASH]),  # caught (never before the clip starts)
     ("arrest-dystopia", ev("arrest-dystopia", "busted") - 0.45, FREEZE_S, arrest_photo("BUSTED")),  # held: the photo
     ("arrest-clean", ev("arrest-clean", "busted") - 1.4, m(2), [FLASH]),  # netted, tagged out; the bone drops
     ("getaway-gritty", t_pick - 2.0, m(2), []),             # build: she scoops up the bone
