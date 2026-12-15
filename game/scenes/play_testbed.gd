@@ -1248,6 +1248,8 @@ func _setup_missions() -> void:
 	_missions.follow_session()
 	_world.add_child(_missions)
 	_missions.load_from_registry()
+	# The crew keeps what it stole (update-gang-guards-item): a sentry on the item, the patrol in reach.
+	_factions.guard_at = func(faction_id: String) -> Vector3: return _missions.guarded_spot(faction_id)
 	if _mission_at_start != "":
 		get_tree().create_timer(1.0).timeout.connect(func() -> void:
 			if not _missions.start(_mission_at_start):
