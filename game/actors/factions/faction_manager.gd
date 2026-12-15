@@ -56,6 +56,9 @@ var on_guest_strike: Callable = Callable()  # guest: forwards their car's strike
 var log_turf: bool = false
 var ground: Callable = Callable()  # (x, z) -> terrain height or NAN; used before a turf's chunk has collision
 var doors: Array[Vector3] = []  # building entrances backup can come out of (update-gang-backup)
+## (faction_id) -> where that faction keeps a mission item it guards, or Vector3.INF
+## (update-gang-guards-item); the mission runner's `guarded_spot`.
+var guard_at: Callable = Callable()
 var members: Array[GangMember] = []
 var downed: Array[GangMember] = []
 var tags: int = 0  # non-lethal hits on the local player since the last reset
@@ -74,6 +77,52 @@ func _ready() -> void:
 	_rng.seed = 430
 	_shot_rng.seed = 432
 	load_data()
+	ContentMode.mode_changed.connect(_on_mode_changed)
+
+
+## A tone change rebuilds every member where it stands in the new tone's body, look and weapon
+## (a gritty crew must not stay armed in clean; clean's crew is cats). Riders stay aboard.
+func _on_mode_changed(_id: String) -> void:
+	if holder == null:
+		return
+	for m in members.duplicate():
+		if not is_instance_valid(m):
+			members.erase(m)
+			continue
+		var f := faction(m.faction_id)
+		if f.is_empty():
+			continue
+		members.erase(m)
+		var n := _make_member(f, m.turf_index, m.leader, m.global_position, m.seed)
+		n.global_rotation = m.global_rotation
+		n.state = m.state
+		n.state_t = m.state_t
+		n.goal = m.goal
+		n.pause_t = m.pause_t
+		n.hp = n.toughness * clampf(m.hp / maxf(m.toughness, 0.001), 0.0, 1.0)
+		n.in_car = m.in_car
+		n.visible = m.visible
+		if n.in_car and n.body != null:
+			n.body.disable()
+		for car in _cars_with_riders():
+			var riders: Array = car.get_meta("riders", [])
+			var k := riders.find(m)
+			if k >= 0:
+				riders[k] = n
+				car.set_meta("riders", riders)
+		m.queue_free()
+
+
+func _cars_with_riders() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for c in _crews:
+		var car: Node3D = c.get("car")
+		if car != null and is_instance_valid(car) and car.has_meta("riders"):
+			out.append(car)
+	for car in _parked_cars:
+		if is_instance_valid(car) and car.has_meta("riders"):
+			out.append(car)
+	return out
 
 
 ## Reads the config and the base factions, then a pack's factions on top (same id replaces).
@@ -192,16 +241,39 @@ func spawn_crew(i: int, member_count: int = -1) -> void:
 	_crews[i]["reserve"] = _reserve_max(i)
 	for k in range(count + 1):
 		var leader := k == 0
-		var at := home(t) if leader else _waypoint(t)
+		var g := guarded(t)
+		var at := (sentry_post(t, g) if g != Vector3.INF else home(t)) if leader else _waypoint(t)
 		_make_member(f, i, leader, at, _next_seed)
 		_next_seed += 1
 		if leader:
 			PlayLog.event("gang_spawned", {"turf": t.id, "count": count + 1, "tone": ContentMode.current}, at)
 
 
-## Where the crew gathers: the walk-graph point nearest the turf's centre when the pack has
-## one (the centre of a built block sits inside a building), else the centre itself.
+## Where faction `t` keeps the mission item it guards, when that lies in the turf; else INF
+## (update-gang-guards-item).
+func guarded(t: Turf) -> Vector3:
+	if not guard_at.is_valid():
+		return Vector3.INF
+	var g: Vector3 = guard_at.call(t.faction)
+	return g if g != Vector3.INF and t.contains(g) else Vector3.INF
+
+
+## The sentry's post by a guarded item: `sentry_m` from it, toward the turf's centre so it is
+## never stood on the item itself.
+func sentry_post(t: Turf, g: Vector3) -> Vector3:
+	var away := Vector3(t.centre.x - g.x, 0.0, t.centre.y - g.z)
+	away = away.normalized() if away.length() > 0.1 else Vector3.BACK
+	var at := g + away * float(tun(faction(t.faction), "sentry_m", 2.0))
+	return Vector3(at.x, _ground_y(Vector3(at.x, g.y, at.z), g.y), at.z)
+
+
+## Where the crew gathers: the item it guards (update-gang-guards-item), else the walk-graph
+## point nearest the turf's centre when the pack has one (the centre of a built block sits
+## inside a building), else the centre itself.
 func home(t: Turf) -> Vector3:
+	var g := guarded(t)
+	if g != Vector3.INF:
+		return g
 	var c := Vector3(t.centre.x, t.ground_y, t.centre.y)
 	if walk == null:
 		return c
@@ -292,6 +364,7 @@ func _physics_process(delta: float) -> void:
 	var target := _nearest_target()
 	for i in range(turfs.size()):
 		_step_crew(i, target, delta)
+		_post_sentry(i)
 	for m in members.duplicate():
 		if not is_instance_valid(m):
 			members.erase(m)
@@ -574,6 +647,11 @@ func _step_member(m: GangMember, target: Node3D, delta: float) -> void:
 
 
 func _patrol(m: GangMember, t: Turf, delta: float) -> void:
+	if m.leader:
+		var g := guarded(t)
+		if g != Vector3.INF:
+			_stand_sentry(m, t, g, delta)
+			return
 	if m.pause_t > 0.0:
 		m.pause_t -= delta
 		_animate(m, delta, 0.0)
@@ -587,9 +665,81 @@ func _patrol(m: GangMember, t: Turf, delta: float) -> void:
 	_go_to(m, m.goal, float(config.get("patrol_speed_mps", 1.4)), delta)
 
 
+## The sentry (update-gang-guards-item): back to its post by the item if it strayed, then
+## stands there turning to look round now and then; seeing a player alerts the whole crew as
+## any member's sighting does.
+func _stand_sentry(m: GangMember, t: Turf, g: Vector3, delta: float) -> void:
+	var post := sentry_post(t, g)
+	if m.global_position.distance_to(post) > float(config.get("waypoint_reach_m", 1.5)):
+		_go_to(m, post, float(config.get("patrol_speed_mps", 1.4)), delta)
+		m.pause_t = 0.0
+		return
+	m.goal = Vector3.INF
+	m.pause_t -= delta
+	if m.pause_t <= 0.0:
+		var pause: Array = config.get("patrol_pause_s", [1.0, 4.0])
+		m.pause_t = _rng.randf_range(float(pause[0]), float(pause[1])) * 1.5
+		var a := _rng.randf_range(-PI, PI)
+		_face(m, m.global_position + Vector3(sin(a), 0.0, cos(a)))
+	_animate(m, delta, 0.0)
+
+
+## A sentry newly needed (the item appeared: setup, a mission's start, a drop back in the turf)
+## takes its post at once when no player can see the leader or the post; else it walks there.
+func _post_sentry(i: int) -> void:
+	var t := turfs[i]
+	var g := guarded(t)
+	var c := _crews[i]
+	var was: Vector3 = c.get("guarding", Vector3.INF)
+	c["guarding"] = g
+	if g == Vector3.INF or was != Vector3.INF or int(c["state"]) != Crew.PATROL:
+		return
+	var reach := float(tun(faction(t.faction), "alert_call_m", 40.0))
+	for m in _crew_members(i):
+		if m.state != GangMember.State.PATROL or _seen_by_a_player(m, m.global_position):
+			continue
+		if m.leader:
+			var post := sentry_post(t, g)
+			if not _seen_by_a_player(m, post):
+				m.global_position = post
+				m.goal = Vector3.INF
+		elif _flat_distance(m.global_position, g) > reach:
+			# Out of reach and out of sight: straight to a patrol point near the item.
+			var q := _waypoint(t)
+			if not _seen_by_a_player(m, q):
+				m.global_position = q
+				m.goal = Vector3.INF
+
+
+## Whether any player sees member `m`, or stands within its sight distance of `at`.
+func _seen_by_a_player(m: GangMember, at: Vector3) -> bool:
+	var sight := float(tun(faction(m.faction_id), "sight_m", 28.0))
+	for p in targets:
+		if p != null and is_instance_valid(p) and (_sees(m, p) or p.global_position.distance_to(at) <= sight):
+			return true
+	return false
+
+
+static func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
 ## A patrol waypoint: a walk-graph point inside the turf when the pack has one near, else a
-## random point in the ring.
+## random point in the ring. While the crew guards an item (update-gang-guards-item) only
+## points within `alert_call_m` of it, so the patrol can answer the sentry.
 func _waypoint(t: Turf) -> Vector3:
+	var g := guarded(t)
+	if g != Vector3.INF:
+		var reach := float(tun(faction(t.faction), "alert_call_m", 40.0))
+		for _try in range(12):
+			var q := _waypoint_any(t)
+			if Vector2(q.x - g.x, q.z - g.z).length() <= reach:
+				return q
+		return g
+	return _waypoint_any(t)
+
+
+func _waypoint_any(t: Turf) -> Vector3:
 	if walk != null:
 		var r := maxf(t.bounds().size.x, t.bounds().size.y) * 0.6
 		var paths := walk.paths_near(Vector3(t.centre.x, t.ground_y, t.centre.y), r)

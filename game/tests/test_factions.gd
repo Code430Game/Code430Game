@@ -814,3 +814,43 @@ func test_a_headshot_downs_a_member_at_once() -> void:
 	assert_str(HitLocation.of(Vector3.ZERO, Vector3(0, 0.4, 0), 1.8)).is_equal("legs")
 	assert_bool(HitLocation.scales({"impact": "fist"})).is_false()
 	assert_bool(HitLocation.scales({"impact": "bullet", "mechanic": "hitscan"})).is_true()
+
+
+func _leader_of(r: Rig, index: int) -> GangMember:
+	for m in r.factions._crew_members(index, false):
+		if m.leader:
+			return m
+	return null
+
+
+func test_a_tone_change_rearms_the_crew_where_it_stands() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	r.player.global_position = Vector3(300, 1, 0)
+	var index := r.factions.add_turf_around(Vector3.ZERO, 30.0, 3)
+	var before := _leader_of(r, index)
+	var at := before.global_position
+	assert_bool(bool(before.weapon.get("lethal", false))).is_true()  # the leader carries the gun
+	_use_mode("clean")
+	var after := _leader_of(r, index)
+	assert_object(after).is_not_same(before)
+	assert_bool(bool(after.weapon.get("lethal", false))).is_false()
+	assert_vector(after.global_position).is_equal_approx(at, Vector3.ONE * 0.01)
+	assert_int(r.factions._crew_members(index, false).size()).is_equal(4)
+
+
+func test_a_crew_whose_clean_variant_is_cats_turns_into_cats() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	r.player.global_position = Vector3(300, 1, 0)
+	r.factions.factions.push_front({"id": "test-cats", "crew": {"members": 2},
+		"variants": {"fallback": {"melee": "melee", "ranged": ""}, "clean": {"melee": "melee", "ranged": "", "body": "cat"}}})
+	var index := r.factions.add_turf_around(Vector3.ZERO, 30.0, 2)
+	for m in r.factions._crew_members(index, false):
+		assert_object(m.animal).is_null()
+	_use_mode("clean")
+	for m in r.factions._crew_members(index, false):
+		assert_object(m.animal).is_not_null()
+		assert_bool(m.weapon.is_empty()).is_true()
