@@ -11,7 +11,9 @@
     "--drive"
   ],
   "styles": [
-    "gritty"
+    "gritty",
+    "dystopia",
+    "clean"
   ],
   "length_s": 34,
   "steps": [

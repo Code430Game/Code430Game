@@ -10,7 +10,9 @@
     "--weather-seed=430"
   ],
   "styles": [
-    "gritty"
+    "gritty",
+    "dystopia",
+    "clean"
   ],
   "length_s": 80,
   "steps": [

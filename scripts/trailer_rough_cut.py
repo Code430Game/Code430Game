@@ -84,9 +84,8 @@ t_grab = ev("grab-gritty", "interact")
 t_pick = ev("getaway-gritty", "interact")
 t_arrive = ev("home-gritty", "still") - 2.0  # she hands Biscuit the bone
 
-# (clip or None, in, duration, filters). Each style slot of the plan (gritty, dystopia, clean)
-# is the gritty render for now, with a white flash where the style would change; the bust has
-# all three. Pre-roll first: helicopter, then two radio skips.
+# (clip or None, in, duration, filters). Every scene is recorded in all three styles (the same
+# timing in each); a white flash marks each change of style. Pre-roll first: helicopter, then two radio skips.
 segs = [
     ("helicopter-gritty", 16.0, 2.0, []),
     ("street-live", 5.0, 2.0, []),        # skip 1: gritty -> dystopia, the signs flip
@@ -94,17 +93,17 @@ segs = [
     ("street-live", 12.0, m(6), [title("Your stories. Your rules.", start=m(4))]),
     ("meet-gritty", ev("meet-gritty", "exit_vehicle") - 1.8, m(2), []),  # verse: she pulls up at the park
     ("meet-gritty", t_meet - 1.6, m(2), [FLASH, says("Biscuit's owner", "They took his bone.")]),  # the job
-    ("meet-gritty", t_meet - 1.6, m(2), [FLASH, says("Biscuit's owner", "Repossessed. His bone. On a payment plan.")]),
-    ("meet-gritty", t_meet + 1.5, m(2), [FLASH, says("Biscuit's owner", "The cats took Biscuit's bone again!")]),  # and off
+    ("meet-dystopia", t_meet - 1.6, m(2), [FLASH, says("Biscuit's owner", "Repossessed. His bone. On a payment plan.")]),
+    ("meet-clean", t_meet + 1.5, m(2), [FLASH, says("Biscuit's owner", "The cats took Biscuit's bone again!")]),  # and off
     ("grab-gritty", t_grab - m(2) - 0.4, m(2), []),         # chorus (4 bars): into the turf
-    ("grab-gritty", t_grab - 0.4, m(2), [FLASH]),            # the grab, and they bolt
+    ("grab-clean", t_grab - 0.4, m(2), [FLASH]),            # the grab, and they bolt
     ("bust-gritty", 14.0, m(2), []),                         # break (6 bars): she cuts away
     ("arrest-dystopia", ev("arrest-dystopia", "busted") - (m(2) - FREEZE_S) - 0.45, m(2) - FREEZE_S, [FLASH]),  # caught
     ("arrest-dystopia", ev("arrest-dystopia", "busted") - 0.45, FREEZE_S, arrest_photo("BUSTED")),  # held: the photo
     ("arrest-clean", ev("arrest-clean", "busted") - 1.4, m(2), [FLASH]),  # netted, tagged out; the bone drops
     ("getaway-gritty", t_pick - 2.0, m(2), []),             # build: she scoops up the bone
-    ("getaway-gritty", t_pick + 1.0, m(2), []),             # final (6 bars): away with it
-    ("home-gritty", t_arrive - m(4) + 2.5, m(4), [FLASH, title("Story complete: The Bone", 90, start=m(4) - 2.4)]),
+    ("getaway-dystopia", t_pick + 1.0, m(2), [FLASH]),             # final (6 bars): away with it
+    ("home-clean", t_arrive - m(4) + 2.5, m(4), [FLASH, title("Story complete: The Bone", 90, start=m(4) - 2.4)]),
     (None, 0, END_S, [title("CODE430", 170, "h/2-190"),
                            title("Make your own open-world stories.", 56, "h/2+20"),
                            title("github.com/Code430Game", 44, "h/2+120")]),

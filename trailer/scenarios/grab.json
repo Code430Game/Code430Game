@@ -10,7 +10,9 @@
     "--weather-seed=430"
   ],
   "styles": [
-    "gritty"
+    "gritty",
+    "dystopia",
+    "clean"
   ],
   "plays_as": "player2",
   "length_s": 32,
