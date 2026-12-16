@@ -94,6 +94,17 @@ func test_a_cat_trips_the_player_for_a_tag_and_no_damage() -> void:
 	assert_int(hurt.size()).is_equal(0)
 
 
+func test_a_crew_of_cats_cannot_keep_the_player_down() -> void:
+	var r := _setup("clean", Vector3(4, 1, 0))
+	var trips: Array[float] = []
+	r.factions.tripped.connect(func(_at: Vector3) -> void: trips.append(r.factions._clock))
+	_steps(r, 60 * 10)
+	assert_bool(trips.size() > 0).is_true()
+	var gap := float((r.factions.config.get("cat", {}) as Dictionary).get("trip_immunity_s", 3.0))
+	for k in range(1, trips.size()):
+		assert_float(trips[k] - trips[k - 1]).is_greater_equal(gap - 0.001)  # back on their feet between trips
+
+
 func test_paint_never_marks_a_cat_it_dodges_and_after_three_sits_out_at_the_edge() -> void:
 	var r := _setup()
 	var m: GangMember = r.factions.members[0]
