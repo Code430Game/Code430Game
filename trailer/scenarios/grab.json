@@ -4,7 +4,7 @@
   "description": "The grab. Players 1 and 2 run into the Alley Cats' turf at Lisgar Parkette; player 2 snatches the bone and they bolt for Lisgar Street (where the bust picks up).",
   "args": [
     "--pack=code430.ottawa-centretown",
-    "--spawn=-653,625",
+    "--spawn=-528,600",
     "--time=13",
     "--weather=clear",
     "--weather-seed=430"
