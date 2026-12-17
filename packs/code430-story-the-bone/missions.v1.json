@@ -10,9 +10,9 @@
    "giver": {
     "profile": "random",
     "seed": 430,
-    "x": -470.0,
-    "z": 775.0,
-    "facing_deg": 200,
+    "x": -538.5,
+    "z": 780.0,
+    "facing_deg": 215,
     "companion": "dog"
    },
    "item": {
