@@ -141,14 +141,46 @@ subprocess.run([FF, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst
 heli = os.path.join(a.clips, "helicopter-gritty.mp4")
 street = os.path.join(a.clips, "street-live.mp4")
 inputs = ["-i", video, "-i", heli, "-i", street, "-i", a.music]
-fc = (f"[1:a]atrim=16:18,asetpts=PTS-STARTPTS[a1];"
-      "[2:a]atrim=5:7,asetpts=PTS-STARTPTS[a2];"
-      "[2:a]atrim=11:12,asetpts=PTS-STARTPTS,afade=t=out:st=0.7:d=0.3[a3];"
-      "[a1][a2][a3]concat=n=3:v=0:a=1[city];"
+# No talk radio in the trailer (it takes too long to read as talk). The dial turns like a real
+# radio's: each song drifts off pitch (a frequency shift) and sinks into static, and the next song
+# rises out of the static back to pitch. Deep Crypt (the street render's) under the gritty street,
+# Hilltop FM (radio/hilltop.wav, recorded from the game's Music bus) under dystopia, then Redline
+# tunes in with the music at PRE.
+DETUNE_HZ = 380.0
+
+
+def detune(t0, t1, v0, v1, steps=10):
+    """asendcmd steps moving afreqshift's shift from v0 to v1 between t0 and t1 (stream time)."""
+    return ";".join(f"{t0 + (t1 - t0) * k / steps:.3f} afreqshift shift {v0 + (v1 - v0) * k / steps:.1f}"
+                    for k in range(steps + 1))
+
+
+def static(d, fade_in, fade_out, at):
+    """Radio static: pink-ish hiss with crackle, band-limited like a speaker, placed at `at` s."""
+    return (f"aevalsrc='0.5*(random(0)*2-1)+0.35*gt(random(1),0.985)*(random(2)*2-1)':s=48000:d={d},"
+            "highpass=f=300,lowpass=f=5200,"
+            f"afade=t=in:d={fade_in}:curve=qsin,afade=t=out:st={d - fade_out:.3f}:d={fade_out}:curve=qsin,"
+            f"volume=0.9,aformat=channel_layouts=stereo,adelay={int(at*1000)}|{int(at*1000)}")
+
+
+hilltop = os.path.join(a.clips, "..", "radio", "hilltop.wav")
+fc = (f"[1:a]atrim=16:18,asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo[a1];"
+      # Deep Crypt 2.0-3.35: off pitch and down into the static from 2.9
+      f"[2:a]atrim=6.3:7.65,asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,"
+      f"asendcmd=c='{detune(0.9, 1.3, 0.0, -DETUNE_HZ)}',afreqshift=shift=0,"
+      "afade=t=out:st=1.0:d=0.35,adelay=2000|2000[crypt];"
+      # Hilltop FM 3.25-4.45: up out of the static to pitch, then off again into the next static
+      f"[4:a]atrim=2:3.2,asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,"
+      f"asendcmd=c='{detune(0.0, 0.3, DETUNE_HZ, 0.0)};{detune(0.85, 1.2, 0.0, -DETUNE_HZ, 8)}',"
+      f"afreqshift=shift={DETUNE_HZ},afade=t=in:d=0.25,afade=t=out:st=0.85:d=0.35,adelay=3250|3250[hill];"
+      f"{static(0.75, 0.25, 0.3, 2.85)}[st1];"
+      f"{static(1.3, 0.3, 0.4, 3.95)}[st2];"
+      "[a1][crypt][hill][st1][st2]amix=inputs=5:normalize=0:duration=longest[city];"
       + ROTOR.format(d=PRE + 0.5) + ",lowpass=f=2400,aformat=channel_layouts=stereo,"
       f"afade=t=in:d={ROTOR_IN_S}:curve=qsin,afade=t=out:st={ROTOR_PEAK_S}:d={ROTOR_OUT_S}:curve=exp,"
       "alimiter=limit=0.89:level=false[rotor];"
       "[city][rotor]amix=inputs=2:normalize=0:duration=longest[pre];")
+inputs += ["-i", hilltop]  # input 4
 cuts = []
 for k, (s0, s1) in enumerate(MUSIC_KEEP):
     fc += f"[3:a]atrim={s0:.3f}:{s1:.3f},asetpts=PTS-STARTPTS[mk{k}];"
@@ -157,14 +189,16 @@ music = cuts[0]
 for k in range(1, len(cuts)):
     fc += f"{music}{cuts[k]}acrossfade=d=0.06[mx{k}];"
     music = f"[mx{k}]"
-fc += f"{music}adelay={int(PRE*1000)}|{int(PRE*1000)}[mus0];"
+# Redline tunes in: up out of the last static to pitch over its first 0.35 s.
+fc += (f"{music}asendcmd=c='{detune(0.0, 0.35, DETUNE_HZ, 0.0)}',afreqshift=shift={DETUNE_HZ},"
+       f"afade=t=in:d=0.2,adelay={int(PRE*1000)}|{int(PRE*1000)}[mus0];")
 end_card = starts[-1]
 if a.vo:
     # The approved narration (openspec/changes/add-trailer-scenarios/voice/script.json, built by
     # make_voice.py with a parts dir), each group of lines on its scene, the product voice on
     # the end card.
     groups = NARRATION + [(14, 15, end_card + PRODUCT_AFTER_END_CARD_S)]
-    n_in = 4
+    n_in = 5  # after video, heli, street, music, hilltop
     for j, (first, last, at) in enumerate(groups):
         names = [f"line-{n:02d}" for n in range(first, last + 1)]
         for name in names:
