@@ -189,9 +189,15 @@ music = cuts[0]
 for k in range(1, len(cuts)):
     fc += f"{music}{cuts[k]}acrossfade=d=0.06[mx{k}];"
     music = f"[mx{k}]"
-# Redline tunes in: up out of the last static to pitch over its first 0.35 s.
-fc += (f"{music}asendcmd=c='{detune(0.0, 0.35, DETUNE_HZ, 0.0)}',afreqshift=shift={DETUNE_HZ},"
-       f"afade=t=in:d=0.2,adelay={int(PRE*1000)}|{int(PRE*1000)}[mus0];")
+# Redline tunes in: up out of the last static to pitch over its first 0.35 s. Only that piece
+# goes through afreqshift: the filter thins the bass even at no shift, so the song after it is
+# left untouched.
+TUNE_IN_S = 0.4
+fc += (f"{music}asplit[mtune][mrest];"
+       f"[mtune]atrim=0:{TUNE_IN_S},asetpts=PTS-STARTPTS,"
+       f"asendcmd=c='{detune(0.0, 0.35, DETUNE_HZ, 0.0)}',afreqshift=shift={DETUNE_HZ},afade=t=in:d=0.2[mt];"
+       f"[mrest]atrim={TUNE_IN_S},asetpts=PTS-STARTPTS[mr];"
+       f"[mt][mr]concat=n=2:v=0:a=1,adelay={int(PRE*1000)}|{int(PRE*1000)}[mus0];")
 end_card = starts[-1]
 if a.vo:
     # The approved narration (openspec/changes/add-trailer-scenarios/voice/script.json, built by
