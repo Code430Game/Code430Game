@@ -376,6 +376,8 @@ func _do(s: Dictionary) -> void:
 				var to := Scenario.vec3(s["face"]) - at
 				yaw = atan2(-to.x, -to.z)
 			_place(str(s["actor"]), at, yaw)
+		"turn":
+			_turn(str(s["actor"]), Scenario.vec3(s["face"]))
 		"fly_route":
 			var actor := str(s.get("actor", "helicopter"))
 			_routes[actor] = _fly_plan(s)
@@ -467,6 +469,22 @@ func _place(actor: String, at: Vector3, yaw: float) -> void:
 				var p: Node3D = world.get("_player")
 				p.global_position = _ground(at, PLACE_SEARCH_M)
 	_anchor()
+
+
+## Turns a player where they stand toward `face` (only the heading changes).
+func _turn(actor: String, face: Vector3) -> void:
+	if actor == scenario.plays_as():
+		var p: Node3D = world.get("_player")
+		if p == null:
+			return
+		var to := face - p.global_position
+		p.global_rotation.y = atan2(-to.x, -to.z)
+		if p.has_method("reset_facing"):
+			p.call("reset_facing", 0.0)
+	else:
+		_partner_body(actor)
+		var to := face - _partner_at
+		_set_partner(_partner_at, atan2(-to.x, -to.z))
 
 
 ## A scripted helicopter flies on rails: frozen against physics, rotor at full.

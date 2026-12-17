@@ -232,6 +232,20 @@ func test_the_local_player_runs_by_the_scripted_stick_then_gets_it_back() -> voi
 	assert_bool(r._routes.is_empty()).is_true()
 
 
+func test_turn_faces_a_player_toward_a_point_without_moving_them() -> void:
+	var r := _runner(_scenario([{"do": "place", "actor": "player2", "at": [2, 0, 3]}]))
+	var p: StickPlayer = auto_free(StickPlayer.new())
+	r.world.add_child(p)
+	r.world.set("_player", p)
+	p.global_position = Vector3(1, 0, 1)
+	r._do({"do": "turn", "actor": "player1", "face": [6, 1]})  # due +x of the player
+	assert_vector(p.global_position).is_equal(Vector3(1, 0, 1))
+	assert_float(p.global_rotation.y).is_equal_approx(-PI / 2, 0.001)
+	r._do({"do": "turn", "actor": "player2", "face": [2, -5]})  # due -z of the stand-in
+	assert_vector(r._partner_at).is_equal_approx(Vector3(2, 0, 3), Vector3.ONE * 0.01)
+	assert_float(r._partner_yaw).is_equal_approx(0.0, 0.001)
+
+
 func test_a_bust_stops_the_scripted_run() -> void:
 	var r := _runner(_scenario([]))
 	var p: StickPlayer = auto_free(StickPlayer.new())

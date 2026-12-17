@@ -12,6 +12,7 @@ const ACTIONS := {
 	"set_style": ["style"],
 	"set_time": ["hour"],
 	"place": ["actor", "at"],
+	"turn": ["actor", "face"],
 	"fly_route": ["points"],
 	"drive_route": ["points"],
 	"walk_to": ["actor"],

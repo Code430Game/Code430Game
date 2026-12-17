@@ -74,17 +74,7 @@
     },
     {
       "do": "walk_to",
-      "actor": "player1",
-      "to": [
-        -539.2,
-        78.6,
-        782.5
-      ]
-    },
-    {
-      "do": "walk_to",
       "actor": "player2",
-      "wait": true,
       "points": [
         [
           -541.7,
@@ -99,30 +89,30 @@
       ]
     },
     {
-      "do": "wait",
-      "s": 0.5
-    },
-    {
-      "do": "place",
+      "do": "walk_to",
       "actor": "player1",
-      "at": [
+      "to": [
         -539.2,
         78.6,
         782.5
       ],
+      "wait": true
+    },
+    {
+      "do": "wait",
+      "s": 0.5
+    },
+    {
+      "do": "turn",
+      "actor": "player1",
       "face": [
         -538.5,
         780.0
       ]
     },
     {
-      "do": "place",
+      "do": "turn",
       "actor": "player2",
-      "at": [
-        -540.6,
-        78.6,
-        781.5
-      ],
       "face": [
         -538.5,
         780.0

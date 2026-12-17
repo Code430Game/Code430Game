@@ -100,6 +100,7 @@
             "set_style",
             "set_time",
             "place",
+            "turn",
             "fly_route",
             "drive_route",
             "walk_to",
@@ -164,7 +165,7 @@
         },
         "face": {
           "$ref": "#/$defs/point",
-          "description": "place: turn the actor toward this point (instead of yaw_deg)."
+          "description": "place: turn the actor toward this point (instead of yaw_deg); turn: the point to face."
         },
         "points": {
           "type": "array",

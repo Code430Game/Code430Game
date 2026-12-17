@@ -29,6 +29,7 @@ are instant. The render ends when every step is done, or at `length_s`.
 | `set_style` | `style` | Switches the style live (signs and billboards redraw) |
 | `set_time` | `hour` | Sets the time of day |
 | `place` | `actor`, `at`, `yaw_deg` or `face` | Puts an actor there, turned by `yaw_deg` or toward `face`; the helicopter is held in the air |
+| `turn` | `actor`, `face` | Turns a player where they stand to face `face` (no move: `place` would drop the local player in from above) |
 | `fly_route` | `points`, `speed_mps`, `wait` | The helicopter flies a smooth path through the points, banking into turns |
 | `drive_route` | `points`, `speed_kph`, `lane_m`, `stop`, `wait` | The car drives through the points (moved `lane_m` right of them: a lane off a road's centre line), then stops |
 | `walk_to` / `run_to` | `actor`, `to` or `points`, `speed_mps`, `wait` | A player walks or runs there: the local player by the game's own movement (a scripted stick; the police still catch them), the stand-in straight along the ground |
