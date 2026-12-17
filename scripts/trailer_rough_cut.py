@@ -4,13 +4,14 @@ Rough cut of the v0.5.0 trailer from the renders in <clips dir> (and their logs 
 for when things happen): where the plan has one shot per style it uses the gritty render
 again, with a white flash for the style change. The radio skips open it and Redline synth3 comes
 in at PRE. Optional narration: --vo <dir> holding make_voice.py's line-NN.wav parts."""
-import argparse, os, subprocess
+import argparse, json, os, subprocess
 
 ap = argparse.ArgumentParser()
 ap.add_argument("clips")
 ap.add_argument("music")
 ap.add_argument("out")
 ap.add_argument("--vo", default="")
+ap.add_argument("--logo", default="", help="the end card video (trailer_logo.py); else a plain title")
 a = ap.parse_args()
 W = os.path.join(os.path.dirname(a.out), "parts")
 os.makedirs(W, exist_ok=True)
@@ -46,8 +47,11 @@ def label(text):
             "box=1:boxcolor=black@0.55:boxborderw=14")
 
 
-def title(text, size=96, y="(h-text_h)/2", start=0.0):
-    return (f"drawtext=fontfile='{FONT}':text='{esc(text)}':x=(w-text_w)/2:y={y}:fontsize={size}:"
+LOGO_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "trailer", "fonts", "inter", "Inter-wght.ttf")
+
+
+def title(text, size=96, y="(h-text_h)/2", start=0.0, font=FONT):
+    return (f"drawtext=fontfile='{font}':text='{esc(text)}':x=(w-text_w)/2:y={y}:fontsize={size}:"
             f"fontcolor=white:borderw=4:bordercolor=black@0.7:enable='gte(t,{start})'")
 
 
@@ -104,9 +108,9 @@ segs = [
     ("getaway-gritty", t_pick - 2.0, m(2), []),             # build: she scoops up the bone
     ("getaway-dystopia", t_pick + 1.0, m(2), [FLASH]),             # final (6 bars): away with it
     ("home-clean", t_arrive - m(4) + 2.5, m(4), [FLASH, title("Story complete: The Bone", 90, start=m(4) - 2.4)]),
-    (None, 0, END_S, [title("CODE430", 170, "h/2-190"),
-                           title("Make your own open-world stories.", 56, "h/2+20"),
-                           title("github.com/Code430Game", 44, "h/2+120")]),
+    (a.logo or None, 0, END_S, ([] if a.logo else [title("CODE430", 170, "h/2-190")]) + [
+                           title("Make your own open-world stories.", 56, "h/2+20", font=LOGO_FONT if a.logo else FONT),
+                           title("github.com/Code430Game", 44, "h/2+120", font=LOGO_FONT if a.logo else FONT)]),
 ]
 
 
@@ -116,12 +120,44 @@ def dur(path):
                                 capture_output=True, text=True, check=True).stdout)
 
 
+STYLES = ("gritty", "dystopia", "clean")
+
+
+def style_changes(clip):
+    """[(clip time, style)] for a clip: a scene recorded in one style, or (the live street) the
+    set_style steps in its log, in order."""
+    if clip is None or os.path.isabs(clip):
+        return []
+    if clip.rsplit("-", 1)[-1] in STYLES:
+        return [(0.0, clip.rsplit("-", 1)[-1])]
+    scen = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "trailer", "scenarios",
+                        clip.rsplit("-", 1)[0] + ".json")
+    steps = json.load(open(scen))["steps"]
+    styles = [st["style"] for st in steps if st.get("do") == "set_style"]
+    times = [float(l.split()[1]) for l in open(os.path.join(a.clips, "..", clip + ".log"))
+             if l.startswith("scenario: ") and l.split()[2] == "set_style"]
+    return list(zip(times, styles))
+
+
+def corner(clip, t0, d):
+    """The style in the top right corner, quietly, so the cuts read as one scene in three styles."""
+    out = []
+    ch = style_changes(clip)
+    for k, (at, style) in enumerate(ch):
+        a0, a1 = max(at - t0, 0.0), min((ch[k + 1][0] if k + 1 < len(ch) else 1e9) - t0, d)
+        if a1 > a0:
+            out.append(f"drawtext=fontfile='{LOGO_FONT}':text='{style.upper()}':x=w-text_w-56:y=44:fontsize=28:"
+                       f"fontcolor=white@0.85:box=1:boxcolor=black@0.35:boxborderw=10:enable='between(t,{a0:.3f},{a1:.3f})'")
+    return out
+
+
+segs = [(clip, t0, d, vf + corner(clip, t0, d)) for clip, t0, d, vf in segs]
 parts, t, starts = [], 0.0, []
 for i, (clip, t0, d, vf) in enumerate(segs):
     out = os.path.join(W, f"{i:02d}.mp4")
     chain = ",".join(["scale=1920:1080,fps=60,setsar=1"] + vf)
     if clip:
-        src_path = os.path.join(a.clips, clip + ".mp4")
+        src_path = clip if os.path.isabs(clip) else os.path.join(a.clips, clip + ".mp4")
         if t0 < 0:
             t0 = dur(src_path) + t0
         src = ["-ss", f"{t0:.3f}", "-t", f"{d:.3f}", "-i", src_path]
