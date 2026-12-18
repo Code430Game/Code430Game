@@ -16,6 +16,8 @@
   "sight_los": true,
   "warning_s": 2.0,
   "alert_call_m": 40.0,
+  "_guard": "update-gang-guards-item: while a mission item the faction guards lies in its turf, the leader stands sentry_m from it and the patrol keeps to waypoints within alert_call_m of it.",
+  "sentry_m": 2.0,
   "melee_range_m": 1.6,
   "melee_rate_s": 0.9,
   "melee_damage": 8.0,
