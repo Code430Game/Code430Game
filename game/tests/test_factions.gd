@@ -814,3 +814,16 @@ func test_a_headshot_downs_a_member_at_once() -> void:
 	assert_str(HitLocation.of(Vector3.ZERO, Vector3(0, 0.4, 0), 1.8)).is_equal("legs")
 	assert_bool(HitLocation.scales({"impact": "fist"})).is_false()
 	assert_bool(HitLocation.scales({"impact": "bullet", "mechanic": "hitscan"})).is_true()
+
+
+func test_a_story_packs_crew_merged_before_the_manager_enters_the_tree_is_kept() -> void:
+	var fm: FactionManager = auto_free(FactionManager.new())
+	fm.load_data()
+	var path := "user://test_story_factions.v0.json"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"factions": [{"id": "test-story-crew", "variants": {"fallback": {"melee": "melee"}}}]}))
+	f.close()
+	fm.merge_factions_file(path)
+	add_child(fm)  # _ready must not reload the base factions over the merge
+	assert_str(str(fm.faction("test-story-crew").get("id", ""))).is_equal("test-story-crew")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
