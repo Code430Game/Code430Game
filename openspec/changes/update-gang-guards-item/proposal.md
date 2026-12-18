@@ -27,6 +27,11 @@ guarding it in any tone: no gang in gritty, no repo-men in dystopia, no cats in 
 - **Once the item is carried or leaves the turf** the sentry joins the patrol and everyone
   patrols the whole turf again; a dropped item back in the turf gets its sentry back.
 - Every tone: the gang in gritty, the repo-men in dystopia, the cats in clean.
+- **Not tied to The Bone.** Guarding is generic: any story pack's mission item in any faction's
+  turf gets a sentry, and `sentry_m` and `alert_call_m` can be set per faction in the pack's
+  factions file, so other story modes can use and tune the same crews. Expect tuning after
+  playtests (human, 2026-12-18: "the gangs [should be] relatively dynamic so they can be used
+  for multiple different story modes").
 
 ## Impact
 - Affected specs: factions (Turf And Patrol).

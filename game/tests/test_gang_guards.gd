@@ -77,7 +77,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 func test_the_sentry_spawns_by_the_item_and_stays_there() -> void:
 	var r := _setup()
-	var reach := float(r.factions.config.get("sentry_m", 2.0)) + float(r.factions.config.get("waypoint_reach_m", 1.5))
+	var reach := float(r.factions.config.get("sentry_m", 2.0)) + 0.3
 	assert_float(_flat(_leader(r).global_position, ITEM)).is_less_equal(reach)
 	_steps(r, 60 * 20)
 	assert_float(_flat(_leader(r).global_position, ITEM)).is_less_equal(reach)
@@ -161,3 +161,53 @@ func test_a_patrol_out_of_reach_moves_in_when_the_item_turns_up_out_of_sight() -
 	_steps(r, 1)
 	for m in r.factions._crew_members(r.turf, false):
 		assert_float(_flat(m.global_position, ITEM)).is_less_equal(20.0 + 0.5)
+
+
+## Review (#404): a turf that names no faction belongs to the first one, and guards for it.
+func test_a_turf_without_a_faction_guards_for_the_first_faction() -> void:
+	var r := _setup()
+	var first := str(r.factions.factions[0].get("id", ""))
+	var asked: Array[String] = []
+	r.factions.guard_at = func(id: String) -> Vector3:
+		asked.append(id)
+		return ITEM
+	var t := r.factions.turfs[r.turf]
+	t.faction = ""
+	assert_vector(r.factions.guarded(t)).is_equal(ITEM)
+	assert_bool(asked.has(first)).is_true()
+	assert_bool(asked.has("")).is_false()
+
+
+## Review (#404): the crew's home follows the item once it turns up or is carried away.
+func test_the_crews_home_follows_the_guarded_item() -> void:
+	_guard = Vector3.INF
+	var r := _setup()
+	var away := r.factions._home_of(r.turf)
+	_guard = ITEM
+	r.factions._post_sentry(r.turf)
+	assert_vector(r.factions._home_of(r.turf)).is_equal(ITEM)
+	_guard = Vector3.INF
+	r.factions._post_sentry(r.turf)
+	assert_vector(r.factions._home_of(r.turf)).is_equal(away)
+
+
+## Review (#404): with two grabs, the item out belongs to the grab that placed it.
+func test_a_second_grabs_item_is_guarded_by_its_own_faction() -> void:
+	var runner := MissionRunner.new()
+	runner.ground = func(_x: float, _z: float) -> float: return 0.0
+	var m := Mission.from_dict({"id": "two", "objectives": [
+		{"id": "a", "type": "grab", "x": 40, "z": 5, "radius_m": 2, "guarded_by": "faction-a"},
+		{"id": "drop-a", "type": "go_to", "x": 0, "z": 0, "radius_m": 5},
+		{"id": "b", "type": "grab", "x": 80, "z": 5, "radius_m": 2, "guarded_by": "faction-b"},
+		{"id": "drop-b", "type": "go_to", "x": 0, "z": 0, "radius_m": 5}]}, "pack")
+	runner.state = MissionState.new()
+	runner.state.mission = m
+	runner.state.start(1)
+	runner.state.step = 2
+	runner.state.item_at = Vector3(80, 0, 5)
+	assert_vector(runner.guarded_spot("faction-b")).is_equal(Vector3(80, 0, 5))
+	assert_vector(runner.guarded_spot("faction-a")).is_equal(Vector3.INF)
+	runner.state.step = 1  # between the grabs, the item handed in: B's is next
+	runner.state.item_at = Vector3.INF
+	assert_vector(runner.guarded_spot("faction-b")).is_equal(Vector3(80, 0, 5))
+	runner.free()

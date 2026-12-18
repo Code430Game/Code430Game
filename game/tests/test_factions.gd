@@ -823,6 +823,7 @@ func _leader_of(r: Rig, index: int) -> GangMember:
 	return null
 
 
+## A tone change rebuilds each member where it stands with the new tone's weapon.
 func test_a_tone_change_rearms_the_crew_where_it_stands() -> void:
 	_use_mode("gritty")
 	var r := _setup(false)
@@ -840,6 +841,7 @@ func test_a_tone_change_rearms_the_crew_where_it_stands() -> void:
 	assert_int(r.factions._crew_members(index, false).size()).is_equal(4)
 
 
+## A crew whose clean variant is cats turns into cats with nothing in their paws.
 func test_a_crew_whose_clean_variant_is_cats_turns_into_cats() -> void:
 	_use_mode("gritty")
 	var r := _setup(false)
@@ -855,6 +857,7 @@ func test_a_crew_whose_clean_variant_is_cats_turns_into_cats() -> void:
 		assert_object(m.animal).is_not_null()
 		assert_bool(m.weapon.is_empty()).is_true()
 
+
 func test_a_story_packs_crew_merged_before_the_manager_enters_the_tree_is_kept() -> void:
 	var fm: FactionManager = auto_free(FactionManager.new())
 	fm.load_data()
@@ -866,3 +869,63 @@ func test_a_story_packs_crew_merged_before_the_manager_enters_the_tree_is_kept()
 	add_child(fm)  # _ready must not reload the base factions over the merge
 	assert_str(str(fm.faction("test-story-crew").get("id", ""))).is_equal("test-story-crew")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## A member riding the crew's car is rebuilt aboard: the car carries the new body, which is
+## hidden and out of reach until the car lets it out.
+func test_a_tone_change_keeps_a_rider_aboard_the_car() -> void:
+	_use_mode("gritty")
+	var r := _setup(false)
+	_tune(r, "respawn_s", 0.1)
+	r.factions.graph = _road()
+	var i := r.factions.add_turf_around(Vector3(0, 0, 0), 30.0)
+	_down(r, r.factions.members[1])
+	_down(r, r.factions.members[1])
+	_steps(r, 12)
+	var car: VehicleBody3D = r.factions._crews[i]["car"]
+	var before: Array = (car.get_meta("riders") as Array).duplicate()
+	assert_int(before.size()).is_greater(0)
+	_use_mode("clean")
+	var riders: Array = car.get_meta("riders")
+	assert_int(riders.size()).is_equal(before.size())
+	for k in riders.size():
+		var n: GangMember = riders[k]
+		assert_object(n).is_not_same(before[k])
+		assert_bool(n.in_car).is_true()
+		assert_bool(n.visible).is_false()
+		assert_int(n.body.collision_layer).is_equal(0)
+	r.factions._car_arrives(i, car)
+	for n in riders:
+		assert_bool((n as GangMember).in_car).is_false()
+		assert_bool((n as GangMember).visible).is_true()
+
+
+## A tone change keeps a recent wound's recovery deadline and a member sitting out stays out.
+func test_a_tone_change_keeps_wounds_and_sitting_out() -> void:
+	_use_mode("clean")
+	var r := _setup(false)
+	r.factions.set_physics_process(false)
+	r.player.global_position = Vector3(300, 1, 0)
+	r.factions.factions.push_front({"id": "test-cats", "crew": {"members": 2},
+		"variants": {"fallback": {"melee": "melee", "ranged": ""}, "clean": {"melee": "melee", "ranged": "", "body": "cat"}}})
+	var index := r.factions.add_turf_around(Vector3.ZERO, 30.0, 2)
+	var crew := r.factions._crew_members(index, false)
+	var hurt: GangMember = crew[0]
+	var sitting: GangMember = crew[1]
+	hurt.last_hit = r.factions._clock - 0.5
+	var wounded_at := hurt.last_hit
+	var hurt_seed := hurt.seed
+	sitting.dodges = 3
+	r.factions._sit_out(sitting)
+	var edge := sitting.sit_at
+	_use_mode("gritty")
+	var after := r.factions._crew_members(index, false)
+	var out_of_it := 0
+	for n in after:
+		if n.sit_at == edge:
+			out_of_it += 1
+			assert_int(n.dodges).is_equal(3)
+			assert_bool(n.in_fight()).is_false()
+		elif n.seed == hurt_seed:
+			assert_float(n.last_hit).is_equal(wounded_at)
+	assert_int(out_of_it).is_equal(1)

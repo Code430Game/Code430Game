@@ -99,7 +99,7 @@ func test_a_crew_of_cats_cannot_keep_the_player_down() -> void:
 	var trips: Array[float] = []
 	r.factions.tripped.connect(func(_at: Vector3) -> void: trips.append(r.factions._clock))
 	_steps(r, 60 * 10)
-	assert_bool(trips.size() > 0).is_true()
+	assert_int(trips.size()).is_greater_equal(2)  # tripped again once the immunity ran out
 	var gap := float((r.factions.config.get("cat", {}) as Dictionary).get("trip_immunity_s", 3.0))
 	for k in range(1, trips.size()):
 		assert_float(trips[k] - trips[k - 1]).is_greater_equal(gap - 0.001)  # back on their feet between trips
