@@ -15,8 +15,8 @@ mission's "Lose them" step (the `escape` objective) can complete with the car st
 player. Story packs can't tune how far a crew follows.
 
 ## What Changes
-- **A leash.** A member on foot never goes more than `leash_m` (default 25) past its turf's
-  edge; at the leash it stops, faces the player and walks back. A crew whose members are all at
+- **A leash.** A member on foot never goes more than `leash_m` (default 50, about half a city block)
+  past its turf's edge; at the leash it stops, faces the player and walks back. A crew whose members are all at
   the leash or back in the turf counts as having lost the player.
 - **Two ways to lose them**, like the police: break sight (out of every member's and the car's
   sight for `lose_s`, default 8, now a tunable) or fight (the crew flees when outnumbered, as
@@ -29,6 +29,11 @@ player. Story packs can't tune how far a crew follows.
 - **Feedback.** While a crew chases, the HUD shows "Lose <crew>" (the tone's crew name); when it
   gives up, "You lost them" shows briefly. A mission's own `escape` text, when it has one,
   replaces the first.
+- **The Bone's numbers.** The Alley Cats' turf (Lisgar Parkette's block, 110 by 90 m, the bone
+  at its middle) is about 157 m from Biscuit at Dundonald Park's corner, 213 m from the bone.
+  The pack sets `car_leash_m` to 120 so the car turns back before the meeting corner; the cats
+  on foot stop 50 m out, over 100 m short of it (human, 2026-12-18: "25 m... doesn't sound too
+  far").
 - **Per faction.** `leash_m`, `lose_s`, `car_lose_s` and `car_leash_m` are tunables a story or
   map pack can set per faction, like the others.
 
