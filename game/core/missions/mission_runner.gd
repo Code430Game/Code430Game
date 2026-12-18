@@ -599,18 +599,35 @@ func _update_item() -> void:
 	_item.rotate_y(0.0 if carried else 0.03)
 
 
+## The grab objective an item belongs to: with the item out (`placed`), the latest grab at or
+## before `step`; else the first grab from `step` on. -1 when there is none.
+static func _grab_for(mission: Mission, step: int, placed: bool) -> int:
+	if mission == null:
+		return -1
+	var found := -1
+	for i in range(mission.objectives.size()):
+		if mission.objectives[i].get("type") != "grab":
+			continue
+		if placed and i <= step:
+			found = i
+		elif not placed and i >= step:
+			return i
+	if placed and found < 0:
+		return mission.grab_index()
+	return found
+
+
 ## Where faction `faction_id` keeps a mission item it guards (update-gang-guards-item): the
 ## grab place of an offered or active mission whose grab is `guarded_by` it, until someone
 ## picks the item up; a dropped item where it lies. INF when it guards nothing (carried, done).
 func guarded_spot(faction_id: String) -> Vector3:
 	if state != null and state.active():
-		var gi := state.mission.grab_index() if state.mission != null else -1
+		# A placed or dropped item belongs to the latest grab entered; before it, the next grab.
+		var gi := _grab_for(state.mission, state.step, state.item_at != Vector3.INF)
 		if gi < 0 or str(state.mission.objectives[gi].get("guarded_by", "")) != faction_id or state.holder != 0:
 			return Vector3.INF
 		if state.item_at != Vector3.INF:
 			return Vector3(state.item_at.x, _ground_y(state.item_at.x, state.item_at.z), state.item_at.z)
-		if state.step > gi:
-			return Vector3.INF
 		var t := state.mission.target(gi)
 		return Vector3(t.x, _ground_y(t.x, t.y), t.y)
 	if mirror:

@@ -209,7 +209,10 @@ func spawn_crew(i: int, member_count: int = -1) -> void:
 func guarded(t: Turf) -> Vector3:
 	if not guard_at.is_valid():
 		return Vector3.INF
-	var g: Vector3 = guard_at.call(t.faction)
+	var id := str(faction(t.faction).get("id", ""))  # a turf without a faction is the first one's
+	if id == "":
+		return Vector3.INF
+	var g: Vector3 = guard_at.call(id)
 	return g if g != Vector3.INF and t.contains(g) else Vector3.INF
 
 
@@ -625,7 +628,7 @@ func _patrol(m: GangMember, t: Turf, delta: float) -> void:
 ## any member's sighting does.
 func _stand_sentry(m: GangMember, t: Turf, g: Vector3, delta: float) -> void:
 	var post := sentry_post(t, g)
-	if m.global_position.distance_to(post) > float(config.get("waypoint_reach_m", 1.5)):
+	if _flat_distance(m.global_position, g) > float(tun(faction(t.faction), "sentry_m", 2.0)) + 0.25:
 		_go_to(m, post, float(config.get("patrol_speed_mps", 1.4)), delta)
 		m.pause_t = 0.0
 		return
@@ -647,27 +650,41 @@ func _post_sentry(i: int) -> void:
 	var c := _crews[i]
 	var was: Vector3 = c.get("guarding", Vector3.INF)
 	c["guarding"] = g
+	if g != was:
+		c["home"] = Vector3.INF  # the crew's home follows the item: recompute it
 	if g == Vector3.INF or was != Vector3.INF or int(c["state"]) != Crew.PATROL:
 		return
 	var reach := float(tun(faction(t.faction), "alert_call_m", 40.0))
 	for m in _crew_members(i):
-		if m.state != GangMember.State.PATROL or _seen_by_a_player(m, m.global_position):
+		if m.state != GangMember.State.PATROL:
+			continue
+		if not m.leader and m.goal != Vector3.INF and _flat_distance(m.goal, g) > reach:
+			m.goal = Vector3.INF  # seen or not, the next patrol step picks a point near the item
+		if _seen_by_a_player(m, m.global_position):
 			continue
 		if m.leader:
 			var post := sentry_post(t, g)
 			if not _seen_by_a_player(m, post):
-				m.global_position = post
-				m.goal = Vector3.INF
+				_teleport(m, post)
 		elif _flat_distance(m.global_position, g) > reach:
 			# Out of reach and out of sight: straight to a patrol point near the item.
 			var q := _waypoint(t)
 			if not _seen_by_a_player(m, q):
-				m.global_position = q
-				m.goal = Vector3.INF
+				_teleport(m, q)
 
 
-## Whether any player sees member `m`, or stands within its sight distance of `at`.
+func _teleport(m: GangMember, at: Vector3) -> void:
+	m.global_position = at
+	m.goal = Vector3.INF
+	if m.foot_ground != null:
+		m.foot_ground.height = NAN  # sample the new ground, not blend from the old
+
+
+## Whether any player (the local camera or a co-op guest, PlayerSight) could see member `m`
+## or the point `at`, or stands within the member's sight distance of `at`.
 func _seen_by_a_player(m: GangMember, at: Vector3) -> bool:
+	if _seen(m.global_position + Vector3.UP) or _seen(at + Vector3.UP):
+		return true
 	var sight := float(tun(faction(m.faction_id), "sight_m", 28.0))
 	for p in targets:
 		if p != null and is_instance_valid(p) and (_sees(m, p) or p.global_position.distance_to(at) <= sight):
