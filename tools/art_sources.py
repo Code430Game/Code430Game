@@ -15,6 +15,8 @@ import io
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -60,12 +62,28 @@ def unpack(source: dict, archive: bytes, root: Path = ROOT) -> None:
             (folder / name).write_bytes(data)
 
 
-def download(source: dict) -> bytes:
+ATTEMPTS = 4  # GitHub's release downloads time out now and then on CI runners
+
+
+def download(source: dict, attempts: int = ATTEMPTS, wait_s: float = 5.0) -> bytes:
+    """The release asset's bytes, retrying a timed-out or dropped connection with a growing wait."""
     url = f"https://github.com/{source['repo']}/releases/download/{source['tag']}/{source['asset']}"
     print(f"fetch {source['folder']} <- {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "code430-tools"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        return r.read()
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read()
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code < 500:
+                raise  # a missing asset won't appear on a retry
+            if attempt == attempts:
+                raise
+            print(
+                f"  {e}; retry {attempt}/{attempts - 1} in {wait_s * attempt:.0f}s", file=sys.stderr
+            )
+            time.sleep(wait_s * attempt)
+    raise AssertionError("unreachable")
 
 
 def main(argv: list[str] | None = None) -> int:
