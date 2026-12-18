@@ -61,6 +61,7 @@ var downed: Array[GangMember] = []
 var tags: int = 0  # non-lethal hits on the local player since the last reset
 var _crews: Array[Dictionary] = []  # per turf: state, t, alert_t, lost_t, heat, out_t, car_sent, car, respawns
 var _clock: float = 0.0
+var _trip_immune_until: float = -INF  # the local player can't be tripped again before this
 var _rng := RandomNumberGenerator.new()
 var _shot_rng := RandomNumberGenerator.new()  # shot rolls apart from spawns (update-firefight-cover)
 var _weapons: Array[Dictionary] = []
@@ -879,11 +880,15 @@ func _one_shot(m: GangMember, clip: String, hold_s: float) -> void:
 
 
 ## A cat's attack: it pounces between the target's legs. The local player tumbles (`tripped`)
-## and it counts as a tag, as paint does: no damage, and no crime to report.
+## and it counts as a tag, as paint does: no damage, and no crime to report. After a trip the
+## player can't be tripped again for `trip_immunity_s`, so a crew of cats can't keep them down.
 func _trip(m: GangMember, target: Node3D) -> void:
 	_one_shot(m, "Pounce", float((config.get("cat", {}) as Dictionary).get("pounce_hold_s", 0.8)))
 	var driving := target != null and target.has_method("is_driving") and bool(target.call("is_driving"))
+	if _clock < _trip_immune_until:
+		return  # the pounce misses: the player is still getting up, or just did
 	if targets.size() > 0 and target == targets[0] and not driving:  # nobody trips over a car
+		_trip_immune_until = _clock + float((config.get("cat", {}) as Dictionary).get("trip_immunity_s", 3.0))
 		tags += 1
 		tagged.emit(tags)
 		var hit := PlayerHit.new("gang", "fist", m.global_position, 0.0, 0.0, tags, m)
