@@ -75,6 +75,70 @@ func _ready() -> void:
 	_shot_rng.seed = 432
 	if config.is_empty():  # a host that loaded already (its pack, a story pack's crews) keeps them
 		load_data()
+	ContentMode.mode_changed.connect(_on_mode_changed)
+
+
+## A tone change rebuilds every member where it stands in the new tone's body, look and weapon
+## (a gritty crew must not stay armed in clean; clean's crew is cats). Riders stay aboard.
+func _on_mode_changed(_id: String) -> void:
+	if holder == null:
+		return
+	for m in members.duplicate():
+		if not is_instance_valid(m):
+			members.erase(m)
+			continue
+		var f := faction(m.faction_id)
+		if f.is_empty():
+			continue
+		members.erase(m)
+		var n := _make_member(f, m.turf_index, m.leader, m.global_position, m.seed)
+		n.global_rotation = m.global_rotation
+		n.state = m.state
+		n.state_t = m.state_t
+		n.goal = m.goal
+		n.pause_t = m.pause_t
+		n.hp = n.toughness * clampf(m.hp / maxf(m.toughness, 0.001), 0.0, 1.0)
+		n.last_hit = m.last_hit  # a recent wound keeps its recovery deadline
+		n.cooldown = m.cooldown
+		n.dodges = m.dodges  # a crew member sitting out stays out in the new body
+		n.sit_at = m.sit_at
+		n.sit_t = m.sit_t
+		n.in_car = m.in_car
+		n.visible = m.visible
+		if n.in_car and n.body != null:
+			n.body.disable(mirror)  # a guest's replica keeps its car sensor
+		_present_state(n)
+		for car in _cars_with_riders():
+			var riders: Array = car.get_meta("riders", [])
+			var k := riders.find(m)
+			if k >= 0:
+				riders[k] = n
+				car.set_meta("riders", riders)
+		m.queue_free()
+
+
+## Shows a member's state on its body: a tagged member sits with its hands up, an alert one
+## raises a hand, a downed replica's rig is hidden (a cat's rig always is).
+func _present_state(m: GangMember) -> void:
+	if m.state == GangMember.State.TAGGED:
+		_hold_pose(m, PoliceManager.hands_up_pose(), PoliceManager.sit_pose())
+	elif m.state == GangMember.State.ALERT:
+		_hold_pose(m, _hand_up_pose(), {})
+	else:
+		_release_pose(m)
+	m.rig.visible = m.state != GangMember.State.DOWN and m.animal == null
+
+
+func _cars_with_riders() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for c in _crews:
+		var car: Node3D = c.get("car")
+		if car != null and is_instance_valid(car) and car.has_meta("riders"):
+			out.append(car)
+	for car in _parked_cars:
+		if is_instance_valid(car) and car.has_meta("riders"):
+			out.append(car)
+	return out
 
 
 ## Reads the config and the base factions, then a pack's factions on top (same id replaces).
@@ -545,7 +609,7 @@ func _step_member(m: GangMember, target: Node3D, delta: float) -> void:
 		return
 	m.state_t += delta
 	m.cooldown -= delta
-	if m.animal != null and m.sit_at != Vector3.INF:
+	if m.sit_at != Vector3.INF:  # a cat that dodged enough, or a member that was one before a tone change
 		_step_sitting_out(m, delta)
 		return
 	if _step_stagger(m, delta):
@@ -1611,13 +1675,7 @@ func apply_snapshot(data: PackedFloat32Array) -> void:
 		var state := int(data[k + 8])
 		if state != m.state:
 			m.state = state
-			if state == GangMember.State.TAGGED:
-				_hold_pose(m, PoliceManager.hands_up_pose(), PoliceManager.sit_pose())
-			elif state == GangMember.State.ALERT:
-				_hold_pose(m, _hand_up_pose(), {})
-			else:
-				_release_pose(m)
-			m.rig.visible = state != GangMember.State.DOWN and m.animal == null
+			_present_state(m)
 		var flags := int(data[k + 9])  # 1: riding the car; 2: a cat sitting out
 		m.in_car = flags & 1 != 0
 		m.visible = not m.in_car
