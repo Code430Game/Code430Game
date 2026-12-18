@@ -73,7 +73,8 @@ var _parked_cars: Array[VehicleBody3D] = []  # crew cars that have arrived, wait
 func _ready() -> void:
 	_rng.seed = 430
 	_shot_rng.seed = 432
-	load_data()
+	if config.is_empty():  # a host that loaded already (its pack, a story pack's crews) keeps them
+		load_data()
 	ContentMode.mode_changed.connect(_on_mode_changed)
 
 

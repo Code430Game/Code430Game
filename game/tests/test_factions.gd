@@ -854,3 +854,16 @@ func test_a_crew_whose_clean_variant_is_cats_turns_into_cats() -> void:
 	for m in r.factions._crew_members(index, false):
 		assert_object(m.animal).is_not_null()
 		assert_bool(m.weapon.is_empty()).is_true()
+
+
+func test_a_story_packs_crew_merged_before_the_manager_enters_the_tree_is_kept() -> void:
+	var fm: FactionManager = auto_free(FactionManager.new())
+	fm.load_data()
+	var path := "user://test_story_factions.v0.json"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"factions": [{"id": "test-story-crew", "variants": {"fallback": {"melee": "melee"}}}]}))
+	f.close()
+	fm.merge_factions_file(path)
+	add_child(fm)  # _ready must not reload the base factions over the merge
+	assert_str(str(fm.faction("test-story-crew").get("id", ""))).is_equal("test-story-crew")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
