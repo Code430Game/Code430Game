@@ -241,3 +241,21 @@ func test_a_tumble_holds_the_player_but_is_no_net() -> void:
 	assert_float(r.player.stuck_s).is_equal(0.0)  # the police see no net
 	assert_bool(r.player.can_be_netted()).is_true()
 	assert_float(r.player.tumble_s).is_equal(1.0)
+
+
+## Review of the clean playtest (2026-12-18): the trip shows on the body: a stumble back, a
+## crouch while the player catches themselves, then standing again.
+func test_a_tumble_stumbles_crouches_and_stands() -> void:
+	var r := _setup()
+	var rig: CharacterRig = r.player.get("_rig")
+	assert_object(rig).is_not_null()
+	r.player.set_physics_process(true)
+	r.player.tumble(1.4)
+	assert_str(rig._slots["lower"].clip).is_equal(Player.TUMBLE_STUMBLE_CLIP)
+	for i in range(int(0.9 * 60)):
+		r.player._physics_process(1.0 / 60.0)
+	assert_str(rig._slots["lower"].clip).is_equal(Player.CROUCH_IDLE_CLIP)
+	for i in range(int(0.7 * 60)):
+		r.player._physics_process(1.0 / 60.0)
+	assert_float(r.player.tumble_s).is_equal(0.0)
+	assert_float(rig._slots["lower"].target).is_equal(0.0)  # standing: the clip fades out

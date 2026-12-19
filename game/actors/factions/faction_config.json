@@ -69,7 +69,7 @@
   "tag_out_s": 8.0,
   "sit_drop_m": 0.72,
   "_cat": "Cat bodies (add-story-pack: the clean Alley Cats): size, the trip, the dodges and where they sit out.",
-  "cat": {"body_radius_m": 0.2, "body_height_m": 0.4, "run_mps": 3.6, "pounce_hold_s": 0.8, "flinch_hold_s": 0.4, "dodge_m": 1.4, "dodges_before_sitting": 3, "trip_lock_s": 1.0, "trip_immunity_s": 3.0, "trip_toss_m": 3.0, "startle_m": 6.0, "startle_leap_m": 8.0, "startle_pause_s": 4.0},
+  "cat": {"body_radius_m": 0.2, "body_height_m": 0.4, "run_mps": 3.6, "pounce_hold_s": 0.8, "flinch_hold_s": 0.4, "dodge_m": 1.4, "dodges_before_sitting": 3, "trip_lock_s": 1.4, "trip_immunity_s": 3.0, "trip_toss_m": 3.0, "startle_m": 6.0, "startle_leap_m": 8.0, "startle_pause_s": 4.0},
   "body_radius_m": 0.32,
   "body_height_m": 1.8,
   "heat": {
