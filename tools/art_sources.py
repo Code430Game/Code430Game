@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import io
 import json
 import re
@@ -74,7 +75,12 @@ def download(source: dict, attempts: int = ATTEMPTS, wait_s: float = 5.0) -> byt
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 return r.read()
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            ConnectionError,
+            http.client.IncompleteRead,
+        ) as e:
             if isinstance(e, urllib.error.HTTPError) and e.code < 500:
                 raise  # a missing asset won't appear on a retry
             if attempt == attempts:

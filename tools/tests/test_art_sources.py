@@ -105,3 +105,20 @@ def test_it_gives_up_after_the_last_attempt(monkeypatch: pytest.MonkeyPatch) -> 
     source = {"folder": "f", "repo": "o/r", "tag": "t", "asset": "a.zip"}
     with pytest.raises(TimeoutError):
         art_sources.download(source, attempts=2, wait_s=0.0)
+
+
+def test_a_truncated_body_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+
+    class _Short(_Reply):
+        def read(self, *a):
+            raise art_sources.http.client.IncompleteRead(b"zi", 1)
+
+    def urlopen(req, timeout):
+        calls.append(req)
+        return _Short(b"") if len(calls) == 1 else _Reply(b"zip")
+
+    monkeypatch.setattr(art_sources.urllib.request, "urlopen", urlopen)
+    source = {"folder": "f", "repo": "o/r", "tag": "t", "asset": "a.zip"}
+    assert art_sources.download(source, attempts=4, wait_s=0.0) == b"zip"
+    assert len(calls) == 2
