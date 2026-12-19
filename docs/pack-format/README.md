@@ -187,7 +187,8 @@ start fresh. The importer reports each copied file and fails if previous indexed
 missing from the output.
 
 A building `entrance` carries `point` and `outward` as `[x, z]`, a zero-based `edge`, and a
-`source` of `house_hint`, `storefront`, `street` or `override`. To place one by hand, add
+`source` of `osm` (a door mapped in OpenStreetMap, the default wherever one is mapped),
+`house_hint`, `storefront`, `street` or `override` (which beats `osm`). To place one by hand, add
 `{"building_entrances": {"w123.0": {"edge": 2, "offset_m": 3.5}}}` to `overrides.json`.
 Edges run from `rings[0][edge]` to the next vertex, wrapping to the first vertex on the last edge.
 `reserved` spans are `[edge, from_m, to_m, kind]` measured along that same direction. A garage

@@ -2649,9 +2649,10 @@
   "buildings": {
    "entrance_sources": {
     "house_hint": 1869,
+    "osm": 104,
     "override": 0,
     "storefront": 210,
-    "street": 439
+    "street": 335
    },
    "facade_sources": {
     "default": 0,
