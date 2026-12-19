@@ -44,6 +44,9 @@ const CROUCH_IDLE_CLIP := "Crouch_Idle_Loop"
 const CROUCH_WALK_CLIP := "Crouch_Fwd_Loop"
 const CROUCH_FADE_S := 0.2
 const CROUCH_WALK_MIN_MPS := 0.3
+## A cat's trip (add-story-pack): stumble back, catch yourself low, stand up.
+const TUMBLE_STUMBLE_CLIP := "Hit_Knockback"
+const TUMBLE_STUMBLE_S := 0.7  # then crouched until the tumble ends
 const ROLLED_SIDE_MIN := 0.5  # the car's left this level or more: out on that side
 const DOOR_EXIT_MIN_UP := 0.7  # roughly 45 degrees over or less: out through the door
 var crouching: bool = false  # add-hit-locations-and-cover 2.3
@@ -65,6 +68,7 @@ var input_locked: bool = false
 ## Seconds left held in place (a police net in clean): no moving, no weapons.
 var stuck_s: float = 0.0
 var tumble_s: float = 0.0  # down after a cat's trip (add-story-pack): no moving or jumping; not a net
+var _tumble_total_s: float = 0.0  # the trip's length, for where the stumble is
 var _net_wrap: PoliceNetVisual
 var _net_duration_s: float = 0.0
 var _net_tap_cut_s: float = 0.0
@@ -233,6 +237,9 @@ func apply_police_net(seconds: float, tap_cut_s: float, immunity_s: float) -> bo
 func tumble(seconds: float) -> void:
 	if not is_driving():
 		tumble_s = maxf(tumble_s, seconds)
+		_tumble_total_s = tumble_s
+		if _rig != null:
+			_rig.play_clip(TUMBLE_STUMBLE_CLIP, "full", 0.08, false, true)
 
 
 ## The fraction of the original net timer remaining, for the local HUD.
@@ -316,11 +323,17 @@ func _physics_process(delta: float) -> void:
 		_hit_pose_left = maxf(0.0, _hit_pose_left - delta)
 		_rig.hit_weight = _hit_pose_left / _hit_pose_duration
 	var was_netted := stuck_s > 0.0
+	var was_tumbling := tumble_s > 0.0
 	_orbit(delta)
 	_move(delta)
 	if _rig != null:
 		var ground_speed := Vector3(velocity.x, 0.0, velocity.z).length()
-		if crouching:
+		if tumble_s > 0.0:
+			if _tumble_total_s - tumble_s >= TUMBLE_STUMBLE_S:
+				_rig.play_clip(CROUCH_IDLE_CLIP, "full", CROUCH_FADE_S)  # caught themselves, low
+		elif was_tumbling and not crouching:
+			_rig.stop_clip("full", CROUCH_FADE_S * 1.5)  # back on their feet
+		if crouching and tumble_s <= 0.0:
 			_rig.play_clip(CROUCH_WALK_CLIP if ground_speed > CROUCH_WALK_MIN_MPS else CROUCH_IDLE_CLIP, "full", CROUCH_FADE_S)
 		_rig.advance(delta, ground_speed)
 	if not was_netted and stuck_s <= 0.0 and Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
