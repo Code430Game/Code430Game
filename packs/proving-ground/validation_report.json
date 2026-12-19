@@ -2653,6 +2653,23 @@
     "storefront": 210,
     "street": 439
    },
+   "facade_sources": {
+    "default": 0,
+    "override": 0,
+    "place": 1,
+    "tag": 0,
+    "use": 2517
+   },
+   "facade_styles": {
+    "apartment_block": 104,
+    "brick_row": 209,
+    "house": 1869,
+    "industrial": 15,
+    "institutional": 3,
+    "office_glass": 3,
+    "office_precast": 315,
+    "stone_heritage": 0
+   },
    "footprints": 2518,
    "height_sources": {
     "default": 6,

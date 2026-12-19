@@ -31,6 +31,18 @@
           "roof_levels": {"type": "number", "minimum": 0},
           "levels": {"type": "number", "minimum": 0},
           "shopfront": {"type": "boolean"},
+          "facade": {
+            "description": "Facade style, inference source, optional OSM or authored tint, and stable building seed.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["style", "source", "colour", "variant"],
+            "properties": {
+              "style": {"enum": ["brick_row", "stone_heritage", "apartment_block", "office_glass", "office_precast", "institutional", "industrial", "house"]},
+              "source": {"enum": ["tag", "use", "place", "override", "default"]},
+              "colour": {"type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$"},
+              "variant": {"type": "integer"}
+            }
+          },
           "entrance": {
             "description": "The main door position on the outer ring. Absent or null when no placement is available.",
             "type": ["object", "null"],

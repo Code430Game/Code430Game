@@ -21,6 +21,7 @@ from osm_import.buildings import build_buildings, buildings_query
 from osm_import.elevation import FlatSource, SyntheticSource, hrdem_source
 from osm_import.entrances import build_entrances
 from osm_import.export import pedestrian_to_list
+from osm_import.facades import build_facades
 from osm_import.fetch import DEFAULT_CACHE_DIR, fetch_bbox, fetch_query
 from osm_import.garages import build_garages
 from osm_import.houses import build_house_hints
@@ -382,6 +383,7 @@ def _import(args: argparse.Namespace) -> int:
         # Storefronts (add-shop-signs) need buildings. A region that brings its own map inputs
         # (a generated district) has no shops unless it names a storefronts input too.
         storefronts = None
+        sf_payload = {}
         if buildings is not None and (args.storefronts_json or not args.osm_json):
             if args.storefronts_json:
                 sf_payload = json.loads(args.storefronts_json.read_text(encoding="utf-8"))
@@ -419,17 +421,27 @@ def _import(args: argparse.Namespace) -> int:
                 if invalid is not None:
                     parser_error(f"{overrides_path}: {invalid.json_path}: {invalid.message}")
             try:
+                bays = storefronts.bays if storefronts else []
                 result.report.summary["buildings"].update(
                     build_entrances(
                         buildings,
                         result.graph,
-                        storefronts.bays if storefronts else [],
+                        bays,
                         parking.garages if parking else [],
                         authored.get("building_entrances", {}),
                     )
                 )
             except ValueError as exc:
                 parser_error(f"{overrides_path}: {exc}")
+            result.report.summary["buildings"].update(
+                build_facades(
+                    buildings,
+                    proj,
+                    bays,
+                    sf_payload.get("elements", []) + s_payload.get("elements", []),
+                    authored.get("building_facades", {}),
+                )
+            )
         content = previous_manifest.get("content", [])
         required = {Path(entry["path"]) for entry in content}
         if previous is not None and (_pack_file(previous, Path(ADS_NAME))).is_file():

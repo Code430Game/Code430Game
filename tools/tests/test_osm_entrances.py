@@ -5,8 +5,11 @@ import math
 import pytest
 
 from osm_import.entrances import build_entrances
+from osm_import.facades import build_facades
 from osm_import.garages import Entrance, Garage
+from osm_import.projection import Projector
 from osm_import.storefronts import Bay, Face
+from tests.osm_helpers import BBOX, ll
 from tests.test_osm_houses import STREET, _build, _house
 
 
@@ -24,7 +27,8 @@ def test_terrace_entrances_reuse_the_house_hints_on_the_street_wall():
 
 
 def test_corner_building_faces_the_nearest_road_before_a_closer_footway():
-    roads = STREET + [(2, [(-7, 0), (-7, 30)], {"highway": "residential"})]
+    roads = [(1, STREET[0][1], {"highway": "primary"})]
+    roads.append((2, [(-7, 0), (-7, 30)], {"highway": "residential"}))
     paths = [(3, [(-2, 22), (16, 22)], {"highway": "footway"})]
     corner = _house(10, -4, 7, 13, 20, building="apartments")
     result, _, graph = _build([corner], roads + paths)
@@ -34,6 +38,7 @@ def test_corner_building_faces_the_nearest_road_before_a_closer_footway():
     ring = building.rings[0]
     west = min(range(len(ring)), key=lambda i: ring[i][0] + ring[(i + 1) % len(ring)][0])
     assert building.entrance["edge"] == west
+    assert building.entrance_road_class == "residential"
     assert building.entrance["point"] == pytest.approx(_midpoint(ring, west), abs=0.01)
     assert building.entrance["outward"] == pytest.approx([-1, 0], abs=0.01)
 
@@ -41,6 +46,37 @@ def test_corner_building_faces_the_nearest_road_before_a_closer_footway():
     build_entrances(result, graph, [], [], {})
     [building] = result.buildings
     assert building.entrance["edge"] == (_front_edge(building.rings[0]) + 2) % 4
+    assert building.entrance_road_class == "footway"
+
+
+@pytest.mark.parametrize(
+    ("road_class", "kind", "width", "depth", "shop", "style", "source"),
+    [
+        ("residential", "yes", 10, 10, False, "house", "place"),
+        ("living_street", "yes", 10, 10, False, "house", "place"),
+        ("unclassified", "", 10, 10, False, "house", "place"),
+        ("primary", "yes", 10, 10, True, "brick_row", "use"),
+        ("secondary", "yes", 10, 10, False, "house", "place"),
+        ("tertiary", "yes", 40, 10, False, "apartment_block", "place"),
+        ("residential", "yes", 4, 5, False, "industrial", "place"),
+        ("primary", "yes", 4, 5, True, "industrial", "place"),
+        ("primary", "garage", 10, 10, True, "industrial", "use"),
+    ],
+)
+def test_facades_use_the_entrance_street_and_footprint(
+    road_class, kind, width, depth, shop, style, source
+):
+    roads = [(1, STREET[0][1], {"highway": road_class})]
+    house = _house(10, -width / 2, 5, width / 2, 5 + depth, building=kind, height="6")
+    result, _, graph = _build([house], roads)
+    build_entrances(result, graph, [], [], {})
+    [building] = result.buildings
+    assert building.entrance["source"] == "street"
+    assert building.entrance_road_class == road_class
+    lat, lon = ll(0, 7)
+    pois = [{"lat": lat, "lon": lon, "tags": {"shop": "bakery"}}] if shop else []
+    build_facades(result, Projector.for_bbox(BBOX), [], pois, {})
+    assert (building.facade["style"], building.facade["source"]) == (style, source)
 
 
 @pytest.mark.parametrize("subtype", ["alley", "driveway", "parking_aisle"])

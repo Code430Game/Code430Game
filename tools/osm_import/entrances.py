@@ -39,22 +39,29 @@ SOURCES = ("house_hint", "storefront", "street", "override")
 Span = tuple[int, float, float, str]
 
 
-def _street_indexes(graph: RoadGraph) -> list[STRtree]:
+def _street_indexes(graph: RoadGraph) -> list[tuple[STRtree, list[str]]]:
     roads = []
     service = []
     for edge in graph.edges.values():
         if edge.bridge or edge.tunnel or edge.layer < 0:
             continue
-        (service if edge.road_class in SERVICE_ROAD_CLASSES else roads).append(edge.polyline)
-    walks = (
-        w.polyline
+        group = service if edge.road_class in SERVICE_ROAD_CLASSES else roads
+        group.append((edge.polyline, edge.road_class))
+    walks = [
+        (w.polyline, w.kind)
         for w in graph.pedestrian
         if w.kind in ("footway", "pedestrian") and not w.covered and w.layer == 0
-    )
-    return [
-        STRtree([LineString([(x, z) for x, _, z in points]) for points in ways if len(points) >= 2])
-        for ways in (roads, service, walks)
     ]
+    indexes = []
+    for ways in (roads, service, walks):
+        lines = []
+        classes = []
+        for points, road_class in ways:
+            if len(points) >= 2:
+                lines.append(LineString([(x, z) for x, _, z in points]))
+                classes.append(road_class)
+        indexes.append((STRtree(lines), classes))
+    return indexes
 
 
 def _garage_corridors(garages: list[Garage]) -> dict[str, list[Polygon]]:
@@ -175,11 +182,11 @@ def _street_entrance(
     ccw: bool,
     party: set[int],
     portals: list[Span],
-    streets: list[LineString],
+    streets: list[tuple[LineString, str]],
     neighbours: list[Polygon],
     reach: float,
     extended: bool,
-) -> tuple[int, float] | None:
+) -> tuple[int, float, str] | None:
     shared = union_all([polygon.buffer(PARTY_GAP_M) for polygon in neighbours])
     facing = None
     closest = None
@@ -205,17 +212,17 @@ def _street_entrance(
         width, offset = max(stretches, key=lambda s: s[0])
         if edge in party:
             # There may still be room at the end of a mostly shared wall, e.g. a terrace end.
-            score = (-length, overlap.length / length, edge, offset)
+            score = (-length, overlap.length / length, edge, offset, "")
             if fallback is None or score < fallback:
                 fallback = score
             continue
         nx, nz = _normal(wall, ccw)
-        for street in streets:
+        for street, road_class in streets:
             a, b = nearest_points(wall, street)
             distance = a.distance(b)
             if distance > reach:
                 continue
-            score = (distance, -width, edge, offset)
+            score = (distance, -width, edge, offset, road_class)
             if extended and (closest is None or score < closest):
                 closest = score
             if (
@@ -225,7 +232,7 @@ def _street_entrance(
             ):
                 facing = score
     best = facing or closest or fallback
-    return (best[2], best[3]) if best is not None else None
+    return best[2:] if best is not None else None
 
 
 def build_entrances(
@@ -256,6 +263,7 @@ def build_entrances(
 
         placement = None
         point = None
+        b.entrance_road_class = ""
         if b.id in overrides:
             override = overrides[b.id]
             edge, offset = int(override["edge"]), override["offset_m"]
@@ -269,10 +277,10 @@ def build_entrances(
             extended = b.kind not in OPTIONAL_ENTRANCE_KINDS
             reach = EXTENDED_STREET_REACH_M if extended else STREET_REACH_M
             streets = []
-            for tree in street_indexes:
+            for tree, classes in street_indexes:
                 near_streets = tree.query(footprint, predicate="dwithin", distance=reach)
                 if len(near_streets):
-                    streets = tree.geometries.take(near_streets).tolist()
+                    streets = [(tree.geometries[i], classes[i]) for i in near_streets]
                     break
             if streets:
                 near = [
@@ -291,6 +299,9 @@ def build_entrances(
                     if _door_fits(wall.length, offset, blocked):
                         point = b.house["door"]
                         placement = (edge, offset, "house_hint")
+                        road = graph.edges.get(b.house.get("street"))
+                        if road is not None:
+                            b.entrance_road_class = road.road_class
                 if placement is None and shops:
                     shop = _storefront_entrance(walls, shops, portals)
                     if shop is not None:
@@ -308,7 +319,8 @@ def build_entrances(
                         extended,
                     )
                     if street is not None:
-                        placement = (*street, "street")
+                        edge, offset, b.entrance_road_class = street
+                        placement = (edge, offset, "street")
 
         spans = portals + shops
         b.entrance = None
