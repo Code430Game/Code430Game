@@ -125,10 +125,18 @@ static func save_list(file: String, casts: Dictionary) -> Error:
 ## The cast for `version` from the list at `file`, picked and written there when missing.
 ## {} (with an error pushed) when the list's cast for it breaks the rule.
 static func for_version(file: String, version: String) -> Dictionary:
+	# A list that exists but does not read (a bad hand edit) is never overwritten: picking from
+	# an empty history and saving would throw every earlier cast away.
+	if FileAccess.file_exists(file) and not JSON.parse_string(FileAccess.get_file_as_string(file)) is Dictionary:
+		push_error("trailer cast list %s does not read as JSON; fix it (git restore) before casting %s" % [file, version])
+		return {}
 	var casts := load_list(file)
 	if not casts.has(version):
 		casts[version] = pick(version, casts)
-		save_list(file, casts)
+		var saved := save_list(file, casts)
+		if saved != OK:
+			push_error("trailer cast list %s not written (%s): %s not recorded" % [file, error_string(saved), version])
+			return {}
 	var cast: Dictionary = casts[version]
 	var e := errors(cast)
 	if not e.is_empty():

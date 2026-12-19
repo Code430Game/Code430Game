@@ -12,6 +12,7 @@ var _mode_before: String
 class StickPlayer extends Node3D:
 	var scripted_wish := Vector3.INF
 	var scripted_run := true
+	var scripted_speed_mps := NAN
 
 
 class FakeWorld extends Node3D:
@@ -391,7 +392,10 @@ class CoastingCar extends Node3D:
 	var override_hold := false
 
 	func speed_kph() -> float:
-		return kph
+		return absf(kph)
+
+	func forward_speed() -> float:
+		return kph / 3.6  # negative: rolling backward
 
 
 func test_a_stopped_drive_keeps_the_car_braked_and_then_held() -> void:
@@ -410,3 +414,63 @@ func test_a_stopped_drive_keeps_the_car_braked_and_then_held() -> void:
 	car.override_hold = false
 	r._physics_process(1.0 / 60.0)
 	assert_bool(car.override_hold).is_true()  # then held
+
+
+## Review on #397: points have two or three numbers; person actions take a player; a route
+## always moves its own vehicle; an empty foot route is refused.
+func test_errors_catch_bad_points_actors_and_empty_routes() -> void:
+	var s := _scenario([
+		{"do": "place", "actor": "player2", "at": [42]},
+		{"do": "walk_to", "actor": "car", "to": [10, 20]},
+		{"do": "fly_route", "actor": "car", "points": [[0, 0, 0], [1, 0, 1]]},
+		{"do": "run_to", "actor": "player2", "points": []},
+		{"do": "run_to", "actor": "player1", "points": [[0, 0], [1, 2, 3, 4]]},
+	])
+	var e := " | ".join(s.errors())
+	for bit in ["at must be [x, z] or [x, y, z]", "walk_to moves a person", "fly_route moves the helicopter", "run_to points is empty", "points must each be"]:
+		assert_str(e).contains(bit)
+	assert_array(_scenario([{"do": "drive_route", "points": [[0, 0], [5, 5]]}, {"do": "fly_route", "actor": "helicopter", "points": [[0, 0], [5, 5]]}]).errors()).is_empty()
+
+
+## Review on #397: a local scripted run keeps the scenario's own speed.
+func test_a_local_run_keeps_its_speed() -> void:
+	var r := _runner(_scenario([]))
+	var p: StickPlayer = auto_free(StickPlayer.new())
+	r.world.add_child(p)
+	r.world.set("_player", p)
+	r._do({"do": "run_to", "actor": "player1", "speed_mps": 1.0, "to": [0, 0, -10]})
+	r._physics_process(0.016)
+	assert_float(p.scripted_speed_mps).is_equal(1.0)
+
+
+## Review on #397: a car rolling backward at a route's end is held, not braked (brake on a
+## car that is still or reversing is the reverse control).
+func test_a_car_rolling_backward_is_held_not_braked() -> void:
+	var s := _scenario([{"do": "drive_route", "points": [[0, 0]], "speed_kph": 20}, {"do": "wait", "s": 10.0}])
+	var r := _runner(s)
+	var car: CoastingCar = auto_free(CoastingCar.new())
+	r.world._car = car
+	r.add_child(car)
+	car.kph = -2.0
+	r._physics_process(1.0 / 60.0)
+	car.override_brake = -1.0
+	car.override_hold = false
+	r._physics_process(1.0 / 60.0)
+	assert_float(car.override_brake).is_equal(-1.0)
+	assert_bool(car.override_hold).is_true()
+
+
+## Review on #397: the run does not finish while a still is waiting for its frame.
+func test_finished_waits_for_a_still_in_flight() -> void:
+	var r := _runner(_scenario([{"do": "wait", "s": 0.1}], [], {"length_s": 0.05}))
+	r.stills_dir = ProjectSettings.globalize_path("user://test_stills_%d" % Time.get_ticks_usec())
+	var done := [false]
+	r.finished.connect(func() -> void: done[0] = true)
+	r._save_still("x")
+	r.t = 1.0
+	r.set_process(true)
+	r._process(0.016)
+	assert_bool(done[0]).is_false()
+	RenderingServer.frame_post_draw.emit()  # headless runs draw no frames: the draw, by hand
+	await get_tree().process_frame
+	assert_bool(done[0]).is_true()

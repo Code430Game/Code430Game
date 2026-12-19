@@ -417,6 +417,13 @@ func reset_facing(local_yaw: float = NAN) -> void:
 ## stick (ZERO stands still), running or walking; INF hands control back to the stick.
 var scripted_wish: Vector3 = Vector3.INF
 var scripted_run: bool = true
+var scripted_speed_mps: float = NAN  # a scenario's own speed; NAN uses the run or walk speed
+
+
+## The way the character faces, world yaw: on foot the body mesh turns, not this node, so a
+## camera that follows the player from behind needs this (the scenario camera's follow).
+func facing_yaw() -> float:
+	return _body_mesh.global_rotation.y if _body_mesh != null else global_rotation.y
 
 
 func _move(delta: float) -> void:
@@ -449,7 +456,7 @@ func _move(delta: float) -> void:
 	var speed := config.run_speed_mps if runs(Input.is_action_pressed("sprint"), left_stick_tilt(), config.run_stick_tilt) else config.walk_speed_mps
 	if scripted_wish != Vector3.INF:  # a scenario moves the player (add-trailer-scenarios)
 		wish = scripted_wish if stuck_s <= 0.0 and tumble_s <= 0.0 else Vector3.ZERO
-		speed = config.run_speed_mps if scripted_run else config.walk_speed_mps
+		speed = scripted_speed_mps if not is_nan(scripted_speed_mps) else (config.run_speed_mps if scripted_run else config.walk_speed_mps)
 	if crouching:
 		speed = config.walk_speed_mps * config.crouch_speed_share
 	if is_low_health():

@@ -178,6 +178,8 @@ var _road_label: String = ""
 var _road_label_next: float = 0.0
 var _open_map_on_start: bool = false
 var _map_pick: String = ""  # --map-pick=kind[,n]: open that kind in the legend and pick place n
+## Arguments parsed before the command line's (the scenario player's, add-trailer-scenarios).
+var extra_args: PackedStringArray = PackedStringArray()
 var _go_to_pick: String = ""  # --go-to=kind[,n]: the legend's "Go to" on place n of that kind (turns on Tester options for the run)
 
 
@@ -191,6 +193,9 @@ func _ready() -> void:
 	_world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_camera.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_graph_view.process_mode = Node.PROCESS_MODE_PAUSABLE
+	# A scenario's own arguments first (set before the testbed enters the tree, parsed here once
+	# its nodes exist), then the command line's, which win.
+	_parse_args(extra_args)
 	_parse_args(OS.get_cmdline_user_args())
 	_reset_ring = HoldRing.new()
 	_reset_ring.name = "ResetRing"

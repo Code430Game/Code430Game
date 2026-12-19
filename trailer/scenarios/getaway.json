@@ -14,7 +14,7 @@
     "dystopia",
     "clean"
   ],
-  "length_s": 80,
+  "length_s": 95,
   "steps": [
     {
       "do": "exit_vehicle"
@@ -97,6 +97,11 @@
           -470.5,
           74,
           777
+        ],
+        [
+          -536.5,
+          74,
+          779.5
         ]
       ],
       "wait": true

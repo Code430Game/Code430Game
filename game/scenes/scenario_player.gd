@@ -70,7 +70,7 @@ func _play() -> void:
 	var extra := scenario.args()
 	if _style != "":
 		extra.append("--tone=" + _style)
-	bed.call("_parse_args", extra)
+	bed.set("extra_args", extra)  # parsed in the testbed's _ready, once its nodes exist
 	add_child(bed)
 	var deadline := Time.get_ticks_msec() + LOAD_TIMEOUT_MS
 	while not bool(bed.get("map_loaded")) and Time.get_ticks_msec() < deadline:
@@ -100,7 +100,8 @@ func _play() -> void:
 	while settle < SETTLE_MAX_S and (settle < limit or (not _dry_run and streamer != null and streamer.is_busy())):
 		await get_tree().process_frame
 		settle += get_process_delta_time()
-	_write_sidecar({"scenario": scenario.id(), "style": _style, "cast_version": _cast_version, "start_frame": Engine.get_frames_drawn(), "fps": 60})
+	if not _write_sidecar({"scenario": scenario.id(), "style": _style, "cast_version": _cast_version, "start_frame": Engine.get_frames_drawn(), "fps": 60}):
+		return
 	runner.finished.connect(_done)
 	runner.start()
 	print("scenario: %s (%s) playing from frame %d" % [scenario.id(), _style if _style != "" else "live", Engine.get_frames_drawn()])
@@ -108,8 +109,8 @@ func _play() -> void:
 
 func _done() -> void:
 	print("scenario: %s done at %.1f s, %d stills" % [scenario.id(), runner.t, runner.stills().size()])
-	_write_sidecar({"end_frame": Engine.get_frames_drawn()})
-	_quit(0)
+	if _write_sidecar({"end_frame": Engine.get_frames_drawn()}):
+		_quit(0)
 
 
 ## Quits; if the engine has not exited after QUIT_GRACE_S (it can hang mid-bust, with the
@@ -124,14 +125,19 @@ func _quit(code: int) -> void:
 	get_tree().quit(code)
 
 
-func _write_sidecar(extra: Dictionary) -> void:
+## Writes the sidecar when one was asked for; false (and the run fails) when it can't be: the
+## clip step finds renders by their sidecars.
+func _write_sidecar(extra: Dictionary) -> bool:
 	if _sidecar == "":
-		return
+		return true
 	_sidecar_data.merge(extra, true)
 	var f := FileAccess.open(_sidecar, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(_sidecar_data))
-		f.close()
+	if f == null:
+		_fail("can't write the sidecar %s (%s)" % [_sidecar, error_string(FileAccess.get_open_error())])
+		return false
+	f.store_string(JSON.stringify(_sidecar_data))
+	f.close()
+	return true
 
 
 func _fail(why: String) -> void:

@@ -33,6 +33,10 @@ const ACTIONS := {
 const EVENTS: PackedStringArray = ["busted", "route_done", "arrived"]
 ## Actors a step or the camera can name.
 const ACTORS: PackedStringArray = ["player1", "player2", "car", "helicopter"]
+## Actions that move a person: only a player role may carry them out.
+const PLAYER_ACTIONS: PackedStringArray = ["walk_to", "run_to", "turn", "carry_item", "interact"]
+## Routes that always move one vehicle, whatever actor they name.
+const ROUTE_ACTORS := {"fly_route": "helicopter", "drive_route": "car"}
 
 var data: Dictionary = {}
 var path: String = ""
@@ -119,6 +123,20 @@ func errors() -> PackedStringArray:
 			out.append("%s: unknown event %s" % [at, d.get("event")])
 		if action in ["walk_to", "run_to"] and not (d.has("to") or d.has("points")):
 			out.append("%s: %s needs to or points" % [at, action])
+		if action in ["walk_to", "run_to"] and d.has("points") and (d["points"] as Array).is_empty():
+			out.append("%s: %s points is empty" % [at, action])
+		if action in PLAYER_ACTIONS and d.has("actor") and not str(d["actor"]) in TrailerCast.ROLES:
+			out.append("%s: %s moves a person (player1 or player2), not %s" % [at, action, d["actor"]])
+		if ROUTE_ACTORS.has(action) and d.has("actor") and str(d["actor"]) != ROUTE_ACTORS[action]:
+			out.append("%s: %s moves the %s, not %s" % [at, action, ROUTE_ACTORS[action], d["actor"]])
+		for key in ["at", "to", "face"]:
+			if d.has(key) and not is_point(d[key]):
+				out.append("%s: %s must be [x, z] or [x, y, z]" % [at, key])
+		if d.get("points") is Array:
+			for p: Variant in d["points"]:
+				if not is_point(p):
+					out.append("%s: points must each be [x, z] or [x, y, z]" % at)
+					break
 		if action in ["fly_route", "drive_route"] and (d.get("points", []) as Array).size() < 2:
 			out.append("%s: a route needs two points or more" % at)
 	var last := -1.0
@@ -142,6 +160,16 @@ func errors() -> PackedStringArray:
 			if c.has(name) and not str(c[name]) in ACTORS:
 				out.append("%s: unknown actor %s" % [at, c[name]])
 	return out
+
+
+## [x, z] or [x, y, z] of numbers.
+static func is_point(v: Variant) -> bool:
+	if not v is Array or (v as Array).size() < 2 or (v as Array).size() > 3:
+		return false
+	for n: Variant in v:
+		if not (n is float or n is int):
+			return false
+	return true
 
 
 static func vec3(v: Variant, fallback: Vector3 = Vector3.ZERO) -> Vector3:

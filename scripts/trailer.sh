@@ -33,11 +33,15 @@ if [ "$MODE" = "clips" ]; then
     [ -f "$base.avi" ] || continue
     read -r start end < <(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["start_frame"], d.get("end_frame", 10**9))' "$sidecar")
     clip="$OUT/clips/$(basename "$base").mp4"
+    rm -f "$OUT/clips/.done"
     ffmpeg -v error -y -i "$base.avi" -vf "trim=start_frame=$start:end_frame=$end,setpts=PTS-STARTPTS" \
       -af "atrim=start=$(python3 -I -c "print($start/60)"):end=$(python3 -I -c "print($end/60)"),asetpts=PTS-STARTPTS" \
       -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -c:a aac -b:a 192k "$clip"
     echo "$clip"
   done
+  # Written only once every clip converted (set -e stops at a failed ffmpeg), so a build that
+  # resumes after a failure converts again instead of trusting a half-filled clips/.
+  touch "$OUT/clips/.done"
   exit 0
 fi
 [ "$MODE" = "render" ] || usage
@@ -56,6 +60,8 @@ render() {
   local style_arg=()
   [ -n "$style" ] && style_arg=(--style="$style")
   echo "rendering $name ($tag)..."
+  # A sidecar left by an earlier render would pass the completion check below for this one.
+  rm -f "$base.json"
   if ! HOME="$ROOT/.codex-home" perl -e 'alarm shift; exec @ARGV' "$TIMEOUT_S" \
     "$GODOT" --windowed --path game --write-movie "$base.avi" --fixed-fps 60 \
     res://scenes/scenario_player.tscn -- --scenario="../trailer/scenarios/$name.json" ${style_arg[@]+"${style_arg[@]}"} \

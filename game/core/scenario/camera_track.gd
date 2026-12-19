@@ -51,7 +51,9 @@ static func _key(k: Dictionary, resolve: Callable, t: float = 0.0) -> Dictionary
 	if k.has("follow"):
 		var n: Node3D = resolve.call(str(k["follow"]))
 		if n != null:
-			var yaw := Basis(Vector3.UP, n.global_rotation.y)
+			# A player on foot turns its body, not its root; vehicles and the stand-in turn their root.
+			var heading: float = n.call("facing_yaw") if n.has_method("facing_yaw") else n.global_rotation.y
+			var yaw := Basis(Vector3.UP, heading)
 			pos = n.global_position + yaw * Scenario.vec3(k.get("offset"), Vector3(0.0, 3.0, 8.0))
 	var look := Scenario.vec3(k.get("look"))
 	if k.has("look_at"):

@@ -83,3 +83,24 @@ func test_the_trailer_cast_list_keeps_the_rule() -> void:
 	var casts := TrailerCast.load_list(ProjectSettings.globalize_path(CAST_FILE))
 	for v: String in casts:
 		assert_array(Array(TrailerCast.errors(casts[v]))).override_failure_message(v).is_empty()
+
+
+## Review on #397: a cast list that doesn't read is reported, never overwritten.
+func test_an_unreadable_cast_list_is_not_overwritten() -> void:
+	var file := ProjectSettings.globalize_path("user://test_cast_broken_%d.json" % Time.get_ticks_usec())
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	f.store_string("{\"casts\": {\"0.5.0\": ")
+	f.close()
+	var got := [null]
+	assert_error(func() -> void: got[0] = TrailerCast.for_version(file, "0.6.0")).is_push_error("trailer cast list %s does not read as JSON; fix it (git restore) before casting 0.6.0" % file)
+	assert_dict(got[0]).is_empty()
+	assert_str(FileAccess.get_file_as_string(file)).is_equal("{\"casts\": {\"0.5.0\": ")
+	DirAccess.remove_absolute(file)
+
+
+## Review on #397: a cast that can't be written is not used.
+func test_a_cast_that_cant_be_saved_is_refused() -> void:
+	var file := ProjectSettings.globalize_path("user://no_such_dir_%d/cast.json" % Time.get_ticks_usec())
+	var got := [null]
+	assert_error(func() -> void: got[0] = TrailerCast.for_version(file, "0.6.0")).is_push_error("trailer cast list %s not written (%s): 0.6.0 not recorded" % [file, "File not found"])
+	assert_dict(got[0]).is_empty()

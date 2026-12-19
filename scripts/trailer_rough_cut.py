@@ -13,6 +13,10 @@ ap.add_argument("out")
 ap.add_argument("--vo", default="")
 ap.add_argument("--logo", default="", help="the end card video (trailer_logo.py); else a plain title")
 a = ap.parse_args()
+# Absolute paths: the concat list is read from parts/, and a relative logo would be taken for a
+# scenario clip by style_changes.
+a.out = os.path.abspath(a.out)
+a.logo = os.path.abspath(a.logo) if a.logo else ""
 W = os.path.join(os.path.dirname(a.out), "parts")
 os.makedirs(W, exist_ok=True)
 FF = "ffmpeg"  # on PATH
@@ -75,10 +79,13 @@ def arrest_photo(stamp):
 
 
 def ev(name, word):
-    """When `word` (a step, or "busted") first shows in a render's log, in clip time."""
+    """When `word` (a step, or "busted") first shows in a render's log, in clip time. An event
+    wait logs "<word> happened" or "<word> timed out"; only the first counts."""
     for line in open(os.path.join(a.clips, "..", name + ".log")):
         f = line.split()
         if len(f) >= 3 and f[0] == "scenario:" and f[2] == word:
+            if "timed" in f[3:4]:
+                continue
             return float(f[1])
     raise SystemExit(f"{name}: no {word} in its log")
 

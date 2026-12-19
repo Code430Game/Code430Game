@@ -84,7 +84,9 @@
       "items": {
         "type": "number"
       },
-      "description": "[x, y, z] in metres, or [x, z] on the ground."
+      "description": "[x, y, z] in metres, or [x, z] on the ground.",
+      "minItems": 2,
+      "maxItems": 3
     },
     "step": {
       "type": "object",
@@ -251,7 +253,325 @@
           "type": "boolean",
           "description": "exit_vehicle: out through the driver's door (the get-out move)"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "wait"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "s"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "until"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "event"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "set_style"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "style"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "set_time"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "hour"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "place"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor",
+              "at"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "turn"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor",
+              "face"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "fly_route"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "points"
+            ],
+            "properties": {
+              "actor": {
+                "const": "helicopter"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "drive_route"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "points"
+            ],
+            "properties": {
+              "actor": {
+                "const": "car"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "walk_to"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "to"
+                ]
+              },
+              {
+                "required": [
+                  "points"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "run_to"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "to"
+                ]
+              },
+              {
+                "required": [
+                  "points"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "carry_item"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "mission",
+              "actor"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "start_mission"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "mission"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "interact"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "radio"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "station"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "wanted"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stars"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "place_officer"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "at"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "still"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name"
+            ]
+          }
+        }
+      ],
+      "description": "Each action's own inputs are required (the same list as Scenario.ACTIONS); actors are limited to the roles an action can move."
     },
     "key": {
       "type": "object",

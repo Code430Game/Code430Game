@@ -30,24 +30,38 @@ step() { echo "== $1 $(date +%T)"; }
 
 step voice
 VC="${CODE430_VOICE_CACHE:-$HOME/.cache/code430-voice}"; mkdir -p "$VC/model"
-[ -x "$VC/venv/bin/python" ] || { python3 -m venv "$VC/venv" && "$VC/venv/bin/pip" -q install kokoro-onnx soundfile; }
+# .installed is written only after pip succeeds: a venv whose install failed is retried.
+[ -f "$VC/venv/.installed" ] || { python3 -m venv "$VC/venv" && "$VC/venv/bin/pip" -q install kokoro-onnx soundfile && touch "$VC/venv/.installed"; }
 for f in kokoro-v1.0.onnx voices-v1.0.bin; do
   [ -s "$VC/model/$f" ] || curl -fsSL -A "code430-voice-build/0.1" -o "$VC/model/$f" \
     "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"
 done
 VO="$OUT/voice"; mkdir -p "$VO"
-[ -s "$VO/parts/line-01.wav" ] || "$VC/venv/bin/python" -I trailer/voice/make_voice.py \
-  trailer/voice/script.json "$VC/model" "$VO/trailer-voice.mp3" "$VO/parts"
+# .done is written only after every line is made, so a run that stopped part way makes them again.
+if [ ! -f "$VO/.done" ]; then
+  "$VC/venv/bin/python" -I trailer/voice/make_voice.py \
+    trailer/voice/script.json "$VC/model" "$VO/trailer-voice.mp3" "$VO/parts"
+  touch "$VO/.done"
+fi
 
 step render
 SCENES=()
 for f in trailer/scenarios/*.json; do SCENES+=("$(basename "$f" .json)"); done
+# A scene is done when every render it makes (one per style, or one "live") has its video and
+# a sidecar with an end frame: an interrupted render, or one style of three, is rendered again.
+rendered() {
+  local s=$1 tags
+  tags=$(python3 -I -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1])).get("styles", [])) or "live")' "trailer/scenarios/$s.json")
+  for t in $tags; do
+    [ -s "$OUT/$s-$t.avi" ] && grep -q '"end_frame"' "$OUT/$s-$t.json" 2>/dev/null || return 1
+  done
+}
 TODO=()
 for s in "${SCENES[@]}"; do
-  if [ "$FRESH" = 1 ] || ! ls "$OUT/$s"-*.avi >/dev/null 2>&1; then TODO+=("$s"); fi
+  if [ "$FRESH" = 1 ] || ! rendered "$s"; then TODO+=("$s"); fi
 done
 [ ${#TODO[@]} -eq 0 ] || bash scripts/trailer.sh render "$VERSION" "${TODO[@]}"
-if [ ${#TODO[@]} -gt 0 ] || [ ! -d "$OUT/clips" ]; then bash scripts/trailer.sh clips "$VERSION" >/dev/null; fi
+if [ ${#TODO[@]} -gt 0 ] || [ ! -f "$OUT/clips/.done" ]; then bash scripts/trailer.sh clips "$VERSION" >/dev/null; fi
 
 step radio
 # The station the intro's dial tunes through (Hilltop); the radio only plays while driving.

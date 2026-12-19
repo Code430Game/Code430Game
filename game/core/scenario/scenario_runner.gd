@@ -93,6 +93,7 @@ func _on_busted() -> void:
 	var p: Node = world.get("_player")
 	if p != null and "scripted_wish" in p:
 		p.set("scripted_wish", Vector3.INF)
+		p.set("scripted_speed_mps", NAN)
 
 
 ## Starts a story mission: from the beginning, or at `objective` (its id) with the item lying
@@ -284,7 +285,10 @@ func _process(delta: float) -> void:
 		log_line("camera %s | %s" % [_cam.global_position.round() if _cam != null else Vector3.ZERO, ", ".join(where)])
 	if t >= scenario.length_s() or _all_done():
 		playing = false
-		finished.emit()
+		if _pending_stills > 0:
+			_finish_after_stills = true  # _save_still emits once the last one is written
+		else:
+			finished.emit()
 
 
 func _physics_process(delta: float) -> void:
@@ -395,7 +399,7 @@ func _do(s: Dictionary) -> void:
 			var run := str(s["do"]) == "run_to"
 			var goals := _points(s["points"]) if s.has("points") else PackedVector3Array([Scenario.vec3(s["to"])])
 			if actor == scenario.plays_as():
-				_routes[actor] = {"kind": "local_foot", "points": goals, "i": 0, "run": run}
+				_routes[actor] = {"kind": "local_foot", "points": goals, "i": 0, "run": run, "mps": float(s.get("speed_mps", NAN))}
 			else:
 				_partner_body(actor)
 				var mps := float(s.get("speed_mps", RUN_MPS if run else WALK_MPS))
@@ -622,6 +626,7 @@ func _step_local_foot(r: Dictionary, delta: float = 0.0) -> void:
 	r["i"] = i
 	if i >= pts.size():
 		p.set("scripted_wish", Vector3.INF)
+		p.set("scripted_speed_mps", NAN)
 		r["done"] = true
 		return
 	var wish := Vector3(pts[i].x - here.x, 0.0, pts[i].z - here.z).normalized()
@@ -639,6 +644,7 @@ func _step_local_foot(r: Dictionary, delta: float = 0.0) -> void:
 		wish = (side * 0.85 + wish * 0.15).normalized()
 	p.set("scripted_wish", wish)
 	p.set("scripted_run", bool(r["run"]))
+	p.set("scripted_speed_mps", float(r.get("mps", NAN)))
 
 
 ## Steers the car to each waypoint in turn at the route's speed, then stops there.
@@ -668,15 +674,16 @@ func _step_drive(r: Dictionary) -> void:
 		car.set("override_brake", 0.4)
 
 
-## A stopped drive: brake to a stop, then the handbrake (brake alone reverses a still car),
-## so the car stays where the route left it, driver or not.
+## A stopped drive: brake while rolling forward, else the handbrake, so the car stays where
+## the route left it, driver or not. Brake alone on a car that is still or rolling backward is
+## the reverse control (PlaceholderCar), so it is only used for forward motion.
 func _hold_car() -> void:
 	var car: Node3D = world.get("_car")
 	if car == null:
 		return
-	var speed := absf(float(car.call("speed_kph"))) if car.has_method("speed_kph") else 0.0
+	var forward_kph := float(car.call("forward_speed")) * 3.6 if car.has_method("forward_speed") else 0.0
 	car.set("override_throttle", 0.0)
-	if speed > 1.0:
+	if forward_kph > 1.0:
 		car.set("override_brake", 1.0)
 	else:
 		car.set("override_hold", true)
@@ -698,14 +705,27 @@ func _anchor() -> void:
 	world.set("scenario_anchors", anchors)
 
 
+var _pending_stills := 0
+var _finish_after_stills := false
+
+
+## Saves the frame once it is drawn (read in _process, the texture still holds the frame
+## before: a set_style or camera_hold just before a still would not show). `finished` waits
+## for any still in flight, so the player does not quit before the PNG is written.
 func _save_still(name: String) -> void:
 	if stills_dir == "":
 		return
+	_pending_stills += 1
+	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(stills_dir)
 	var img := get_viewport().get_texture().get_image()
 	var file := stills_dir.path_join("%s.png" % name)
 	if img != null and img.save_png(file) == OK:
 		_stills.append(file)
+	_pending_stills -= 1
+	if _pending_stills == 0 and _finish_after_stills:
+		_finish_after_stills = false
+		finished.emit()
 
 
 var lines: PackedStringArray = PackedStringArray()
