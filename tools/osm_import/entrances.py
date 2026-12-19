@@ -1,5 +1,9 @@
 """Place entrances after house hints, storefronts and garages have been built.
 
+A door mapped in OpenStreetMap (`entrance=*` on a node on the footprint's outline) wins over
+every inferred placement; only a hand override beats it. Buildings with no mapped door fall
+back to the house hint, then the widest storefront, then the wall facing the nearest street.
+
 Measure wall spans on the exported outer ring. Garage cuts take precedence over doors,
 which take precedence over storefront bays. Keep the uncovered parts of a lower-priority
 span so the whole opening remains reserved for the facade pass.
@@ -11,6 +15,7 @@ import logging
 import math
 from collections import defaultdict
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from shapely import STRtree, get_parts, union_all
 from shapely.geometry import LineString, Point, Polygon
@@ -21,6 +26,7 @@ from osm_import.garages import DEFAULTS as GARAGE_DEFAULTS
 from osm_import.garages import Garage
 from osm_import.graph import RoadGraph
 from osm_import.houses import FACING_MIN_COS, PARTY_GAP_M, party_walls
+from osm_import.osm_data import BBox
 from osm_import.storefronts import Bay
 
 log = logging.getLogger(__name__)
@@ -35,8 +41,76 @@ ENTRANCE_HALF_M = 0.6
 PLACEMENT_DECIMALS = 6
 PLACEMENT_SCALE = 10**PLACEMENT_DECIMALS
 KINDS = ("garage_portal", "entrance", "storefront")  # in order of precedence
-SOURCES = ("house_hint", "storefront", "street", "override")
+SOURCES = ("osm", "house_hint", "storefront", "street", "override")
+# A mapped door this close to a wall is on it (OSM doors are vertices of the outline, but
+# some are drawn a little off it).
+OSM_SNAP_M = 1.5
+# Which mapped doors can be a building's main entrance, best first. Others (emergency,
+# exit, staircase, garage, service, no) are not the door a player walks in by.
+OSM_ENTRANCE_RANK = {"main": 0, "yes": 1, "home": 1, "shop": 1, "secondary": 2}
 Span = tuple[int, float, float, str]
+
+
+@dataclass(frozen=True)
+class MappedDoor:
+    """An `entrance=*` node from OpenStreetMap, in local metres."""
+
+    osm_id: int
+    x: float
+    z: float
+    kind: str
+
+
+def entrances_query(bbox: BBox) -> str:
+    """Every node tagged `entrance` in the bbox, with its tags."""
+    return f'[out:json][timeout:180];node["entrance"]({bbox.overpass()});out body;'
+
+
+def mapped_doors(payload: dict, proj) -> list[MappedDoor]:
+    """The usable mapped doors in an Overpass payload, in local metres, sorted by OSM id."""
+    doors = []
+    for el in payload.get("elements", []):
+        kind = (el.get("tags") or {}).get("entrance", "")
+        if el.get("type") != "node" or kind not in OSM_ENTRANCE_RANK:
+            continue
+        x, z = proj.to_local(el["lat"], el["lon"])
+        doors.append(MappedDoor(int(el["id"]), x, z, kind))
+    return sorted(doors, key=lambda d: d.osm_id)
+
+
+def _osm_entrance(
+    walls: list[LineString],
+    doors: list[MappedDoor],
+    portals: list[Span],
+    shared,
+) -> tuple[int, float, MappedDoor] | None:
+    """The best mapped door that lands on an outside wall with room for it, or None.
+
+    Each door snaps to its nearest wall. A door on a shared wall or in a garage opening is
+    skipped; one too close to a corner slides along the wall until it fits.
+    """
+    best = None
+    for door in doors:
+        p = Point(door.x, door.z)
+        edge = min(range(len(walls)), key=lambda i: (walls[i].distance(p), i))
+        wall = walls[edge]
+        if wall.distance(p) > OSM_SNAP_M or wall.length < 2 * ENTRANCE_HALF_M:
+            continue
+        offset = min(max(wall.project(p), ENTRANCE_HALF_M), wall.length - ENTRANCE_HALF_M)
+        blocked = [(lo, hi) for i, lo, hi, _ in portals if i == edge]
+        blocked += _shared_spans(wall, shared)
+        if not _door_fits(wall.length, offset, blocked):
+            continue
+        score = (OSM_ENTRANCE_RANK[door.kind], door.osm_id)
+        if best is None or score < best[0]:
+            best = (score, edge, offset, door)
+    return best[1:] if best is not None else None
+
+
+def _nearest_class(point: Point, streets: list[tuple[LineString, str]]) -> str:
+    if not streets:
+        return ""
+    return min(streets, key=lambda s: (s[0].distance(point), s[1]))[1]
 
 
 def _street_indexes(graph: RoadGraph) -> list[tuple[STRtree, list[str]]]:
@@ -241,9 +315,12 @@ def build_entrances(
     bays: list[Bay],
     garages: list[Garage],
     overrides: dict,
+    doors: list[MappedDoor] | None = None,
 ) -> dict:
     """Set each building's optional entrance and reserved wall spans and return report counts."""
     street_indexes = _street_indexes(graph)
+    doors = doors or []
+    door_index = STRtree([Point(d.x, d.z) for d in doors])
     corridors = _garage_corridors(garages)
     bays_by_building = defaultdict(list)
     for bay in bays:
@@ -282,12 +359,25 @@ def build_entrances(
                 if len(near_streets):
                     streets = [(tree.geometries[i], classes[i]) for i in near_streets]
                     break
-            if streets:
-                near = [
-                    (j, footprints[j])
-                    for j in neighbours.query(footprint.buffer(PARTY_GAP_M))
-                    if j != idx
-                ]
+            near = [
+                (j, footprints[j])
+                for j in neighbours.query(footprint.buffer(PARTY_GAP_M))
+                if j != idx
+            ]
+            candidates = [
+                doors[i]
+                for i in door_index.query(
+                    footprint.exterior, predicate="dwithin", distance=OSM_SNAP_M
+                )
+            ]
+            if candidates:
+                shared = union_all([poly.buffer(PARTY_GAP_M) for _, poly in near])
+                found = _osm_entrance(walls, candidates, portals, shared)
+                if found is not None:
+                    edge, offset, _ = found
+                    placement = (edge, offset, "osm")
+                    b.entrance_road_class = _nearest_class(walls[edge].interpolate(offset), streets)
+            if streets and placement is None:
                 if b.house and walls[b.house["front_edge"]].length > 0:
                     # The hint may sit on a shared wall when neighbours cover every side.
                     edge = b.house["front_edge"]

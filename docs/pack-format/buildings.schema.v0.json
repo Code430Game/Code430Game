@@ -52,7 +52,7 @@
               "point": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
               "edge": {"type": "integer", "minimum": 0},
               "outward": {"type": "array", "items": {"type": "number", "minimum": -1, "maximum": 1}, "minItems": 2, "maxItems": 2},
-              "source": {"enum": ["house_hint", "storefront", "street", "override"]}
+              "source": {"enum": ["osm", "house_hint", "storefront", "street", "override"]}
             }
           },
           "reserved": {

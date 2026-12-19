@@ -40475,6 +40475,11 @@
     "kind": "file",
     "layer": "storefronts",
     "path": "storefronts.json"
+   },
+   {
+    "kind": "file",
+    "layer": "entrances",
+    "path": "entrances.json"
    }
   ],
   "units": "metres, x east, y up, z south"

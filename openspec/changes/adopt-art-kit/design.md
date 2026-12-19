@@ -77,6 +77,22 @@
   Corners get corner pieces, and roofs are kit roof pieces or our generated roof on the kit
   palette.
 
+## Mapped doors first (added 2026-12-19)
+
+The human, 2026-12-19: OSM doors should be the default, which is the reason for having door
+data at all. The importer downloads `node["entrance"]` for the bbox, a layer of its own, because
+the buildings query returns outlines without their nodes' tags. Each usable door snaps to the
+nearest wall of a building within 1.5 m; the best by kind (`main`, then `yes`/`home`/`shop`, then
+`secondary`) and then by OSM id wins. A door too near a corner slides along the wall until the
+1.2 m opening fits; one on a shared wall or a garage opening is skipped. The road class for the
+facade style comes from the street nearest the door.
+
+Coverage is thin: Centretown had 251 entrance nodes on 2026-12-19 (164 `yes`, 68 `main`) for
+13,322 buildings, so most buildings still get the inferred door. Mapping more doors in OSM
+improves the game directly. The proving ground maps a `main` door on every apartment block and
+an `emergency` and a `yes` door on the hospital. House yards still draw their path to the
+house hint's door; a mapped door elsewhere on a house leaves that path, a follow-up for 4.4a.
+
 ## Facade styles from OSM (added 2026-12-10)
 OSM rarely says what a facade looks like. In the cached Centretown extract (13,321 buildings)
 `building:material` is on 140, `building:colour` on 121, `heritage` on 21 and `start_date` on

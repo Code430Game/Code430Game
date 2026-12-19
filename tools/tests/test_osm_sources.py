@@ -9,6 +9,7 @@ from osm_import import __main__ as importer
 from osm_import.__main__ import main
 from osm_import.bridges import bridges_query
 from osm_import.buildings import buildings_query
+from osm_import.entrances import entrances_query
 from osm_import.fetch import _cache_paths, overpass_query
 from osm_import.osm_data import BBox
 from osm_import.parking import parking_query
@@ -28,6 +29,7 @@ LAYERS = [
     "vegetation",
     "services",
     "storefronts",
+    "entrances",
 ]
 
 
@@ -43,6 +45,7 @@ def _cache(cache: Path, bbox: BBox) -> None:
         vegetation_query(bbox),
         services_query(bbox),
         storefronts_query(bbox),
+        entrances_query(bbox),
     ]
     cache.mkdir()
     for n, (layer, query) in enumerate(zip(LAYERS, queries, strict=True)):
