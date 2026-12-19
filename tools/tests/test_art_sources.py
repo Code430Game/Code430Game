@@ -58,3 +58,67 @@ def test_every_locked_source_has_its_receipts() -> None:
         receipt = "## Receipt" in (folder / "SOURCE.md").read_text(encoding="utf-8")
         assert (folder / "License.txt").exists() or receipt, s["folder"]
         assert set(s["files"]) <= set(art_sources.expected_hashes(folder)), s["folder"]
+
+
+class _Reply(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def test_a_timed_out_download_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+
+    def urlopen(req, timeout):
+        calls.append(req)
+        if len(calls) < 3:
+            raise art_sources.urllib.error.URLError(TimeoutError("handshake timed out"))
+        return _Reply(b"zip")
+
+    monkeypatch.setattr(art_sources.urllib.request, "urlopen", urlopen)
+    source = {"folder": "f", "repo": "o/r", "tag": "t", "asset": "a.zip"}
+    assert art_sources.download(source, attempts=4, wait_s=0.0) == b"zip"
+    assert len(calls) == 3
+
+
+def test_a_missing_asset_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+
+    def urlopen(req, timeout):
+        calls.append(req)
+        raise art_sources.urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+
+    monkeypatch.setattr(art_sources.urllib.request, "urlopen", urlopen)
+    source = {"folder": "f", "repo": "o/r", "tag": "t", "asset": "a.zip"}
+    with pytest.raises(art_sources.urllib.error.HTTPError):
+        art_sources.download(source, attempts=4, wait_s=0.0)
+    assert len(calls) == 1
+
+
+def test_it_gives_up_after_the_last_attempt(monkeypatch: pytest.MonkeyPatch) -> None:
+    def urlopen(req, timeout):
+        raise TimeoutError("read timed out")
+
+    monkeypatch.setattr(art_sources.urllib.request, "urlopen", urlopen)
+    source = {"folder": "f", "repo": "o/r", "tag": "t", "asset": "a.zip"}
+    with pytest.raises(TimeoutError):
+        art_sources.download(source, attempts=2, wait_s=0.0)
+
+
+def test_a_truncated_body_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+
+    class _Short(_Reply):
+        def read(self, *a):
+            raise art_sources.http.client.IncompleteRead(b"zi", 1)
+
+    def urlopen(req, timeout):
+        calls.append(req)
+        return _Short(b"") if len(calls) == 1 else _Reply(b"zip")
+
+    monkeypatch.setattr(art_sources.urllib.request, "urlopen", urlopen)
+    source = {"folder": "f", "repo": "o/r", "tag": "t", "asset": "a.zip"}
+    assert art_sources.download(source, attempts=4, wait_s=0.0) == b"zip"
+    assert len(calls) == 2
