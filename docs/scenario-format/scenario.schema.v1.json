@@ -1,0 +1,639 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Code430Game/Code430Game/docs/scenario-format/scenario.schema.v1.json",
+  "title": "Code 430 trailer scenario",
+  "description": "A scripted scene (add-trailer-scenarios): where it starts, the goals its actors carry out, and a camera track. Rendered by game/scenes/scenario_player.tscn.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "length_s",
+    "steps",
+    "camera"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "args": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^--"
+      },
+      "description": "Testbed command-line arguments: --pack, --spawn, --drive, --time, --weather, --traffic..."
+    },
+    "styles": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "clean",
+          "gritty",
+          "dystopia"
+        ]
+      },
+      "description": "One render per style; empty when the scenario switches style live."
+    },
+    "plays_as": {
+      "enum": [
+        "player1",
+        "player2"
+      ],
+      "description": "Which of the version's cast (trailer/cast.json) the player is dressed as (default player1)."
+    },
+    "length_s": {
+      "type": "number",
+      "description": "The render stops by then, in seconds of game time, even if steps remain."
+    },
+    "settle_s": {
+      "type": "number",
+      "description": "Seconds to let the world stream in at the first camera key before playing (default 3)."
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "camera": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/key"
+      }
+    }
+  },
+  "$defs": {
+    "actor": {
+      "enum": [
+        "player1",
+        "player2",
+        "car",
+        "helicopter"
+      ]
+    },
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "[x, y, z] in metres, or [x, z] on the ground.",
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "do"
+      ],
+      "properties": {
+        "do": {
+          "enum": [
+            "wait",
+            "until",
+            "set_style",
+            "set_time",
+            "place",
+            "turn",
+            "fly_route",
+            "drive_route",
+            "walk_to",
+            "run_to",
+            "radio",
+            "radio_skip",
+            "wanted",
+            "place_officer",
+            "enter_vehicle",
+            "exit_vehicle",
+            "still",
+            "camera_hold",
+            "carry_item",
+            "start_mission",
+            "interact"
+          ]
+        },
+        "s": {
+          "type": "number",
+          "description": "wait: seconds."
+        },
+        "event": {
+          "enum": [
+            "busted",
+            "route_done",
+            "arrived"
+          ],
+          "description": "until: what to wait for."
+        },
+        "timeout_s": {
+          "type": "number",
+          "description": "until: give up after this."
+        },
+        "style": {
+          "enum": [
+            "clean",
+            "gritty",
+            "dystopia"
+          ],
+          "description": "set_style; radio_skip: also switch to this style."
+        },
+        "hour": {
+          "type": "number",
+          "description": "set_time: 0-24."
+        },
+        "actor": {
+          "$ref": "#/$defs/actor"
+        },
+        "vehicle": {
+          "$ref": "#/$defs/actor",
+          "description": "enter_vehicle: which one (default car)."
+        },
+        "at": {
+          "$ref": "#/$defs/point"
+        },
+        "to": {
+          "$ref": "#/$defs/point",
+          "description": "walk_to / run_to: where to go (straight on the ground; or give points for a path)."
+        },
+        "yaw_deg": {
+          "type": "number"
+        },
+        "face": {
+          "$ref": "#/$defs/point",
+          "description": "place: turn the actor toward this point (instead of yaw_deg); turn: the point to face."
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          },
+          "minItems": 2
+        },
+        "speed_mps": {
+          "type": "number",
+          "description": "fly_route, walk_to, run_to: speed (defaults 30, 2.5, 6.0)."
+        },
+        "speed_kph": {
+          "type": "number",
+          "description": "drive_route speed."
+        },
+        "lane_m": {
+          "type": "number",
+          "description": "drive_route: drive this far right of the points (a lane off a road's centre line; about 2 for one lane each way)."
+        },
+        "stop": {
+          "type": "boolean",
+          "description": "drive_route: hold at the last point (default true)."
+        },
+        "wait": {
+          "type": "boolean",
+          "description": "Routes: hold the next step until the route ends."
+        },
+        "station": {
+          "type": "string",
+          "description": "radio: a station id, or off."
+        },
+        "by": {
+          "type": "integer",
+          "description": "radio_skip: stations to step (default 1)."
+        },
+        "stars": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "description": "still: the PNG's name."
+        },
+        "on": {
+          "type": "boolean",
+          "description": "camera_hold: true holds the camera where it is (default), false lets the track move it again."
+        },
+        "mission": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+:[a-z0-9-]+$",
+          "description": "carry_item / start_mission: the story mission, pack:id."
+        },
+        "frame": {
+          "type": "string",
+          "description": "camera_hold: move in once onto this, then hold: \"item\" (the story mission's item, once it lies on the ground) or an actor."
+        },
+        "distance_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "camera_hold with frame: how far from it (default 4)."
+        },
+        "height_m": {
+          "type": "number",
+          "description": "camera_hold with frame: how high above it (default 1.6)."
+        },
+        "objective": {
+          "type": "string",
+          "description": "start_mission: start at this objective (its id) instead of the first."
+        },
+        "item_at": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "start_mission: the mission's item lies here, nobody carrying it."
+        },
+        "door": {
+          "type": "boolean",
+          "description": "exit_vehicle: out through the driver's door (the get-out move)"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "wait"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "s"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "until"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "event"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "set_style"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "style"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "set_time"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "hour"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "place"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor",
+              "at"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "turn"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor",
+              "face"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "fly_route"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "points"
+            ],
+            "properties": {
+              "actor": {
+                "const": "helicopter"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "drive_route"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "points"
+            ],
+            "properties": {
+              "actor": {
+                "const": "car"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "walk_to"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "to"
+                ]
+              },
+              {
+                "required": [
+                  "points"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "run_to"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "to"
+                ]
+              },
+              {
+                "required": [
+                  "points"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "carry_item"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "mission",
+              "actor"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "start_mission"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "mission"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "interact"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "actor"
+            ],
+            "properties": {
+              "actor": {
+                "enum": [
+                  "player1",
+                  "player2"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "radio"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "station"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "wanted"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stars"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "place_officer"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "at"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "still"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name"
+            ]
+          }
+        }
+      ],
+      "description": "Each action's own inputs are required (the same list as Scenario.ACTIONS); actors are limited to the roles an action can move."
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t"
+      ],
+      "properties": {
+        "t": {
+          "type": "number"
+        },
+        "pos": {
+          "$ref": "#/$defs/point"
+        },
+        "follow": {
+          "$ref": "#/$defs/actor"
+        },
+        "offset": {
+          "$ref": "#/$defs/point",
+          "description": "follow: in the actor's heading frame (x right, y up, z behind)."
+        },
+        "orbit": {
+          "$ref": "#/$defs/actor",
+          "description": "Circle this actor (looking at it unless look or look_at is given)."
+        },
+        "radius": {
+          "type": "number",
+          "description": "orbit: metres out (default 6)."
+        },
+        "height": {
+          "type": "number",
+          "description": "orbit: metres up (default 2)."
+        },
+        "start_deg": {
+          "type": "number",
+          "description": "orbit: angle at time 0; 0 is due south (+z)."
+        },
+        "deg_per_s": {
+          "type": "number",
+          "description": "orbit: degrees per second of scenario time (default 10)."
+        },
+        "look": {
+          "$ref": "#/$defs/point"
+        },
+        "look_at": {
+          "$ref": "#/$defs/actor"
+        },
+        "look_offset": {
+          "$ref": "#/$defs/point",
+          "description": "look_at: in world axes from the actor."
+        },
+        "fov": {
+          "type": "number"
+        },
+        "ease": {
+          "enum": [
+            "smooth",
+            "linear"
+          ],
+          "description": "How the camera moves from the previous key to this one."
+        }
+      }
+    }
+  }
+}

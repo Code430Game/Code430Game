@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "id": "home",
+  "description": "Home. Player 1 runs across Dundonald Park with the bone, up to Biscuit's owner and the pug at the Bay Street corner, and the story completes.",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-522,806",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [
+    "gritty",
+    "dystopia",
+    "clean"
+  ],
+  "length_s": 16,
+  "steps": [
+    {
+      "do": "exit_vehicle"
+    },
+    {
+      "do": "place",
+      "actor": "player1",
+      "at": [
+        -533.0,
+        78.6,
+        801.0
+      ],
+      "face": [
+        -539.2,
+        782.5
+      ]
+    },
+    {
+      "do": "carry_item",
+      "mission": "code430.story-the-bone:the-bone",
+      "actor": "player1"
+    },
+    {
+      "do": "wait",
+      "s": 1.0
+    },
+    {
+      "do": "run_to",
+      "actor": "player1",
+      "to": [
+        -539.2,
+        78.6,
+        782.5
+      ],
+      "wait": true
+    },
+    {
+      "do": "wait",
+      "s": 2.0
+    },
+    {
+      "do": "still",
+      "name": "home"
+    },
+    {
+      "do": "wait",
+      "s": 3.0
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "pos": [
+        -523.0,
+        80.4,
+        795.0
+      ],
+      "look": [
+        -534.0,
+        78.8,
+        795.0
+      ],
+      "fov": 48
+    },
+    {
+      "t": 5,
+      "pos": [
+        -528.0,
+        80.2,
+        786.0
+      ],
+      "look": [
+        -541.0,
+        78.8,
+        779.0
+      ],
+      "fov": 42
+    },
+    {
+      "t": 16,
+      "pos": [
+        -529.0,
+        80.1,
+        785.0
+      ],
+      "look": [
+        -542.0,
+        78.9,
+        778.0
+      ],
+      "fov": 40,
+      "ease": "linear"
+    }
+  ]
+}

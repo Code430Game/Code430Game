@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "id": "street",
+  "description": "The street pan: a car drives down Bank Street in the right lane, between two traffic lights, under the shop signs while people walk the near sidewalk. Each radio change flips the style (gritty, dystopia, clean); the last lands on Redline FM. It ends pulling up at the next light.",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-245,288",
+    "--drive",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [],
+  "length_s": 40,
+  "settle_s": 4,
+  "steps": [
+    {
+      "do": "place",
+      "actor": "car",
+      "at": [
+        -195.7,
+        72.6,
+        375.0
+      ],
+      "face": [
+        -157.7,
+        439.0
+      ]
+    },
+    {
+      "do": "set_style",
+      "style": "gritty"
+    },
+    {
+      "do": "radio",
+      "station": "code430.base.chatter"
+    },
+    {
+      "do": "drive_route",
+      "actor": "car",
+      "speed_kph": 26,
+      "points": [
+        [
+          -194,
+          374
+        ],
+        [
+          -156,
+          438
+        ],
+        [
+          -117,
+          504
+        ]
+      ],
+      "lane_m": 2.0
+    },
+    {
+      "do": "wait",
+      "s": 6
+    },
+    {
+      "do": "radio",
+      "station": "code430.base.crypt"
+    },
+    {
+      "do": "set_style",
+      "style": "dystopia"
+    },
+    {
+      "do": "wait",
+      "s": 6
+    },
+    {
+      "do": "radio",
+      "station": "code430.base.redline"
+    },
+    {
+      "do": "set_style",
+      "style": "clean"
+    },
+    {
+      "do": "wait",
+      "s": 14
+    },
+    {
+      "do": "still",
+      "name": "street-clean"
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "follow": "car",
+      "offset": [
+        9,
+        1.7,
+        -4
+      ],
+      "look_at": "car",
+      "look_offset": [
+        0,
+        1.0,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 36,
+      "follow": "car",
+      "offset": [
+        9,
+        1.7,
+        2
+      ],
+      "look_at": "car",
+      "look_offset": [
+        0,
+        1.0,
+        0
+      ],
+      "fov": 50,
+      "ease": "linear"
+    }
+  ]
+}
