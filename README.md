@@ -4,6 +4,10 @@ A free, open-source open-world city game in the spirit of GTA III–IV, built on
 from OpenStreetMap. The first city is central Ottawa. It's made with Godot by people working
 with AI agents, and it's early: expect rough edges.
 
+[![Watch the CODE430 trailer](docs/images/trailer.jpg)](https://youtu.be/tof29pQlYkU)
+
+**[Watch the trailer](https://youtu.be/tof29pQlYkU):** one story played in all three tones (gritty, dystopia, clean).
+
 ![Dusk on the Queensway in Centretown](docs/images/centretown-dusk.jpg)
 
 ## Play it
@@ -29,12 +33,15 @@ district:
   the police helicopter to fly;
 - weapons and fists, with a weapon wheel, in three tone modes (clean, gritty, dystopia);
 - car damage: dents, smoke, and wrecks that stall, burn or explode by tone;
-- police with a wanted level, patrol cars and a helicopter; ambulances; a rival gang's turf;
+- police with a wanted level, patrol cars and a helicopter; ambulances; a rival gang in every
+  tone (a street gang in gritty, repo men in dystopia, the Alley Cats in clean);
+- missions from story packs, starting with The Bone (a pug, a stolen bone and a gang), playable
+  in co-op;
 - a full map with a legend of places and addresses;
 - map, story and character packs (the Packs tab), and LAN co-op (in progress);
 - the in-game issue reporter.
 
-Not yet: missions, an economy, more cities. [`docs/open-work.md`](docs/open-work.md) lists
+Not yet: an economy, more stories, more cities. [`docs/open-work.md`](docs/open-work.md) lists
 what's next, and `openspec/changes/` holds each planned change.
 
 ## Help out
