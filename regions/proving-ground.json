@@ -25,7 +25,8 @@
     "bridges": "proving-ground/bridges.json",
     "services": "proving-ground/services.json",
     "vegetation": "proving-ground/vegetation.json",
-    "storefronts": "proving-ground/storefronts.json"
+    "storefronts": "proving-ground/storefronts.json",
+    "entrances": "proving-ground/entrances.json"
   },
   "extras": [
     "proving-ground/lap.v0.json",

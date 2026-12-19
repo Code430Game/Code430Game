@@ -19,7 +19,7 @@ from osm_import.barriers import build_barriers
 from osm_import.bridges import bridges_query, build_bridges
 from osm_import.buildings import build_buildings, buildings_query
 from osm_import.elevation import FlatSource, SyntheticSource, hrdem_source
-from osm_import.entrances import build_entrances
+from osm_import.entrances import build_entrances, entrances_query, mapped_doors
 from osm_import.export import pedestrian_to_list
 from osm_import.facades import build_facades
 from osm_import.fetch import DEFAULT_CACHE_DIR, fetch_bbox, fetch_query
@@ -189,6 +189,7 @@ def _import(args: argparse.Namespace) -> int:
             ("bridges", "bridges_json"),
             ("services", "services_json"),
             ("storefronts", "storefronts_json"),
+            ("entrances", "entrances_json"),
             ("vegetation", "vegetation_json"),
         ):
             rel = region.get("inputs", {}).get(layer)
@@ -420,6 +421,17 @@ def _import(args: argparse.Namespace) -> int:
                 invalid = next(load_schema(OVERRIDES_SCHEMA_PATH).iter_errors(authored), None)
                 if invalid is not None:
                     parser_error(f"{overrides_path}: {invalid.json_path}: {invalid.message}")
+            # Mapped doors (entrance=* nodes). A region with its own map inputs has none unless
+            # it names an entrances input too.
+            doors = []
+            if args.entrances_json or not args.osm_json:
+                if args.entrances_json:
+                    e_payload = json.loads(args.entrances_json.read_text(encoding="utf-8"))
+                    sources.append(_source("entrances", None, args.entrances_json))
+                else:
+                    e_payload, meta = fetch_query(entrances_query(bbox), bbox, args.cache_dir)
+                    sources.append(_source("entrances", meta))
+                doors = mapped_doors(e_payload, proj)
             try:
                 bays = storefronts.bays if storefronts else []
                 result.report.summary["buildings"].update(
@@ -429,6 +441,7 @@ def _import(args: argparse.Namespace) -> int:
                         bays,
                         parking.garages if parking else [],
                         authored.get("building_entrances", {}),
+                        doors,
                     )
                 )
             except ValueError as exc:
@@ -618,6 +631,11 @@ def main(argv: list[str] | None = None) -> int:
         "--storefronts-json",
         type=Path,
         help="Read this Overpass shops and retail-areas JSON instead of fetching",
+    )
+    imp.add_argument(
+        "--entrances-json",
+        type=Path,
+        help="Read this Overpass entrance-nodes JSON instead of fetching",
     )
     imp.add_argument(
         "--vegetation-json",

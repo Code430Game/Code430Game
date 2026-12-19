@@ -154,6 +154,32 @@ def vegetation_payload(d: District) -> dict:
     return {"version": 0.6, "generator": GENERATOR, "elements": elements}
 
 
+# Doors mapped in OSM: every apartment block gets a `main` door, the hospital an ignored
+# `emergency` one and a `yes` one, so the importer's mapped-door path has something to place.
+MAPPED_DOORS = {"apartments": ("main",), "hospital": ("emergency", "yes")}
+DOOR_NODE_BASE = 9_000_000_000
+
+
+def entrances_payload(d: District) -> dict:
+    """`entrance=*` nodes on building outlines, as an Overpass `out body` payload: each door
+    at the middle of one of the footprint's edges (the first edge, then the next)."""
+    elements: list[dict] = []
+    for a in sorted(d.buildings, key=lambda a: a.id):
+        for i, kind in enumerate(MAPPED_DOORS.get(a.tags.get("building", ""), ())):
+            p, q = a.ring[i % len(a.ring)], a.ring[(i + 1) % len(a.ring)]
+            lat, lon = ll((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+            elements.append(
+                {
+                    "type": "node",
+                    "id": DOOR_NODE_BASE + a.id * 10 + i,
+                    "lat": lat,
+                    "lon": lon,
+                    "tags": {"entrance": kind},
+                }
+            )
+    return {"version": 0.6, "generator": GENERATOR, "elements": elements}
+
+
 def storefronts_payload(d: District) -> dict:
     """The district's shops and food places as Overpass `out tags center` elements, one per
     building tagged `shop` or `amenity` (update-firefight-cover: the turf block's fast food
@@ -274,6 +300,7 @@ def region_payload(inputs_dir: str) -> dict:
             "services": f"{inputs_dir}/services.json",
             "vegetation": f"{inputs_dir}/vegetation.json",
             "storefronts": f"{inputs_dir}/storefronts.json",
+            "entrances": f"{inputs_dir}/entrances.json",
         },
         "extras": [
             f"{inputs_dir}/lap.v0.json",
@@ -299,6 +326,7 @@ def write_all(d: District, out_dir: Path, region_path: Path | None = None) -> di
         "services": (out_dir / "services.json", services_payload(d)),
         "vegetation": (out_dir / "vegetation.json", vegetation_payload(d)),
         "storefronts": (out_dir / "storefronts.json", storefronts_payload(d)),
+        "entrances": (out_dir / "entrances.json", entrances_payload(d)),
         "lap": (out_dir / "lap.v0.json", lap_payload(d)),
         "turf": (out_dir / "turf.v0.json", turf_payload(d)),
         "pickups": (out_dir / "pickups.v0.json", pickups_payload(d)),
