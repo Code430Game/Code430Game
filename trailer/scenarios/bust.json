@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "id": "bust",
+  "description": "The bust. Players 1 and 2 sprint down the Lisgar Street sidewalk from the Alley Cats' turf, player 2 carrying the bone, the police coming. At Lyon Street player 1 cuts off down the side street and gets away; player 2 runs on until he's cornered and caught (knocked down in gritty, the drone swarm in dystopia, tagged out in clean). The camera goes with player 1 as she cuts away, swings back to player 2, then moves in on the dropped bone.",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-600,600",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [
+    "gritty",
+    "dystopia",
+    "clean"
+  ],
+  "plays_as": "player2",
+  "length_s": 60,
+  "settle_s": 4,
+  "steps": [
+    {
+      "do": "exit_vehicle"
+    },
+    {
+      "do": "place",
+      "actor": "player2",
+      "at": [
+        -608,
+        74,
+        603.8
+      ],
+      "face": [
+        -531,
+        559.5
+      ]
+    },
+    {
+      "do": "place",
+      "actor": "player1",
+      "at": [
+        -610.0,
+        74,
+        601.5
+      ],
+      "face": [
+        -538,
+        563
+      ]
+    },
+    {
+      "do": "carry_item",
+      "mission": "code430.story-the-bone:the-bone",
+      "actor": "player2"
+    },
+    {
+      "do": "wanted",
+      "stars": 3
+    },
+    {
+      "do": "wait",
+      "s": 1.5
+    },
+    {
+      "do": "run_to",
+      "actor": "player2",
+      "points": [
+        [
+          -531,
+          559.5
+        ],
+        [
+          -476,
+          527.5
+        ]
+      ]
+    },
+    {
+      "do": "run_to",
+      "actor": "player1",
+      "points": [
+        [
+          -538,
+          563
+        ],
+        [
+          -522,
+          584
+        ],
+        [
+          -505,
+          615
+        ],
+        [
+          -488,
+          645
+        ]
+      ]
+    },
+    {
+      "do": "until",
+      "event": "busted",
+      "timeout_s": 55
+    },
+    {
+      "do": "camera_hold",
+      "frame": "item",
+      "distance_m": 3.2,
+      "height_m": 1.4
+    },
+    {
+      "do": "wait",
+      "s": 1.5
+    },
+    {
+      "do": "still",
+      "name": "bust-bone"
+    },
+    {
+      "do": "wait",
+      "s": 1.5
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "follow": "player2",
+      "offset": [
+        -2.2,
+        1.6,
+        -4.5
+      ],
+      "look_at": "player2",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 12.0,
+      "follow": "player2",
+      "offset": [
+        -2.2,
+        1.6,
+        -4.5
+      ],
+      "look_at": "player2",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 14.0,
+      "follow": "player1",
+      "offset": [
+        1.6,
+        1.6,
+        -5.0
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 18.5,
+      "follow": "player1",
+      "offset": [
+        1.6,
+        1.6,
+        -5.0
+      ],
+      "look_at": "player1",
+      "look_offset": [
+        0,
+        1.1,
+        0
+      ],
+      "fov": 50
+    },
+    {
+      "t": 21.0,
+      "follow": "player2",
+      "offset": [
+        -3.2,
+        3.6,
+        -4.6
+      ],
+      "look_at": "player2",
+      "look_offset": [
+        0,
+        0.9,
+        0
+      ],
+      "fov": 55
+    },
+    {
+      "t": 60,
+      "follow": "player2",
+      "offset": [
+        -3.8,
+        4.2,
+        -5.2
+      ],
+      "look_at": "player2",
+      "look_offset": [
+        0,
+        0.8,
+        0
+      ],
+      "fov": 58,
+      "ease": "linear"
+    }
+  ]
+}

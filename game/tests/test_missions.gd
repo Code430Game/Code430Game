@@ -293,3 +293,12 @@ func test_follow_a_bus_ignores_other_traffic() -> void:
 	w.traffic = {1: Vector3(3, 0, 0)}
 	s.tick(w, 5.0)
 	assert_int(s.step).is_equal(0)  # no bus: nothing to follow
+
+
+## Review on #397: a grab happens where the item lies (placed or dropped), not only at its spot.
+func test_a_grab_happens_where_the_item_lies() -> void:
+	var s := _grab_escape()
+	s.item_at = Vector3(40, 0, 0)
+	var w := _world(Vector3(41, 0, 0))
+	w.interacting = [1]
+	assert_array(_events(s.tick(w, 0.1))).contains_exactly(["picked", "advanced"])

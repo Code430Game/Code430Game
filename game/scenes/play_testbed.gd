@@ -148,6 +148,9 @@ var _report_tags: PackedStringArray = []  # --report-tags=stuck,police: quick ta
 var _junction_report := false  # --junction-report: print bulging, gapped and hull junctions with x, z once loaded
 var _free_camera: PackedFloat64Array = PackedFloat64Array()  # --camera=px,py,pz,tx,ty,tz: fixed camera for screenshots
 var _fixed_cam: Camera3D = null
+var hud_hidden: bool = false  # a scenario render (add-trailer-scenarios): no HUD in the shot
+var mouse_free: bool = false  # a scenario render: never capture the mouse (the machine stays usable)
+var scenario_anchors: PackedVector3Array = PackedVector3Array()  # where a scenario's camera and actors are: streamed in too
 var _bus_share_override: float = -1.0  # --bus-share=0..1: fraction of traffic spawned as buses (screenshots)
 enum Headlights { AUTO, ON, OFF }
 var _headlights: int = Headlights.AUTO  # D-pad right / H cycles auto (dusk to dawn), on, off
@@ -176,6 +179,8 @@ var _road_label_next: float = 0.0
 var _open_map_on_start: bool = false
 var _map_pick: String = ""  # --map-pick=kind[,n]: open that kind in the legend and pick place n
 var _survey_path: String = ""  # --survey=<summary.json>: map survey spots to show (add-map-survey; turns on Tester options for the run)
+## Arguments parsed before the command line's (the scenario player's, add-trailer-scenarios).
+var extra_args: PackedStringArray = PackedStringArray()
 var _go_to_pick: String = ""  # --go-to=kind[,n]: the legend's "Go to" on place n of that kind (turns on Tester options for the run)
 
 
@@ -189,6 +194,9 @@ func _ready() -> void:
 	_world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_camera.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_graph_view.process_mode = Node.PROCESS_MODE_PAUSABLE
+	# A scenario's own arguments first (set before the testbed enters the tree, parsed here once
+	# its nodes exist), then the command line's, which win.
+	_parse_args(extra_args)
 	_parse_args(OS.get_cmdline_user_args())
 	_reset_ring = HoldRing.new()
 	_reset_ring.name = "ResetRing"
@@ -1898,7 +1906,7 @@ func _input(event: InputEvent) -> void:
 		_keyboard = true
 	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.3):
 		_keyboard = false
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and _player != null and not _player.is_driving() and not get_tree().paused:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and _player != null and not _player.is_driving() and not get_tree().paused and not mouse_free:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -2087,9 +2095,9 @@ func _record_occupancy_cost(grid: WorldOccupancy, lanes: LaneOccupancy) -> void:
 
 func _process(delta: float) -> void:
 	_catch_fallen_player()
-	if _player != null and (get_tree().paused or _player.is_driving() or not _keyboard) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if _player != null and (get_tree().paused or _player.is_driving() or not _keyboard or mouse_free) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	($HUD as CanvasLayer).visible = not menu_open()
+	($HUD as CanvasLayer).visible = not menu_open() and not hud_hidden
 	var indoors := _interior_loader != null and _interior_loader.is_inside()
 	_minimap.visible = not indoors
 	if _car != null and map_loaded:  # not while the map is still being set up
@@ -2110,6 +2118,7 @@ func _process(delta: float) -> void:
 			anchors.append(ChunkStreamer.look_ahead(heli.global_position, heli.linear_velocity, heli.altitude_m(), heli.tun("lookahead_s"), heli.tun("lookahead_per_height"), reach))
 		if Session.is_host() and _player_sync != null:
 			anchors.append_array(_player_sync.remote_positions())
+		anchors.append_array(scenario_anchors)
 		if _streamer != null:
 			_streamer.anchors = anchors
 		if _weather != null:
