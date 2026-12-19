@@ -175,6 +175,7 @@ var _road_label: String = ""
 var _road_label_next: float = 0.0
 var _open_map_on_start: bool = false
 var _map_pick: String = ""  # --map-pick=kind[,n]: open that kind in the legend and pick place n
+var _survey_path: String = ""  # --survey=<summary.json>: map survey spots to show (add-map-survey; turns on Tester options for the run)
 var _go_to_pick: String = ""  # --go-to=kind[,n]: the legend's "Go to" on place n of that kind (turns on Tester options for the run)
 
 
@@ -1647,6 +1648,12 @@ func _setup_maps() -> void:
 	var places: Array = _pack.services.duplicate()
 	places.append_array(Services.garage_places(_pack.parking_lots, _pack.graph, PlaceIcons.num("garage_street_m", 120.0)))
 	places.append_array(Services.turf_places(_pack.turfs, _pack.ground_height))
+	if Settings.tester():
+		# A map survey's spots (add-map-survey): Map problems in the legend, posts in the world.
+		var spots := SurveySpots.load_spots(PackLoader.map_pack_dir(_pack_id).get_file(), _survey_path)
+		if not spots.is_empty():
+			places.append_array(SurveySpots.to_places(spots))
+			add_child(SurveySpots.markers(spots))
 	PlaceIcons.assign_titles(places)
 	_overview.places = places
 	_overview.legend.go_to_requested.connect(_go_to_place)
@@ -1836,6 +1843,9 @@ func _parse_args(args: PackedStringArray) -> void:
 			_open_map_on_start = true
 		elif arg.begins_with("--map-pick="):
 			_map_pick = arg.get_slice("=", 1)
+		elif arg.begins_with("--survey="):
+			_survey_path = arg.get_slice("=", 1)
+			Settings.tester_for_run = true
 		elif arg.begins_with("--go-to="):
 			_go_to_pick = arg.get_slice("=", 1)
 			Settings.tester_for_run = true
