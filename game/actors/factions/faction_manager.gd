@@ -850,7 +850,11 @@ func _attack(m: GangMember, target: Node3D, f: Dictionary, delta: float) -> void
 	# rings the player instead of piling into one cat.
 	var reach := float(config.get("melee_range_m", 1.6))
 	if m.animal != null:
-		var slot := _ring_slot(m, target, reach * 0.8)
+		# The ring's radius leaves room for a target standing higher (a kerb, a step): the
+		# horizontal reach that remains after the height gap.
+		var dy := absf(target.global_position.y - m.global_position.y)
+		var flat_reach := sqrt(maxf(reach * reach - dy * dy, 0.0))
+		var slot := _ring_slot(m, target, minf(reach * 0.8, flat_reach * 0.8))
 		if d > reach or _flat_distance(m.global_position, slot) > 0.5:
 			_go_to(m, slot, float((config.get("cat", {}) as Dictionary).get("run_mps", 3.6)), delta)
 			return

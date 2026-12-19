@@ -301,3 +301,47 @@ func test_cats_keep_their_own_pace_and_stride() -> void:
 		if m.animal != null:
 			paces[snappedf(m.animal.pace, 0.001)] = true
 	assert_int(paces.size()).is_greater_equal(3)
+
+
+## Review (#411): a paintball reaches gang members (a cat dodges it), not only walls and walkers.
+func test_a_paintball_collides_with_gang_members() -> void:
+	var r := _setup()
+	var s: Shooter = auto_free(Shooter.new())
+	s.player = r.player
+	add_child(s)
+	var ball: RigidBody3D = s._make_ball()
+	assert_int(ball.collision_mask & FactionBody.LAYER).is_equal(FactionBody.LAYER)
+
+
+## Review (#411): the splat lands where the cat stood, even when the hit point is off to one side.
+func test_the_dodge_splat_marks_where_the_cat_stood() -> void:
+	var r := _setup()
+	var s: Shooter = auto_free(Shooter.new())
+	s.player = r.player
+	add_child(s)
+	var fx: CombatEffects = auto_free(CombatEffects.new())
+	add_child(fx)
+	s.effects = fx
+	s.factions = r.factions
+	var m: GangMember = r.factions.members[0]
+	var stood := m.global_position
+	s.hit(PAINT, m.body, stood + Vector3(0.9, 0.2, 0), Vector3.BACK, stood + Vector3(0, 0, 6))
+	var marks := fx.get_children().filter(func(c: Node) -> bool: return c is Node3D and (c as Node3D).visible)
+	assert_int(marks.size()).is_greater(0)
+	var mark: Node3D = marks[marks.size() - 1]
+	assert_float(Vector2(mark.global_position.x - stood.x, mark.global_position.z - stood.z).length()).is_less(0.1)
+
+
+## Review (#411): a cat rings a target standing a metre higher and still gets in range to pounce.
+func test_a_cat_still_reaches_a_target_standing_higher() -> void:
+	var r := _setup("clean", Vector3(4, 1, 0))
+	var m: GangMember = r.factions.members[0]
+	var reach := float(r.factions.config.get("melee_range_m", 1.6))
+	var target := Node3D.new()
+	r.holder.add_child(target)
+	target.global_position = m.global_position + Vector3(0, 1.0, 0)
+	var dy := 1.0
+	var flat := sqrt(reach * reach - dy * dy)
+	var slot := r.factions._ring_slot(m, target, minf(reach * 0.8, flat * 0.8))
+	var at := Vector3(slot.x, m.global_position.y, slot.z)
+	assert_float(at.distance_to(target.global_position)).is_less_equal(reach)
