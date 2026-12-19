@@ -236,7 +236,7 @@ fc += (f"{music}asplit[mtune][mrest];"
        f"[mt][mr]concat=n=2:v=0:a=1,adelay={int(PRE*1000)}|{int(PRE*1000)}[mus0];")
 end_card = starts[-1]
 if a.vo:
-    # The approved narration (openspec/changes/add-trailer-scenarios/voice/script.json, built by
+    # The approved narration (trailer/voice/script.json, built by
     # make_voice.py with a parts dir), each group of lines on its scene, the product voice on
     # the end card.
     groups = NARRATION + [(14, 15, end_card + PRODUCT_AFTER_END_CARD_S)]
