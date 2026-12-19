@@ -1,6 +1,6 @@
 {
- "style_prefix": "Low-poly stylised 3D render, flat-shaded faceted shapes and simple characters, seen straight on from outside as if through a shop or apartment window at eye level, the floor and back wall visible,",
- "style_suffix": "no text, no letters, no numbers, no words, no menus, no signs, no posters, no logos, no window frame, no glass reflections, square composition, the room fills the frame, soft even light, tasteful.",
+ "style_prefix": "Low-poly stylised 3D render, flat-shaded faceted shapes and simple characters, straight-on front view of a room interior like a dollhouse cutaway with the front wall removed, camera at eye level, the floor, back wall and side walls visible,",
+ "style_suffix": "no window, no window frame, no wall or facade around the room, no glass, no text, no letters, no numbers, no words, no menus, no signs, no posters, no logos, square composition, the room fills the whole frame edge to edge, soft even light, tasteful.",
  "people_suffix": "any people are adults, small in the frame, simple and faceless-looking, not looking at the viewer.",
  "size": [
   1024,
