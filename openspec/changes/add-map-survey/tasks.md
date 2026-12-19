@@ -29,7 +29,7 @@
 - [x] 5.4 Tests: spots become legend places in three kinds (stops play, damage, rough) with markers; a summary file loads. (The kinds are only added with Tester options on at load.)
 
 ## 6. Runs
-- [x] 6.1 `scripts/map-survey.sh <pack> [--passes …]`
+- [x] 6.1 `scripts/map-survey.sh <pack> [--near x,z,radius]` (choosing passes comes with the drive and walk passes)
 - [ ] 6.2 Survey Centretown, the Glebe and Hintonburg; post the summaries in the PR
 - [ ] 6.3 `scripts/ci-local.sh` passes
 - [ ] 6.4 Deck: load a summary, warp to three spots, confirm each is a real fault (one a bike lane at a junction)

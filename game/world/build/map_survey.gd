@@ -21,7 +21,11 @@ func _init() -> void:
 		return
 	var near := Vector3.ZERO
 	if args.size() > 2:
-		var f := args[2].split_floats(",")
+		var f := args[2].split_floats(",", false)
+		if f.size() != 3 or not (is_finite(f[0]) and is_finite(f[1]) and is_finite(f[2])) or f[2] <= 0.0:
+			push_error("--near needs x,z,radius (three numbers, radius above 0), got %s" % args[2])
+			quit(2)
+			return
 		near = Vector3(f[0], f[1], f[2])
 	var survey := GeometrySurvey.new(pack)
 	var hits := survey.run(near)

@@ -14,14 +14,17 @@ const OUTER_LANE_IN_M := 1.0  # outer lanes are driven this far in from the road
 const SEARCH_BELOW_M := 1.5  # the supporting surface is the highest one from here below the line ...
 const SEARCH_ABOVE_M := 0.6  # ... to here above it
 const CAR_STEP_M := 0.12  # a height change between samples beyond the line's own slope
-const WALK_STEP_M := 0.25
+const WALK_STEP_M := 0.15  # a curb (0.12) is fine; more is a trip
 const CAR_BODY := [0.3, 1.8]  # a surface this far above the support is in the car's way
 const WALK_BODY := [0.5, 1.7]
-const GAP_MIN_M := 0.6  # a sidewalk end this far, or farther, from any other walk ...
+const GAP_MIN_M := 0.5  # a sidewalk end farther than this from any other walk ...
 const GAP_MAX_M := 3.0  # ... but closer than this, almost meets it
 const BORDER_M := 8.0  # samples this near a chunk's edge also look in its neighbours
 const CACHE_CHUNKS := 16
 const DRIVE_KINDS := ["cycleway"]
+## Surfaces nothing rests on: their tops are obstacles, never the support under a wheel or foot.
+const NOT_SUPPORT := ["barriers", "buildings", "yards_props", "parking_props", "garage_lights"]
+const LANE_END_M := 1.0  # a bike lane is followed this far past each end, onto what it meets
 const WALK_KINDS := ["sidewalk", "footway", "path", "crossing", "pedestrian", "track"]
 const GAP_KINDS := ["sidewalk", "crossing"]
 const WHEEL_TRAP_M := 0.5  # the wheel-trap report's shallower drops are left to it: too many to be news
@@ -50,6 +53,8 @@ func _init(p: MapPack) -> void:
 ## Runs every check. `only_near` (x, z, radius; radius 0 for all) limits the lines checked,
 ## for tests and for looking at one place.
 func run(only_near: Vector3 = Vector3.ZERO) -> Array[Dictionary]:
+	hits = []  # each run's own results; the chunk cache is kept
+	counts = {}
 	var lines := _lines(only_near)
 	counts["lines"] = lines.size()
 	_resolve(lines)
@@ -68,10 +73,22 @@ func _near(p: Vector3, only_near: Vector3) -> bool:
 	return only_near.z <= 0.0 or Vector2(p.x, p.z).distance_to(Vector2(only_near.x, only_near.y)) <= only_near.z
 
 
+## Whether any segment of `pl` passes within the `only_near` circle (always, with no circle).
+static func _touches(pl: PackedVector3Array, only_near: Vector3) -> bool:
+	if only_near.z <= 0.0:
+		return true
+	var c := Vector2(only_near.x, only_near.y)
+	for i in range(pl.size() - 1):
+		var q := Geometry2D.get_closest_point_to_segment(c, Vector2(pl[i].x, pl[i].z), Vector2(pl[i + 1].x, pl[i + 1].z))
+		if q.distance_to(c) <= only_near.z:
+			return true
+	return pl.size() == 1 and Vector2(pl[0].x, pl[0].z).distance_to(c) <= only_near.z
+
+
 func _lines(only_near: Vector3) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for e: RoadGraph.RoadEdge in pack.graph.edges.values():
-		if e.polyline.size() < 2 or not (_near(e.polyline[0], only_near) or _near(e.polyline[e.polyline.size() - 1], only_near)):
+		if e.polyline.size() < 2 or not _touches(e.polyline, only_near):
 			continue
 		var half := e.width_m * 0.5
 		var offsets := [0.0]
@@ -82,10 +99,12 @@ func _lines(only_near: Vector3) -> Array[Dictionary]:
 	for w: RoadGraph.PedestrianWay in pack.graph.pedestrian:
 		if w.covered or not w.profile.is_empty() or w.polyline.size() < 2:
 			continue
-		if not (_near(w.polyline[0], only_near) or _near(w.polyline[w.polyline.size() - 1], only_near)):
+		if not _touches(w.polyline, only_near):
 			continue
 		if w.kind in DRIVE_KINDS and roadside(pack.graph, w):
-			out.append(_line("car", "bike lane", w.id, _label(w.name, w.kind), w.polyline))
+			# Past each end too: a lane that ends above or below the road it meets is a step
+			# that samples along the lane alone never see.
+			out.append(_line("car", "bike lane", w.id, _label(w.name, w.kind), extend(w.polyline, LANE_END_M)))
 		elif w.kind in DRIVE_KINDS:
 			out.append(_line("walk", "bike path", w.id, _label(w.name, w.kind), w.polyline))
 		elif w.kind in WALK_KINDS:
@@ -94,14 +113,32 @@ func _lines(only_near: Vector3) -> Array[Dictionary]:
 
 
 ## Whether a cycleway runs beside a road (a lane a car can drift into) rather than off on its
-## own (a pathway through a park): most of its points within ROADSIDE_M of a road's edge.
+## own (a pathway through a park): most of its points within ROADSIDE_M of a road's edge,
+## inside or outside it (not down the middle of a wide road, far from both edges).
 static func roadside(graph: RoadGraph, w: RoadGraph.PedestrianWay) -> bool:
 	var pts := resample(w.polyline, 5.0)
 	var near := 0
 	for p in pts:
-		if not graph.nearest_edge(p, 30.0, 1.5, Callable(), ROADSIDE_M).is_empty():
+		var n := graph.nearest_edge(p, 30.0, 1.5, Callable(), ROADSIDE_M)
+		if not n.is_empty() and absf(float(n["distance"]) - (n["edge"] as RoadGraph.RoadEdge).width_m * 0.5) <= ROADSIDE_M:
 			near += 1
 	return pts.size() > 0 and float(near) / pts.size() >= ROADSIDE_SHARE
+
+
+## `pl` carried on `by` metres straight past each end, at the end's height.
+static func extend(pl: PackedVector3Array, by: float) -> PackedVector3Array:
+	if pl.size() < 2:
+		return pl
+	var out := pl.duplicate()
+	var d0 := pl[0] - pl[1]
+	d0.y = 0.0
+	var d1 := pl[pl.size() - 1] - pl[pl.size() - 2]
+	d1.y = 0.0
+	if d0.length() > 0.01:
+		out.insert(0, pl[0] + d0.normalized() * by)
+	if d1.length() > 0.01:
+		out.append(pl[pl.size() - 1] + d1.normalized() * by)
+	return out
 
 
 static func _label(name: String, fallback: String) -> String:
@@ -194,8 +231,9 @@ func _resolve_sample(line: Dictionary, si: int, c: Vector2i) -> void:
 	for s: Array in surfaces:
 		var y: float = s[0]
 		if y <= top and y >= bottom:
-			support = y
-			role = s[1]
+			if not str(s[1]) in NOT_SUPPORT:
+				support = y
+				role = s[1]
 		elif y < bottom:
 			below = minf(below, p.y - y)
 	(line["support"] as Array)[si] = support
@@ -328,10 +366,12 @@ func _sidewalk_gaps(only_near: Vector3) -> void:
 				var o := ways[seg.x].polyline
 				var a := Vector2(o[seg.y].x, o[seg.y].z)
 				var b := Vector2(o[seg.y + 1].x, o[seg.y + 1].z)
-				if absf(lerpf(o[seg.y].y, o[seg.y + 1].y, 0.5) - end.y) > 2.0:
-					continue  # another level
-				best = minf(best, q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, b)))
-			if best >= GAP_MIN_M and best < GAP_MAX_M:
+				var c := Geometry2D.get_closest_point_to_segment(q, a, b)
+				var t := c.distance_to(a) / maxf(a.distance_to(b), 0.001)
+				if absf(lerpf(o[seg.y].y, o[seg.y + 1].y, t) - end.y) > 2.0:
+					continue  # another level where it comes closest
+				best = minf(best, q.distance_to(c))
+			if best > GAP_MIN_M and best < GAP_MAX_M:
 				_hit("sidewalk gap", end, best, {"kind": w.kind, "id": w.id, "name": _label(w.name, w.kind)}, "end %.1f m short" % best)
 	counts["walk ends"] = checked
 

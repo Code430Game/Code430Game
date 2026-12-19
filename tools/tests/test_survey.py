@@ -53,3 +53,17 @@ def test_the_summary_is_a_short_table():
     md = summary_md("test", merge([hit("hole", 0, 0), hit("step", 10, 0)]))
     assert "| 1 | hole | Bank Street |" in md
     assert "hole 1, step 1" in md
+
+
+def test_a_chain_of_hits_is_one_spot():
+    spots = merge([hit("step", 0, 0, 3.0), hit("step", 4, 0, 2.5), hit("step", 8, 0, 2.0)])
+    assert len(spots) == 1
+    assert spots[0]["count"] == 3 and spots[0]["x"] == 0.0
+
+
+def test_a_run_with_no_hit_files_fails(tmp_path, capsys):
+    from survey.__main__ import main
+
+    assert main([str(tmp_path)]) == 1
+    (tmp_path / "hits-geometry.jsonl").write_text("")
+    assert main([str(tmp_path)]) == 0

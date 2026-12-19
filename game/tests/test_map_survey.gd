@@ -177,3 +177,69 @@ func test_a_cycleway_beside_a_road_is_a_bike_lane_and_one_in_a_park_a_path() -> 
 	var park := _way("cycleway", [Vector3(0, 0.1, 40), Vector3(100, 0.1, 40)])
 	assert_bool(GeometrySurvey.roadside(g, lane)).is_true()
 	assert_bool(GeometrySurvey.roadside(g, park)).is_false()
+
+
+## Review (#416): a barrier's top is never what a car rests on; it is the obstacle.
+class FixedSurfaces extends GeometrySurvey:
+	var surfaces: Array = []
+
+	func _surfaces_at(_p: Vector3, _c: Vector2i) -> Array:
+		return surfaces
+
+
+func test_a_barrier_top_is_an_obstacle_not_support() -> void:
+	var pack := MapPack.new()
+	pack.graph = RoadGraph.new()
+	var s := FixedSurfaces.new(pack)
+	s.surfaces = [[0.0, "roads"], [0.5, "barriers"]]
+	var line := _line("car", [0.0])
+	s._resolve_sample(line, 0, Vector2i.ZERO)
+	assert_float(float(line["support"][0])).is_equal_approx(0.0, 0.001)
+	assert_str(str(line["obstacle"][0])).is_equal("barriers +0.50")
+
+
+func test_each_run_starts_fresh() -> void:
+	var s := _survey()
+	s.hits.append({"type": "hole"})
+	s.counts["hits"] = 9
+	var got := s.run(Vector3(100000, 100000, 1))
+	assert_array(got).is_empty()
+	assert_int(int(s.counts["hits"])).is_equal(0)
+
+
+func test_a_route_that_crosses_the_near_circle_counts() -> void:
+	var pl := PackedVector3Array([Vector3(-50, 0, 0), Vector3(50, 0, 0)])
+	assert_bool(GeometrySurvey._touches(pl, Vector3(0, 0, 10))).is_true()
+	assert_bool(GeometrySurvey._touches(pl, Vector3(0, 30, 10))).is_false()
+	assert_bool(GeometrySurvey._touches(pl, Vector3.ZERO)).is_true()
+
+
+func test_a_bike_lane_is_followed_past_its_ends() -> void:
+	var pl := GeometrySurvey.extend(PackedVector3Array([Vector3(0, 1, 0), Vector3(10, 1, 0)]), 1.0)
+	assert_int(pl.size()).is_equal(4)
+	assert_vector(pl[0]).is_equal_approx(Vector3(-1, 1, 0), Vector3.ONE * 0.001)
+	assert_vector(pl[3]).is_equal_approx(Vector3(11, 1, 0), Vector3.ONE * 0.001)
+
+
+func test_a_cycleway_down_the_middle_of_a_wide_road_is_not_a_bike_lane() -> void:
+	var g := RoadGraph.new()
+	var e := RoadGraph.RoadEdge.new()
+	e.id = "e1"
+	e.polyline = PackedVector3Array([Vector3(0, 0, 0), Vector3(100, 0, 0)])
+	e.width_m = 16.0
+	g.edges["e1"] = e
+	assert_bool(GeometrySurvey.roadside(g, _way("cycleway", [Vector3(0, 0.1, 0.5), Vector3(100, 0.1, 0.5)]))).is_false()
+
+
+func test_a_walker_trips_on_a_step_over_a_curb() -> void:
+	var s := _survey()
+	s._check_line(_line("walk", [0.0, 0.2]))
+	assert_array(_types(s)).contains_exactly(["walk step"])
+
+
+func test_a_sidewalk_just_over_half_a_metre_short_is_a_gap() -> void:
+	var s := _survey()
+	s.pack.graph.pedestrian.append(_way("sidewalk", [Vector3(0, 0, 0), Vector3(20, 0, 0)]))
+	s.pack.graph.pedestrian.append(_way("crossing", [Vector3(20.55, 0, -5), Vector3(20.55, 0, 5)]))
+	s._sidewalk_gaps(Vector3.ZERO)
+	assert_int(s.hits.size()).is_equal(1)

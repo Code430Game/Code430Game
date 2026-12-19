@@ -20,8 +20,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--previous", type=Path)
     p.add_argument("--pack", default="")
     a = p.parse_args(argv)
+    files = sorted(a.run_dir.glob("hits*.jsonl"))
+    if not files:
+        # No pass wrote anything: a failed run, not a clean map. (An empty file is a clean pass.)
+        print(f"no hits*.jsonl in {a.run_dir}: did the survey pass run?", file=sys.stderr)
+        return 1
     hits: list[dict] = []
-    for f in sorted(a.run_dir.glob("hits*.jsonl")):
+    for f in files:
         hits += load_hits(f)
     spots = merge(hits)
     pack = a.pack or a.run_dir.parent.name

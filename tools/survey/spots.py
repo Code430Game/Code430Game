@@ -39,61 +39,48 @@ def load_hits(path: Path) -> list[dict]:
 
 
 def merge(hits: list[dict], merge_m: float = MERGE_M) -> list[dict]:
-    """Greedy single-link clustering per type on a grid: a hit within merge_m of a spot joins it."""
-    spots: list[dict] = []
+    """Single-link groups per type: hits within merge_m of any hit in a group join it (a chain
+    4 m apart is one spot). The group's worst hit places the spot."""
+    parent = list(range(len(hits)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
     grid: dict[tuple[str, int, int], list[int]] = {}
-    for h in sorted(hits, key=lambda h: -float(h.get("value", 0.0))):
+    for i, h in enumerate(hits):
         x, z = float(h["x"]), float(h["z"])
         cx, cz = math.floor(x / merge_m), math.floor(z / merge_m)
-        found = None
         for dx in (-1, 0, 1):
             for dz in (-1, 0, 1):
-                for si in grid.get((h["type"], cx + dx, cz + dz), []):
-                    s = spots[si]
-                    if math.hypot(s["x"] - x, s["z"] - z) <= merge_m:
-                        found = si
-                        break
-                if found is not None:
-                    break
-            if found is not None:
-                break
-        if found is None:
-            spots.append(
-                {
-                    "type": h["type"],
-                    "x": x,
-                    "y": float(h.get("y", 0.0)),
-                    "z": z,
-                    "value": float(h.get("value", 0.0)),
-                    "count": 1,
-                    "names": Counter({h.get("name", ""): 1}),
-                    "lines": Counter({h.get("line", ""): 1}),
-                    "struck": Counter({h.get("struck", ""): 1}),
-                    "passes": {h.get("pass", "")},
-                }
-            )
-            grid.setdefault((h["type"], cx, cz), []).append(len(spots) - 1)
-        else:
-            s = spots[found]
-            s["count"] += 1
-            s["names"][h.get("name", "")] += 1
-            s["lines"][h.get("line", "")] += 1
-            s["struck"][h.get("struck", "")] += 1
-            s["passes"].add(h.get("pass", ""))
+                for j in grid.get((h["type"], cx + dx, cz + dz), []):
+                    o = hits[j]
+                    if math.hypot(float(o["x"]) - x, float(o["z"]) - z) <= merge_m:
+                        parent[find(i)] = find(j)
+        grid.setdefault((h["type"], cx, cz), []).append(i)
+    groups: dict[int, list[dict]] = {}
+    for i, h in enumerate(hits):
+        groups.setdefault(find(i), []).append(h)
     out = []
-    for s in spots:
+    for members in groups.values():
+        worst = max(members, key=lambda h: float(h.get("value", 0.0)))
+        names = Counter(h.get("name", "") for h in members)
+        lines = Counter(h.get("line", "") for h in members)
+        struck = Counter(h.get("struck", "") for h in members)
         out.append(
             {
-                "type": s["type"],
-                "x": round(s["x"], 1),
-                "y": round(s["y"], 1),
-                "z": round(s["z"], 1),
-                "value": round(s["value"], 2),
-                "count": s["count"],
-                "name": " / ".join(n for n, _ in s["names"].most_common(2) if n),
-                "line": s["lines"].most_common(1)[0][0],
-                "struck": s["struck"].most_common(1)[0][0],
-                "passes": sorted(p for p in s["passes"] if p),
+                "type": worst["type"],
+                "x": round(float(worst["x"]), 1),
+                "y": round(float(worst.get("y", 0.0)), 1),
+                "z": round(float(worst["z"]), 1),
+                "value": round(float(worst.get("value", 0.0)), 2),
+                "count": len(members),
+                "name": " / ".join(n for n, _ in names.most_common(2) if n),
+                "line": lines.most_common(1)[0][0],
+                "struck": struck.most_common(1)[0][0],
+                "passes": sorted({h.get("pass", "") for h in members} - {""}),
             }
         )
     return rank(out)

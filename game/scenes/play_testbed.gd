@@ -793,7 +793,10 @@ func _go_to_place(place: Services.Place) -> void:
 	if toward.length() > 1.0:
 		at = go_to_point(at, node.position, _pack.buildings)
 		street_yaw = atan2(-toward.x, -toward.z)
-	at.y = _pack.ground_height(at.x, at.z)
+	# A survey spot keeps its own height: the surface it was found on (a deck, a ramp), not the
+	# terrain under it.
+	if not place.kind.begins_with("survey_"):
+		at.y = _pack.ground_height(at.x, at.z)
 	_overview.close()
 	if _player.is_driving():
 		_player.try_exit_vehicle()
