@@ -1,0 +1,41 @@
+{
+  "casts": {
+    "0.5.0": {
+      "player1": {
+        "beard": 2,
+        "body": 1,
+        "bottom": 6,
+        "build": 0.9,
+        "glasses": 0,
+        "hair": 0,
+        "hair_colour": 3,
+        "hat": 2,
+        "height": 1.06,
+        "jacket": 1,
+        "jacket_colour": 13,
+        "outfit": 0,
+        "shoes": 3,
+        "skin": 4,
+        "top": 9
+      },
+      "player2": {
+        "beard": 0,
+        "body": 0,
+        "bottom": 13,
+        "build": 1.05,
+        "glasses": 0,
+        "hair": 5,
+        "hair_colour": 4,
+        "hat": 0,
+        "height": 1.08,
+        "jacket": 0,
+        "jacket_colour": 8,
+        "outfit": 1,
+        "shoes": 0,
+        "skin": 6,
+        "top": 0
+      }
+    }
+  },
+  "schema_version": 1
+}

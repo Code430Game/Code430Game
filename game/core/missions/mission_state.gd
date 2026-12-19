@@ -134,7 +134,9 @@ func _step_done(world: MissionWorld, delta: float, out: Array[Dictionary]) -> bo
 		"follow":
 			return _follow(world, o, delta)
 		"grab":
-			var p := _peer_in_reach(world, t, r, true)
+			# Where the item lies: its spot, or where it was dropped or placed since.
+			var at := t if item_at == Vector3.INF else Vector2(item_at.x, item_at.z)
+			var p := _peer_in_reach(world, at, r, true)
 			if p != 0:
 				holder = p
 				item_at = Vector3.INF

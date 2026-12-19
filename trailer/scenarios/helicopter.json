@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "id": "helicopter",
+  "description": "The intro: a helicopter already in the air flies in over the Ottawa River, past the Peace Tower, banks between the Place de Ville towers and dives toward Albert Street.",
+  "args": [
+    "--pack=code430.ottawa-centretown",
+    "--spawn=-715,180",
+    "--time=13",
+    "--weather=clear",
+    "--weather-seed=430"
+  ],
+  "styles": [
+    "gritty"
+  ],
+  "length_s": 52,
+  "settle_s": 4,
+  "steps": [
+    {
+      "do": "place",
+      "actor": "helicopter",
+      "at": [
+        -560,
+        150,
+        -1450
+      ],
+      "face": [
+        -540,
+        -1050
+      ]
+    },
+    {
+      "do": "fly_route",
+      "actor": "helicopter",
+      "speed_mps": 38,
+      "wait": true,
+      "points": [
+        [
+          -560,
+          150,
+          -1450
+        ],
+        [
+          -540,
+          150,
+          -1050
+        ],
+        [
+          -600,
+          140,
+          -650
+        ],
+        [
+          -640,
+          132,
+          -320
+        ],
+        [
+          -700,
+          125,
+          -80
+        ],
+        [
+          -715,
+          112,
+          50
+        ],
+        [
+          -715,
+          92,
+          170
+        ],
+        [
+          -700,
+          82,
+          260
+        ]
+      ]
+    },
+    {
+      "do": "still",
+      "name": "helicopter-end"
+    }
+  ],
+  "camera": [
+    {
+      "t": 0,
+      "follow": "helicopter",
+      "offset": [
+        6,
+        8,
+        34
+      ],
+      "look_at": "helicopter",
+      "look_offset": [
+        0,
+        2,
+        -20
+      ],
+      "fov": 55
+    },
+    {
+      "t": 18,
+      "follow": "helicopter",
+      "offset": [
+        -10,
+        5,
+        24
+      ],
+      "look_at": "helicopter",
+      "look_offset": [
+        0,
+        2,
+        -13
+      ],
+      "fov": 60
+    },
+    {
+      "t": 30,
+      "follow": "helicopter",
+      "offset": [
+        0,
+        4,
+        18
+      ],
+      "look_at": "helicopter",
+      "look_offset": [
+        0,
+        2,
+        -10
+      ],
+      "fov": 65
+    }
+  ]
+}
