@@ -340,6 +340,8 @@ No traps: every node inside the bbox can reach and be reached from the main netw
 - Without an entrance: 0
 - Reserved wall spans by kind: {'garage_portal': 0, 'entrance': 2518, 'storefront': 551}
 - Overlapping spans trimmed or dropped (warning): 210
+- Facade styles: brick_row 209, stone_heritage 0, apartment_block 104, office_glass 3, office_precast 315, institutional 3, industrial 15, house 1869
+- Facade sources: tag 0, use 2517, place 1, override 0, default 0
 
 ## Elevation
 

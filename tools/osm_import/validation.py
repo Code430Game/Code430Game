@@ -426,6 +426,12 @@ def render_markdown(report: ValidationReport, title: str) -> str:
                 f"- Reserved wall spans by kind: {b['reserved_spans']}",
                 f"- Overlapping spans trimmed or dropped (warning): {b['reserved_conflicts']}",
             ]
+        if "facade_styles" in b:
+            lines += [
+                "- Facade styles: " + ", ".join(f"{k} {v}" for k, v in b["facade_styles"].items()),
+                "- Facade sources: "
+                + ", ".join(f"{k} {v}" for k, v in b["facade_sources"].items()),
+            ]
         for sk in b["skipped"]:
             lines.append(f"  - {sk['id']}: {sk['reason']}")
     lines += ["", "## Elevation", ""]

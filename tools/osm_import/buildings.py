@@ -59,6 +59,9 @@ class Building:
     house: dict | None = None  # houses.HouseHint.to_dict(), set by houses.build_house_hints
     entrance: dict | None = None
     reserved: list[tuple[int, float, float, str]] = field(default_factory=list)
+    osm_tags: dict[str, str] = field(default_factory=dict)  # importer-only facade evidence
+    facade: dict | None = None
+    entrance_road_class: str = ""  # transient street evidence from entrance placement
 
 
 SHOPFRONT_AMENITIES = {
@@ -131,6 +134,7 @@ class BuildingsResult:
                     "reserved": b.reserved,
                 }
                 | ({"house": b.house} if b.house is not None else {})
+                | ({"facade": b.facade} if b.facade is not None else {})
                 for b in sorted(self.buildings, key=lambda b: b.id)
             ],
         }
@@ -240,6 +244,7 @@ def build_buildings(
                     roof_triangles=tris,
                     osm_id=osm_id,
                     height_source=source_kind,
+                    osm_tags=tags,
                 )
             )
     log.info(

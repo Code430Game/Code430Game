@@ -87,9 +87,15 @@ where they exist and from what the map says about the building otherwise, in thi
 2. Use: shops, amenities and offices inside or on the footprint (shopfront ground floor, an
    office building), the building kind (`apartments`, `commercial`, `office`, `retail`, `church`,
    `school`, `industrial`, the house kinds).
-3. Place: the class of the street the entrance faces (a main street gives shopfronts, a
-   residential street gives a residential front), height or levels (towers get glass or
-   curtain wall), footprint size, a name (institutional).
+3. Place: use the road class selected for the entrance. An untyped building under 9 m or with
+   1–3 tagged levels and 30–250 m² gets a house facade on a residential, living or unclassified
+   street. Primary, secondary and tertiary street frontages with storefront bays get brick row
+   facades. Untyped low buildings on these streets get house facades when small and apartment
+   facades when larger if they lack shop evidence. Tower heights or levels still select glass
+   where stronger evidence is absent. Footprints under 30 m² and garages or sheds use an
+   industrial facade in place of an inferred brick row facade. Footprint size and a name
+   (institutional) provide other place evidence. The height and size fallback keeps a facade
+   on buildings with no usable street evidence.
 4. A seed from the id picks among the pieces a style allows, so a block varies.
 Styles to start: brick row (main-street shops below), stone heritage, apartment block, office
 glass, office precast, institutional, industrial, house. Every building gets one, so every

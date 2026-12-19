@@ -5,6 +5,20 @@
   "type": "object",
   "properties": {
     "schema_version": {"const": 0},
+    "building_facades": {
+      "description": "Authored facade styles and optional tint overrides keyed by building id.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[wr][0-9]+\\.[0-9]+$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["style"],
+        "additionalProperties": false,
+        "properties": {
+          "style": {"enum": ["brick_row", "stone_heritage", "apartment_block", "office_glass", "office_precast", "institutional", "industrial", "house"]},
+          "colour": {"type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$"}
+        }
+      }
+    },
     "building_entrances": {
       "description": "Authored door placements keyed by building id.",
       "type": "object",

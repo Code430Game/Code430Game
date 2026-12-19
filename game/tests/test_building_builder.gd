@@ -82,6 +82,82 @@ func test_legacy_pack_defaults_to_no_entrance_or_reserved_spans() -> void:
 	assert_bool(buildings[0].reserved.is_empty()).is_true()
 
 
+func test_facade_is_loaded_from_the_pack() -> void:
+	var buildings := BuildingBuilder.load_buildings(PackLocator.find_pack(PROVING_GROUND_ID))
+	for b: BuildingBuilder.Building in buildings:
+		if b.id != "w22517.0":
+			continue
+		assert_str(b.facade.style).is_equal("brick_row")
+		assert_str(b.facade.source).is_equal("use")
+		assert_that(b.facade.colour).is_equal(Color.TRANSPARENT)
+		assert_int(b.facade.variant).is_equal(2555721626)
+		return
+	fail("Park Road shop was not loaded")
+
+
+func test_legacy_pack_facades_use_house_hints_storefronts_and_height() -> void:
+	var pack := SharedPacks.get_pack(PACK_ID)
+	var expected := {
+		"r21046839.0": "house",
+		"r10142396.0": "brick_row",
+		"w128127767.0": "office_glass",
+	}
+	for b: BuildingBuilder.Building in pack.buildings:
+		if not expected.has(b.id):
+			continue
+		assert_str(b.facade.style).is_equal(expected[b.id])
+		assert_str(b.facade.source).is_equal("default")
+		if b.id == "w128127767.0":
+			assert_that(b.facade.colour).is_equal(Color.html("#d2b48c"))
+		expected.erase(b.id)
+	assert_bool(expected.is_empty()).is_true()
+
+
+func test_two_facade_styles_share_the_same_chunk_draws() -> void:
+	var a := _box("w1.0", 30.0, 30.0, 5.0, 18.0, 0.0)
+	var b := _box("w2.0", 50.0, 30.0, 5.0, 18.0, 0.0)
+	for building: BuildingBuilder.Building in [a, b]:
+		building.kind = "yes"
+		building.facade = BuildingBuilder.Facade.new()
+		building.facade.style = "brick_row"
+	b.facade.colour = Color.html("#557799")
+
+	var pack := MapPack.new()
+	pack.building_material = BuildingBuilder.material()
+	var heights := TerrainBuilder.ChunkHeights.new()
+	heights.samples = 5
+	heights.resolution_m = 64.0
+	heights.heights.resize(25)
+	var roads := RoadMeshBuilder.Result.new()
+	pack.building_chunks = BuildingBuilder.build([a, b])
+	var single: Node3D = auto_free(pack.build_chunk(Vector2i.ZERO, heights, roads, false))
+	b.facade.style = "office_glass"
+	pack.building_chunks = BuildingBuilder.build([a, b])
+	var mixed: Node3D = auto_free(pack.build_chunk(Vector2i.ZERO, heights, roads, false))
+
+	assert_int(mixed.get_child_count()).is_equal(single.get_child_count())
+	for name: String in ["buildings_lod0", "buildings_lod1"]:
+		var one := single.get_node(name) as MeshInstance3D
+		var two := mixed.get_node(name) as MeshInstance3D
+		assert_int(one.mesh.get_surface_count()).is_equal(1)
+		assert_int(two.mesh.get_surface_count()).is_equal(1)
+		assert_bool(two.material_override == one.material_override).is_true()
+		assert_int(two.mesh.surface_get_array_len(0)).is_equal(one.mesh.surface_get_array_len(0))
+		var arrays: Array = two.mesh.surface_get_arrays(0)
+		var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var styles: Array[int] = []
+		for i in range(uv2.size()):
+			var style := roundi(uv2[i].x)
+			if style < 0 or styles.has(style):
+				continue
+			styles.append(style)
+			if style == BuildingBuilder.FACADE_STYLES["office_glass"]:
+				assert_float(uv2[i].y).is_equal(BuildingBuilder.FACADE_TINT_FLAG)
+				assert_that(colours[i]).is_equal(b.facade.colour)
+		assert_array(styles).contains_exactly([BuildingBuilder.FACADE_STYLES["brick_row"], BuildingBuilder.FACADE_STYLES["office_glass"]])
+
+
 func test_ottawa_pack_loads_buildings() -> void:
 	var pack := SharedPacks.get_pack(PACK_ID)
 	assert_object(pack).is_not_null()
