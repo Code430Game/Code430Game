@@ -1,0 +1,345 @@
+{
+ "style_prefix": "Low-poly stylised 3D render, flat-shaded faceted shapes and simple characters, seen straight on from outside as if through a shop or apartment window at eye level, the floor and back wall visible,",
+ "style_suffix": "no text, no letters, no numbers, no words, no menus, no signs, no posters, no logos, no window frame, no glass reflections, square composition, the room fills the frame, soft even light, tasteful.",
+ "people_suffix": "any people are adults, small in the frame, simple and faceless-looking, not looking at the viewer.",
+ "size": [
+  1024,
+  1024
+ ],
+ "steps": 4,
+ "quantize": 8,
+ "seeds": 4,
+ "first_seed": 2001,
+ "note": "Cards are reduced to a chunky 64-128 px look in game. Groups map to storefront categories and facade styles in design.md. `people`: true adds people_suffix to the prompt; false adds 'no people'.",
+ "entries": [
+  {
+   "id": "win.eating.diners",
+   "group": "eating",
+   "about": "Restaurant tables",
+   "prompt": "a small restaurant dining room with three tables, two adults eating at one table and one adult reading at another, plates and glasses, warm pendant lamps",
+   "people": true
+  },
+  {
+   "id": "win.eating.booths",
+   "group": "eating",
+   "about": "Diner booths",
+   "prompt": "a diner with red vinyl booths along the wall, an adult couple sharing fries in one booth, a server walking past with a tray",
+   "people": true
+  },
+  {
+   "id": "win.eating.counter_cook",
+   "group": "eating",
+   "about": "Fast food counter",
+   "prompt": "a fast food counter with a cook at the grill behind it, a customer waiting with a tray, stainless steel kitchen, bright even light",
+   "people": true
+  },
+  {
+   "id": "win.eating.cafe_bar",
+   "group": "eating",
+   "about": "Caf\u00e9",
+   "prompt": "a small caf\u00e9 with a coffee machine on the counter, a barista behind it, two adults at a window table with mugs and a laptop",
+   "people": true
+  },
+  {
+   "id": "win.eating.bakery_case",
+   "group": "eating",
+   "about": "Bakery",
+   "prompt": "a bakery with a glass display case of bread loaves and pastries, wooden shelves of baguettes behind, one baker in an apron",
+   "people": true
+  },
+  {
+   "id": "win.eating.noodles",
+   "group": "eating",
+   "about": "Noodle shop",
+   "prompt": "a narrow noodle shop with a long counter and stools, two adults eating from bowls, steam from the open kitchen",
+   "people": true
+  },
+  {
+   "id": "win.drinking.back_bar",
+   "group": "drinking",
+   "about": "Bar",
+   "prompt": "a dim bar with a row of stools, a bartender wiping the counter, rows of bottles on lit shelves behind, two adults on stools",
+   "people": true
+  },
+  {
+   "id": "win.drinking.pub_booth",
+   "group": "drinking",
+   "about": "Pub",
+   "prompt": "a cosy pub with wooden booths, a group of three adults with pint glasses laughing at a table, warm low light",
+   "people": true
+  },
+  {
+   "id": "win.drinking.bottle_shop",
+   "group": "drinking",
+   "about": "Liquor store",
+   "prompt": "a liquor store with tall wooden shelves of wine and spirit bottles, a checkout counter, one clerk",
+   "people": false
+  },
+  {
+   "id": "win.grooming.salon",
+   "group": "grooming",
+   "about": "Hair salon",
+   "prompt": "a hair salon with two styling chairs facing mirrors, one hairdresser cutting an adult customer's hair, hair dryers on the wall",
+   "people": true
+  },
+  {
+   "id": "win.grooming.nails",
+   "group": "grooming",
+   "about": "Nail bar",
+   "prompt": "a nail salon with a row of small tables and lamps, a technician painting an adult customer's nails, shelves of polish bottles",
+   "people": true
+  },
+  {
+   "id": "win.wearing.racks",
+   "group": "wearing",
+   "about": "Clothes shop",
+   "prompt": "a clothing boutique with rails of shirts and coats, a mannequin, folded sweaters on a wooden table, one shopper browsing",
+   "people": true
+  },
+  {
+   "id": "win.wearing.shoes",
+   "group": "wearing",
+   "about": "Shoe shop",
+   "prompt": "a shoe shop with a wall of shelves holding shoes, a bench and a mirror, a clerk holding a shoe box",
+   "people": true
+  },
+  {
+   "id": "win.wearing.bikes",
+   "group": "wearing",
+   "about": "Bike shop",
+   "prompt": "a bicycle shop with bikes hanging from hooks on the wall, a repair stand with a bike on it, a mechanic working",
+   "people": true
+  },
+  {
+   "id": "win.daily.aisles",
+   "group": "daily",
+   "about": "Convenience store",
+   "prompt": "a convenience store with short aisles of snacks and drinks fridges glowing at the back, a clerk behind a counter",
+   "people": true
+  },
+  {
+   "id": "win.daily.produce",
+   "group": "daily",
+   "about": "Grocery",
+   "prompt": "a small grocery with crates of fruit and vegetables in front, shelves of cans behind, one shopper with a basket",
+   "people": true
+  },
+  {
+   "id": "win.daily.pharmacy",
+   "group": "daily",
+   "about": "Pharmacy",
+   "prompt": "a pharmacy with white shelves of boxes, a high counter at the back with a pharmacist in a white coat",
+   "people": true
+  },
+  {
+   "id": "win.daily.waiting",
+   "group": "daily",
+   "about": "Clinic waiting room",
+   "prompt": "a clinic waiting room with a row of chairs, two adults waiting, a reception desk, potted plant",
+   "people": true
+  },
+  {
+   "id": "win.things.books",
+   "group": "things",
+   "about": "Bookshop",
+   "prompt": "a bookshop with floor-to-ceiling wooden bookshelves, a reading chair, one adult browsing a shelf",
+   "people": true
+  },
+  {
+   "id": "win.things.gifts",
+   "group": "things",
+   "about": "Gift shop",
+   "prompt": "a gift shop with tables of candles, mugs and small ornaments, string lights, shelves of trinkets",
+   "people": true
+  },
+  {
+   "id": "win.things.furniture",
+   "group": "things",
+   "about": "Furniture shop",
+   "prompt": "a furniture showroom with a sofa, an armchair, a floor lamp and a rug, a price-free display",
+   "people": true
+  },
+  {
+   "id": "win.things.screens",
+   "group": "things",
+   "about": "Electronics shop",
+   "prompt": "an electronics shop with a wall of blank glowing television screens showing abstract colour, a counter with headphones on display",
+   "people": true
+  },
+  {
+   "id": "win.service.tellers",
+   "group": "service",
+   "about": "Bank",
+   "prompt": "a bank interior with two teller windows behind a counter, a short line of adults waiting behind a rope",
+   "people": true
+  },
+  {
+   "id": "win.service.desks",
+   "group": "service",
+   "about": "Office front",
+   "prompt": "a small service office with two desks, an agent talking to an adult client across a desk, filing cabinets",
+   "people": true
+  },
+  {
+   "id": "win.service.parts",
+   "group": "service",
+   "about": "Auto parts",
+   "prompt": "an auto parts counter with shelves of boxed parts and tyres stacked by the wall, a clerk at the counter",
+   "people": true
+  },
+  {
+   "id": "win.vacant.empty",
+   "group": "vacant",
+   "about": "Empty storefront",
+   "prompt": "an empty retail unit with bare walls, a concrete floor, a stepladder and a paint tray, a single bare bulb",
+   "people": false
+  },
+  {
+   "id": "win.vacant.papered",
+   "group": "vacant",
+   "about": "Papered-over window",
+   "prompt": "a shop window covered from the inside with plain brown paper sheets, taped at the corners, slightly torn at one edge, nothing written on it",
+   "people": false
+  },
+  {
+   "id": "win.home.tv_sofa",
+   "group": "home",
+   "about": "Living room with TV",
+   "prompt": "a living room with a sofa facing a television showing a blue glow, one adult sitting on the sofa, a lamp on a side table",
+   "people": true
+  },
+  {
+   "id": "win.home.kitchen",
+   "group": "home",
+   "about": "Kitchen",
+   "prompt": "a kitchen with cabinets and a counter, an adult cooking at the stove, a pot steaming, a hanging lamp",
+   "people": true
+  },
+  {
+   "id": "win.home.dining",
+   "group": "home",
+   "about": "Dining table",
+   "prompt": "a dining room with a table set for dinner, two adults eating, a pendant lamp above the table",
+   "people": true
+  },
+  {
+   "id": "win.home.bedroom_curtains",
+   "group": "home",
+   "about": "Bedroom behind curtains",
+   "prompt": "a bedroom seen through half-open curtains, a bed with a quilt, a bedside lamp, a wardrobe",
+   "people": false
+  },
+  {
+   "id": "win.home.bare",
+   "group": "home",
+   "about": "Bare room",
+   "prompt": "a nearly empty apartment room with a single chair, cardboard moving boxes and a bare ceiling bulb",
+   "people": false
+  },
+  {
+   "id": "win.home.plants",
+   "group": "home",
+   "about": "Room with plants",
+   "prompt": "a living room with many potted plants on shelves and the floor, an armchair, a reading lamp",
+   "people": false
+  },
+  {
+   "id": "win.home.home_office",
+   "group": "home",
+   "about": "Home office",
+   "prompt": "a small home office with a desk, a computer monitor glowing, an adult typing, a bookshelf",
+   "people": true
+  },
+  {
+   "id": "win.home.bookshelf",
+   "group": "home",
+   "about": "Study",
+   "prompt": "a study with a wall of books, a desk lamp, an adult reading in an armchair",
+   "people": true
+  },
+  {
+   "id": "win.home.laundry",
+   "group": "home",
+   "about": "Laundry rack",
+   "prompt": "an apartment room with a clothes drying rack full of laundry, an ironing board, a radiator",
+   "people": false
+  },
+  {
+   "id": "win.home.kids_toys",
+   "group": "home",
+   "about": "Family room",
+   "prompt": "a family living room with a rug, a few toys in a basket, a sofa and a floor lamp, no people",
+   "people": false
+  },
+  {
+   "id": "win.home.stairwell",
+   "group": "home",
+   "about": "Stairwell",
+   "prompt": "an apartment building stairwell with a stair rail, a landing and a ceiling light",
+   "people": false
+  },
+  {
+   "id": "win.home.party",
+   "group": "home",
+   "about": "Small gathering",
+   "prompt": "a living room with four adults standing and talking holding glasses, warm light, a bookshelf behind",
+   "people": true
+  },
+  {
+   "id": "win.office.cubicles",
+   "group": "office",
+   "about": "Cubicles",
+   "prompt": "an open office with rows of low cubicles, computer monitors, two adults working at desks, fluorescent ceiling lights",
+   "people": true
+  },
+  {
+   "id": "win.office.meeting",
+   "group": "office",
+   "about": "Meeting room",
+   "prompt": "a meeting room with a long table and chairs, three adults in a meeting, a blank whiteboard",
+   "people": true
+  },
+  {
+   "id": "win.office.corner",
+   "group": "office",
+   "about": "Corner office",
+   "prompt": "a corner office with a large desk, a leather chair, a plant and a bookshelf, one adult on the phone",
+   "people": true
+  },
+  {
+   "id": "win.office.corridor",
+   "group": "office",
+   "about": "Office corridor",
+   "prompt": "an office corridor with glass partitions and doors, a water cooler, fluorescent lights",
+   "people": false
+  },
+  {
+   "id": "win.office.filing",
+   "group": "office",
+   "about": "Filing room",
+   "prompt": "an office room full of grey filing cabinets and stacked archive boxes",
+   "people": false
+  },
+  {
+   "id": "win.office.servers",
+   "group": "office",
+   "about": "Server room",
+   "prompt": "a server room with racks of blinking blue and green lights, cable trays overhead",
+   "people": false
+  },
+  {
+   "id": "win.industrial.workshop",
+   "group": "industrial",
+   "about": "Workshop",
+   "prompt": "a dim workshop with a workbench, tools on a pegboard, a lathe, one worker in overalls",
+   "people": true
+  },
+  {
+   "id": "win.industrial.shelving",
+   "group": "industrial",
+   "about": "Warehouse shelving",
+   "prompt": "tall warehouse shelving with stacked cardboard boxes and pallets, a pallet jack, high bay lights",
+   "people": false
+  }
+ ]
+}
