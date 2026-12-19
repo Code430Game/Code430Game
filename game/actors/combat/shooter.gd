@@ -477,8 +477,9 @@ func _make_ball() -> RigidBody3D:
 	b.contact_monitor = true
 	b.max_contacts_reported = 1
 	b.continuous_cd = true
-	# The world, walkers' bodies and officers: a paintball has to land on people, not just walls.
-	b.collision_mask = 1 | PedestrianBody.LAYER | OfficerBody.LAYER
+	# The world, walkers' bodies, officers and gang members (a cat dodges it; clean's people
+	# crews are painted): a paintball has to land on people, not just walls.
+	b.collision_mask = 1 | PedestrianBody.LAYER | OfficerBody.LAYER | FactionBody.LAYER
 	b.add_collision_exception_with(player)
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
@@ -576,8 +577,14 @@ func _hit_member(body: FactionBody, w: Dictionary, pos: Vector3, from: Vector3, 
 	if not factions.in_fight(member):
 		return
 	var cue: PersonHit = _rig_contact("gang", member, body, member.rig, pos, toward, w)
+	var stood := member.global_position  # before a dodge moves it
 	var result: String = factions.hit_member(member, w, pos, from, cue)
-	if result == "dodged":  # a cat (add-story-pack): nothing lands on it, not even a sound
+	if result == "dodged":  # a cat (add-story-pack) hops out of the shot: the paint lands where it stood
+		var imp: Dictionary = weapons.impact(str(w.get("impact", "")))
+		if effects != null and str(imp.get("decal", "")) != "":
+			_next_paint()
+			effects.mark(str(imp.get("decal", "")), Vector3(stood.x, stood.y + 0.02, stood.z), Vector3.UP, _paint_index)
+			effects.sound(str(imp.get("sound", "")))
 		return
 	_finish_person(cue, w, result, member.ragdoll, true)
 
