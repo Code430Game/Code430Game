@@ -17,7 +17,11 @@ const CURB_M := 0.12
 const ROAD_MATCH_TOLERANCE_M := 0.55
 const ROAD_CONTACT_MARGIN_M := 1.0  # includes a pavement edge and the walk immediately beside it
 const ROAD_LANE_LIFT_M := 0.02  # a bike lane painted on the road sits this far above it, as crossings do
-const ROAD_LANE_GAP_M := 0.25  # a cycleway whose edge is no farther than this from the road's edge is on the road
+const ROAD_LANE_GAP_M := 0.5  # a cycleway whose edge is no farther than this from the road's edge is on the road (a road's mapped width often narrows at a corner)
+const ROAD_LANE_SHIFT_MAX_M := 1.5  # a lane on the road moves at most this far off a sidewalk strip that overlaps it
+const ROAD_LANE_SHIFT_CELL_M := 16.0  # sidewalk segments are looked up in cells this size
+const ROAD_LANE_TRIES := 3
+const JOIN_HEIGHT_M := 0.3  # a walk point this close in height to a lowered lane point at the same place is its join  # roads tried, nearest first, for each lane point: in a junction the nearest is often the cross street
 const ROAD_LANE_STEP_M := 2.0  # a lane is checked (and given points) this often: it often has only its two ends
 # Bits index the three directed edges of each emitted sidewalk triangle.
 const FIRST_SIDE := 1
@@ -69,13 +73,15 @@ static func flush_road_lanes(graph: RoadGraph) -> int:
 	var widest := 0.0
 	for e: RoadGraph.RoadEdge in graph.edges.values():
 		widest = maxf(widest, e.width_m)
-	# Points other walks share (a sidewalk or crossing meeting the lane): they keep their height,
-	# or the two would meet with a step.
-	var shared := {}
+	# Points other walks share with a lane (a crossing or sidewalk meeting it): lowered with the
+	# lane, and the other walk ramps down to them like a curb cut, so the two still meet.
+	var lowered := {}
+	var joins := {}
 	for o in graph.pedestrian:
 		if o.kind != "cycleway":
 			for q in o.polyline:
-				shared[_join_key(q)] = true
+				joins[_join_key(q)] = true
+	var sidewalks := _sidewalk_cells(graph)
 	var moved := 0
 	for w in graph.pedestrian:
 		if w.kind != "cycleway" or w.covered or not w.profile.is_empty():
@@ -88,21 +94,30 @@ static func flush_road_lanes(graph: RoadGraph) -> int:
 		var reach := maxf(STREET_SEARCH_M, widest * 0.5 + w.width_m * 0.5 + ROAD_LANE_GAP_M)
 		var target := PackedFloat32Array()
 		var on_road: Array[bool] = []
+		var road_at := PackedVector2Array()
 		var here := 0
 		for i in range(pl.size()):
 			target.append(pl[i].y)
 			on_road.append(false)
-			if shared.has(_join_key(pl[i])):
-				continue
-			var n := graph.nearest_edge(pl[i], reach, STREET_LEVEL_TOLERANCE_M, accept, w.width_m * 0.5 + ROAD_LANE_GAP_M)
+			road_at.append(Vector2(pl[i].x, pl[i].z))
+			var n := _road_beside(graph, pl, i, w, reach, accept)
 			if n.is_empty():
 				continue
-			var e: RoadGraph.RoadEdge = n["edge"]
-			var at: Vector3 = n["point"]
-			if float(n["distance"]) - e.width_m * 0.5 - _toward(pl, i, at, w.width_m * 0.5) > ROAD_LANE_GAP_M:
-				continue
 			on_road[i] = true
-			target[i] = at.y + ROAD_LANE_LIFT_M
+			target[i] = (n["point"] as Vector3).y + ROAD_LANE_LIFT_M
+			road_at[i] = Vector2((n["point"] as Vector3).x, (n["point"] as Vector3).z)
+		# A sidewalk strip overlapping a lane on the road puts a curb-high edge where the car's
+		# wheels run: the lane moves toward the road until the two just meet.
+		var before := pl.duplicate()
+		var shifted := _clear_sidewalks(pl, on_road, joins, sidewalks, w.width_m, road_at)
+		if shifted:
+			for i in range(pl.size()):
+				if on_road[i]:
+					var n := _road_beside(graph, pl, i, w, reach, accept)
+					if n.is_empty():
+						pl[i] = before[i]  # the move took it off the road: it stays where it was
+					else:
+						target[i] = (n["point"] as Vector3).y + ROAD_LANE_LIFT_M
 		# Where the lane leaves the road, a lowered point rises back to the next kept one no
 		# steeper than a walk may: a ramp on the road side, never a step.
 		var low := PackedFloat32Array()
@@ -132,16 +147,146 @@ static func flush_road_lanes(graph: RoadGraph) -> int:
 				continue
 			var y := clampf(target[i], low[i], high[i]) if low[i] <= high[i] else (low[i] + high[i]) * 0.5
 			if absf(pl[i].y - y) > 0.005:
+				lowered[_join_key(pl[i])] = [y, w.layer, pl[i].y]
 				pl[i].y = y
 				here += 1
-		if here > 0:
+		if here > 0 or shifted:
 			w.polyline = pl
 			moved += here
+	if not lowered.is_empty():
+		for o in graph.pedestrian:
+			if o.kind != "cycleway":
+				_meet_lowered(o, lowered)
 	return moved
 
 
-## How far the lane's ribbon reaches from its point `i` toward `at`: its half width when it runs
-## beside the road, nothing when it points straight at it.
+## Sidewalk segments by ROAD_LANE_SHIFT_CELL_M cell: [a, b, half width] in each cell they reach.
+static func _sidewalk_cells(graph: RoadGraph) -> Dictionary:
+	var cells := {}
+	var pad := ROAD_LANE_SHIFT_MAX_M + 4.0
+	for o in graph.pedestrian:
+		if o.kind != "sidewalk" or o.covered:
+			continue
+		for i in range(o.polyline.size() - 1):
+			var a := o.polyline[i]
+			var b := o.polyline[i + 1]
+			var lo := Vector2i(floori((minf(a.x, b.x) - pad) / ROAD_LANE_SHIFT_CELL_M), floori((minf(a.z, b.z) - pad) / ROAD_LANE_SHIFT_CELL_M))
+			var hi := Vector2i(floori((maxf(a.x, b.x) + pad) / ROAD_LANE_SHIFT_CELL_M), floori((maxf(a.z, b.z) + pad) / ROAD_LANE_SHIFT_CELL_M))
+			for cx in range(lo.x, hi.x + 1):
+				for cz in range(lo.y, hi.y + 1):
+					var c := Vector2i(cx, cz)
+					if not cells.has(c):
+						cells[c] = []
+					(cells[c] as Array).append([a, b, o.width_m * 0.5])
+	return cells
+
+
+## Moves the on-road points of `pl` (not its joins) away from sidewalk strips that overlap the
+## lane's ribbon, by up to ROAD_LANE_SHIFT_MAX_M, eased between neighbours. Whether any moved.
+static func _clear_sidewalks(pl: PackedVector3Array, on_road: Array[bool], joins: Dictionary, cells: Dictionary, width: float, road_at: PackedVector2Array) -> bool:
+	var shifts: Array[Vector2] = []
+	var fixed: Array[bool] = []
+	var any := false
+	for i in range(pl.size()):
+		var s := Vector2.ZERO
+		var pinned := not on_road[i] or joins.has(_join_key(pl[i]))
+		if not pinned:
+			var p := Vector2(pl[i].x, pl[i].z)
+			var c := Vector2i(floori(p.x / ROAD_LANE_SHIFT_CELL_M), floori(p.y / ROAD_LANE_SHIFT_CELL_M))
+			var deepest := 0.0
+			for seg: Array in cells.get(c, []):
+				var a: Vector3 = seg[0]
+				var b: Vector3 = seg[1]
+				var q := Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.z), Vector2(b.x, b.z))
+				var d := q.distance_to(p)
+				var depth := width * 0.5 + float(seg[2]) - d
+				var ab := Vector2(b.x - a.x, b.z - a.z)
+				var t := clampf((q - Vector2(a.x, a.z)).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+				if d < 0.05 or depth <= deepest or absf(lerpf(a.y, b.y, t) - pl[i].y) > STREET_LEVEL_TOLERANCE_M:
+					continue
+				var away := (p - q) / d
+				if away.dot(road_at[i] - p) <= 0.0:
+					continue  # moving off this strip would take the lane away from its road
+				deepest = depth
+				s = away * minf(depth, ROAD_LANE_SHIFT_MAX_M)
+		shifts.append(s)
+		fixed.append(pinned)
+		any = any or s != Vector2.ZERO
+	if not any:
+		return false
+	# Eased: each moving point first takes the largest of its own and its neighbours' moves (so
+	# the overlap stays cleared), then the average of the three, so the lane bends over a few
+	# metres instead of zigzagging.
+	var widest: Array[Vector2] = shifts.duplicate()
+	for i in range(pl.size()):
+		if fixed[i]:
+			continue
+		for k in [i - 1, i + 1]:
+			if k >= 0 and k < pl.size() and shifts[k].length() > widest[i].length():
+				widest[i] = shifts[k]
+	for i in range(pl.size()):
+		if fixed[i]:
+			shifts[i] = Vector2.ZERO
+			continue
+		var sum: Vector2 = widest[i] * 2.0
+		var n := 2.0
+		for k in [i - 1, i + 1]:
+			if k >= 0 and k < pl.size() and not fixed[k]:
+				sum += widest[k]
+				n += 1.0
+		shifts[i] = sum / n
+	for i in range(pl.size()):
+		pl[i] += Vector3(shifts[i].x, 0.0, shifts[i].y)
+	return true
+
+
+## The nearest road (of up to ROAD_LANE_TRIES) whose edge the lane's ribbon at point `i` reaches
+## within ROAD_LANE_GAP_M: `nearest_edge`'s result, or {} when none does.
+static func _road_beside(graph: RoadGraph, pl: PackedVector3Array, i: int, w: RoadGraph.PedestrianWay, reach: float, accept: Callable) -> Dictionary:
+	var tried: Array[RoadGraph.RoadEdge] = []
+	var untried := func(e: RoadGraph.RoadEdge) -> bool:
+		return not tried.has(e) and accept.call(e)
+	for _k in range(ROAD_LANE_TRIES):
+		var n := graph.nearest_edge(pl[i], reach, STREET_LEVEL_TOLERANCE_M, untried, w.width_m * 0.5 + ROAD_LANE_GAP_M)
+		if n.is_empty():
+			return {}
+		var e: RoadGraph.RoadEdge = n["edge"]
+		if float(n["distance"]) - e.width_m * 0.5 - _toward(pl, i, n["point"], w.width_m * 0.5) <= ROAD_LANE_GAP_M:
+			return n
+		tried.append(e)
+	return {}
+
+
+## Puts `o`'s points that a lowered lane point shares (same place, layer and height) at the
+## lane's new height, then carries the walk grade outward from each along `o`, moving its next
+## points only as far as MAX_WALK_GRADE needs: a curb cut, however short or sloped its segments.
+static func _meet_lowered(o: RoadGraph.PedestrianWay, lowered: Dictionary) -> void:
+	var pl := o.polyline
+	var moved: Array[int] = []
+	for j in range(pl.size()):
+		var key := _join_key(pl[j])
+		if not lowered.has(key):
+			continue
+		var l: Array = lowered[key]
+		if int(l[1]) != o.layer or absf(pl[j].y - float(l[2])) > JOIN_HEIGHT_M:
+			continue  # another level over the same spot (a footbridge), not this join
+		pl[j].y = float(l[0])
+		moved.append(j)
+	if moved.is_empty():
+		return
+	for j in moved:
+		for dir in [1, -1]:
+			var k: int = j + dir
+			while k >= 0 and k < pl.size() and not moved.has(k):
+				var rise := _max_rise(pl[k], pl[k - dir])
+				var y := clampf(pl[k].y, pl[k - dir].y - rise, pl[k - dir].y + rise)
+				if absf(y - pl[k].y) <= 0.0005:
+					break
+				pl[k].y = y
+				k += dir
+	o.polyline = pl
+
+
 static func _toward(pl: PackedVector3Array, i: int, at: Vector3, half: float) -> float:
 	var a := pl[maxi(i - 1, 0)]
 	var b := pl[mini(i + 1, pl.size() - 1)]
