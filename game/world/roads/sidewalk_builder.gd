@@ -18,6 +18,7 @@ const ROAD_MATCH_TOLERANCE_M := 0.55
 const ROAD_CONTACT_MARGIN_M := 1.0  # includes a pavement edge and the walk immediately beside it
 const ROAD_LANE_LIFT_M := 0.02  # a bike lane painted on the road sits this far above it, as crossings do
 const ROAD_LANE_GAP_M := 0.25  # a cycleway whose edge is no farther than this from the road's edge is on the road
+const ROAD_LANE_STEP_M := 2.0  # a lane is checked (and given points) this often: it often has only its two ends
 # Bits index the three directed edges of each emitted sidewalk triangle.
 const FIRST_SIDE := 1
 const SECOND_SIDE := 4
@@ -71,7 +72,10 @@ static func flush_road_lanes(graph: RoadGraph) -> int:
 			continue
 		var accept := func(e: RoadGraph.RoadEdge) -> bool:
 			return e.layer == w.layer and not e.tunnel and e.road_class != "parking"
-		var pl := w.polyline.duplicate()
+		# Points every ROAD_LANE_STEP_M: a lane with only its ends would stay high wherever it
+		# swings onto the road between them.
+		var pl := _densify(w.polyline, ROAD_LANE_STEP_M)
+		var here := 0
 		for i in range(pl.size()):
 			var n := graph.nearest_edge(pl[i], STREET_SEARCH_M, STREET_LEVEL_TOLERANCE_M, accept, w.width_m * 0.5 + ROAD_LANE_GAP_M)
 			if n.is_empty():
@@ -82,9 +86,26 @@ static func flush_road_lanes(graph: RoadGraph) -> int:
 			var y := (n["point"] as Vector3).y + ROAD_LANE_LIFT_M
 			if absf(pl[i].y - y) > 0.005:
 				pl[i].y = y
-				moved += 1
-		w.polyline = pl
+				here += 1
+		if here > 0:
+			w.polyline = pl
+			moved += here
 	return moved
+
+
+## `pl` with points added so none of its segments is longer than `step` metres.
+static func _densify(pl: PackedVector3Array, step: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in range(pl.size()):
+		if i > 0:
+			var a := pl[i - 1]
+			var b := pl[i]
+			var n := int(Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)) / step)
+			for k in range(1, n + 1):
+				var t := float(k) / (n + 1)
+				out.append(a.lerp(b, t))
+		out.append(pl[i])
+	return out
 
 
 static func _repair_profile(graph: RoadGraph, w: RoadGraph.PedestrianWay) -> PackedVector3Array:

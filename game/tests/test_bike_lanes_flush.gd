@@ -27,9 +27,9 @@ func test_a_lane_overlapping_the_road_is_put_on_it() -> void:
 	var g := _graph()
 	var lane := _lane(4.8, 60.12)  # its ribbon reaches 0.55 m into the road's
 	g.pedestrian.append(lane)
-	assert_int(SidewalkBuilder.flush_road_lanes(g)).is_equal(3)
-	assert_float(lane.polyline[0].y).is_equal_approx(60.02, 0.001)
-	assert_float(lane.polyline[1].y).is_equal_approx(60.52, 0.001)  # follows the road's slope
+	assert_int(SidewalkBuilder.flush_road_lanes(g)).is_greater(3)
+	for p in lane.polyline:
+		assert_float(p.y).is_equal_approx(60.02 + p.x / 100.0, 0.001)  # on the road, following its slope
 
 
 func test_a_lane_touching_the_road_edge_is_put_on_it() -> void:
@@ -56,3 +56,29 @@ func test_sidewalks_are_left_alone() -> void:
 	walk.kind = "sidewalk"
 	g.pedestrian.append(walk)
 	assert_int(SidewalkBuilder.flush_road_lanes(g)).is_equal(0)
+
+
+## A lane mapped with only its ends, swinging onto the road between them, is flattened where
+## it is on the road and nowhere else.
+func test_a_lane_that_only_meets_the_road_midway_is_flattened_there() -> void:
+	var g := _graph()
+	var lane := RoadGraph.PedestrianWay.new()
+	lane.kind = "cycleway"
+	lane.width_m = 1.5
+	lane.polyline = PackedVector3Array([Vector3(0, 61.5, 30), Vector3(50, 61.5, 4.8), Vector3(100, 61.5, 30)])  # 1 m above the road where it meets it
+	g.pedestrian.append(lane)
+	SidewalkBuilder.flush_road_lanes(g)
+	assert_int(lane.polyline.size()).is_greater(20)
+	var mid := lane.polyline[lane.polyline.size() / 2]
+	assert_float(mid.x).is_equal_approx(50.0, 1.0)
+	assert_float(mid.y).is_equal_approx(60.52, 0.01)
+	assert_float(lane.polyline[0].y).is_equal_approx(61.5, 0.001)  # its far ends stay put
+
+
+## A lane that is nowhere near a road keeps its points as they were.
+func test_a_lane_away_from_roads_keeps_its_points() -> void:
+	var g := _graph()
+	var park := _lane(40.0, 62.0)
+	g.pedestrian.append(park)
+	SidewalkBuilder.flush_road_lanes(g)
+	assert_int(park.polyline.size()).is_equal(3)
