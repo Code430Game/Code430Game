@@ -40,18 +40,24 @@ Every agent (and human) working in this repo follows these rules. If a task conf
 ## Repo layout
 ```
 game/                 Godot project (res:// root)
-  core/               engine-level systems (streaming, pack loader, input, settings)
+  core/               engine-level systems (streaming, packs, input, settings, missions, scenarios)
   world/              roads, terrain, city generation at runtime
-  actors/             player, vehicles, NPCs
-  ui/
+  actors/             player, vehicles, NPCs, police, factions (gangs and cat crews), animals
+  content/            the base content pack (ads, brands)
+  ui/                 HUD, pause menu, map, reporter
   tests/              gdUnit4 tests
-tools/
-  osm_import/         Python OSM → road graph pipeline
+tools/                Python pipelines: osm_import, the *_kit model builders, pack_tools,
+                      playlog, issue_summary, report_relay, proving_ground, region_picker
+scripts/              ci-local.sh, packaging, Deck deploy, captures, release-due.sh
 packs/                first-party packs (each is a self-contained pack folder)
+regions/              which map areas get imported
+art/                  third-party art with its licences
+trailer/              trailer scenarios and fonts
 docs/
   pack-format/        schemas and docs for every pack type
+  scenario-format/    the trailer scenario format
 openspec/             specs and changes
-.github/workflows/    CI
+.github/workflows/    CI and releases
 ```
 
 ## Performance budget (Steam Deck is the baseline)

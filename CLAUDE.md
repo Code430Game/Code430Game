@@ -16,3 +16,10 @@ Use `@/openspec/AGENTS.md` to learn:
 Keep this managed block so 'openspec update' can refresh the instructions.
 
 <!-- OPENSPEC:END -->
+
+# Project rules
+
+The project's rules for every agent (workflow, repo layout, performance budget, pack security,
+tones, commits) are in AGENTS.md:
+
+@AGENTS.md

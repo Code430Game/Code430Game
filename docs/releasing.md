@@ -41,7 +41,17 @@ tagged commit, so nothing on a maintainer's machine ends up in them. Immutable r
 it is a draft.
 
 1. Check that `main`'s latest CI run passed: `gh run list -b main -w ci.yml -L 1`.
-2. Tag the commit on `main` and push the tag:
+2. Check the READMEs against what merged since the last tag
+   (`git log --oneline vLAST..origin/main`): `README.md`'s "What's in it" and "Not yet",
+   `docs/controls.md`, and any screenshots or trailer link that now look out of date. If they
+   need changes, merge a `docs` PR first; if not, move on.
+3. Re-record the trailer from `main`: `scripts/trailer-build.sh 0.X.Y` renders every scene in
+   `trailer/scenarios/` in each tone and cuts it with the narration, music and end card into
+   `build/trailer/0.X.Y/cuts/trailer-0.X.Y.mp4` (about an hour; a rerun skips what is done).
+   Watch it: a scene that broke because the game changed (a place moved, a step no longer
+   fires) shows in its still in `build/trailer/0.X.Y/stills/`. Fix the scenario, rerun with that
+   scene's renders removed, then upload it unlisted for the maintainer to approve.
+4. Tag the commit on `main` and push the tag:
    ```sh
    git fetch origin main && git tag v0.X.Y origin/main && git push origin v0.X.Y
    ```
@@ -49,18 +59,19 @@ it is a draft.
    (with the packs from `packs.lock.json`) and puts them on a **draft** release for the tag, with
    GitHub's list of merged PRs. A draft is not public. Follow it with
    `gh run watch "$(gh run list -w release.yml -L 1 --json databaseId -q '.[0].databaseId')"`.
-3. Smoke-test the Linux zip from the draft on the Steam Deck: it loads, you can drive and walk,
+5. Smoke-test the Linux zip from the draft on the Steam Deck: it loads, you can drive and walk,
    and Report a problem opens.
-4. Write a short summary of what players will notice above GitHub's list, keeping the "Play it"
+6. Write a short summary of what players will notice above GitHub's list, keeping the "Play it"
    and "Found a problem?" sections from the previous release's notes and listing known
    problems, then publish:
+   Link the trailer in the notes and make it public once the release is published.
    ```sh
    gh release edit v0.X.Y --title "Code 430 v0.X.Y: <headline>" --notes-file notes.md --draft=false
    ```
    (`notes.md` holds the summary followed by the generated list, which `gh release view` shows.)
 
 If the smoke test finds something that must be fixed first, delete the draft and its tag
-(`gh release delete v0.X.Y --cleanup-tag`), merge the fix, and tag again (step 2 fetches `main`
+(`gh release delete v0.X.Y --cleanup-tag`), merge the fix, and tag again (step 4 fetches `main`
 first, so the new tag is on the fix). To rebuild the zips onto
 a draft without changing the tag (a failed run), run the workflow by hand:
 `gh workflow run release.yml -f tag=v0.X.Y`. It never touches a published release.
