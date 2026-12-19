@@ -134,9 +134,42 @@ func test_a_sidewalk_meeting_the_lane_ramps_down_to_it() -> void:
 	SidewalkBuilder.flush_road_lanes(g)
 	assert_float(lane.polyline[0].y).is_equal_approx(60.02, 0.001)
 	assert_float(walk.polyline[0].y).is_equal_approx(60.02, 0.001)  # meets the lane
-	assert_int(walk.polyline.size()).is_equal(3)
-	assert_float(walk.polyline[1].y).is_equal_approx(60.12, 0.001)  # back at curb height...
-	assert_float(walk.polyline[1].z - 4.8).is_equal_approx(0.1 / SidewalkBuilder.MAX_WALK_GRADE, 0.01)  # ...this far along
+	assert_float(walk.polyline[1].y).is_equal_approx(60.12, 0.001)  # its far end is untouched
+	_assert_walkable(walk)
+
+
+func _assert_walkable(w: RoadGraph.PedestrianWay) -> void:
+	for i in range(1, w.polyline.size()):
+		var a := w.polyline[i - 1]
+		var b := w.polyline[i]
+		assert_float(absf(b.y - a.y)).is_less_equal(Vector2(a.x - b.x, a.z - b.z).length() * SidewalkBuilder.MAX_WALK_GRADE + 0.001)
+
+
+func _join_with(walk_points: PackedVector3Array, layer: int = 0) -> RoadGraph.PedestrianWay:
+	var g := _graph()
+	g.pedestrian.append(_lane(4.8, 60.12))
+	var walk := RoadGraph.PedestrianWay.new()
+	walk.kind = "sidewalk"
+	walk.layer = layer
+	walk.polyline = walk_points
+	g.pedestrian.append(walk)
+	SidewalkBuilder.flush_road_lanes(g)
+	return walk
+
+
+## Review (#419): a curb cut on an uphill sidewalk, or one with a very short first segment,
+## still keeps the walk's grade.
+func test_curb_cuts_keep_the_grade_uphill_and_on_short_segments() -> void:
+	_assert_walkable(_join_with(PackedVector3Array([Vector3(0, 60.12, 4.8), Vector3(0, 60.92, 8.8)])))
+	var short := _join_with(PackedVector3Array([Vector3(0, 60.12, 4.8), Vector3(0, 60.12, 5.0), Vector3(0, 60.12, 12)]))
+	assert_float(short.polyline[0].y).is_equal_approx(60.02, 0.001)
+	_assert_walkable(short)
+
+
+## Review (#419): a footbridge over the lane's join is another level and keeps its height.
+func test_a_walk_on_another_level_keeps_its_height() -> void:
+	var bridge := _join_with(PackedVector3Array([Vector3(0, 66.12, 4.8), Vector3(0, 66.12, 20)]), 1)
+	assert_float(bridge.polyline[0].y).is_equal_approx(66.12, 0.001)
 
 
 ## At a corner the road can be mapped narrower, leaving a lane beside it a little past its edge;
@@ -196,3 +229,20 @@ func test_a_lane_keeps_its_joins_when_it_moves() -> void:
 			met = true
 	assert_bool(met).is_true()
 
+
+
+
+## Review (#419): a sidewalk strip on the far side of the lane (between it and the road) never
+## pushes the lane away from its road.
+func test_a_lane_is_never_pushed_off_its_road() -> void:
+	var g := _graph()
+	var lane := _lane(6.2, 60.12, 3.0)  # 0.2 m past the road's edge (z 5)
+	var walk := RoadGraph.PedestrianWay.new()
+	walk.kind = "sidewalk"
+	walk.width_m = 2.0
+	walk.polyline = PackedVector3Array([Vector3(-10, 60.12, 5.7), Vector3(110, 61.12, 5.7)])
+	g.pedestrian.append(lane)
+	g.pedestrian.append(walk)
+	SidewalkBuilder.flush_road_lanes(g)
+	for p in lane.polyline:
+		assert_float(p.z).is_less_equal(6.2 + 0.001)
