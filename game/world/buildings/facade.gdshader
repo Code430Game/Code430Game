@@ -1,8 +1,11 @@
 shader_type spatial;
 render_mode cull_back;
 
-// Procedural facades. UV is in metres (u along the wall, v up from the ground),
-// UV2.x is the profile (+20 for a shopfront; -1 for a roof, -2 for trim).
+#include "res://world/buildings/facade_window_looks.gdshaderinc"
+
+// Houses use UV metres. Non-house walls use bay and storey coordinates shared with the kit.
+// UV2.x is the profile (+20 for shops, +40 for split panels, +80 for solid kit panels).
+// Negative profiles identify roofs and trim.
 // UV2.y is the seed (+2 when COLOR supplies an authored wall tint).
 // Profiles 0–6 preserve the original wall treatments for houses.
 // Both presets select the tint and window parameters per vertex, in the same chunk mesh.
@@ -40,22 +43,15 @@ const vec4 WINDOWS[14] = vec4[](
 	vec4(6.0, 0.50, 0.66, 0.85)   // industrial clerestory
 );
 
-const vec3 GLASS[14] = vec3[](
-	vec3(0.10, 0.13, 0.18), vec3(0.10, 0.13, 0.18), vec3(0.16, 0.22, 0.30),
-	vec3(0.09, 0.10, 0.12), vec3(0.12, 0.14, 0.16), vec3(0.12, 0.16, 0.20),
-	vec3(0.14, 0.20, 0.28), vec3(0.10, 0.13, 0.18), vec3(0.09, 0.10, 0.12),
-	vec3(0.13, 0.16, 0.19), vec3(0.16, 0.24, 0.34), vec3(0.12, 0.16, 0.20),
-	vec3(0.10, 0.14, 0.16), vec3(0.12, 0.16, 0.17)
-);
-
 uniform float storey_height_m = 3.2;
-uniform float night = 0.0;  // 0 by day, 1 at night: lit windows glow
 uniform float snow = 0.0;  // add-weather: roofs and trim whiten
 uniform float wetness = 0.0;  // walls darken a little in the rain
 
 varying flat int profile;
 varying flat float seed;
 varying flat int shopfront;
+varying flat int panel;
+varying flat int solid_panel;
 varying flat vec4 windows;
 varying flat vec3 glass_colour;
 varying vec3 base_colour;
@@ -75,8 +71,12 @@ vec3 hue_color(float h) {
 }
 
 void vertex() {
-	shopfront = UV2.x >= SHOPFRONT_FLAG ? 1 : 0;
-	profile = int(round(UV2.x - float(shopfront) * SHOPFRONT_FLAG));
+	int treatment = int(round(UV2.x));
+	int flags = max(treatment, 0) / int(SHOPFRONT_FLAG);
+	shopfront = flags & 1;
+	panel = flags & 2;
+	solid_panel = flags & 4;
+	profile = treatment - flags * int(SHOPFRONT_FLAG);
 	bool tagged = UV2.y >= TINT_FLAG;
 	seed = UV2.y - (tagged ? TINT_FLAG : 0.0);
 	base_colour = COLOR.rgb;
@@ -100,42 +100,63 @@ void fragment() {
 	float metal = 0.0;
 	vec3 glow = vec3(0.0);
 	if (profile > 0 && v > 0.0) {
-		float storey = floor(v / storey_height_m);
-		float sv = fract(v / storey_height_m);           // 0..1 within the storey
-		float bay_u = u / windows.x;
+		bool kit_grid = profile >= BRICK_ROW;
+		float row_v = kit_grid ? v : v / storey_height_m;
+		float bay_u = kit_grid ? u : u / windows.x;
+		float storey = floor(row_v);
+		float sv = fract(row_v);
 		float col = floor(bay_u);
 		float su = fract(bay_u);
 		float in_col = step(abs(su - 0.5), windows.y * 0.5);
 		float in_row = step(windows.z, sv) * step(sv, windows.w);
-		float lit = step(0.72, hash21(vec2(col + seed * 97.0, storey + seed * 31.0)));
-		vec3 window = glass_colour + vec3(0.55, 0.45, 0.25) * lit * 0.6;
 		float is_window = in_col * in_row;
-		if (profile == 6) {
-			float mull = step(su, 0.04) + step(0.96, su) + step(sv, 0.03);
-			window = mix(window, vec3(0.05), clamp(mull, 0.0, 1.0) * 0.8);
-		}
+		vec2 pane = clamp(vec2((su - 0.5) / max(windows.y, 0.001) + 0.5,
+			(sv - windows.z) / max(windows.w - windows.z, 0.001)), vec2(0.0), vec2(1.0));
+		int kind = 0;
 		if (storey < 0.5 && (shopfront == 1 || profile == 2)) {
 			is_window = step(0.10, sv) * step(sv, 0.88);
+			pane = vec2(su, clamp((sv - 0.10) / 0.78, 0.0, 1.0));
 			if (shopfront == 1) {
-				// awnings over the shop bays only, in a muted seeded colour
-				float bay = step(abs(fract(u / 4.0) - 0.5), 0.42);
-				float awning = step(0.86, sv) * step(sv, 0.98) * bay;
-				vec3 awning_col = mix(hue_color(seed + floor(u / 4.0) * 0.17), vec3(0.45), 0.45) * 0.7;
-				base = mix(base, srgb_to_linear(awning_col), awning);
-				is_window *= bay;
-				window = mix(vec3(0.08, 0.10, 0.12), vec3(0.25, 0.22, 0.16), lit * 0.5);
+				kind = WINDOW_SHOP;
+				if (panel == 0) {
+					// Awnings on the generated storefront treatment.
+					float bay = step(abs(su - 0.5), 0.42);
+					float awning = step(0.86, sv) * step(sv, 0.98) * bay;
+					vec3 awning_col = mix(hue_color(seed + col * 0.17), vec3(0.45), 0.45) * 0.7;
+					base = mix(base, srgb_to_linear(awning_col), awning);
+					is_window *= bay;
+				}
 			}
 		}
-		albedo = mix(base, window, is_window);
-		glow = vec3(1.0, 0.82, 0.55) * lit * is_window * 1.0;
-		rough = mix(0.9, 0.25, is_window);
-		metal = mix(0.0, 0.1, is_window);
-		albedo *= 1.0 - 0.10 * step(sv, 0.04) * (1.0 - is_window);
+		if (kit_grid) {
+			// The kit's local +X runs opposite the outer ring's direction.
+			pane.x = 1.0 - pane.x;
+		}
+		if (solid_panel != 0) {
+			is_window = 0.0;
+		}
+		if (is_window > 0.0) {
+			uint key = uint(round(seed * float(WINDOW_SEED_COUNT)));
+			float roll = window_roll(uvec3(key, uint(storey), uint(max(col, 0.0))));
+			float building_tint = fract(float(key) * 0.618034);
+			vec3 window = window_glass(glass_colour, building_tint, roll, NORMAL, VIEW);
+			if (profile == 6) {
+				float mull = step(su, 0.04) + step(0.96, su) + step(sv, 0.03);
+				window = mix(window, vec3(0.05), clamp(mull, 0.0, 1.0) * 0.8);
+			}
+			glow = window_emission(profile, kind, pane, roll, TIME, building_tint) * is_window;
+			albedo = mix(base, window, is_window);
+			rough = mix(0.9, 0.25, is_window);
+			metal = mix(0.0, 0.1, is_window);
+		} else {
+			albedo = base * (1.0 - 0.10 * step(sv, 0.04));
+		}
 		albedo *= 0.94 + 0.12 * hash21(vec2(seed, 7.0));
 		if (profile == 1 || profile == BRICK_ROW) {
-			albedo *= 1.0 - 0.06 * step(fract(v / 0.3), 0.12) * (1.0 - is_window);
+			float metres = kit_grid ? v * storey_height_m : v;
+			albedo *= 1.0 - 0.06 * step(fract(metres / 0.3), 0.12) * (1.0 - is_window);
 		} else if (profile == INDUSTRIAL) {
-			albedo *= 1.0 - 0.12 * step(fract(u / 0.32), 0.25) * (1.0 - is_window);
+			albedo *= 1.0 - 0.12 * step(fract(u * windows.x / 0.32), 0.12) * (1.0 - is_window);
 		}
 	} else if (profile == -2) {
 		albedo = mix(base * 0.75, vec3(0.86, 0.88, 0.92), snow * 0.6);  // trim
@@ -148,5 +169,5 @@ void fragment() {
 	ALBEDO = albedo;
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	EMISSION = glow * night;
+	EMISSION = glow;
 }

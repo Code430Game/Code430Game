@@ -54,8 +54,18 @@ func test_every_piece_loads_with_its_measured_dimensions_and_materials() -> void
 			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 			@warning_ignore("integer_division")
 			triangle_count += indices.size() / 3
+		var runtime_materials := PackedStringArray()
+		for source: String in entry["materials"]:
+			var material_name := source
+			if source in KitPieces.GLASS_SOURCES:
+				material_name = KitPieces.glass_material().resource_name
+			elif source == KitPieces.TRIM_SOURCE:
+				material_name = KitPieces.TRIM_MATERIAL
+			if not runtime_materials.has(material_name):
+				runtime_materials.append(material_name)
 		piece_materials.sort()
-		assert_array(Array(piece_materials)).override_failure_message(piece_name).is_equal(entry["materials"])
+		runtime_materials.sort()
+		assert_array(Array(piece_materials)).override_failure_message(piece_name).is_equal(Array(runtime_materials))
 		assert_int(triangle_count).override_failure_message(piece_name).is_equal(int(entry["triangles"]))
 
 

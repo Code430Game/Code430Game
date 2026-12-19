@@ -1,0 +1,10 @@
+{
+  "house":          {"looks": [72, 10, 9, 4, 5, 0],  "trim": ["#333a34", "#292c29"]},
+  "brick_row":      {"looks": [72, 11, 9, 3, 5, 0],  "trim": ["#324538", "#252825"]},
+  "stone_heritage": {"looks": [73, 10, 10, 5, 2, 0], "trim": ["#b9ae91", "#d2c7a8"]},
+  "apartment_block":{"looks": [72, 9, 9, 3, 7, 0],   "trim": ["#42322b", "#514139"]},
+  "office_glass":   {"looks": [72, 1, 0, 5, 0, 22],  "trim": ["#30373c", "#3d4246"]},
+  "office_precast": {"looks": [72, 2, 0, 7, 0, 19],  "trim": ["#30373c", "#3d4246"]},
+  "institutional":  {"looks": [73, 3, 1, 6, 0, 17],  "trim": ["#30373c", "#3d4246"]},
+  "industrial":     {"looks": [84, 4, 0, 3, 0, 9],   "trim": ["#41484a", "#545754"]}
+}

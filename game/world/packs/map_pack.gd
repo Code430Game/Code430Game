@@ -45,6 +45,29 @@ var marking_visible_to_m: float = 350.0
 var building_material: Material
 var buildings: Array[BuildingBuilder.Building] = []
 var building_chunks: Dictionary = {"lod0": {}, "lod1": {}}
+class FacadeChunk:
+	var cells: Dictionary
+	var base: Array
+
+
+class FacadeLoad:
+	var layout: FacadeChunk
+	var cache_hit: bool
+	var stored: bool
+	var tiling_started_usec: int
+	var tiling_usec: int
+
+static var _facade_tiling_mutex := Mutex.new()
+
+var facade_bounds: Dictionary[Vector2i, Rect2] = {}
+var facade_chunks: Dictionary[Vector2i, FacadeChunk] = {}
+var facade_entrances: Dictionary[String, FacadeTiler.DoorAssembly] = {}
+var facade_cache: FacadeCache
+var _facade_buildings: Dictionary[Vector2i, Array] = {}
+var _facade_neighbours: Dictionary[Vector2i, Array] = {}
+var _facade_openings: Dictionary = {}
+var _building_clearance: BuildingRoadClearance
+var _facade_cache_mutex := Mutex.new()
 var sidewalk_material: Material
 var sidewalk_chunks: Dictionary = {}
 var _sidewalk_bank_edges: Dictionary = {}
@@ -152,6 +175,7 @@ func load(dir: String) -> bool:
 	if not part:
 		GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
 		_build_roads_and_buildings()
+		_configure_facade_cache(PackedStringArray([dir]))
 	_sidewalk_bank_edges.clear()
 	_step(0.65, "sidewalks")
 	sidewalk_material = SidewalkBuilder.material()
@@ -184,6 +208,7 @@ func load(dir: String) -> bool:
 	# but are drawn by GarageBuilder at floor height, not draped on the terrain.
 	vegetation_chunks = VegetationBuilder.load_by_chunk(dir, RoadGeometry.CHUNK_SIZE_M)
 	VegetationBuilder.read_preset()
+	FacadeTiler.read_preset()
 	green_areas = VegetationBuilder.load_areas(dir)
 	services = Services.load_places(dir)
 	storefronts = load_storefronts(dir)
@@ -405,6 +430,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	GarageBuilder.layout_garages(garages)
 	GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
 	_build_roads_and_buildings()
+	_configure_facade_cache(dirs, rects)
 	_prepare_garage_terrain()
 	var built := GarageBuilder.build(garages, ground_height, graph)
 	garage_chunks = built["structure"]
@@ -440,8 +466,165 @@ func load_districts(dirs: PackedStringArray) -> bool:
 
 func _build_roads_and_buildings() -> void:
 	road_meshes = RoadMeshBuilder.build(graph, junctions)
-	var clearance := BuildingRoadClearance.new(road_meshes) if not buildings.is_empty() else null
-	building_chunks = BuildingBuilder.build(buildings, GarageBuilder.facade_openings(garages, buildings), clearance)
+	_building_clearance = BuildingRoadClearance.new(road_meshes) if not buildings.is_empty() else null
+	_facade_openings = GarageBuilder.facade_openings(garages, buildings)
+	building_chunks = BuildingBuilder.build(buildings, _facade_openings, _building_clearance, null, true)
+	_index_facade_footprints()
+
+
+func _index_facade_footprints() -> void:
+	facade_bounds.clear()
+	facade_chunks.clear()
+	facade_entrances.clear()
+	_facade_buildings.clear()
+	_facade_neighbours.clear()
+	for building: BuildingBuilder.Building in buildings:
+		var coord := _building_chunk(building.centroid())
+		if not _facade_buildings.has(coord):
+			_facade_buildings[coord] = []
+		_facade_buildings[coord].append(building)
+		var bounds := Rect2(building.rings[0][0], Vector2.ZERO)
+		for point: Vector2 in building.rings[0]:
+			bounds = bounds.expand(point)
+		if FacadeTiler.can_dress(building):
+			facade_bounds[coord] = facade_bounds[coord].merge(bounds) if facade_bounds.has(coord) else bounds
+		var lo := _building_chunk(bounds.position)
+		var hi := _building_chunk(bounds.end)
+		for x: int in range(lo.x, hi.x + 1):
+			for z: int in range(lo.y, hi.y + 1):
+				var bucket := Vector2i(x, z)
+				if not _facade_neighbours.has(bucket):
+					_facade_neighbours[bucket] = []
+				_facade_neighbours[bucket].append(building)
+
+
+static func _building_chunk(at: Vector2) -> Vector2i:
+	return RoadGeometry.chunk_of(Vector3(at.x, 0.0, at.y))
+
+
+func _nearby_buildings(bounds: Rect2) -> Array[BuildingBuilder.Building]:
+	var gap := float(FacadeTiler.CONFIG.data["party_gap_m"])
+	var lo := _building_chunk(bounds.position - Vector2.ONE * gap)
+	var hi := _building_chunk(bounds.end + Vector2.ONE * gap)
+	var result: Array[BuildingBuilder.Building] = []
+	var seen: Dictionary[BuildingBuilder.Building, bool] = {}
+	for x: int in range(lo.x, hi.x + 1):
+		for z: int in range(lo.y, hi.y + 1):
+			for building: BuildingBuilder.Building in _facade_neighbours.get(Vector2i(x, z), []):
+				if not seen.has(building):
+					seen[building] = true
+					result.append(building)
+	return result
+
+
+func _configure_facade_cache(dirs: PackedStringArray, borders: Array[Rect2i] = []) -> void:
+	var inputs := PackedStringArray()
+	for i: int in range(dirs.size()):
+		inputs.append(GlbChunks.inputs_hash(dirs[i]))
+		if not borders.is_empty():
+			inputs.append(str(borders[i]))
+	facade_cache = FacadeCache.new(str(manifest.get("id", "")), FacadeCache.key_for(inputs))
+
+
+## Get or build the packed layout used by the chunk's kit and split walls.
+func facade_layout(coord: Vector2i) -> FacadeChunk:
+	return load_facade(coord).layout
+
+
+## Read a cached layout on the worker. A miss tiles under a process-wide single-job lock.
+func load_facade(coord: Vector2i, retain: bool = true) -> FacadeLoad:
+	var result := FacadeLoad.new()
+	if not facade_bounds.has(coord):
+		return result
+	var layout := _read_facade(coord, retain)
+	if layout != null:
+		result.layout = layout
+		result.cache_hit = true
+		result.stored = true
+		return result
+
+	_facade_tiling_mutex.lock()
+	# A caller waiting for the tiler may find that the previous job filled this chunk.
+	layout = _read_facade(coord, retain)
+	if layout == null:
+		result.tiling_started_usec = Time.get_ticks_usec()
+		var tiler := FacadeTiler.new(_nearby_buildings(facade_bounds[coord]))
+		var base := BuildingBuilder.build_facade_chunk(coord, _facade_buildings[coord],
+			_facade_openings, _building_clearance, tiler)
+		layout = FacadeChunk.new()
+		layout.cells = FacadeTiler.pack_cells(tiler.chunks.get(coord, {}))
+		if not layout.cells.is_empty():
+			layout.base = FacadeTiler.pack_walls(base)
+		result.tiling_usec = Time.get_ticks_usec() - result.tiling_started_usec
+		result.stored = facade_cache != null and facade_cache.write(coord, {"cells": layout.cells, "base": layout.base})
+		if retain:
+			_remember_facade(coord, layout)
+	else:
+		result.cache_hit = true
+		result.stored = true
+	_facade_tiling_mutex.unlock()
+	result.layout = layout
+	return result
+
+
+func _read_facade(coord: Vector2i, retain: bool) -> FacadeChunk:
+	if retain:
+		_facade_cache_mutex.lock()
+		var memory: FacadeChunk = facade_chunks.get(coord)
+		_facade_cache_mutex.unlock()
+		if memory != null:
+			return memory
+	if facade_cache == null:
+		return null
+	var packed := facade_cache.read(coord)
+	if packed.is_empty():
+		return null
+	var layout := FacadeChunk.new()
+	layout.cells = packed["cells"]
+	layout.base = packed["base"]
+	return _remember_facade(coord, layout) if retain else layout
+
+
+func _remember_facade(coord: Vector2i, layout: FacadeChunk) -> FacadeChunk:
+	_facade_cache_mutex.lock()
+	var saved: FacadeChunk = facade_chunks.get_or_add(coord, layout)
+	_facade_cache_mutex.unlock()
+	return saved
+
+
+## Fill every kit chunk's disk cache without instantiating geometry or retaining the layouts.
+func prewarm_facades() -> Dictionary:
+	var hits := 0
+	var misses := 0
+	var failed := 0
+	var coords := facade_bounds.keys()
+	coords.sort()
+	for coord: Vector2i in coords:
+		var result := load_facade(coord, false)
+		if not result.stored:
+			failed += 1
+		elif result.cache_hit:
+			hits += 1
+		else:
+			misses += 1
+	return {"hits": hits, "misses": misses, "failed": failed}
+
+
+## Get the interior's matching kit door without making or caching a chunk layout.
+func facade_entrance(building: BuildingBuilder.Building) -> FacadeTiler.DoorAssembly:
+	if facade_entrances.has(building.id):
+		return facade_entrances[building.id]
+	if building.entrance == null or not FacadeTiler.can_dress(building):
+		return null
+	var coord := _building_chunk(building.centroid())
+	if not facade_bounds.has(coord):
+		return null
+	var point := building.entrance.point
+	var tiler := FacadeTiler.new(_nearby_buildings(Rect2(point, Vector2.ZERO)))
+	var door := tiler.entrance_only(building, _facade_openings.get(building.id, []),
+		BuildingBuilder.road_cuts(building, _building_clearance))
+	facade_entrances[building.id] = door
+	return door
 
 
 static func _read_json(path: String) -> Dictionary:
@@ -600,8 +783,8 @@ func build_all_chunks(parent: Node3D, with_collision: bool = true) -> Dictionary
 	return stats
 
 
-## Restore runtime plant batches and their collision after loading cached static geometry.
-func cached_chunk_parts(coord: Vector2i, entry: Dictionary, tier: int) -> Dictionary:
+## Restore runtime plants and, if requested for this near chunk, facade batches.
+func cached_chunk_parts(coord: Vector2i, entry: Dictionary, tier: int, include_facades: bool = false) -> Dictionary:
 	var glb := pack_dir.path_join("chunks").path_join("chunk_%d_%d.glb" % [coord.x, coord.y])
 	if not FileAccess.file_exists(glb):
 		return {}
@@ -613,8 +796,79 @@ func cached_chunk_parts(coord: Vector2i, entry: Dictionary, tier: int) -> Dictio
 			return {}
 	var parts := GlbChunks.import_chunk_parts(glb, materials(), tier)
 	if not parts.is_empty():
-		_add_chunk_plants(parts["node"], parts["collision_meshes"], coord, near, heights)
+		var node: Node3D = parts["node"]
+		_add_chunk_plants(node, parts["collision_meshes"], coord, near, heights)
+		if near and include_facades:
+			_attach_requested_facades(node, coord)
 	return parts
+
+
+## Turn a packed layout into upload descriptors without creating meshes or MultiMeshes.
+static func facade_parts(layout: FacadeChunk) -> Array[FacadeTiler.RenderPart]:
+	if layout == null or layout.cells.is_empty():
+		return []
+	var parts := FacadeTiler.cached_render_parts(layout.cells, BUILDING_LOD0_END_M)
+	for i: int in range(layout.base.size()):
+		var base := FacadeTiler.RenderPart.new()
+		base.name = "facade_base_%d" % i
+		base.surface = layout.base[i]
+		base.distance = Vector2(0.0, BUILDING_LOD0_END_M)
+		base.fade = Vector2(0.0, LOD_FADE_M)
+		parts.append(base)
+	return parts
+
+
+## Build a complete kit node for a non-streamed chunk or a preview.
+func build_facade_visuals(coord: Vector2i) -> Node3D:
+	var parts := facade_parts(facade_layout(coord))
+	if parts.is_empty():
+		return null
+	var root := Node3D.new()
+	root.name = "facade_kit"
+	for part: FacadeTiler.RenderPart in parts:
+		var instance := part.make_node(building_material)
+		if instance != null:
+			root.add_child(instance)
+	return root
+
+
+func _attach_requested_facades(chunk: Node3D, coord: Vector2i) -> void:
+	var root := build_facade_visuals(coord)
+	if root != null:
+		chunk.add_child(root)
+		show_facades(chunk)
+
+
+## Switch from the generated walls to the completed kit and split-wall pair.
+static func show_facades(chunk: Node3D) -> void:
+	var facade := chunk.get_node("facade_kit") as Node3D
+	var previous := chunk.get_node_or_null("facade_extrusion") as Node3D
+	if previous != null:
+		chunk.remove_child(previous)
+		previous.queue_free()
+	var generated := chunk.get_node_or_null("buildings_lod0") as MeshInstance3D
+	if generated != null:
+		generated.hide()
+	facade.show()
+
+
+## Release kit instances while leaving their exact window panels at the generated LOD.
+static func remove_facades(chunk: Node3D) -> void:
+	var facade := chunk.get_node_or_null("facade_kit") as Node3D
+	if facade == null:
+		return
+	if not facade.visible:
+		# A partial installation never replaced the currently visible extrusion.
+		chunk.remove_child(facade)
+		facade.queue_free()
+		return
+	for child: Node in facade.get_children():
+		if child is MultiMeshInstance3D:
+			facade.remove_child(child)
+			child.queue_free()
+		elif child is MeshInstance3D:
+			(child as MeshInstance3D).visibility_range_begin = 0.0
+	facade.name = "facade_extrusion"
 
 
 func _add_chunk_plants(chunk: Node3D, collisions: Array[Mesh], coord: Vector2i, near: bool, heights: TerrainBuilder.ChunkHeights) -> void:
@@ -756,8 +1010,9 @@ static func _combine_plain_chunks(base: RoadMeshBuilder.ChunkTriangles, extra: R
 	return combined
 
 
-func build_chunk(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, road_result: RoadMeshBuilder.Result, with_collision: bool) -> Node3D:
-	var parts := build_chunk_meshes(coord, heights, road_result, Tier.NEAR)
+func build_chunk(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, road_result: RoadMeshBuilder.Result,
+		with_collision: bool, include_facades: bool = false) -> Node3D:
+	var parts := build_chunk_meshes(coord, heights, road_result, Tier.NEAR, include_facades)
 	if with_collision:
 		attach_collision(parts)
 	return parts["node"]
@@ -766,7 +1021,8 @@ func build_chunk(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, road_res
 ## Builds a chunk's mesh instances at `tier` without touching the scene tree or the physics
 ## server, so it may run on a worker thread. Returns {"node", "collision_meshes",
 ## "water_mesh", "tier"}; attach_collision adds the bodies on the main thread.
-func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, road_result: RoadMeshBuilder.Result, tier: int) -> Dictionary:
+func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
+		road_result: RoadMeshBuilder.Result, tier: int, include_facades: bool = false) -> Dictionary:
 	var holes: Array = terrain_holes.get(coord, [])
 	var near := tier >= Tier.NEAR
 	var chunk := Node3D.new()
@@ -826,6 +1082,8 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, r
 		var mb0: ArrayMesh = building_chunks["lod0"][coord].to_mesh()
 		chunk.add_child(_mesh_instance("buildings_lod0", mb0, building_material, 0.0, BUILDING_LOD0_END_M))
 		collision_meshes.append(mb0)
+		if include_facades:
+			_attach_requested_facades(chunk, coord)
 	if building_chunks["lod1"].has(coord):
 		var mb1: ArrayMesh = building_chunks["lod1"][coord].to_mesh()
 		chunk.add_child(_mesh_instance("buildings_lod1", mb1, building_material, BUILDING_LOD0_END_M if near else 0.0, BUILDING_LOD1_END_M))
@@ -957,7 +1215,7 @@ static func downgrade_chunk(node: Node3D) -> void:
 		downgrade_chunk(veg)  # its LOD0 MultiMeshes go, LOD1 takes over from the chunk's middle
 	for child in node.get_children():
 		var n := String(child.name)
-		if n in NEAR_ROLES or (n.begins_with("veg_") and n.ends_with("_lod0")):
+		if n in ["facade_kit", "facade_extrusion"] or n in NEAR_ROLES or (n.begins_with("veg_") and n.ends_with("_lod0")):
 			node.remove_child(child)
 			child.queue_free()
 		elif child is GeometryInstance3D and (child as GeometryInstance3D).visibility_range_begin > 0.0 and (child as GeometryInstance3D).visibility_range_begin < TERRAIN_LOD1_END_M:

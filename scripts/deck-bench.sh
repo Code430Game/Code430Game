@@ -5,7 +5,7 @@
 # pacing steps; the "render cpu / gpu (measured)" line is the one to quote.
 #
 # Usage: scripts/deck-bench.sh [--ref <git-ref>]... [--runs N] [--seconds S] [--extra "<flags>"]
-#                              [--change <id> --task <n.n>] [--no-deploy] [--dry-run] [--host H]
+#                              [--change <id> --task <n.n>] [--no-deploy] [--no-prewarm] [--dry-run] [--host H]
 #   --ref       a git ref to package and benchmark (default: the working tree). Give two to
 #               compare them back to back (main against a branch, say). A ref other than the
 #               working tree is built in a temporary worktree, removed afterwards. The Deck
@@ -18,6 +18,7 @@
 #   --route     a named run: "loop" is the Double Cross proving ground's lap from its start
 #               line (sets --pack code430.proving-ground; the pack's own spawn is the line)
 #   --no-deploy benchmark what is on the Deck now (one ref only)
+#   --no-prewarm  skip the headless facade prewarm before the timed runs
 #   --dry-run   print what would run, touch nothing
 #   --host      ssh target (default deck@steamdeck.local, or $DECK_HOST)
 # It refuses when the Deck is unreachable (asleep: wake it) or when the game is already running
@@ -44,6 +45,7 @@ ROUTE=""
 CHANGE=""
 TASK=""
 DEPLOY=true
+PREWARM=true
 DRY=false
 
 die() { echo "deck-bench: $*" >&2; exit 1; }
@@ -62,6 +64,7 @@ while [ $# -gt 0 ]; do
     --pack) PACK="${2:?--pack needs a pack id}"; shift 2 ;;
     --route) ROUTE="${2:?--route needs a name}"; shift 2 ;;
     --no-deploy) DEPLOY=false; shift ;;
+    --no-prewarm) PREWARM=false; shift ;;
     --dry-run) DRY=true; shift ;;
     -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
     *) die "unknown argument: $1 (see --help)" ;;
@@ -86,7 +89,15 @@ case "${ROUTE:-}" in
   loop) PACK="${PACK:-code430.proving-ground}" ;;
   *) die "unknown route: $ROUTE (known: loop)" ;;
 esac
-FLAGS="--benchmark=$SECONDS_LEN --autodrive --preset=deck${PACK:+ --pack=$PACK}${EXTRA:+ $EXTRA}"
+PACK="${PACK:-code430.ottawa-centretown}"
+PREWARM_PACK="$PACK"
+# The testbed accepts later flags as overrides, including a pack passed via --extra.
+read -r -a EXTRA_FLAGS <<< "$EXTRA"
+for flag in "${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"}"; do
+  if [[ "$flag" == --pack=* ]]; then PREWARM_PACK="${flag#--pack=}"; fi
+done
+[[ "$PACK" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ && "$PREWARM_PACK" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] || die "invalid pack id"
+FLAGS="--benchmark=$SECONDS_LEN --autodrive --preset=deck --pack=$PACK${EXTRA:+ $EXTRA}"
 
 remote() {
   if $DRY; then echo "[dry-run] $SSH $HOST $*" >&3; return 0; fi
@@ -135,9 +146,28 @@ deploy_ref() {
   fi
   run "$tree/scripts/package-linux.sh" >/dev/null
   if $DRY; then
-    echo "[dry-run] $tree/scripts/deploy-deck.sh ${HOST#*@}"
+    echo "[dry-run] $tree/scripts/deploy-deck.sh ${HOST#*@} (skip automatic prewarm when supported)"
+  elif grep -q -- '--no-prewarm)' "$tree/scripts/deploy-deck.sh"; then
+    "$tree/scripts/deploy-deck.sh" "${HOST#*@}" --no-prewarm >/dev/null
   else
     "$tree/scripts/deploy-deck.sh" "${HOST#*@}" >/dev/null
+  fi
+}
+
+# Historical benchmark refs can predate the testbed command.
+supports_prewarm() {
+  [ "$1" = "WORKTREE" ] || ! $DEPLOY || git -C "$ROOT" show "$1:game/scenes/play_testbed.gd" | grep -F -- '--prewarm-facades' >/dev/null
+}
+
+prewarm_pack() {
+  local out="$1"
+  echo "deck-bench: prewarming $PREWARM_PACK"
+  local cmd="cd ~/$DEST && timeout 600s ./code430.x86_64 --headless -- --prewarm-facades --preset=deck --pack=$PREWARM_PACK"
+  if $DRY; then
+    remote "$cmd"
+  else
+    remote "$cmd" | tee "$out"
+    grep -F -- "facade prewarm: $PREWARM_PACK," "$out" >/dev/null || die "no prewarm result for $PREWARM_PACK (older installs can use --no-prewarm)"
   fi
 }
 
@@ -185,6 +215,13 @@ for ref in "${REFS[@]}"; do
   dir="$RESULTS/$n-${label//\//_}"
   $DRY || mkdir -p "$dir"
   $DRY || printf '{"ref": "%s", "commit": "%s", "flags": "%s"}\n' "$label" "$commit" "$FLAGS" > "$dir/meta.json"
+  if $PREWARM; then
+    if supports_prewarm "$ref"; then
+      prewarm_pack "$dir/prewarm.log"
+    else
+      echo "deck-bench: $label predates facade prewarming"
+    fi
+  fi
   for i in $(seq 1 "$RUNS"); do
     echo "deck-bench: $label run $i of $RUNS ($FLAGS)"
     bench_once "$dir/run-$i.log" "$n-$i"

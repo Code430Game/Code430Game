@@ -45,6 +45,36 @@ func test_cached_chunk_leaves_plants_out_and_near_loading_restores_them() -> voi
 	assert_int((parts["collision_meshes"] as Array).size()).is_equal(bare_collisions + 2)  # trunks + shrub boxes
 
 
+func test_cached_chunk_keeps_the_extrusion_and_restores_facade_batches() -> void:
+	for entry: Dictionary in _pack.terrain_index["chunks"]:
+		var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))
+		if not _pack.facade_bounds.has(coord):
+			continue
+		var out_dir := _dir.path_join("chunks")
+		DirAccess.make_dir_recursive_absolute(out_dir)
+		assert_int(GlbChunks.export_cached_chunk(_pack, entry, _pack.road_meshes, out_dir)).is_equal(OK)
+		var path := out_dir.path_join("chunk_%d_%d.glb" % [coord.x, coord.y])
+		var raw := GlbChunks.import_chunk_parts(path, _pack.materials(), MapPack.Tier.NEAR)
+		var bare := auto_free(raw["node"]) as Node3D
+		assert_object(bare.get_node_or_null("facade_kit")).is_null()
+		var extrusion := bare.get_node("buildings_lod0") as MeshInstance3D
+		var cached := _pack.cached_chunk_parts(coord, entry, MapPack.Tier.NEAR, true)
+		var near_chunk := auto_free(cached["node"]) as Node3D
+		var root := near_chunk.get_node("facade_kit")
+		assert_int(root.get_child_count()).is_greater(0)
+		var building_collision := false
+		for mesh: Mesh in cached["collision_meshes"]:
+			if mesh.get_faces() == extrusion.mesh.get_faces():
+				building_collision = true
+				break
+		assert_bool(building_collision).is_true()
+		var distant := _pack.cached_chunk_parts(coord, entry, MapPack.Tier.FAR)
+		var far_chunk := auto_free(distant["node"]) as Node3D
+		assert_object(far_chunk.get_node_or_null("facade_kit")).is_null()
+		return
+	fail("No proving-ground terrain chunk has kit facades")
+
+
 ## The first chunk whose fresh NEAR build has both street-tree trunks and yard shrubs.
 func _chunk_with_trunks_and_shrubs() -> Dictionary:
 	for entry: Dictionary in _pack.terrain_index["chunks"]:

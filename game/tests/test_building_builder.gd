@@ -210,6 +210,19 @@ func test_apartments_get_balconies_and_shops_get_shopfront_walls() -> void:
 	assert_int(shopfront_walls).is_equal(8)  # the shop's four walls, two triangles each
 
 
+func test_kit_dressed_apartments_have_no_balconies_near_or_far() -> void:
+	var flats := _box("w6.0", 20.0, 20.0, 8.0, 20.0, 0.0)  # 16 m walls
+	flats.kind = "apartments"
+	var plain := BuildingBuilder.build([flats])
+	var trims_plain := _tris_with(plain["lod0"][Vector2i(0, 0)], BuildingBuilder.TRIM_UV2)
+	var kit := BuildingBuilder.build([flats], {}, null, FacadeTiler.new([flats]))
+	var far: RoadMeshBuilder.ChunkTriangles = kit["lod0"][Vector2i(0, 0)]
+	var near: RoadMeshBuilder.ChunkTriangles = kit["facade_base"][Vector2i(0, 0)]
+	# The parapet stays; the 12-triangle balcony slabs (two per wall per storey) go.
+	assert_int(_tris_with(far, BuildingBuilder.TRIM_UV2)).is_less(trims_plain - 100)
+	assert_int(_tris_with(near, BuildingBuilder.TRIM_UV2)).is_equal(_tris_with(far, BuildingBuilder.TRIM_UV2))
+
+
 func test_tagged_colour_and_material_win() -> void:
 	assert_object(BuildingBuilder.parse_colour("#aabbcc")).is_equal(Color.html("#aabbcc"))
 	assert_object(BuildingBuilder.parse_colour("red")).is_equal(BuildingBuilder.NAMED_COLOURS["red"])

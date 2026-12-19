@@ -42,6 +42,19 @@ _PATTERNS: list[tuple[re.Pattern[str], tuple[str, ...]]] = [
     ),
     (re.compile(r"benchmark: pedestrians (\d+),"), ("pedestrians",)),
     (re.compile(r"benchmark: chunks in scene .*first playable (\d+) ms"), ("first_playable_ms",)),
+    (
+        re.compile(
+            r"benchmark: facade cache hits (\d+) misses (\d+), attach max ([\d.]+) ms, "
+            r"worker tiling max ([\d.]+) ms, attach frames over budget (\d+)"
+        ),
+        (
+            "facade_cache_hits",
+            "facade_cache_misses",
+            "facade_attach_max_ms",
+            "facade_worker_tiling_max_ms",
+            "facade_attach_over_budget",
+        ),
+    ),
 ]
 
 # Columns of the table, in order: (field, heading).

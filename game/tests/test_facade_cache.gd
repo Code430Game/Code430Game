@@ -1,0 +1,112 @@
+extends GdUnitTestSuite
+## Layouts round-trip as data, invalidation evicts old keys, and misses share one tiler.
+
+const PACK_ID := "code430.proving-ground"
+
+var _root: String
+
+
+func before_test() -> void:
+	_root = "user://facade-cache-test-%d" % Time.get_ticks_usec()
+
+
+func after_test() -> void:
+	_remove_tree(_root)
+
+
+func test_cold_and_disk_layouts_have_identical_buffers_and_split_walls() -> void:
+	var pack := _pack()
+	var coord := Vector2i(2, 1)
+	var cold := pack.load_facade(coord)
+	assert_bool(cold.stored).is_true()
+	assert_bool(cold.cache_hit).is_false()
+	assert_bool(cold.layout.cells.is_empty()).is_false()
+	var warm := _pack()
+	var from_disk := warm.load_facade(coord)
+	assert_bool(from_disk.cache_hit).is_true()
+	assert_int(from_disk.tiling_usec).is_equal(0)
+	assert_that(from_disk.layout.cells).is_equal(cold.layout.cells)
+	assert_that(from_disk.layout.base).is_equal(cold.layout.base)
+	var saw_window := false
+	for cell: Dictionary in cold.layout.cells.values():
+		for batch: Array in cell["batches"].values():
+			if (int(batch[0]) & FacadeTiler.BATCH_CUSTOM) != 0:
+				saw_window = true
+	assert_bool(saw_window).is_true()
+
+
+func test_a_config_or_format_change_rebuilds_and_prunes_the_previous_key() -> void:
+	var pack := _pack()
+	var coord := Vector2i(2, 1)
+	var inputs := PackedStringArray([GlbChunks.inputs_hash(pack.pack_dir)])
+	var style_hash := FileAccess.get_sha256(FacadeTiler.CONFIG.resource_path)
+	var original := FacadeCache.key_for(inputs)
+	var changed_config := FacadeCache.key_for(inputs, FacadeCache.LAYOUT_VERSION, (style_hash + "test").sha256_text())
+	var changed_version := FacadeCache.key_for(inputs, FacadeCache.LAYOUT_VERSION + 1)
+	assert_str(changed_config).is_not_equal(original)
+	assert_str(changed_version).is_not_equal(original)
+	var path := _root.path_join(PACK_ID)
+	for key: String in [original, changed_config, changed_version]:
+		pack.facade_chunks.clear()
+		pack.facade_cache = FacadeCache.new(PACK_ID, key, _root)
+		var result := pack.load_facade(coord)
+		assert_bool(result.cache_hit).is_false()
+		assert_bool(result.stored).is_true()
+		assert_array(Array(DirAccess.get_directories_at(path))).contains_exactly([key])
+		assert_bool(pack.facade_cache.read(coord).is_empty()).is_false()
+
+
+func test_two_simultaneous_cache_misses_take_turns_tiling() -> void:
+	FacadeTiler.warm_assets()
+	var pack := _pack()
+	var coords := pack.facade_bounds.keys()
+	coords.sort()
+	var gate := Semaphore.new()
+	var first := Thread.new()
+	var second := Thread.new()
+	assert_int(first.start(_miss.bind(pack, coords[0], gate))).is_equal(OK)
+	assert_int(second.start(_miss.bind(pack, coords[1], gate))).is_equal(OK)
+	gate.post(2)
+	var a: MapPack.FacadeLoad = first.wait_to_finish()
+	var b: MapPack.FacadeLoad = second.wait_to_finish()
+	assert_bool(a.cache_hit or b.cache_hit).is_false()
+	assert_bool(a.stored and b.stored).is_true()
+	assert_int(a.tiling_usec).is_greater(0)
+	assert_int(b.tiling_usec).is_greater(0)
+	var disjoint := (a.tiling_started_usec + a.tiling_usec <= b.tiling_started_usec
+		or b.tiling_started_usec + b.tiling_usec <= a.tiling_started_usec)
+	assert_bool(disjoint).is_true()
+
+
+func test_prewarm_fills_every_proving_ground_kit_chunk() -> void:
+	var pack := _pack()
+	assert_int(pack.facade_bounds.size()).is_greater(1)
+	var cold := pack.prewarm_facades()
+	assert_int(cold["misses"]).is_equal(pack.facade_bounds.size())
+	assert_int(cold["failed"]).is_equal(0)
+	assert_bool(pack.facade_chunks.is_empty()).is_true()
+	assert_int(DirAccess.get_files_at(pack.facade_cache.directory).size()).is_equal(pack.facade_bounds.size())
+	var warm := pack.prewarm_facades()
+	assert_int(warm["hits"]).is_equal(pack.facade_bounds.size())
+	assert_int(warm["misses"]).is_equal(0)
+
+
+func _pack() -> MapPack:
+	var pack := MapPack.new()
+	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
+	pack.facade_cache = FacadeCache.new(PACK_ID, pack.facade_cache.key, _root)
+	return pack
+
+
+static func _miss(pack: MapPack, coord: Vector2i, gate: Semaphore) -> MapPack.FacadeLoad:
+	gate.wait()
+	return pack.load_facade(coord, false)
+
+
+static func _remove_tree(path: String) -> void:
+	for file: String in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(file))
+	for subdir: String in DirAccess.get_directories_at(path):
+		_remove_tree(path.path_join(subdir))
+	if DirAccess.dir_exists_absolute(path):
+		DirAccess.remove_absolute(path)
