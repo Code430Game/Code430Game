@@ -178,6 +178,7 @@ var _road_label: String = ""
 var _road_label_next: float = 0.0
 var _open_map_on_start: bool = false
 var _map_pick: String = ""  # --map-pick=kind[,n]: open that kind in the legend and pick place n
+var _survey_path: String = ""  # --survey=<summary.json>: map survey spots to show (add-map-survey; turns on Tester options for the run)
 ## Arguments parsed before the command line's (the scenario player's, add-trailer-scenarios).
 var extra_args: PackedStringArray = PackedStringArray()
 var _go_to_pick: String = ""  # --go-to=kind[,n]: the legend's "Go to" on place n of that kind (turns on Tester options for the run)
@@ -800,7 +801,10 @@ func _go_to_place(place: Services.Place) -> void:
 	if toward.length() > 1.0:
 		at = go_to_point(at, node.position, _pack.buildings)
 		street_yaw = atan2(-toward.x, -toward.z)
-	at.y = _pack.ground_height(at.x, at.z)
+	# A survey spot keeps its own height: the surface it was found on (a deck, a ramp), not the
+	# terrain under it.
+	if not place.kind.begins_with("survey_"):
+		at.y = _pack.ground_height(at.x, at.z)
 	_overview.close()
 	if _player.is_driving():
 		_player.try_exit_vehicle()
@@ -1655,6 +1659,12 @@ func _setup_maps() -> void:
 	var places: Array = _pack.services.duplicate()
 	places.append_array(Services.garage_places(_pack.parking_lots, _pack.graph, PlaceIcons.num("garage_street_m", 120.0)))
 	places.append_array(Services.turf_places(_pack.turfs, _pack.ground_height))
+	if Settings.tester():
+		# A map survey's spots (add-map-survey): Map problems in the legend, posts in the world.
+		var spots := SurveySpots.load_spots(PackLoader.map_pack_dir(_pack_id).get_file(), _survey_path)
+		if not spots.is_empty():
+			places.append_array(SurveySpots.to_places(spots))
+			add_child(SurveySpots.markers(spots))
 	PlaceIcons.assign_titles(places)
 	_overview.places = places
 	_overview.legend.go_to_requested.connect(_go_to_place)
@@ -1844,6 +1854,9 @@ func _parse_args(args: PackedStringArray) -> void:
 			_open_map_on_start = true
 		elif arg.begins_with("--map-pick="):
 			_map_pick = arg.get_slice("=", 1)
+		elif arg.begins_with("--survey="):
+			_survey_path = arg.get_slice("=", 1)
+			Settings.tester_for_run = true
 		elif arg.begins_with("--go-to="):
 			_go_to_pick = arg.get_slice("=", 1)
 			Settings.tester_for_run = true
