@@ -82,3 +82,55 @@ func test_a_lane_away_from_roads_keeps_its_points() -> void:
 	g.pedestrian.append(park)
 	SidewalkBuilder.flush_road_lanes(g)
 	assert_int(park.polyline.size()).is_equal(3)
+
+
+## Review (#417): a lane on a wide road is found though the road's centre is far away.
+func test_a_lane_on_a_wide_road_is_found() -> void:
+	var g := _graph()
+	(g.edges["laurier"] as RoadGraph.RoadEdge).width_m = 36.0
+	var lane := _lane(18.5, 60.12)
+	g.pedestrian.append(lane)
+	SidewalkBuilder.flush_road_lanes(g)
+	assert_float(lane.polyline[0].y).is_equal_approx(60.02, 0.001)
+
+
+## Review (#417): a lane heading away from the road is measured from its end, not its side.
+func test_a_lane_pointing_away_is_measured_from_its_end() -> void:
+	var g := _graph()
+	var lane := RoadGraph.PedestrianWay.new()
+	lane.kind = "cycleway"
+	lane.width_m = 1.5
+	lane.polyline = PackedVector3Array([Vector3(50, 60.62, 5.8), Vector3(50, 60.62, 30)])
+	g.pedestrian.append(lane)
+	SidewalkBuilder.flush_road_lanes(g)
+	assert_float(lane.polyline[0].y).is_equal_approx(60.62, 0.001)  # 0.8 m off the road: kept
+
+
+## Review (#417): where the lane leaves the road it ramps back up, never a step.
+func test_a_lane_leaving_the_road_ramps_up() -> void:
+	var g := _graph()
+	var lane := RoadGraph.PedestrianWay.new()
+	lane.kind = "cycleway"
+	lane.width_m = 1.5
+	lane.polyline = PackedVector3Array([Vector3(50, 60.62, 5.9), Vector3(50.2, 60.62, 6.1), Vector3(60, 60.72, 6.1)])
+	g.pedestrian.append(lane)
+	SidewalkBuilder.flush_road_lanes(g)
+	for i in range(1, lane.polyline.size()):
+		var a := lane.polyline[i - 1]
+		var b := lane.polyline[i]
+		assert_float(absf(b.y - a.y)).is_less_equal(Vector2(a.x - b.x, a.z - b.z).length() * SidewalkBuilder.MAX_WALK_GRADE + 0.001)
+
+
+## Review (#417): a point a sidewalk shares keeps its height, so the two still meet.
+func test_a_point_a_sidewalk_shares_keeps_its_height() -> void:
+	var g := _graph()
+	var lane := _lane(4.8, 60.12)
+	var walk := RoadGraph.PedestrianWay.new()
+	walk.kind = "sidewalk"
+	walk.polyline = PackedVector3Array([Vector3(0, 60.12, 4.8), Vector3(0, 60.12, 20)])
+	g.pedestrian.append(lane)
+	g.pedestrian.append(walk)
+	SidewalkBuilder.flush_road_lanes(g)
+	assert_float(lane.polyline[0].y).is_equal_approx(60.12, 0.001)
+	assert_float(lane.polyline[lane.polyline.size() - 1].y).is_equal_approx(61.02, 0.001)
+
