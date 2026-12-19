@@ -16,6 +16,9 @@ const STREET_LEVEL_TOLERANCE_M := 1.25
 const CURB_M := 0.12
 const ROAD_MATCH_TOLERANCE_M := 0.55
 const ROAD_CONTACT_MARGIN_M := 1.0  # includes a pavement edge and the walk immediately beside it
+const ROAD_LANE_LIFT_M := 0.02  # a bike lane painted on the road sits this far above it, as crossings do
+const ROAD_LANE_GAP_M := 0.25  # a cycleway whose edge is no farther than this from the road's edge is on the road
+const ROAD_LANE_STEP_M := 2.0  # a lane is checked (and given points) this often: it often has only its two ends
 # Bits index the three directed edges of each emitted sidewalk triangle.
 const FIRST_SIDE := 1
 const SECOND_SIDE := 4
@@ -53,6 +56,119 @@ static func repair_heights(graph: RoadGraph) -> void:
 				break
 		if steep:
 			w.polyline = _repair_profile(graph, w)
+	flush_road_lanes(graph)
+
+
+## Bike lanes painted on the road (a cycleway mapped beside its street, its ribbon touching or
+## overlapping the road's) come from the import at curb height like a sidewalk, 12 cm or more
+## above the asphalt: a car that drifts onto one climbs its edge, and where it meets a junction
+## the step is a ledge that damages the car (add-map-survey found them). Each point of such a
+## lane is put on the road instead, ROAD_LANE_LIFT_M above it; a cycleway behind the curb, or
+## away from roads, keeps its height. Returns the number of points moved.
+static func flush_road_lanes(graph: RoadGraph) -> int:
+	var widest := 0.0
+	for e: RoadGraph.RoadEdge in graph.edges.values():
+		widest = maxf(widest, e.width_m)
+	# Points other walks share (a sidewalk or crossing meeting the lane): they keep their height,
+	# or the two would meet with a step.
+	var shared := {}
+	for o in graph.pedestrian:
+		if o.kind != "cycleway":
+			for q in o.polyline:
+				shared[_join_key(q)] = true
+	var moved := 0
+	for w in graph.pedestrian:
+		if w.kind != "cycleway" or w.covered or not w.profile.is_empty():
+			continue
+		var accept := func(e: RoadGraph.RoadEdge) -> bool:
+			return e.layer == w.layer and not e.tunnel and e.road_class != "parking"
+		# Points every ROAD_LANE_STEP_M: a lane with only its ends would stay high wherever it
+		# swings onto the road between them.
+		var pl := _densify(w.polyline, ROAD_LANE_STEP_M)
+		var reach := maxf(STREET_SEARCH_M, widest * 0.5 + w.width_m * 0.5 + ROAD_LANE_GAP_M)
+		var target := PackedFloat32Array()
+		var on_road: Array[bool] = []
+		var here := 0
+		for i in range(pl.size()):
+			target.append(pl[i].y)
+			on_road.append(false)
+			if shared.has(_join_key(pl[i])):
+				continue
+			var n := graph.nearest_edge(pl[i], reach, STREET_LEVEL_TOLERANCE_M, accept, w.width_m * 0.5 + ROAD_LANE_GAP_M)
+			if n.is_empty():
+				continue
+			var e: RoadGraph.RoadEdge = n["edge"]
+			var at: Vector3 = n["point"]
+			if float(n["distance"]) - e.width_m * 0.5 - _toward(pl, i, at, w.width_m * 0.5) > ROAD_LANE_GAP_M:
+				continue
+			on_road[i] = true
+			target[i] = at.y + ROAD_LANE_LIFT_M
+		# Where the lane leaves the road, a lowered point rises back to the next kept one no
+		# steeper than a walk may: a ramp on the road side, never a step.
+		var low := PackedFloat32Array()
+		var high := PackedFloat32Array()
+		low.resize(pl.size())
+		high.resize(pl.size())
+		low.fill(-INF)
+		high.fill(INF)
+		for pass_dir in [1, -1]:
+			var start := 0 if pass_dir == 1 else pl.size() - 1
+			var lo := -INF
+			var hi := INF
+			var i := start
+			while i >= 0 and i < pl.size():
+				if i != start:
+					var rise := _max_rise(pl[i], pl[i - pass_dir])
+					lo -= rise
+					hi += rise
+				if not on_road[i]:
+					lo = target[i]
+					hi = target[i]
+				low[i] = maxf(low[i], lo)
+				high[i] = minf(high[i], hi)
+				i += pass_dir
+		for i in range(pl.size()):
+			if not on_road[i]:
+				continue
+			var y := clampf(target[i], low[i], high[i]) if low[i] <= high[i] else (low[i] + high[i]) * 0.5
+			if absf(pl[i].y - y) > 0.005:
+				pl[i].y = y
+				here += 1
+		if here > 0:
+			w.polyline = pl
+			moved += here
+	return moved
+
+
+## How far the lane's ribbon reaches from its point `i` toward `at`: its half width when it runs
+## beside the road, nothing when it points straight at it.
+static func _toward(pl: PackedVector3Array, i: int, at: Vector3, half: float) -> float:
+	var a := pl[maxi(i - 1, 0)]
+	var b := pl[mini(i + 1, pl.size() - 1)]
+	var along := Vector2(b.x - a.x, b.z - a.z)
+	var to_road := Vector2(at.x - pl[i].x, at.z - pl[i].z)
+	if along.length() < 0.001 or to_road.length() < 0.001:
+		return half
+	return half * absf(along.normalized().cross(to_road.normalized()))
+
+
+static func _join_key(p: Vector3) -> Vector2i:
+	return Vector2i(roundi(p.x * 100.0), roundi(p.z * 100.0))
+
+
+## `pl` with points added so none of its segments is longer than `step` metres.
+static func _densify(pl: PackedVector3Array, step: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in range(pl.size()):
+		if i > 0:
+			var a := pl[i - 1]
+			var b := pl[i]
+			var n := int(Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)) / step)
+			for k in range(1, n + 1):
+				var t := float(k) / (n + 1)
+				out.append(a.lerp(b, t))
+		out.append(pl[i])
+	return out
 
 
 static func _repair_profile(graph: RoadGraph, w: RoadGraph.PedestrianWay) -> PackedVector3Array:
