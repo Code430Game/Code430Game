@@ -4,9 +4,10 @@ import math
 
 import pytest
 
-from osm_import.entrances import build_entrances
+from osm_import.entrances import MappedDoor, build_entrances, entrances_query, mapped_doors
 from osm_import.facades import build_facades
 from osm_import.garages import Entrance, Garage
+from osm_import.osm_data import BBox
 from osm_import.projection import Projector
 from osm_import.storefronts import Bay, Face
 from tests.osm_helpers import BBOX, ll
@@ -245,6 +246,125 @@ def test_building_without_a_street_in_reach_has_no_entrance(kind, distance):
     assert result.buildings[0].entrance is None
     assert result.buildings[0].reserved == []
     assert report["without_entrance"] == 1
+
+
+def _door(building, side, t=0.5, out=0.0, kind="main", osm_id=1):
+    """A mapped door on the projected wall facing `side` (east, west, north or south), a
+    fraction t along it and `out` metres outside it."""
+    ring = building.rings[0]
+    pick = {
+        "east": lambda m: -m[0],
+        "west": lambda m: m[0],
+        "north": lambda m: m[1],
+        "south": lambda m: -m[1],
+    }[side]
+    edge = min(range(len(ring)), key=lambda i: pick(_midpoint(ring, i)))
+    (ax, az), (bx, bz) = _wall(ring, edge)
+    x, z = ax + (bx - ax) * t, az + (bz - az) * t
+    nx, nz = {"east": (1, 0), "west": (-1, 0), "north": (0, -1), "south": (0, 1)}[side]
+    return MappedDoor(osm_id, x + nx * out, z + nz * out, kind), edge, [x, z]
+
+
+def test_mapped_main_door_wins_over_the_house_hint_and_the_street_wall():
+    result, _, graph = _build([_house(10, -5, 5, 5, 17, building="house")])
+    [building] = result.buildings
+    door, edge, point = _door(building, "east")
+    report = build_entrances(result, graph, [], [], {}, [door])
+    assert building.entrance["source"] == "osm"
+    assert building.entrance["edge"] == edge
+    assert building.entrance["point"] == pytest.approx(point, abs=0.01)
+    assert building.entrance["outward"] == pytest.approx([1, 0], abs=0.02)
+    assert building.entrance_road_class == "residential"
+    assert report["entrance_sources"]["osm"] == 1
+    assert report["entrance_sources"]["house_hint"] == 0
+    _assert_spans_inside_edges(building)
+
+
+def test_main_beats_yes_whatever_the_ids():
+    result, _, graph = _build([_house(10, -5, 5, 5, 17, building="apartments")])
+    [building] = result.buildings
+    yes, _, _ = _door(building, "west", kind="yes", osm_id=1)
+    main, _, point = _door(building, "east", kind="main", osm_id=2)
+    build_entrances(result, graph, [], [], {}, [yes, main])
+    assert building.entrance["point"] == pytest.approx(point, abs=0.01)
+
+
+@pytest.mark.parametrize("kind", ["emergency", "exit", "staircase", "garage", "service", "no"])
+def test_doors_that_are_not_a_way_in_are_ignored(kind):
+    raw = {"elements": [{"type": "node", "id": 1, "lat": 0, "lon": 0, "tags": {"entrance": kind}}]}
+    assert mapped_doors(raw, Projector.for_bbox(BBOX)) == []
+
+
+def test_mapped_doors_are_nodes_sorted_by_id():
+    lat, lon = ll(0, 0)
+    raw = {
+        "elements": [
+            {"type": "node", "id": 7, "lat": lat, "lon": lon, "tags": {"entrance": "yes"}},
+            {"type": "way", "id": 3, "tags": {"entrance": "main"}},
+            {"type": "node", "id": 2, "lat": lat, "lon": lon, "tags": {"entrance": "home"}},
+        ]
+    }
+    proj = Projector.for_bbox(BBOX)
+    doors = mapped_doors(raw, proj)
+    assert [d.osm_id for d in doors] == [2, 7]
+    assert (doors[0].x, doors[0].z) == pytest.approx(proj.to_local(lat, lon))
+
+
+def test_a_door_drawn_just_off_the_wall_snaps_to_it_and_a_far_one_is_ignored():
+    result, _, graph = _build([_house(10, -5, 5, 5, 17, building="house")])
+    [building] = result.buildings
+    near, _, point = _door(building, "east", out=1.0)
+    build_entrances(result, graph, [], [], {}, [near])
+    assert building.entrance["source"] == "osm"
+    assert building.entrance["point"] == pytest.approx(point, abs=0.01)
+    far, _, _ = _door(building, "east", out=3.0)
+    build_entrances(result, graph, [], [], {}, [far])
+    assert building.entrance["source"] == "house_hint"
+
+
+def test_a_door_at_a_corner_slides_along_the_wall_until_it_fits():
+    result, _, graph = _build([_house(10, -5, 5, 5, 17, building="house")])
+    [building] = result.buildings
+    door, _, _ = _door(building, "east", t=0.01)
+    build_entrances(result, graph, [], [], {}, [door])
+    assert building.entrance["source"] == "osm"
+    [door] = [s for s in building.reserved if s[3] == "entrance"]
+    assert door[2] - door[1] == pytest.approx(1.2)
+    assert door[1] >= 0
+    _assert_spans_inside_edges(building)
+
+
+def test_a_door_on_a_shared_wall_is_skipped():
+    row = [_house(i, i * 6, 6, (i + 1) * 6, 18, building="terrace") for i in range(2)]
+    result, _, graph = _build(row)
+    door, _, _ = _door(result.buildings[0], "east")
+    build_entrances(result, graph, [], [], {}, [door])
+    assert [b.entrance["source"] for b in result.buildings] == ["house_hint", "house_hint"]
+
+
+def test_an_override_beats_a_mapped_door():
+    result, _, graph = _build([_house(10, -5, 5, 5, 17, building="house")])
+    [building] = result.buildings
+    edge = _front_edge(building.rings[0])
+    overrides = {building.id: {"edge": edge, "offset_m": 2}}
+    door, _, _ = _door(building, "east")
+    build_entrances(result, graph, [], [], overrides, [door])
+    assert building.entrance["source"] == "override"
+
+
+def test_a_mapped_door_needs_no_street_in_reach():
+    result, _, graph = _build([_house(10, -5, 90, 5, 102, building="commercial")])
+    [building] = result.buildings
+    door, _, point = _door(building, "north")
+    build_entrances(result, graph, [], [], {}, [door])
+    assert building.entrance["source"] == "osm"
+    assert building.entrance["point"] == pytest.approx(point, abs=0.01)
+
+
+def test_entrances_query_asks_for_entrance_nodes_in_the_bbox():
+    query = entrances_query(BBox(45.0, -75.1, 45.1, -75.0))
+    assert 'node["entrance"](45.0,-75.1,45.1,-75.0)' in query
+    assert query.endswith("out body;")
 
 
 def _front_edge(ring):
