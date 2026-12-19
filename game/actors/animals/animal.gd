@@ -17,6 +17,10 @@ const ONE_SHOT: PackedStringArray = ["Pounce", "Flinch", "Leap", "Jump", "Death"
 var kind: String = "pug"
 var coat: String = ""  # a cat's coat; "" keeps the model's own (grey)
 var clip: String = ""  # the clip playing
+## Each animal's own pace and stride (from `seed`): a crew never walks or runs in step.
+var seed: int = 0
+var pace: float = 1.0
+var _rng := RandomNumberGenerator.new()
 
 var _player: AnimationPlayer
 
@@ -41,6 +45,10 @@ func _ready() -> void:
 	model.name = "Model"
 	add_child(model)
 	_player = model.find_child("AnimationPlayer", true, false)
+	_rng.seed = seed
+	pace = _rng.randf_range(0.9, 1.1)
+	if _player != null:
+		_player.speed_scale = pace
 	if kind == "cat" and coat != "" and COATS.has(coat):
 		_wear(model, load(COAT_DIR % coat))
 	play("Idle")
@@ -53,6 +61,8 @@ func play(name_: String, blend_s: float = 0.15) -> void:
 	var anim := _player.get_animation(name_)
 	anim.loop_mode = Animation.LOOP_NONE if ONE_SHOT.has(name_) else Animation.LOOP_LINEAR
 	_player.play(name_, blend_s)
+	if not ONE_SHOT.has(name_) and anim.length > 0.0:
+		_player.seek(_rng.randf() * anim.length, false)  # start somewhere in the cycle
 	clip = name_
 
 

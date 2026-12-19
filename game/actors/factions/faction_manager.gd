@@ -336,6 +336,7 @@ func _make_member(f: Dictionary, turf_i: int, leader: bool, at: Vector3, seed: i
 	if cat:
 		m.rig.visible = false  # kept for the code that poses people; the cat is what shows
 		m.animal = Animal.make("cat", Animal.coat_for(seed))
+		m.animal.seed = seed
 		m.add_child(m.animal)
 	m.toughness = float(tun(f, "toughness", 100.0)) * (float((f.get("crew", {}) as Dictionary).get("leader_health", 2.0)) if leader else 1.0)
 	m.hp = m.toughness
@@ -845,8 +846,19 @@ func _attack(m: GangMember, target: Node3D, f: Dictionary, delta: float) -> void
 			else:
 				ShotOdds.settled(m, _clock, false, 0.0)  # the line is lost: aim starts over
 		return
-	# Melee: close in and swing.
+	# Melee: close in and swing. Cats each take their own spot round the target, so a crew
+	# rings the player instead of piling into one cat.
 	var reach := float(config.get("melee_range_m", 1.6))
+	if m.animal != null:
+		var slot := _ring_slot(m, target, reach * 0.8)
+		if d > reach or _flat_distance(m.global_position, slot) > 0.5:
+			_go_to(m, slot, float((config.get("cat", {}) as Dictionary).get("run_mps", 3.6)), delta)
+			return
+		_face(m, target.global_position)
+		_animate(m, delta, 0.0)
+		if m.cooldown <= 0.0:
+			_swing(m, target, f, w)
+		return
 	if d > reach:
 		_go_to(m, target.global_position, float(config.get("run_speed_mps", 4.0)), delta)
 	else:
@@ -854,6 +866,14 @@ func _attack(m: GangMember, target: Node3D, f: Dictionary, delta: float) -> void
 		_animate(m, delta, 0.0)
 		if m.cooldown <= 0.0:
 			_swing(m, target, f, w)
+
+
+## Where member `m` stands round `target` (`r` out): its own bearing, spread by the golden angle
+## over the crew's seeds and drifting slowly, so cats circle rather than stack.
+func _ring_slot(m: GangMember, target: Node3D, r: float) -> Vector3:
+	var a := float(m.seed) * 2.39996 + _clock * 0.35
+	var at := target.global_position + Vector3(sin(a), 0.0, cos(a)) * r
+	return Vector3(at.x, m.global_position.y, at.z)
 
 
 ## The `melee_count` members nearest the target go in; the others hold.
@@ -916,7 +936,8 @@ func _fire(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 
 func _swing(m: GangMember, target: Node3D, f: Dictionary, w: Dictionary) -> void:
 	m.cooldown = float(config.get("melee_rate_s", 0.9))
-	if m.animal != null:  # a cat pounces and trips instead
+	if m.animal != null:  # a cat pounces and trips instead, each on its own beat
+		m.cooldown *= _rng.randf_range(0.8, 1.6)
 		_trip(m, target)
 		return
 	if m.held != null:
@@ -1028,7 +1049,10 @@ func _dodge(m: GangMember, from: Vector3) -> void:
 	m.cooldown = maxf(m.cooldown, hold + 0.3)
 	var away := m.global_position - from
 	away.y = 0.0
-	var side := Vector3(-away.z, 0.0, away.x).normalized() * (1.0 if m.seed % 2 == 0 else -1.0)
+	# Each hop its own: either side, a little forward or back, a varied length (a crew dodging as
+	# one looks like one cat).
+	var side := Vector3(-away.z, 0.0, away.x).normalized() * (1.0 if _rng.randf() < 0.5 else -1.0)
+	side = side.rotated(Vector3.UP, _rng.randf_range(-0.6, 0.6)) * _rng.randf_range(0.7, 1.35)
 	var space := m.get_world_3d().direct_space_state if m.is_inside_tree() else null
 	m.global_position += FootBlock.clip(space, m.global_position, side * float(cat_cfg.get("dodge_m", 1.4)),
 		float(cat_cfg.get("body_radius_m", 0.2)), _walk_exclude())  # never into a wall
@@ -1084,9 +1108,10 @@ func startle(at: Vector3, radius: float = -1.0) -> int:
 			continue
 		if away.is_zero_approx():
 			away = Vector3.RIGHT.rotated(Vector3.UP, float(m.seed))
-		_one_shot(m, "Leap", 0.7)
-		m.sit_at = at + away.normalized() * float(cat_cfg.get("startle_leap_m", 8.0))
-		m.sit_t = float(cat_cfg.get("startle_pause_s", 4.0))
+		_one_shot(m, "Leap", _rng.randf_range(0.55, 0.85))
+		var dir := away.normalized().rotated(Vector3.UP, _rng.randf_range(-0.7, 0.7))
+		m.sit_at = at + dir * float(cat_cfg.get("startle_leap_m", 8.0)) * _rng.randf_range(0.75, 1.25)
+		m.sit_t = float(cat_cfg.get("startle_pause_s", 4.0)) * _rng.randf_range(0.7, 1.3)
 		n += 1
 	return n
 

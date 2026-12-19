@@ -577,7 +577,12 @@ func _hit_member(body: FactionBody, w: Dictionary, pos: Vector3, from: Vector3, 
 		return
 	var cue: PersonHit = _rig_contact("gang", member, body, member.rig, pos, toward, w)
 	var result: String = factions.hit_member(member, w, pos, from, cue)
-	if result == "dodged":  # a cat (add-story-pack): nothing lands on it, not even a sound
+	if result == "dodged":  # a cat (add-story-pack) hops out of the shot: the paint lands where it stood
+		var imp: Dictionary = weapons.impact(str(w.get("impact", "")))
+		if effects != null and str(imp.get("decal", "")) != "":
+			_next_paint()
+			effects.mark(str(imp.get("decal", "")), Vector3(pos.x, member.global_position.y + 0.02, pos.z), Vector3.UP, _paint_index)
+			effects.sound(str(imp.get("sound", "")))
 		return
 	_finish_person(cue, w, result, member.ragdoll, true)
 

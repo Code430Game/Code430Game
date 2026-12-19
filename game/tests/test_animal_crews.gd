@@ -144,7 +144,7 @@ func test_a_burst_sends_nearby_cats_leaping_away_to_pause_and_come_back() -> voi
 			near += 1
 	assert_int(r.factions.startle(m.global_position + Vector3(1, 0, 0))).is_equal(near)
 	assert_bool(m.sit_at.is_finite()).is_true()
-	assert_float(m.sit_at.distance_to(m.global_position + Vector3(1, 0, 0))).is_greater(7.0)
+	assert_float(m.sit_at.distance_to(m.global_position + Vector3(1, 0, 0))).is_greater(8.0 * 0.75 - 1.01)  # leaps vary, 6 to 10 m
 	assert_bool(r.factions.in_fight(m)).is_false()
 	_steps(r, 60 * 12)  # there, a 4 s pause, and back
 	assert_bool(m.sit_at.is_finite()).is_false()
@@ -241,3 +241,63 @@ func test_a_tumble_holds_the_player_but_is_no_net() -> void:
 	assert_float(r.player.stuck_s).is_equal(0.0)  # the police see no net
 	assert_bool(r.player.can_be_netted()).is_true()
 	assert_float(r.player.tumble_s).is_equal(1.0)
+
+
+## Review of the clean playtest (2026-12-18): a crew of cats rings the player instead of
+## piling into one spot.
+func test_a_crew_of_cats_spreads_round_the_player() -> void:
+	var r := _setup("clean", Vector3(4, 1, 0))
+	_steps(r, 60 * 6)
+	var crew: Array[GangMember] = r.factions._crew_members(r.turf, false)
+	var close: Array[GangMember] = []
+	for m in crew:
+		if m.in_fight() and m.global_position.distance_to(r.player.global_position) < 3.0:
+			close.append(m)
+	assert_int(close.size()).is_greater_equal(2)
+	for a in range(close.size()):
+		for b in range(a + 1, close.size()):
+			assert_float(close[a].global_position.distance_to(close[b].global_position)).is_greater(0.35)
+
+
+## Each cat's dodge is its own: the same shot from the same place sends cats different ways.
+func test_cats_dodge_in_different_directions() -> void:
+	var r := _setup()
+	var hops: Array[Vector3] = []
+	for m: GangMember in r.factions.members.slice(0, 4):
+		var before := m.global_position
+		r.factions.hit_member(m, PAINT, before + Vector3.UP * 0.2, before + Vector3(0, 0, 6))
+		hops.append(m.global_position - before)
+	var distinct := 0
+	for a in range(hops.size()):
+		for b in range(a + 1, hops.size()):
+			if hops[a].normalized().dot(hops[b].normalized()) < 0.97 or absf(hops[a].length() - hops[b].length()) > 0.05:
+				distinct += 1
+	assert_int(distinct).is_greater_equal(5)
+
+
+## Review of the clean playtest (2026-12-18): a paint shot a cat dodges splats on the ground
+## where it stood, so the player sees the shot land and the cat hop out of it.
+func test_a_dodged_paint_shot_splats_where_the_cat_stood() -> void:
+	var r := _setup()
+	var s: Shooter = auto_free(Shooter.new())
+	s.player = r.player
+	add_child(s)
+	var fx: CombatEffects = auto_free(CombatEffects.new())
+	add_child(fx)
+	s.effects = fx
+	s.factions = r.factions
+	var m: GangMember = r.factions.members[0]
+	var at := m.global_position + Vector3.UP * 0.2
+	s.hit(PAINT, m.body, at, Vector3.BACK, at + Vector3(0, 0, 6))
+	assert_int(m.dodges).is_equal(1)
+	assert_int(fx.marks_shown()).is_equal(1)
+
+
+## Cats walk at their own pace and from their own point in the stride, so a crew isn't in step.
+func test_cats_keep_their_own_pace_and_stride() -> void:
+	var r := _setup()
+	var paces := {}
+	for m: GangMember in r.factions.members:
+		if m.animal != null:
+			paces[snappedf(m.animal.pace, 0.001)] = true
+	assert_int(paces.size()).is_greater_equal(3)
