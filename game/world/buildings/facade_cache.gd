@@ -3,7 +3,7 @@ extends RefCounted
 ## A local geometry cache. Each file is one object-free Variant containing the packed
 ## multimesh buffers and permanent chunk wall surfaces. Publish a completed file by rename.
 
-const LAYOUT_VERSION := 3
+const LAYOUT_VERSION := 4
 const ROOT := "user://facade_cache"
 const STYLE_PATH := "res://assets/buildings/kit/window_styles.json"
 const MAX_CHUNK_BYTES := 64 * 1024 * 1024
@@ -41,11 +41,16 @@ static func key_for(inputs: PackedStringArray, version: int = LAYOUT_VERSION,
 func read(coord: Vector2i) -> Dictionary:
 	if directory.is_empty():
 		return {}
-	var path := _chunk_path(coord)
+	return _read_file(_chunk_path(coord))
+
+
+static func _read_file(path: String, expected_size: int = -1) -> Dictionary:
 	if _is_link(path):
 		return {}
 	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null or f.get_length() > MAX_CHUNK_BYTES:
+		return {}
+	if expected_size >= 0 and f.get_length() != expected_size:
 		return {}
 	var data: Variant = f.get_var(false)
 	return data if f.get_error() == OK and f.get_position() == f.get_length() and _valid(data) else {}
@@ -78,7 +83,15 @@ func _write_file(path: String, data: Dictionary) -> bool:
 	var saved := f.store_var(data, false)
 	var size := f.get_position()
 	f.close()
-	if saved and size <= MAX_CHUNK_BYTES and DirAccess.rename_absolute(stage, path) == OK:
+	if saved:
+		return _publish_stage(stage, path, size)
+	DirAccess.remove_absolute(stage)
+	return false
+
+
+static func _publish_stage(stage: String, path: String, size: int) -> bool:
+	# Compression writes to disk on close. Decode once before replacing a usable cache.
+	if size <= MAX_CHUNK_BYTES and not _read_file(stage, size).is_empty() and DirAccess.rename_absolute(stage, path) == OK:
 		return true
 	DirAccess.remove_absolute(stage)
 	return false

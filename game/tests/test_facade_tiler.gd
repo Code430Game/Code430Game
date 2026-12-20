@@ -119,6 +119,65 @@ func test_a_shared_wall_rejects_an_entrance_and_a_house_keeps_its_extrusion() ->
 	assert_bool(built["lod0"].has(Vector2i.ZERO)).is_true()
 
 
+func test_courtyard_uses_kit_walls_and_permanent_panes_without_relief() -> void:
+	var b := _box("courtyard", Vector2(10, 10), 12.0, 12.0)
+	b.rings.append(PackedVector2Array([Vector2(13, 13), Vector2(13, 19), Vector2(19, 19), Vector2(19, 13)]))
+	b.roof_vertices = PackedVector2Array()
+	b.roof_triangles = PackedInt32Array()
+	var tiler := FacadeTiler.new([b])
+	var built := BuildingBuilder.build([b], {}, null, tiler)
+	var faces: RoadMeshBuilder.ChunkTriangles = built["lod0"][Vector2i.ZERO]
+	var panes := 0
+	var walls := 0
+	var wall_flag := BuildingBuilder.KIT_WALL_FLAG + FacadeTiler.wall_texture(b.facade)
+	for i: int in range(0, faces.vertices.size(), 3):
+		var a := faces.vertices[i]
+		var c := faces.vertices[i + 2]
+		var normal := (c - a).cross(faces.vertices[i + 1] - a).normalized()
+		if absf(a.x - 13.0) > 0.05 or not normal.is_equal_approx(Vector3.RIGHT):
+			continue
+		if int(faces.uv2s[i].x) == wall_flag:
+			walls += 1
+		elif int(faces.uv2s[i].x) >= FacadeWindows.PANE_FLAG:
+			panes += 1
+	assert_int(walls).is_greater(0)
+	assert_int(panes).is_greater(0)
+	for row: Dictionary in _by_role(_pieces(tiler), "window"):
+		var p := _bottom_centre(row)
+		assert_bool(Rect2(13, 13, 6, 6).has_point(Vector2(p.x, p.z))).is_false()
+
+
+func test_short_neighbour_only_blocks_shared_windows_and_corners_below_its_roof() -> void:
+	var b := _box("tall", Vector2(10, 10), 12.0, 8.0)
+	var short := _box("short", Vector2(22, 10), 12.0, 8.0)
+	short.height_m = 3.0
+	short.levels = 1.0
+	var tiler := FacadeTiler.new([b, short])
+	var layout := tiler.dress(b, Vector2i.ZERO, [], [], false)
+	var rows := _pieces(tiler)
+	for floor_y: float in [0.0, 3.0, 6.0, 9.0]:
+		var windows := _facing(rows, 22.0, Vector2.RIGHT, "window", floor_y)
+		if floor_y == 0.0:
+			assert_int(windows.size()).is_equal(0)
+		else:
+			assert_int(windows.size()).is_greater(0)
+	var cornice_y := b.height_m - float(FacadeTiler.CONFIG.data["cornice_height_m"])
+	assert_int(_facing(rows, 22.0, Vector2.RIGHT, "cornice", cornice_y).size()).is_greater(0)
+	var shared_corners := 0
+	for row: Dictionary in _by_role(rows, "corner_outer"):
+		var centre := _bottom_centre(row)
+		if is_equal_approx(centre.x, 22.0):
+			assert_float(centre.y).is_greater_equal(3.0)
+			shared_corners += 1
+	assert_int(shared_corners).is_equal(6)
+	var shared_panes := 0
+	for vertex: Vector3 in layout.details.vertices:
+		if absf(vertex.x - 22.0) < 0.05 and vertex.z > 10.05 and vertex.z < 17.95:
+			assert_float(vertex.y).is_greater(3.0)
+			shared_panes += 1
+	assert_int(shared_panes).is_greater(0)
+
+
 func test_chunk_batches_and_lod_ranges_are_deterministic() -> void:
 	var b := _box("long", Vector2(60, 10), 12.0, 8.0)
 	_entrance(b, 0, Vector2(65, 10), Vector2(0, -1))

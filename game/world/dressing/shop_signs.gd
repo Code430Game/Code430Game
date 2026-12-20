@@ -213,8 +213,11 @@ static func fascia_bottom_m(height_m: float, cfg: Dictionary) -> float:
 
 
 static func _centre_height(height_m: float, top_above_centre: float, cfg: Dictionary) -> float:
-	return minf(float(cfg.get("sign_height_m", 3.4)),
-		height_m - float(cfg.get("clear_below_roof_m", 0.2)) - top_above_centre)
+	return minf(float(cfg.get("sign_height_m", 3.4)), _roof_centre_limit(height_m, top_above_centre, cfg))
+
+
+static func _roof_centre_limit(height_m: float, top_above_centre: float, cfg: Dictionary) -> float:
+	return height_m - float(cfg.get("clear_below_roof_m", 0.2)) - top_above_centre
 
 
 ## How far a sign of `form` reaches above its centre.
@@ -291,6 +294,8 @@ func _place(pick: Dictionary, buildings_by_id: Dictionary) -> Sign:
 		if span != null and _on_storefront(bld, span):
 			var fascia := FacadeTiler.fascia_heights(bld)
 			h = (fascia.x + fascia.y) * 0.5
+			if s.form in ["awning", "blade"]:
+				h = minf(h, _roof_centre_limit(bld.height_m, _top_above_centre(s.form), _cfg))
 			s.fascia_height = fascia.y - fascia.x
 			wall_offset = float(FacadeTiler.CONFIG.data["storefront"]["frame_depth_m"])
 	if h < float(_cfg.get("min_sign_height_m", 2.2)):

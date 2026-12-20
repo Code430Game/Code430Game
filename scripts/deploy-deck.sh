@@ -46,7 +46,7 @@ echo "deployed to deck@$HOST:~/$DEST"
 if $prewarm; then
   for pack in "${warm_packs[@]}"; do
     echo "deploy-deck: prewarming $pack"
-    output="$(ssh -o ConnectTimeout=10 "deck@$HOST" "cd ~/$DEST && timeout 600s ./code430.x86_64 --headless -- --prewarm-facades --preset=deck --pack=$pack")" || {
+    output="$(ssh -o ConnectTimeout=10 "deck@$HOST" "cd ~/$DEST && printf 'deployed pack root: %s/packs\n' \"\$PWD\" && timeout 600s ./code430.x86_64 --headless -- --prewarm-facades --preset=deck --pack=$pack")" || {
       printf '%s\n' "$output" >&2
       echo "deploy-deck: facade prewarm failed for $pack" >&2
       exit 1
@@ -55,6 +55,28 @@ if $prewarm; then
     if ! [[ "$output" == *"facade prewarm: $pack,"* ]]; then
       echo "deploy-deck: no facade prewarm result for $pack" >&2
       exit 1
+    fi
+    deployed_source="$(cd "$ROOT/tools" && uv run python -c '
+import json
+import pathlib
+import sys
+
+for path in pathlib.Path(sys.argv[1]).glob("*/pack.json"):
+    manifest = json.loads(path.read_text())
+    if manifest["id"] == sys.argv[2]:
+        print(manifest["version"], path.parent.name)
+        break
+' "$SRC/packs" "$pack")"
+    deployed_root="$(sed -n 's/^deployed pack root: //p' <<< "$output")"
+    warmed_source="$(sed -n 's/^facade prewarm source: //p' <<< "$output")"
+    deployed_version="${deployed_source%% *}"
+    warmed_version="${warmed_source%% *}"
+    deployed_path="$deployed_root/${deployed_source#* }"
+    warmed_path="${warmed_source#* }"
+    if [ -z "$deployed_version" ] || [ -z "$warmed_version" ] || [ "$warmed_version" != "$deployed_version" ]; then
+      echo "deploy-deck: warning: $pack warmed version ${warmed_version:-unknown}, deployed version ${deployed_version:-missing}" >&2
+    elif [ "$warmed_path" != "$deployed_path" ]; then
+      echo "deploy-deck: warning: $pack warmed from $warmed_path, deployed at $deployed_path" >&2
     fi
   done
 fi

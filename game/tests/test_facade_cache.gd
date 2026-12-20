@@ -57,6 +57,22 @@ func test_a_config_or_format_change_rebuilds_and_prunes_the_previous_key() -> vo
 		assert_bool(pack.facade_cache.read(coord).is_empty()).is_false()
 
 
+func test_a_corrupt_stage_cannot_replace_a_good_layout() -> void:
+	var cache := FacadeCache.new(PACK_ID, FacadeCache.key_for(["fixture"]), _root)
+	var coord := Vector2i.ZERO
+	var good := {"cells": {}, "base": [], "far": []}
+	assert_bool(cache.write(coord, good)).is_true()
+	var path := cache._chunk_path(coord)
+	var stage := path + ".tmp"
+	var file := FileAccess.open_compressed(stage, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	assert_bool(file.store_var({"cells": []})).is_true()
+	var size := file.get_position()
+	file.close()
+	assert_bool(FacadeCache._publish_stage(stage, path, size)).is_false()
+	assert_bool(FileAccess.file_exists(stage)).is_false()
+	assert_that(cache.read(coord)).is_equal(good)
+
+
 func test_two_simultaneous_cache_misses_take_turns_tiling() -> void:
 	FacadeTiler.warm_assets()
 	var pack := _pack()

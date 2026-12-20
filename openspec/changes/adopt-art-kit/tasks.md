@@ -63,6 +63,8 @@ is its own PR, proving ground first, then the Ottawa packs.
     over budget (max 1.8 ms, 186 to 192 cache hits per run)
   - [ ] 4.3d Centretown, Glebe and Hintonburg re-exported with OSM entrances and facade styles
     before the next Deck play test
+  - [x] 4.3e Address PR #423 review findings with regression coverage for courtyard panes,
+    party-wall and road-cut heights, textured cut tint, cache staging and storefront sign clearance.
 - [ ] 4.4 Houses from kit-style pieces on the house hints (`update-houses-and-yards` 2.1 to 2.3 build on this): door on the hint's front wall, porch, windows by storey; Glebe and Sandy Hill screenshots; Deck benchmark
 - [ ] 4.4a Yards in the kit's style (human, 2026-12-10: "maybe we look at how we can update the yards with these packs"): the yard builder's fences, hedges, shrubs and door paths take kit pieces where a kit has them (Downtown City MegaKit fences and street pieces; bushes from the nature kit of stage 3), keeping today's yard polygons, collision and one draw per chunk; proving ground and Glebe screenshots
 - [ ] 4.5 Roads, sidewalks and terrain restyled to the kit palette; screenshots

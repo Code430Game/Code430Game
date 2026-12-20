@@ -172,6 +172,10 @@
       The storefront gap divides the glazing around a mapped door, with equal mullion
       spacing within each available run. Short runs that cannot fit the spacing range
       use the closest even spacing.
+    - Courtyards use kit textures and permanent panes in the chunk mesh. Party walls
+      suppress windows and trim only where a neighbour overlaps their height. Facade
+      dressing shares the extrusion's road clearances, including cuts open to the sky
+      on low buildings. Textured cut walls carry the same authored tint as the facade.
 
 ## Mapped doors first (added 2026-12-19)
 

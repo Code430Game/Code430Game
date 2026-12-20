@@ -7,7 +7,7 @@ module parses those lines, takes medians across runs, prints a compact table, an
 dated note under a task in an OpenSpec change's tasks.md (without ticking it).
 
 Results layout (written by the script): <results>/<n>-<label>/meta.json with "ref", "commit",
-"flags", and run-<i>.log for each run. Standard library only, so the script can call it with a
+"flags", "prewarmed", and run-<i>.log for each run. Standard library only, so the script can call it with a
 plain python3.
 """
 
@@ -128,12 +128,14 @@ def task_note(groups: list[dict], today: date | None = None) -> str:
     parts = []
     for g in groups:
         m = g["median"]
+        prewarm = {True: "ran", False: "skipped"}.get(g.get("prewarmed"), "unknown")
         parts.append(
             f"{g['ref']} {g['commit'][:7]}: render cpu {_cell(m.get('render_cpu_ms'), 'x')} / "
             f"gpu {_cell(m.get('render_gpu_ms'), 'x')} ms measured, physics mean "
             f"{_cell(m.get('physics_mean_ms'), 'x')} ms (max {_cell(m.get('physics_max_ms'), 'x')}), "
             f"frame avg {_cell(m.get('avg_ms'), 'x')} / p99 {_cell(m.get('p99_ms'), 'x')} ms (paced), "
-            f"first playable {_cell(m.get('first_playable_ms'), 'first_playable_ms')} ms"
+            f"first playable {_cell(m.get('first_playable_ms'), 'first_playable_ms')} ms, "
+            f"facade prewarm {prewarm}"
         )
     runs = len(groups[0]["runs"]) if groups else 0
     return (

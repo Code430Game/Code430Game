@@ -327,6 +327,17 @@ static func color_for(b: Building) -> Color:
 	return _kind_color_for(b)
 
 
+## Colour carried by facade wall vertices, including authored tint.
+static func facade_wall_colour(b: Building, facade: Facade) -> Color:
+	return facade.colour if facade.colour != Color.TRANSPARENT else _kind_color_for(b)
+
+
+## Shader seed and tint flag shared by exterior walls and textured road cuts.
+static func facade_wall_seed(b: Building, facade: Facade) -> float:
+	var seed := seed_for(b.id) if facade.style == "house" else float(FacadeWindows.seed_key(facade.variant)) / FacadeWindows.SEED_COUNT
+	return seed + FACADE_TINT_FLAG if facade.colour != Color.TRANSPARENT else seed
+
+
 static func _kind_color_for(b: Building) -> Color:
 	var base: Color = KIND_COLORS.get(b.kind, DEFAULT_COLOR)
 	var h := float(hash(b.id) % 1000) / 1000.0
@@ -446,37 +457,38 @@ static func _build_one(b: Building, coord: Vector2i, portals: Array, clearance: 
 	var box := {} if canopy else oriented_box(b.rings[0])
 	var style := "flat" if canopy else roof_style_for(b, box)
 	var cuts := _road_cuts(b, box, style, clearance)
-	var layout: FacadeTiler.Layout
-	if tiler != null:
-		layout = tiler.dress(b, coord, portals, cuts, style == "flat")
+	var textured := tiler != null and tiler.dresses(b)
 	var mesh := out if out != null and cuts.is_empty() else RoadMeshBuilder.ChunkTriangles.new()
-	_extrude(b, mesh, portals, box, style, layout != null or (kit_fallback and FacadeTiler.can_dress(b)),
-		layout != null)
-	mesh = _clear_extrusion(mesh, b, portals, cuts, clearance, layout != null)
-	if layout != null:
+	_extrude(b, mesh, portals, box, style, textured or (kit_fallback and FacadeTiler.can_dress(b)), textured)
+	if not cuts.is_empty() and not mesh.is_empty():
+		var facade := b.facade if b.facade != null else fallback_facade(b)
+		var tile := FacadeTiler.wall_texture(facade) if textured else -1
+		mesh = clearance.clear_mesh(mesh, b, cuts, _mesh_top(mesh), portals, tile)
+	if textured:
+		var layout := tiler.dress(b, coord, portals, cuts, style == "flat")
 		_append_mesh(mesh, layout.details)
 	if out != null and mesh != out:
 		_append_mesh(out, mesh)
 	return mesh
 
 
-static func _clear_extrusion(mesh: RoadMeshBuilder.ChunkTriangles, b: Building, portals: Array,
-		cuts: Array[BuildingRoadClearance.Prism], clearance: BuildingRoadClearance,
-		textured: bool) -> RoadMeshBuilder.ChunkTriangles:
-	if cuts.is_empty() or mesh.is_empty():
-		return mesh
+static func _mesh_top(mesh: RoadMeshBuilder.ChunkTriangles) -> float:
 	var top := -INF
 	for vertex: Vector3 in mesh.vertices:
 		top = maxf(top, vertex.y)
-	var facade := b.facade if b.facade != null else fallback_facade(b)
-	var tile := FacadeTiler.wall_texture(facade) if textured else -1
-	return clearance.clear_mesh(mesh, b, cuts, top, portals, tile)
+	return top
 
 
 ## Find the road cuts that could affect a building's entrance or facade pieces.
 static func road_cuts(b: Building, clearance: BuildingRoadClearance) -> Array[BuildingRoadClearance.Prism]:
 	var box := oriented_box(b.rings[0])
-	return _road_cuts(b, box, roof_style_for(b, box), clearance)
+	var style := roof_style_for(b, box)
+	var cuts := _road_cuts(b, box, style, clearance)
+	if not cuts.is_empty():
+		var mesh := RoadMeshBuilder.ChunkTriangles.new()
+		_extrude(b, mesh, [], box, style, true, true)
+		BuildingRoadClearance.extend_low_cuts(cuts, b, _mesh_top(mesh))
+	return cuts
 
 
 static func _road_cuts(b: Building, box: Dictionary, style: String,
@@ -530,12 +542,9 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 	var seed := seed_for(b.id)
 	var treatment := treatment_of(b.kind, b.height_m, b.material, seed)
 	var facade := b.facade if b.facade != null else fallback_facade(b)
-	var wall_colour := facade.colour if facade.colour != Color.TRANSPARENT else _kind_color_for(b)
+	var wall_colour := facade_wall_colour(b, facade)
 	var profile: int = FACADE_STYLES.get(facade.style, treatment)
-	var facade_seed := seed if facade.style == "house" else float(FacadeWindows.seed_key(facade.variant)) / FacadeWindows.SEED_COUNT
-	if facade.colour != Color.TRANSPARENT:
-		facade_seed += FACADE_TINT_FLAG
-	var base_uv2 := Vector2(float(profile), facade_seed)
+	var base_uv2 := Vector2(float(profile), facade_wall_seed(b, facade))
 	var tile := FacadeTiler.wall_texture(facade) if textured else -1
 	if tile >= 0:
 		base_uv2.x = KIT_WALL_FLAG + tile

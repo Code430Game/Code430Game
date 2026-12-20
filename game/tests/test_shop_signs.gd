@@ -155,6 +155,31 @@ func test_fascia_sign_fits_the_kit_storefront_band() -> void:
 	assert_float(sign_node.text_h).is_less_equal(fascia.y - fascia.x)
 
 
+func test_awning_and_blade_panels_fit_under_a_one_storey_storefront_roof() -> void:
+	var bay := _bay(0)
+	var b := BuildingBuilder.Building.new()
+	b.height_m = 3.0
+	b.levels = 1.0
+	b.ground_y = 70.0
+	b.rings = [PackedVector2Array([Vector2.ZERO, Vector2(0, -8), Vector2(8, -8), Vector2(8, 0)])]
+	b.facade = BuildingBuilder.Facade.new()
+	b.facade.style = "brick_row"
+	b.reserved.append(FacadeTiler.mapped_shop_span(b, Vector2.ZERO, Vector2(8, 0)))
+	var signs: ShopSigns = auto_free(ShopSigns.new())
+	var cfg := ShopSigns.config()
+	# Let the blade mount low enough to exercise the clamp before the fascia fallback.
+	cfg["min_sign_height_m"] = 2.1
+	signs.set("_cfg", cfg)
+	for form: String in ["awning", "blade"]:
+		var sign_node := signs._place({"bay": bay, "form": form}, {bay["building"]: b})
+		assert_object(sign_node).is_not_null()
+		assert_str(sign_node.form).is_equal(form)
+		assert_float(sign_node.fascia_height).is_greater(0.0)
+		for panel: Array in signs._parts(sign_node)["panels"]:
+			var bounds := ShopSigns.panel_transform(panel) * AABB(Vector3.ONE * -0.5, Vector3.ONE)
+			assert_float(sign_node.origin.y + bounds.end.y).is_less_equal(b.ground_y + b.height_m)
+
+
 func test_a_tone_switch_renames_the_labels_in_place() -> void:
 	var signs := _signs([_bay(0, "cafe", "mapped", {"chain": "Q175106"})])
 	signs.update_labels(Vector3(4, 72, 5))

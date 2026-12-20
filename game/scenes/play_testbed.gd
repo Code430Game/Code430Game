@@ -199,6 +199,9 @@ func _ready() -> void:
 	# its nodes exist), then the command line's, which win.
 	_parse_args(extra_args)
 	_parse_args(OS.get_cmdline_user_args())
+	# --pack=<id> wins, then the saved map_pack setting, then the Ottawa default.
+	if _pack_id.is_empty():
+		_pack_id = Settings.map_pack if not Settings.map_pack.is_empty() else PACK_ID
 	if _prewarm_facades:
 		set_process(false)
 		set_physics_process(false)
@@ -240,10 +243,7 @@ func _ready() -> void:
 	Session.joined.connect(_on_joined)
 	Session.refused.connect(func(reason: String) -> void: _pause_menu.set_status("join refused: " + reason); _set_mirror(false))
 	Session.session_ended.connect(func() -> void: _pause_menu.set_status("offline"); _set_mirror(false); _begin_play_log())
-	# --pack=<id> wins, then the saved map_pack setting, then the Ottawa default. The loader
-	# discovered every pack at start; --packs=id,id pins the non-map set for this run.
-	if _pack_id == "":
-		_pack_id = Settings.map_pack if Settings.map_pack != "" else PACK_ID
+	# The loader discovered every pack at start; --packs=id,id pins the non-map set for this run.
 	if not _packs_pinned.is_empty():
 		PackLoader.pin(_packs_pinned)
 	PackLoader.set_active_map(_pack_id)
@@ -265,21 +265,21 @@ func _prewarm_facade_cache() -> void:
 		push_error("Facade prewarm requires --headless before the -- separator")
 		get_tree().quit(2)
 		return
-	var id := _pack_id if not _pack_id.is_empty() else PACK_ID
-	PackLoader.set_active_map(id)
-	var dirs := PackLoader.district_dirs(id)
+	PackLoader.set_active_map(_pack_id)
+	var dirs := PackLoader.district_dirs(_pack_id)
 	var pack := MapPack.new()
 	var start := Time.get_ticks_usec()
 	if dirs.is_empty() or not await _load_pack(pack, dirs):
-		push_error("Facade prewarm: could not load %s" % id)
+		push_error("Facade prewarm: could not load %s" % _pack_id)
 		get_tree().quit(1)
 		return
 	var loaded := Time.get_ticks_usec()
 	var counts := pack.prewarm_facades()
 	var elapsed := Time.get_ticks_usec() - start
 	print("facade prewarm: %s, %d chunks, %d hits, %d written, %d failed, %.2f s total (%.2f s map, %.2f s cache)" % [
-		id, pack.facade_bounds.size(), counts["hits"], counts["misses"], counts["failed"],
+		_pack_id, pack.facade_bounds.size(), counts["hits"], counts["misses"], counts["failed"],
 		elapsed / 1000000.0, (loaded - start) / 1000000.0, (elapsed + start - loaded) / 1000000.0])
+	print("facade prewarm source: %s %s" % [pack.manifest["version"], pack.pack_dir])
 	get_tree().quit(0 if counts["failed"] == 0 else 1)
 
 

@@ -262,6 +262,67 @@ func test_narrow_gabled_roof_opens_to_the_sky_over_the_deck() -> void:
 	assert_float(highest_above_deck).is_less(0.0)
 
 
+func test_textured_cut_caps_keep_the_wall_tint_and_seed() -> void:
+	var b := _rectangle("tinted", 0.0, 20.0, 20.0)
+	b.kind = "office"
+	b.facade = BuildingBuilder.Facade.new()
+	b.facade.style = "office_precast"
+	b.facade.variant = 7
+	b.facade.colour = Color.CORNFLOWER_BLUE
+	var clearance := BuildingRoadClearance.new(_sloped_road("residential", true))
+	var built := BuildingBuilder.build([b], {}, clearance, FacadeTiler.new([b]))
+	var faces: RoadMeshBuilder.ChunkTriangles = built["lod0"][Vector2i.ZERO]
+	var wall_flag := BuildingBuilder.KIT_WALL_FLAG + FacadeTiler.wall_texture(b.facade)
+	var normal_seed := INF
+	var cap_indices := PackedInt32Array()
+	for i: int in range(0, faces.vertices.size(), 3):
+		if int(faces.uv2s[i].x) != wall_flag:
+			continue
+		var a := faces.vertices[i]
+		var q := faces.vertices[i + 1]
+		var c := faces.vertices[i + 2]
+		# The cut's side walls are inside the footprint and run along the road.
+		if a.z > 9.0 and a.z < 31.0 and is_equal_approx(a.z, q.z) and is_equal_approx(a.z, c.z):
+			cap_indices.append(i)
+		elif is_equal_approx(a.z, 8.0):
+			normal_seed = faces.uv2s[i].y
+	assert_bool(is_finite(normal_seed)).is_true()
+	assert_int(cap_indices.size()).is_greater(0)
+	for i: int in cap_indices:
+		assert_that(faces.colors[i]).is_equal(b.facade.colour)
+		assert_float(faces.uv2s[i].y).is_equal_approx(normal_seed, 0.001)
+		assert_float(faces.uv2s[i].y).is_greater_equal(BuildingBuilder.FACADE_TINT_FLAG)
+
+
+func test_road_dressing_keeps_windows_above_a_tunnel_but_omits_them_above_an_open_cut() -> void:
+	var clearance := BuildingRoadClearance.new(_sloped_road("residential", true))
+	for height: float in [20.0, 15.0]:
+		var b := _rectangle("road_windows", 0.0, height, 20.0)
+		b.kind = "office"
+		b.levels = 8.0
+		b.facade = BuildingBuilder.Facade.new()
+		b.facade.style = "office_precast"
+		var built := BuildingBuilder.build([b], {}, clearance, FacadeTiler.new([b]))
+		var faces: RoadMeshBuilder.ChunkTriangles = built["lod0"][Vector2i.ZERO]
+		var above := 0
+		var elsewhere := 0
+		for i: int in range(0, faces.vertices.size(), 3):
+			if int(faces.uv2s[i].x) < FacadeWindows.PANE_FLAG:
+				continue
+			var centre := (faces.vertices[i] + faces.vertices[i + 1] + faces.vertices[i + 2]) / 3.0
+			if centre.z > 17.0 and centre.z < 23.0:
+				assert_bool(centre.y < 10.0 or centre.y > 13.0).is_true()
+				if centre.y > 13.0:
+					above += 1
+			elif centre.y > 13.0:
+				elsewhere += 1
+		assert_int(elsewhere).is_greater(0)
+		if height == 20.0:
+			assert_int(above).is_greater(0)
+		else:
+			assert_int(above).is_equal(0)
+
+
 ## Checks that a positive layer alone cuts a crossing in both building LODs.
 func test_layer_only_road_cuts_both_lods() -> void:
 	var shed := _rectangle("layer_crossing", 9.0, 6.0, 20.0)

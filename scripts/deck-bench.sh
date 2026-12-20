@@ -214,13 +214,23 @@ for ref in "${REFS[@]}"; do
   fi
   dir="$RESULTS/$n-${label//\//_}"
   $DRY || mkdir -p "$dir"
-  $DRY || printf '{"ref": "%s", "commit": "%s", "flags": "%s"}\n' "$label" "$commit" "$FLAGS" > "$dir/meta.json"
+  prewarmed=false
   if $PREWARM; then
     if supports_prewarm "$ref"; then
       prewarm_pack "$dir/prewarm.log"
+      prewarmed=true
     else
       echo "deck-bench: $label predates facade prewarming"
     fi
+  fi
+  if ! $DRY; then
+    $PYTHON -c '
+import json
+import sys
+
+ref, commit, flags, prewarmed = sys.argv[1:]
+print(json.dumps(dict(ref=ref, commit=commit, flags=flags, prewarmed=prewarmed == "true")))
+' "$label" "$commit" "$FLAGS" "$prewarmed" > "$dir/meta.json"
   fi
   for i in $(seq 1 "$RUNS"); do
     echo "deck-bench: $label run $i of $RUNS ($FLAGS)"

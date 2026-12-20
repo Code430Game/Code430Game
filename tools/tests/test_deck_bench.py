@@ -84,16 +84,17 @@ def test_the_task_note_goes_under_its_task_without_ticking_it(tmp_path):
         "  - an earlier note\n"
         "- [ ] 2.2 Human tries it\n"
     )
-    note = deck_bench.task_note(
-        [_group("main", 5.71), _group("change/x", 6.10)], today=date(2026, 10, 7)
-    )
+    main = {**_group("main", 5.71), "prewarmed": False}
+    branch = {**_group("change/x", 6.10), "prewarmed": True}
+    note = deck_bench.task_note([main, branch], today=date(2026, 10, 7))
     deck_bench.append_task_note(tasks, "2.1", note)
     lines = tasks.read_text().splitlines()
     assert lines[1] == "- [ ] 2.1 Deck benchmark on the usual route: no change"  # not ticked
     assert lines[2] == "  - an earlier note"
     assert lines[3].startswith("  - 2026-10-07 Deck benchmark")
     assert "main abcdef1: render cpu 2.05 / gpu 5.71 ms measured" in lines[3]
-    assert "change/x abcdef1" in lines[3]
+    assert "facade prewarm skipped; change/x abcdef1" in lines[3]
+    assert lines[3].endswith("facade prewarm ran.")
     assert lines[4] == "- [ ] 2.2 Human tries it"
 
 
@@ -182,6 +183,7 @@ def test_the_script_benchmarks_and_reports_without_deploying(tmp_path):
     (group,) = out.iterdir()
     meta = json.loads((group / "meta.json").read_text())
     assert meta["ref"] == "working-tree" and meta["flags"].endswith("--wanted=3")
+    assert meta["prewarmed"] is True
     assert sorted(p.name for p in group.glob("run-*.log")) == ["run-1.log", "run-2.log"]
 
 
@@ -193,6 +195,8 @@ def test_prewarm_uses_the_route_pack_and_can_be_disabled(tmp_path):
     proc, log = _run_script(tmp_path, "ok", "--no-deploy", "--runs", "1", "--no-prewarm")
     assert proc.returncode == 0, proc.stderr
     assert log.read_text().count("--prewarm-facades") == 1  # only the first invocation
+    metadata = [json.loads(path.read_text()) for path in (tmp_path / "out").glob("*/*/meta.json")]
+    assert any(meta["prewarmed"] is False for meta in metadata)
 
 
 def test_the_script_refuses_while_the_game_runs(tmp_path):
