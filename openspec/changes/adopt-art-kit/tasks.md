@@ -61,12 +61,22 @@ is its own PR, proving ground first, then the Ottawa packs.
     against main 6532c84, shipped packs): avg 19.14 -> 19.50 ms, p99 45.9 -> 49.7 ms (main was
     noisier this session), GPU 5.80 -> 6.16 ms, first play 5.3 -> 6.4 s; facade attachment never
     over budget (max 1.8 ms, 186 to 192 cache hits per run)
-  - [ ] 4.3d Centretown, Glebe and Hintonburg re-exported with OSM entrances and facade styles
+  - [x] 4.3d Centretown, Glebe and Hintonburg re-exported with OSM entrances and facade styles
     before the next Deck play test
   - [x] 4.3e Address PR #423 review findings with regression coverage for courtyard panes,
     party-wall and road-cut heights, textured cut tint, cache staging and storefront sign clearance.
 - [ ] 4.4 Houses from kit-style pieces on the house hints (`update-houses-and-yards` 2.1 to 2.3 build on this): door on the hint's front wall, porch, windows by storey; Glebe and Sandy Hill screenshots; Deck benchmark
   - Built the five hinted house forms with shared rooflines and finishes, world-space slate and wall textures, generated clapboard, projected kit windows, painted doors, porches and stoops with collision, and yard paths to the steps. Chimneys, High-only shutters and railings use the facade cell budget. Screenshots and Deck timing remain pending.
+  - Deck, 2026-12-20 (Centretown route, deck preset, median of 3, back to back): #423 alone
+    19.47 ms avg, p99 46.2 ms, GPU 6.19 ms, first play 6.4 s; with houses 19.70 ms, p99
+    49.4 ms, GPU 6.23 ms, first play 6.2 s (main the same morning: 18.94 ms, p99 40.5 ms, GPU
+    5.46 ms, 5.3 s). Fixed on the way: the first chimney compiled its material mid-drive (92 ms
+    frame; materials now compile behind the loading screen, slowest facade part 2 ms); the
+    houses made the load-time building build 4.4 s longer on the Deck (the map's extrusions
+    now load from the facade cache: map load 27.5 s against main's 28.4 s); porch boxes join
+    one collision trimesh per chunk. The ~95 ms physics frame seen in some runs happens on
+    main too. Benchmark clock note: it runs while the map loads, so a slower load meant less
+    driving in the window (the houses build first drove 148 m against main's 253 m).
 - [ ] 4.4a Yards in the kit's style (human, 2026-12-10: "maybe we look at how we can update the yards with these packs"): the yard builder's fences, hedges, shrubs and door paths take kit pieces where a kit has them (Downtown City MegaKit fences and street pieces; bushes from the nature kit of stage 3), keeping today's yard polygons, collision and one draw per chunk; proving ground and Glebe screenshots
 - [ ] 4.5 Roads, sidewalks and terrain restyled to the kit palette; screenshots
 - [ ] 4.6 **Stop: the human walks a downtown street, a residential street and the proving ground on the Deck**
