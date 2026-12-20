@@ -473,6 +473,35 @@ static func build(buildings: Array[Building], openings: Dictionary = {},
 		"house_boxes": house_data["boxes"], "house_steps": house_data["steps"]}
 
 
+## Object-free copy of `build()`'s result for the facade disk cache.
+static func pack_chunks(built: Dictionary) -> Dictionary:
+	var packed := {"house_boxes": built.get("house_boxes", {}), "house_steps": built.get("house_steps", {})}
+	for key: String in ["lod0", "lod1"]:
+		var meshes := {}
+		for coord: Vector2i in built[key]:
+			var m: RoadMeshBuilder.ChunkTriangles = built[key][coord]
+			meshes[coord] = [m.vertices, m.colors, m.uvs, m.uv2s]
+		packed[key] = meshes
+	return packed
+
+
+## Restore `pack_chunks()` output into the shape `build()` returns.
+static func unpack_chunks(packed: Dictionary) -> Dictionary:
+	var built := {"facade_base": {}, "house_boxes": packed["house_boxes"], "house_steps": packed["house_steps"]}
+	for key: String in ["lod0", "lod1"]:
+		var meshes := {}
+		for coord: Vector2i in packed[key]:
+			var arrays: Array = packed[key][coord]
+			var m := RoadMeshBuilder.ChunkTriangles.new()
+			m.vertices = arrays[0]
+			m.colors = arrays[1]
+			m.uvs = arrays[2]
+			m.uv2s = arrays[3]
+			meshes[coord] = m
+		built[key] = meshes
+	return built
+
+
 ## Build permanent wall meshes once. Larger buildings keep their same mesh in both chunk tiers.
 static func build_facade_chunk(coord: Vector2i, buildings: Array, openings: Dictionary,
 		clearance: BuildingRoadClearance, tiler: FacadeTiler) -> Array[RoadMeshBuilder.ChunkTriangles]:

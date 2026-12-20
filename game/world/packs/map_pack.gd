@@ -176,8 +176,8 @@ func load(dir: String) -> bool:
 	_step(0.55, "building meshes")
 	if not part:
 		GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
-		_build_roads_and_buildings()
 		_configure_facade_cache(PackedStringArray([dir]))
+		_build_roads_and_buildings()
 	_sidewalk_bank_edges.clear()
 	_step(0.65, "sidewalks")
 	sidewalk_material = SidewalkBuilder.material()
@@ -432,9 +432,9 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	parking_chunks = ParkingLotBuilder.by_chunk(parking_lots, RoadGeometry.CHUNK_SIZE_M)
 	GarageBuilder.layout_garages(garages)
 	GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
+	_configure_facade_cache(dirs, rects)
 	_build_roads_and_buildings()
 	YardBuilder.meet_house_steps(yard_chunks, building_chunks.get("house_steps", {}), RoadGeometry.CHUNK_SIZE_M)
-	_configure_facade_cache(dirs, rects)
 	_prepare_garage_terrain()
 	var built := GarageBuilder.build(garages, ground_height, graph)
 	garage_chunks = built["structure"]
@@ -476,7 +476,18 @@ func _build_roads_and_buildings() -> void:
 	for building: BuildingBuilder.Building in buildings:
 		if HouseBuilder.is_house(building) and building.entrance != null:
 			HouseBuilder.grade_entry(building, _facade_openings.get(building.id, []), ground_height)
-	building_chunks = BuildingBuilder.build(buildings, _facade_openings, _building_clearance, null, true)
+	# The whole map's extrusions are deterministic for the pack data and code version, so
+	# they come from the facade cache after the first launch (Ottawa: 3.1 s to build on the
+	# Mac, 0.1 s to read). Streamed facade chunks still read each house's group and grade.
+	var cached := facade_cache.read_buildings() if facade_cache != null else {}
+	if cached.is_empty():
+		building_chunks = BuildingBuilder.build(buildings, _facade_openings, _building_clearance, null, true)
+		if facade_cache != null:
+			facade_cache.write_buildings(BuildingBuilder.pack_chunks(building_chunks))
+	else:
+		if buildings.size() > 1:
+			HouseBuilder.group_attached(buildings)
+		building_chunks = BuildingBuilder.unpack_chunks(cached)
 	_index_facade_footprints()
 
 
