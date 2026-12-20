@@ -96,13 +96,28 @@ func test_facade_is_loaded_from_the_pack() -> void:
 
 
 func test_legacy_pack_facades_use_house_hints_storefronts_and_height() -> void:
-	var pack := SharedPacks.get_pack(PACK_ID)
 	var expected := {
 		"r21046839.0": "house",
 		"r10142396.0": "brick_row",
 		"w128127767.0": "office_glass",
 	}
-	for b: BuildingBuilder.Building in pack.buildings:
+	# Centretown ships facades since 0.10.0: strip them from three of its buildings to get a legacy pack.
+	var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+			PackLocator.find_pack(PACK_ID).path_join("buildings.v0.json")))
+	var legacy: Array = []
+	for record: Dictionary in source["buildings"]:
+		if expected.has(record["id"]):
+			record.erase("facade")
+			legacy.append(record)
+	var dir := "user://test_legacy_facades"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var file := FileAccess.open(dir.path_join("buildings.v0.json"), FileAccess.WRITE)
+	file.store_string(JSON.stringify({"buildings": legacy}))
+	file.close()
+	var buildings := BuildingBuilder.load_buildings(dir)
+	DirAccess.remove_absolute(dir.path_join("buildings.v0.json"))
+	DirAccess.remove_absolute(dir)
+	for b: BuildingBuilder.Building in buildings:
 		if not expected.has(b.id):
 			continue
 		assert_str(b.facade.style).is_equal(expected[b.id])
