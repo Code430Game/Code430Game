@@ -46,7 +46,7 @@ is its own PR, proving ground first, then the Ottawa packs.
     wall uploads, not the large window batches; splitting large batches was tried and did not
     help). The Centretown p99 gap is left for part 2 with a frame-time trace. Prewarm on the
     Deck: Centretown 332 chunks in 60 s once per build.
-  - [ ] 4.3b Wall rework from the 2026-12-19 Deck play test (design: "Wall rework"): kit-textured
+  - [x] 4.3b Wall rework from the 2026-12-19 Deck play test (design: "Wall rework"): kit-textured
     tiled walls on the extrusion near and far, window-only pieces derived from the kit panels
     and placed on top, generated storefronts with large glazing on shop frontages, stretched
     corners and cornices on short walls, the cell cap limited to optional dressing; tests,
@@ -54,7 +54,13 @@ is its own PR, proving ground first, then the Ottawa packs.
     - Implemented permanent kit wall surfaces and matching glass projections, window-only
       kit meshes, generated storefronts with fascia-mounted signs, and optional-only
       batch limits. The layout cache stores the permanent surfaces and relief batches.
-  - [ ] 4.3c Daytime windows: sky reflection and some curtains or blinds visible by day
+  - [x] 4.3c Daytime windows: sky reflection and some curtains or blinds visible by day. The
+    reflection streak follows the view's reflected ray and glints toward the sun (human,
+    2026-12-19: a fixed streak looked cheap). Human Deck play test 2026-12-19: wall wrap and
+    storefront placement much better. Deck benchmark (Centretown, deck preset, medians of 3,
+    against main 6532c84, shipped packs): avg 19.14 -> 19.50 ms, p99 45.9 -> 49.7 ms (main was
+    noisier this session), GPU 5.80 -> 6.16 ms, first play 5.3 -> 6.4 s; facade attachment never
+    over budget (max 1.8 ms, 186 to 192 cache hits per run)
   - [ ] 4.3d Centretown, Glebe and Hintonburg re-exported with OSM entrances and facade styles
     before the next Deck play test
 - [ ] 4.4 Houses from kit-style pieces on the house hints (`update-houses-and-yards` 2.1 to 2.3 build on this): door on the hint's front wall, porch, windows by storey; Glebe and Sandy Hill screenshots; Deck benchmark
