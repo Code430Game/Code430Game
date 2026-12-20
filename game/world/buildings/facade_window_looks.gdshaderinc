@@ -17,6 +17,9 @@ uniform vec4 window_look_cuts[14];
 uniform float window_tv_cut[14];
 uniform vec3 sky_tint : source_color = vec3(0.56, 0.70, 0.86);
 uniform float night = 0.0;
+// World direction toward the sun and how strongly it glints (0 at night, overcast or in fog).
+uniform vec3 sun_dir = vec3(0.0, 0.7, -0.7);
+uniform float sun_glint = 1.0;
 
 float window_roll(uvec3 id) {
 	uint key = (id.x * 31337u + id.y * 17431u + id.z * 8791u) & 65535u;
@@ -35,17 +38,27 @@ int window_look(int profile, float roll) {
 	return 5;
 }
 
-// By day a pane shows the sky, brighter toward the top with one soft diagonal sheen, and the
-// same curtains, blinds or office lights the window has at night. Shops show a warm interior
-// low in the glass where displays stand. All of it fades out as night comes on.
+// By day a pane shows the sky, brighter toward the top, and the same curtains, blinds or office
+// lights the window has at night. Shops show a warm interior low in the glass where displays
+// stand. All of it fades out as night comes on. A soft diagonal reflection streak slides across
+// the glass as the view's reflected ray turns, and brightens where that ray meets the sun, so
+// upper windows and storefronts on one wall glint together.
 const vec3 DAY_FABRIC_A = vec3(0.62, 0.55, 0.45);
 const vec3 DAY_FABRIC_B = vec3(0.42, 0.48, 0.58);
 const vec3 DAY_SLATS = vec3(0.72, 0.70, 0.64);
 const vec3 DAY_SHOP = vec3(0.34, 0.28, 0.22);
 
-vec3 window_day(vec3 glass, int profile, int kind, vec2 pane, float roll, float building_tint) {
-	float sheen = smoothstep(0.09, 0.0, abs(pane.x + pane.y * 0.6 - 0.3 - roll * 0.6));
-	vec3 c = mix(glass, sky_tint * 0.5, 0.12 + 0.28 * pane.y) + sky_tint * 0.18 * sheen;
+const float GLINT_SLIDE = 2.5;
+const float GLINT_WIDTH = 0.08;
+const float GLINT_SHARPNESS = 24.0;
+
+vec3 window_day(vec3 glass, int profile, int kind, vec2 pane, float roll, float building_tint,
+		vec3 reflect_world) {
+	float slide = fract(pane.x + pane.y * 0.6 + GLINT_SLIDE * (reflect_world.x + reflect_world.z));
+	float streak = smoothstep(GLINT_WIDTH, 0.0, min(slide, 1.0 - slide));
+	float sun = pow(max(dot(reflect_world, sun_dir), 0.0), GLINT_SHARPNESS) * sun_glint;
+	vec3 c = mix(glass, sky_tint * 0.5, 0.12 + 0.28 * pane.y)
+		+ sky_tint * streak * (0.04 + 0.5 * sun) + vec3(0.6) * sun * 0.35;
 	if (kind == WINDOW_SHOP) {
 		float displays = smoothstep(0.6, 0.15, pane.y);
 		return mix(c, DAY_SHOP * mix(0.7, 1.2, building_tint), 0.45 * displays);
@@ -68,10 +81,10 @@ vec3 window_day(vec3 glass, int profile, int kind, vec2 pane, float roll, float 
 }
 
 vec3 window_glass(vec3 tint, float building_tint, float roll, vec3 normal, vec3 view_dir,
-		int profile, int kind, vec2 pane) {
+		int profile, int kind, vec2 pane, vec3 reflect_world) {
 	float grazing = 1.0 - abs(dot(normal, view_dir));
 	vec3 glass = tint * mix(0.84, 1.16, building_tint) * mix(0.92, 1.08, roll);
-	glass = mix(window_day(glass, profile, kind, pane, roll, building_tint), glass, night);
+	glass = mix(window_day(glass, profile, kind, pane, roll, building_tint, reflect_world), glass, night);
 	return mix(glass, sky_tint, grazing * grazing * mix(0.30, 0.08, night));
 }
 

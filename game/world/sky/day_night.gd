@@ -138,6 +138,8 @@ func apply() -> void:
 	var dusk_w := float(config.get("dusk_width_deg", 10.0))
 	_night_factor = night_for_elevation(elev, float(config.get("night_lights_from_elevation_deg", 4.0)), dusk_w)
 	var daylight := clampf(elev / dusk_w, 0.0, 1.0)  # 0 at the horizon, 1 well above it
+	var toward_sun := Vector3(-sin(azimuth) * cos(deg_to_rad(elev)), sin(deg_to_rad(elev)), -cos(azimuth) * cos(deg_to_rad(elev)))
+	var glint := daylight * (1.0 - weather_coverage * 0.8) * (1.0 - weather_fog)
 	if sun != null:
 		# Sun direction: elevation above the horizon, azimuth around the up axis; south is +z.
 		var dir := Vector3(sin(azimuth) * cos(deg_to_rad(elev)), -sin(deg_to_rad(elev)), cos(azimuth) * cos(deg_to_rad(elev)))
@@ -177,6 +179,8 @@ func apply() -> void:
 		sky_hor = sky_hor.lerp(sky_hor * weather_tint, maxf(weather_coverage * 0.5, weather_fog))
 		for mat: ShaderMaterial in _sky_shaders:
 			mat.set_shader_parameter("sky_tint", sky_hor)
+			mat.set_shader_parameter("sun_dir", toward_sun)
+			mat.set_shader_parameter("sun_glint", glint)
 		if sky_material != null:
 			sky_material.sky_top_color = sky_top
 			sky_material.sky_horizon_color = sky_hor

@@ -21,7 +21,8 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = window_glass(GLASS[profile], building_tint, roll, NORMAL, VIEW, profile, kind, UV);
+	vec3 reflect_world = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz);
+	ALBEDO = window_glass(GLASS[profile], building_tint, roll, NORMAL, VIEW, profile, kind, UV, reflect_world);
 	ROUGHNESS = 0.26;
 	METALLIC = 0.1;
 	EMISSION = window_emission(profile, kind, UV, roll, TIME, building_tint);

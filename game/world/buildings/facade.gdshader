@@ -148,8 +148,9 @@ void fragment() {
 	vec2 dy = dFdy(tiled_uv);
 	vec3 vx = dFdx(VERTEX);
 	vec3 vy = dFdy(VERTEX);
+	vec3 reflect_world = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz);
 	if (pane_kind >= 0) {
-		ALBEDO = window_glass(GLASS[profile], pane_tint, pane_roll, NORMAL, VIEW, profile, pane_kind, UV);
+		ALBEDO = window_glass(GLASS[profile], pane_tint, pane_roll, NORMAL, VIEW, profile, pane_kind, UV, reflect_world);
 		ROUGHNESS = 0.26;
 		METALLIC = 0.1;
 		EMISSION = window_emission(profile, pane_kind, UV, pane_roll, TIME, pane_tint);
@@ -215,7 +216,7 @@ void fragment() {
 				uint key = uint(round(seed * float(WINDOW_SEED_COUNT)));
 				float roll = window_roll(uvec3(key, uint(storey), uint(max(col, 0.0))));
 				float building_tint = fract(float(key) * 0.618034);
-				vec3 window = window_glass(glass_colour, building_tint, roll, NORMAL, VIEW, profile, kind, pane);
+				vec3 window = window_glass(glass_colour, building_tint, roll, NORMAL, VIEW, profile, kind, pane, reflect_world);
 				if (profile == 6) {
 					float mull = step(su, 0.04) + step(0.96, su) + step(sv, 0.03);
 					window = mix(window, vec3(0.05), clamp(mull, 0.0, 1.0) * 0.8);
