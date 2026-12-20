@@ -3,7 +3,7 @@ extends RefCounted
 ## A local geometry cache. Each file is one object-free Variant containing the packed
 ## multimesh buffers and permanent chunk wall surfaces. Publish a completed file by rename.
 
-const LAYOUT_VERSION := 4
+const LAYOUT_VERSION := 6
 const ROOT := "user://facade_cache"
 const STYLE_PATH := "res://assets/buildings/kit/window_styles.json"
 const MAX_CHUNK_BYTES := 64 * 1024 * 1024
@@ -33,6 +33,7 @@ static func key_for(inputs: PackedStringArray, version: int = LAYOUT_VERSION,
 	geometry.append(FileAccess.get_sha256(FacadeTiler.CONFIG.resource_path) if facade_hash.is_empty() else facade_hash)
 	geometry.append(FileAccess.get_sha256(STYLE_PATH) if style_hash.is_empty() else style_hash)
 	geometry.append(FileAccess.get_sha256(KitPieces.MANIFEST.resource_path))
+	geometry.append(FileAccess.get_sha256(HouseBuilder.CONFIG.resource_path))
 	# The preset controls culling and upload timing only; both presets use the same layout.
 	return "\n".join(geometry).sha256_text()
 
@@ -133,7 +134,7 @@ static func _valid(data: Variant) -> bool:
 			return false
 		for name: Variant in cell["batches"]:
 			var batch: Variant = cell["batches"][name]
-			if not name is String or not KitPieces.MANIFEST.data.has(name) or not batch is Array or batch.size() != 2:
+			if not name is String or not KitPieces.has_piece(name) or not batch is Array or batch.size() != 2:
 				return false
 			if not batch[0] is int or batch[0] < 0 or batch[0] > 3 or not batch[1] is PackedFloat32Array:
 				return false

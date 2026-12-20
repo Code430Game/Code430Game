@@ -172,7 +172,9 @@ func test_streamed_chunks_get_their_collision_over_frames() -> void:
 		await get_tree().process_frame
 		if _streamer.collision_pending() == 0 and body.get_child_count() > 0:
 			break
-	assert_int(_streamer.collision_pending()).is_equal(0)
+	assert_int(_streamer.collision_pending()).override_failure_message(
+		"pending meshes %d, trimeshes %d, box batches %d" % [_streamer._mesh_queue.size(),
+			_streamer._shape_queue.size(), _streamer._box_queue.size()]).is_equal(0)
 	assert_int(body.get_child_count()).is_greater(0)
 	while _streamer.is_busy():
 		_streamer.update()
@@ -190,8 +192,10 @@ func test_queued_pieces_of_a_freed_chunk_are_skipped() -> void:
 	var child := MeshInstance3D.new()
 	_streamer._mesh_queue.append([gone_parent, child])
 	_streamer._shape_queue.append([gone, PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.FORWARD])])
+	_streamer._box_queue.append([gone, [[Transform3D.IDENTITY, Vector3.ONE]]])
 	_streamer._create_queued_shapes()
 	_streamer._create_queued_shapes()
 	assert_bool(_streamer._mesh_queue.is_empty()).is_true()
 	assert_bool(_streamer._shape_queue.is_empty()).is_true()
+	assert_bool(_streamer._box_queue.is_empty()).is_true()
 	assert_bool(is_instance_valid(child)).override_failure_message("the orphaned mesh was left alive").is_false()

@@ -206,7 +206,7 @@ func test_untagged_house_gets_a_pitched_roof_above_the_eave() -> void:
 	for v in tris.vertices:
 		top = maxf(top, v.y)
 	assert_float(top).is_greater(7.0 + 1.0)  # a ridge above the eave
-	assert_int(_tris_with(tris, -1.0)).is_greater(2)  # more than the flat cap
+	assert_int(_tris_with(tris, BuildingBuilder.KIT_WALL_FLAG + HouseBuilder.SLATE)).is_greater(2)
 
 
 func test_apartments_get_balconies_and_shops_get_shopfront_walls() -> void:
@@ -302,18 +302,15 @@ func test_a_roof_building_is_a_canopy_open_underneath() -> void:
 	assert_int(low).is_greater(0)  # the posts are there
 
 
-## Houses wear black shingles whatever their walls; other buildings keep a darker wall colour.
-func test_house_roofs_are_black_shingles() -> void:
+## Houses use the seeded slate palette, and other roofs keep their darker wall colour.
+func test_roof_colours_follow_the_facade_style() -> void:
 	var house := _box("w1", 0, 0, 5, 7, 60)
 	house.colour = "#d8c8a0"  # a pale tagged wall
 	var wall := BuildingBuilder.color_for(house)
 	var roof := BuildingBuilder.roof_color_for(house, wall)
-	assert_float(roof.get_luminance()).is_less(0.2)
-	assert_float(absf(roof.r - roof.b)).is_less(0.05)  # grey-black, not brown
+	assert_that(roof).is_equal(HouseBuilder.roof_tint(house))
+	assert_that(BuildingBuilder.roof_color_for(house, Color.WHITE)).is_equal(roof)
 	var office := _box("w2", 0, 0, 20, 40, 60)
 	office.kind = "office"
 	var ow := BuildingBuilder.color_for(office)
 	assert_that(BuildingBuilder.roof_color_for(office, ow)).is_equal(ow.darkened(BuildingBuilder.ROOF_DARKEN))
-	# Neighbouring houses differ a little.
-	var other := _box("w3", 20, 0, 5, 7, 60)
-	assert_bool(BuildingBuilder.roof_color_for(other, wall) != roof).is_true()

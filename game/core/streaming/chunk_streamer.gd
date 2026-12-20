@@ -20,8 +20,8 @@ const SPAWN_RING_M := 300.0
 const BUILDS_IN_FLIGHT := 3
 const ADDS_PER_FRAME := 1
 ## A streamed chunk lands in pieces: its node arrives empty, then its mesh instances a few
-## per frame and its collision shapes (built on the worker) one per frame, so no single frame
-## carries a whole chunk's GPU upload or shape attach.
+## per frame, followed by one trimesh and a bounded batch of porch boxes per frame. No single
+## frame carries a whole chunk's GPU upload or collision install.
 const MESHES_PER_FRAME := 2
 const SHAPES_PER_FRAME := 1
 
@@ -47,7 +47,8 @@ var _pending: Dictionary = {}  # Vector2i -> {"task": int, "tier": int}
 var _ready: Dictionary = {}  # Vector2i -> parts, built and waiting for the per-frame add cap
 var _failed: Dictionary = {}  # Vector2i -> true
 var _results: Dictionary = {}  # written by worker threads under _mutex
-var _shape_queue: Array = []  # [[StaticBody3D, CollisionShape3D], ...] shapes still to attach
+var _shape_queue: Array = []  # [body, triangle faces] pairs
+var _box_queue: Array = []  # [body, box descriptors] pairs
 var _mesh_queue: Array = []  # [[Node3D, Node, coord], ...] mesh instances still to add to their chunk
 var _mutex := Mutex.new()
 var _snow := false
@@ -116,10 +117,8 @@ func _exit_tree() -> void:
 		if is_instance_valid(item[1]) and not (item[1] as Node).is_inside_tree():
 			(item[1] as Node).free()
 	_mesh_queue.clear()
-	for item in _shape_queue:
-		if is_instance_valid(item[1]) and not (item[1] as Node).is_inside_tree():
-			(item[1] as Node).free()
 	_shape_queue.clear()
+	_box_queue.clear()
 
 
 ## Builds every chunk within `radius` of `position` at the NEAR tier and attaches its collision now.
@@ -495,6 +494,11 @@ func _queue_collision(parts: Dictionary) -> void:
 				faces.append(m.get_faces())
 	for f in faces:
 		_shape_queue.append([body, f])
+	# A run of simple boxes is much cheaper to install than a terrain trimesh.
+	var boxes: Array = parts.get("collision_boxes", [])
+	var box_limit := int(HouseBuilder.CONFIG.data["collision_boxes_per_install"])
+	for start: int in range(0, boxes.size(), box_limit):
+		_box_queue.append([body, boxes.slice(start, start + box_limit)])
 	if parts.get("water_mesh") != null:
 		node.add_child(MapPack.build_water_floor(parts["water_mesh"]))
 
@@ -504,18 +508,23 @@ func _finish_chunk_collision(node: Node3D) -> void:
 	var body := node.get_node_or_null("collision") as StaticBody3D
 	if body == null:
 		return
-	for index in range(_shape_queue.size() - 1, -1, -1):
-		var item: Array = _shape_queue[index]
-		if not is_instance_valid(item[0]) or item[0] != body:
-			continue
-		_shape_queue.remove_at(index)
-		_attach_shape(body, item[1])
+	for queue: Array in [_shape_queue, _box_queue]:
+		for index: int in range(queue.size() - 1, -1, -1):
+			var item: Array = queue[index]
+			if not is_instance_valid(item[0]) or item[0] != body:
+				continue
+			queue.remove_at(index)
+			_attach_shape(body, item[1])
 
 
-static func _attach_shape(body: StaticBody3D, faces: PackedVector3Array) -> void:
-	var shape := MapPack.shape_from_faces(faces)
-	if shape != null:
-		body.add_child(shape)
+static func _attach_shape(body: StaticBody3D, data: Variant) -> void:
+	if data is Array:
+		for box: Array in data:
+			body.add_child(MapPack.shape_from_box(box))
+	else:
+		var shape := MapPack.shape_from_faces(data)
+		if shape != null:
+			body.add_child(shape)
 
 
 func _create_queued_shapes() -> void:
@@ -541,9 +550,14 @@ func _create_queued_shapes() -> void:
 		added += 1
 	if not _mesh_queue.is_empty():
 		return  # meshes first, then collision
+	_install_shapes(_shape_queue, SHAPES_PER_FRAME)
+	_install_shapes(_box_queue, 1)
+
+
+static func _install_shapes(queue: Array, limit: int) -> void:
 	var made := 0
-	while made < SHAPES_PER_FRAME and not _shape_queue.is_empty():
-		var item: Array = _shape_queue.pop_front()
+	while made < limit and not queue.is_empty():
+		var item: Array = queue.pop_front()
 		if not is_instance_valid(item[0]) or not (item[0] as Node).is_inside_tree():
 			continue  # the chunk was freed or downgraded before its shapes arrived
 		_attach_shape(item[0], item[1])
@@ -557,17 +571,17 @@ func flush() -> void:
 		var parts: Dictionary = _ready[coord]
 		_ready.erase(coord)
 		_land_ready(coord, parts)
-	while not _mesh_queue.is_empty() or not _shape_queue.is_empty():
-		var before := _mesh_queue.size() + _shape_queue.size()
+	while collision_pending() > 0:
+		var before := collision_pending()
 		_create_queued_shapes()
-		if _mesh_queue.size() + _shape_queue.size() == before:
+		if collision_pending() == before:
 			break
 	_step_facade_install(true)
 
 
 ## Shapes and meshes still waiting to be attached.
 func collision_pending() -> int:
-	return _shape_queue.size() + _mesh_queue.size()
+	return _shape_queue.size() + _box_queue.size() + _mesh_queue.size()
 
 
 func _retire_and_downgrade() -> void:

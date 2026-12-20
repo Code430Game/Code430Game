@@ -146,3 +146,16 @@ func test_every_face_of_a_hedge_strip_faces_outward() -> void:
 			var r := tris.vertices[t + 2]
 			var front := -(q - p).cross(r - p)  # Godot: the emitted cross product points away from the viewer
 			assert_float(front.dot((p + q + r) / 3.0 - centre)).is_greater(0.0)
+
+
+func test_bottom_step_can_move_a_path_to_its_neighbouring_chunk() -> void:
+	var yard := YardBuilder.Yard.new()
+	yard.house = "test-house"
+	yard.path = PackedVector2Array([Vector2(255.5, 10.0), Vector2(260.0, 10.0)])
+	var chunks := {Vector2i.ZERO: {"yards": [yard], "fences": []}}
+	var step := Vector2(257.0, 10.0)
+	YardBuilder.meet_house_steps(chunks, {yard.house: step}, 256.0)
+	assert_vector(yard.path[0]).is_equal(step)
+	assert_array(chunks[Vector2i.RIGHT]["yards"]).contains_exactly([yard])
+	YardBuilder.meet_house_steps(chunks, {yard.house: Vector2(261.0, 10.0)}, 256.0)
+	assert_vector(yard.path[0]).is_equal(yard.path[1])

@@ -83,6 +83,7 @@ class DoorAssembly:
 	var pieces: Dictionary[String, Transform3D] = {}
 	var trim: Color
 	var glass: Color
+	var paint := Color.WHITE
 
 	## Fit the same kit parts against an interior wall and below its ceiling.
 	func place_inside(foot: Vector3, outward: Vector3, ceiling: float) -> Node3D:
@@ -99,7 +100,12 @@ class DoorAssembly:
 			var piece := KitPieces.get_piece(name)
 			part.mesh = piece.mesh
 			if piece.trim_surface >= 0:
-				part.set_surface_override_material(piece.trim_surface, KitPieces.trim_material(piece, trim))
+				var base := piece.mesh.surface_get_material(piece.trim_surface)
+				var colour := paint if KitPieces.role_of(name) == "door" else trim
+				var finish := KitPieces.trim_material(piece, colour)
+				for surface: int in range(piece.mesh.get_surface_count()):
+					if piece.mesh.surface_get_material(surface) == base:
+						part.set_surface_override_material(surface, finish)
 			if piece.has_glass:
 				part.set_instance_shader_parameter("door_window", Vector4(glass.r, glass.g, glass.b, glass.a))
 			part.transform = pieces[name]
@@ -116,12 +122,14 @@ class Edge:
 	var length: float
 	var along: Vector2
 	var outward: Vector2
+	var index: int
 	var party_checked: bool = false
 	# X is the overlap along this edge and Y is the neighbour's world height interval.
 	var party: Array[Rect2] = []
 
-	func _init(owner: BuildingBuilder.Building, start: Vector2, end: Vector2, winding: float) -> void:
+	func _init(owner: BuildingBuilder.Building, start: Vector2, end: Vector2, winding: float, edge_index: int = -1) -> void:
 		building = owner
+		index = edge_index
 		a = start
 		b = end
 		length = a.distance_to(b)
@@ -140,14 +148,14 @@ var _building_edges: Dictionary[BuildingBuilder.Building, Array] = {}
 var _roads: RoadGraph
 
 
-## Index neighbouring edges once, including houses whose facades stay generated.
+## Index neighbouring edges once for shared-wall detection.
 func _init(buildings: Array[BuildingBuilder.Building], roads: RoadGraph = null) -> void:
 	_roads = roads
 	var gap := float(CONFIG.data["party_gap_m"])
 	for building: BuildingBuilder.Building in buildings:
 		if building.rings.is_empty() or building.kind in BuildingBuilder.CANOPY_KINDS:
 			continue
-		var edges := _ring_edges(building)
+		var edges := ring_edges(building)
 		_building_edges[building] = edges
 		for edge: Edge in edges:
 			var bounds := edge._bounds().grow(gap)
@@ -189,6 +197,12 @@ static func warm_assets() -> void:
 				names[name] = true
 	for name: String in CONFIG.data["doors"]:
 		names[name] = true
+		names[name + KitPieces.HOUSE_SUFFIX] = true
+	for finish: Dictionary in HouseBuilder.CONFIG.data["wall_finishes"]:
+		var window: String = CONFIG.data["families"][finish["family"]]["window"]
+		names[window + KitPieces.HOUSE_SUFFIX] = true
+	for key: String in ["post", "steps"]:
+		names[HouseBuilder.CONFIG.data[key]] = true
 	for name: String in names:
 		KitPieces.get_piece(name)
 
@@ -198,7 +212,7 @@ static func can_dress(b: BuildingBuilder.Building) -> bool:
 	if b.rings.is_empty() or b.kind in BuildingBuilder.CANOPY_KINDS or b.height_m <= 0.0:
 		return false
 	var facade := b.facade if b.facade != null else BuildingBuilder.fallback_facade(b)
-	return not _family(facade).is_empty()
+	return HouseBuilder.is_house(b) or not _family(facade).is_empty()
 
 
 ## Whether this tiler can build a layout for the building.
@@ -212,7 +226,7 @@ static func _family(facade: BuildingBuilder.Facade) -> Dictionary:
 	return {} if families.is_empty() else CONFIG.data["families"][families[posmod(facade.variant, families.size())]]
 
 
-## Texture index shared with the facade shader, or -1 for curtain walls and houses.
+## Texture index for non-house styles, or -1 for curtain walls.
 static func wall_texture(facade: BuildingBuilder.Facade) -> int:
 	return int(_family(facade).get("wall_texture", -1))
 
@@ -230,10 +244,19 @@ static func storey_count(height: float, levels: float) -> int:
 
 ## Place relief pieces and generate the permanent window and storefront surfaces.
 func dress(b: BuildingBuilder.Building, chunk: Vector2i, openings: Array,
-		cuts: Array[BuildingRoadClearance.Prism], flat_roof: bool) -> Layout:
+		cuts: Array[BuildingRoadClearance.Prism], flat_roof: bool, house: HouseBuilder.Form = null,
+		entry: HouseBuilder.Entry = null) -> Layout:
+	if not _building_edges.has(b) or b.height_m <= 0.0:
+		return null
 	var facade := b.facade if b.facade != null else BuildingBuilder.fallback_facade(b)
+	if HouseBuilder.is_house(b):
+		if house == null:
+			var box := BuildingBuilder.oriented_box(b.rings[0])
+			house = HouseBuilder.form_for(b, box, BuildingBuilder.roof_style_for(b, box))
+			entry = HouseBuilder.entry_for(b, openings, cuts)
+		return _dress_house(b, chunk, facade, house, entry, openings, cuts)
 	var family := _family(facade)
-	if family.is_empty() or not _building_edges.has(b) or b.height_m <= 0.0:
+	if family.is_empty():
 		return null
 	var style: Dictionary = CONFIG.data["styles"][facade.style]
 	var edges: Array[Edge] = _building_edges[b]
@@ -243,26 +266,23 @@ func dress(b: BuildingBuilder.Building, chunk: Vector2i, openings: Array,
 	layout.profile = BuildingBuilder.FACADE_STYLES[facade.style]
 	layout.trim = FacadeWindows.trim_colour(facade.style, facade.variant)
 	var height := b.height_m / layout.levels
-	if not chunks.has(chunk):
-		var cells: Dictionary[Vector2i, Cell] = {}
-		chunks[chunk] = cells
-	layout.cells = chunks[chunk]
+	layout.cells = _chunk_cells(chunk)
 	var seed := hash(b.id)
 	var first_bay := 0
 	for index: int in range(edges.size()):
 		var edge: Edge = edges[index]
 		if is_zero_approx(edge.length):
 			continue
-		var spans := _edge_spans(b, index)
+		var spans := edge_spans(b, index)
 		var shops := _shop_spans(edges, index, spans)
 		for floor_index: int in range(layout.levels):
 			var bottom := b.ground_y + floor_index * height
-			var blocked := _garage_spans(edge, spans, openings, floor_index, bottom)
+			var blocked := garage_spans(edge, spans, openings, floor_index, bottom)
 			blocked.append_array(_party_spans_at_height(edge, bottom, bottom + height))
 			if floor_index == 0:
 				var door := Vector2.ZERO
 				if b.entrance != null and b.entrance.edge == index:
-					door = _entrance_span(edge, spans, blocked)
+					door = entrance_span(edge, spans, blocked)
 					var door_height := _door_height(edge, door, shops, height)
 					if door.x < door.y and _mount_entrance(family, b, facade, door,
 							door_height, cuts, layout) == null:
@@ -279,7 +299,7 @@ func dress(b: BuildingBuilder.Building, chunk: Vector2i, openings: Array,
 	# Courtyards use the same kit glass in the permanent mesh, with no relief batches.
 	var edge_index := edges.size()
 	for ring_index: int in range(1, b.rings.size()):
-		for edge: Edge in _ring_edges(b, ring_index):
+		for edge: Edge in ring_edges(b, ring_index):
 			for floor_index: int in range(layout.levels):
 				var bottom := b.ground_y + floor_index * height
 				_dress_row(layout, edge, style, family, [], bottom, height, floor_index,
@@ -298,19 +318,26 @@ func entrance_only(b: BuildingBuilder.Building, openings: Array,
 	if b.entrance.edge < 0 or b.entrance.edge >= edges.size():
 		return null
 	var edge := edges[b.entrance.edge]
-	var reserved := _edge_spans(b, b.entrance.edge)
-	var height := b.height_m / storey_count(b.height_m, b.levels)
-	var blocked := _garage_spans(edge, reserved, openings, 0, b.ground_y)
-	blocked.append_array(_party_spans_at_height(edge, b.ground_y, b.ground_y + height))
-	var span := _entrance_span(edge, reserved, blocked)
+	var reserved := edge_spans(b, b.entrance.edge)
+	var facade := b.facade if b.facade != null else BuildingBuilder.fallback_facade(b)
+	var house := HouseBuilder.is_house(b)
+	var entry := HouseBuilder.entry_for(b, openings, cuts) if house else null
+	var height := float(HouseBuilder.CONFIG.data["door_height_m"]) if house else b.height_m / storey_count(b.height_m, b.levels)
+	var bottom := b.ground_y + (entry.rise if entry != null else 0.0)
+	var blocked := garage_spans(edge, reserved, openings, 0, bottom)
+	blocked.append_array(_party_spans_at_height(edge, bottom, bottom + height))
+	var span := entry.opening if entry != null else entrance_span(edge, reserved, blocked)
 	if span.x >= span.y:
 		return null
-	var facade := b.facade if b.facade != null else BuildingBuilder.fallback_facade(b)
+	if house:
+		return _mount_entrance({"door_frame": HouseBuilder.CONFIG.data["door_frame"]}, b, facade,
+			span, height, cuts, null, entry)
 	var shops := _shop_spans(edges, b.entrance.edge, reserved)
 	return _mount_entrance(_family(facade), b, facade, span, _door_height(edge, span, shops, height), cuts)
 
 
-static func _edge_spans(b: BuildingBuilder.Building, edge: int) -> Array[BuildingBuilder.ReservedSpan]:
+## Reserved openings declared for an outer wall.
+static func edge_spans(b: BuildingBuilder.Building, edge: int) -> Array[BuildingBuilder.ReservedSpan]:
 	var spans: Array[BuildingBuilder.ReservedSpan] = []
 	for span: BuildingBuilder.ReservedSpan in b.reserved:
 		if span.edge == edge:
@@ -382,6 +409,8 @@ static func cached_render_parts(cells: Dictionary, preset: Dictionary = {}) -> A
 		var bounds: AABB = cell["bounds"]
 		var batches: Dictionary = cell["batches"]
 		for piece_name: String in batches:
+			if KitPieces.high_only(piece_name) and not bool(graphics.get("house_dressing", false)):
+				continue
 			var batch := RenderPart.new()
 			batch.name = "%s_%d_%d_lod0" % [piece_name, coord.x, coord.y]
 			batch.piece_name = piece_name
@@ -439,21 +468,33 @@ static func _cell_at(point: Vector2) -> Vector2i:
 	return Vector2i(floori(point.x / size), floori(point.y / size))
 
 
-static func _ring_edges(building: BuildingBuilder.Building, ring_index: int = 0) -> Array[Edge]:
+## Ordered wall edges of the requested ring, preserving the pack's edge indices.
+static func ring_edges(building: BuildingBuilder.Building, ring_index: int = 0) -> Array[Edge]:
 	var result: Array[Edge] = []
 	var ring := building.rings[ring_index]
 	var winding := -1.0 if Geometry2D.is_polygon_clockwise(ring) else 1.0
 	if ring_index > 0:
 		winding = -winding
 	for i: int in range(ring.size()):
-		result.append(Edge.new(building, ring[i], ring[(i + 1) % ring.size()], winding))
+		result.append(Edge.new(building, ring[i], ring[(i + 1) % ring.size()], winding, i))
 	return result
 
 
+## Indexed outer walls of a building included in this tiler.
+func edges_for(building: BuildingBuilder.Building) -> Array[Edge]:
+	return _building_edges[building]
+
+
 func _party_spans(edge: Edge) -> Array[Rect2]:
-	if edge.party_checked:
-		return edge.party
-	edge.party_checked = true
+	if not edge.party_checked:
+		edge.party.assign(party_neighbours(edge).values())
+		edge.party_checked = true
+	return edge.party
+
+
+## Neighbouring party edges with their horizontal overlap and vertical extent.
+func party_neighbours(edge: Edge) -> Dictionary[Edge, Rect2]:
+	var matches: Dictionary[Edge, Rect2] = {}
 	var seen: Dictionary[Edge, bool] = {}
 	var bounds := edge._bounds()
 	var low := _party_cell_at(bounds.position)
@@ -469,21 +510,32 @@ func _party_spans(edge: Edge) -> Array[Rect2]:
 				var gap := float(CONFIG.data["party_gap_m"])
 				var span := TerrainBuilder.strip_edge_span(edge.a, edge.b, other.a, other.along,
 					gap, 0.0, other.length) * edge.length
-				if span.y - span.x >= float(CONFIG.data["party_min_overlap_m"]) and other.building.height_m > 0.0:
-					edge.party.append(Rect2(span.x, other.building.ground_y,
-						span.y - span.x, other.building.height_m))
-	return edge.party
+				var neighbour := other.building
+				var top := neighbour.ground_y + neighbour.height_m
+				if HouseBuilder.is_house(neighbour):
+					top = neighbour.house_group.eave_y if neighbour.house_group != null else HouseBuilder.wall_top(neighbour)
+				if span.y - span.x >= float(CONFIG.data["party_min_overlap_m"]) and top > neighbour.ground_y:
+					matches[other] = Rect2(span.x, neighbour.ground_y,
+						span.y - span.x, top - neighbour.ground_y)
+	return matches
 
 
 func _party_spans_at_height(edge: Edge, bottom: float, top: float) -> Array[Vector2]:
 	var spans: Array[Vector2] = []
-	for span: Rect2 in _party_spans(edge):
-		if span.position.y < top and span.end.y > bottom:
+	var neighbours := _party_spans(edge)
+	if neighbours.is_empty() and edge.index in HouseBuilder.party_walls(edge.building):
+		spans.append(Vector2(0.0, edge.length))
+	# Rect2 stores single-precision world coordinates. A neighbour ending exactly
+	# at the storey boundary should not hide a window on the next storey.
+	var joint := float(CONFIG.data["joint_m"])
+	for span: Rect2 in neighbours:
+		if span.position.y < top - joint and span.end.y > bottom + joint:
 			spans.append(Vector2(span.position.x, span.end.x))
 	return spans
 
 
-static func _garage_spans(edge: Edge, reserved: Array[BuildingBuilder.ReservedSpan],
+## Wall spans occupied by garage portals and garage access.
+static func garage_spans(edge: Edge, reserved: Array[BuildingBuilder.ReservedSpan],
 		openings: Array, floor_index: int, bottom: float) -> Array[Vector2]:
 	var blocked: Array[Vector2] = []
 	if floor_index == 0:
@@ -499,7 +551,8 @@ static func _garage_spans(edge: Edge, reserved: Array[BuildingBuilder.ReservedSp
 	return blocked
 
 
-static func _entrance_span(edge: Edge, reserved: Array[BuildingBuilder.ReservedSpan],
+## Fit an entrance opening around its mapped centre within the available wall.
+static func entrance_span(edge: Edge, reserved: Array[BuildingBuilder.ReservedSpan],
 		blocked: Array[Vector2]) -> Vector2:
 	var centre := (edge.building.entrance.point - edge.a).dot(edge.along)
 	var half := minf(centre, edge.length - centre)
@@ -517,18 +570,24 @@ static func _entrance_span(edge: Edge, reserved: Array[BuildingBuilder.ReservedS
 
 
 func _mount_entrance(family: Dictionary, b: BuildingBuilder.Building, facade: BuildingBuilder.Facade,
-		span: Vector2, height: float, cuts: Array[BuildingRoadClearance.Prism], layout: Layout = null) -> DoorAssembly:
+		span: Vector2, height: float, cuts: Array[BuildingRoadClearance.Prism], layout: Layout = null,
+		entry: HouseBuilder.Entry = null) -> DoorAssembly:
 	var doors: Array = CONFIG.data["doors"]
-	var door := KitPieces.get_piece(doors[posmod(hash(b.id), doors.size())])
+	var house := HouseBuilder.is_house(b)
+	var door_name: String = doors[posmod(hash(b.id), doors.size())]
+	if house:
+		door_name += KitPieces.HOUSE_SUFFIX
+	var door := KitPieces.get_piece(door_name)
 	var frame := KitPieces.get_piece(family["door_frame"])
 	if door == null or frame == null:
 		return null
-	var centre := b.entrance.point
-	var outward := b.entrance.outward.normalized()
+	var centre := entry.door if entry != null else b.entrance.point
+	var outward := entry.edge.outward if entry != null else b.entrance.outward.normalized()
+	var bottom := entry.deck_y() if entry != null else b.ground_y
 	var width := span.y - span.x
 	var h_scale := height / frame.dims.y
-	var frame_at := _panel_transform(frame, centre, outward, b.ground_y, width, height)
-	var door_at := _panel_transform(door, centre, outward, b.ground_y,
+	var frame_at := _panel_transform(frame, centre, outward, bottom, width, height)
+	var door_at := _panel_transform(door, centre, outward, bottom,
 		door.dims.x * width / frame.dims.x, door.dims.y * h_scale)
 	# Mount the assembly proud of the continuous extrusion with shallow relief.
 	var scale := float(CONFIG.data["window_relief_scale"])
@@ -537,21 +596,27 @@ func _mount_entrance(family: Dictionary, b: BuildingBuilder.Building, facade: Bu
 	var joint := float(CONFIG.data["joint_m"]) * scale
 	frame_at.origin -= frame_at.basis.z * frame.bounds.position.z
 	door_at.origin -= door_at.basis.z * (door.bounds.position.z - joint)
+	if house:
+		door_at.origin += Vector3(outward.x, 0.0, outward.y) * float(HouseBuilder.CONFIG.data["door_face_offset_m"])
+		# Centre on the actual leaf bounds and level its bottom with the landing.
+		door_at.origin -= door_at.basis.x * (door.bounds.get_center().x - door.dims.x * 0.5)
+		door_at.origin -= door_at.basis.y * door.bounds.position.y
 	if not _clear(frame, frame_at, cuts) or not _clear(door, door_at, cuts):
 		return null
-	var foot := Vector3(centre.x, b.ground_y, centre.y)
+	var foot := Vector3(centre.x, bottom, centre.y)
 	var towards_street := Vector3(outward.x, 0.0, outward.y)
 	var local := Transform3D(Basis(Vector3.UP.cross(towards_street), Vector3.UP, towards_street), foot).inverse()
 	var assembly := DoorAssembly.new()
 	assembly.pieces[frame.name] = local * frame_at
 	assembly.pieces[door.name] = local * door_at
 	assembly.trim = FacadeWindows.trim_colour(facade.style, facade.variant)
+	assembly.paint = HouseBuilder.door_paint(b) if house else Color.WHITE
 	assembly.glass = FacadeWindows.instance_data(facade.variant, 0, 0,
-		BuildingBuilder.FACADE_STYLES[facade.style], FacadeWindows.DOOR)
+		BuildingBuilder.FACADE_STYLES.get(facade.style, BuildingBuilder.TREATMENT_PUNCHED), FacadeWindows.DOOR)
 	if layout != null:
 		var cell := _get_cell(layout, centre)
 		cell._add(frame, frame_at, assembly.glass, assembly.trim)
-		cell._add(door, door_at, assembly.glass, assembly.trim)
+		cell._add(door, door_at, assembly.glass, assembly.paint)
 		entrances[b.id] = assembly
 	return assembly
 
@@ -637,11 +702,11 @@ func _storefronts(layout: Layout, edge: Edge, family: Dictionary, shops: Array[V
 	var trim := Vector2(BuildingBuilder.KIT_TRIM_FLAG + texture, 0.0)
 	for shop: Vector2 in shops:
 		for run: Vector2 in _unblocked(shop, blocked):
-			var box := AABB(_shop_point(edge, run.x, 0.0, 0.0), Vector3.ZERO)
-			box = box.expand(_shop_point(edge, run.y, height, frame_depth))
-			box = box.expand(_shop_point(edge, run.x, 0.0, frame_depth))
-			box = box.expand(_shop_point(edge, run.y, 0.0, 0.0))
-			if _hits_road(box.grow(float(CONFIG.data["joint_m"])), cuts):
+			var box := AABB(edge_point(edge, run.x, 0.0, 0.0), Vector3.ZERO)
+			box = box.expand(edge_point(edge, run.y, height, frame_depth))
+			box = box.expand(edge_point(edge, run.x, 0.0, frame_depth))
+			box = box.expand(edge_point(edge, run.y, 0.0, 0.0))
+			if hits_road(box.grow(float(CONFIG.data["joint_m"])), cuts):
 				continue
 			_shop_strip(layout, edge, run, Vector2(head, height), trim)
 			for glass_run: Vector2 in _unblocked(run, [door]):
@@ -689,8 +754,8 @@ static func _shop_glazing(layout: Layout, edge: Edge, run: Vector2, vertical: Ve
 		var lo := run.x + step * i
 		var hi := run.x + step * (i + 1)
 		_shop_strip(layout, edge, Vector2(maxf(run.x, lo - half_mullion), lo + half_mullion), vertical, trim)
-		var a := _shop_point(edge, hi - half_mullion, vertical.x, depth)
-		var b := _shop_point(edge, lo + half_mullion, vertical.x, depth)
+		var a := edge_point(edge, hi - half_mullion, vertical.x, depth)
+		var b := edge_point(edge, lo + half_mullion, vertical.x, depth)
 		var up := Vector3.UP * (vertical.y - vertical.x)
 		var bay := floori((lo + hi) * 0.5 / edge.length * bay_count(edge.length))
 		var window := FacadeWindows.instance_data(layout.variant, 0, first_bay + bay, layout.profile, FacadeWindows.SHOP)
@@ -707,8 +772,8 @@ static func _shop_strip(layout: Layout, edge: Edge, run: Vector2, vertical: Vect
 	if vertical.y <= vertical.x:
 		return
 	var depth := float(CONFIG.data["storefront"]["frame_depth_m"])
-	var a := _shop_point(edge, run.x, vertical.x, depth)
-	var b := _shop_point(edge, run.y, vertical.x, depth)
+	var a := edge_point(edge, run.x, vertical.x, depth)
+	var b := edge_point(edge, run.y, vertical.x, depth)
 	var up := Vector3.UP * (vertical.y - vertical.x)
 	var back := -Vector3(edge.outward.x, 0.0, edge.outward.y) * depth
 	var centre := (a + b + up + back) * 0.5
@@ -732,7 +797,8 @@ static func _trim_quad(layout: Layout, a: Vector3, b: Vector3, c: Vector3, d: Ve
 		layout.details.add_triangle_uv(a, c, d, layout.trim, Vector2.ZERO, uv, v, trim)
 
 
-static func _shop_point(edge: Edge, offset: float, height: float, depth: float) -> Vector3:
+## Point in a wall frame, with height relative to grade and outward depth.
+static func edge_point(edge: Edge, offset: float, height: float, depth: float) -> Vector3:
 	var p := edge.a + edge.along * offset + edge.outward * depth
 	return Vector3(p.x, edge.building.ground_y + height, p.y)
 
@@ -809,7 +875,7 @@ func _trims(layout: Layout, edges: Array[Edge], index: int, family: Dictionary,
 	var band := minf(float(CONFIG.data["cornice_height_m"]), height)
 	var band_bottom := roof_y - band
 	var shared := _party_spans_at_height(edge, band_bottom, roof_y)
-	var blocked := _garage_spans(edge, reserved, openings, layout.levels - 1, band_bottom)
+	var blocked := garage_spans(edge, reserved, openings, layout.levels - 1, band_bottom)
 	var count := bay_count(edge.length)
 	var step := edge.length / count
 	for i: int in range(count):
@@ -897,21 +963,21 @@ static func _panel_transform(piece: KitPieces.Piece, centre: Vector2,
 
 
 func _place(layout: Layout, piece: KitPieces.Piece, at: Transform3D, centre: Vector2,
-		cuts: Array[BuildingRoadClearance.Prism], glass: Color = Color()) -> Cell:
+		cuts: Array[BuildingRoadClearance.Prism], glass: Color = Color(), colour: Color = Color.TRANSPARENT) -> Cell:
 	if not _clear(piece, at, cuts):
 		return null
 	var cell := _get_cell(layout, centre)
-	if not cell.pieces.has(piece.name) and not _required_piece(piece.name):
+	if not cell.pieces.has(piece.name) and not required_piece(piece.name):
 		if cell.optional_batches >= optional_batch_limit:
 			return null
 		cell.optional_batches += 1
-	cell._add(piece, at, glass, layout.trim)
+	cell._add(piece, at, glass, layout.trim if colour == Color.TRANSPARENT else colour)
 	return cell
 
 
-static func _required_piece(name: String) -> bool:
-	var role: String = KitPieces.MANIFEST.data[name]["role"]
-	return role in ["window", "window_wide", "door", "door_frame"]
+## Whether an opening or stair batch is exempt from the optional dressing limit.
+static func required_piece(name: String) -> bool:
+	return KitPieces.role_of(name) in ["window", "window_wide", "door", "door_frame", "stairs"] or name == HouseBuilder.CONFIG.data["post"]
 
 
 static func _get_cell(layout: Layout, centre: Vector2) -> Cell:
@@ -923,10 +989,11 @@ static func _get_cell(layout: Layout, centre: Vector2) -> Cell:
 
 static func _clear(piece: KitPieces.Piece, at: Transform3D,
 		cuts: Array[BuildingRoadClearance.Prism]) -> bool:
-	return cuts.is_empty() or not _hits_road(at * piece.bounds, cuts)
+	return cuts.is_empty() or not hits_road(at * piece.bounds, cuts)
 
 
-static func _hits_road(bounds: AABB, cuts: Array[BuildingRoadClearance.Prism]) -> bool:
+## Whether a piece would protrude into a road-clearance cut.
+static func hits_road(bounds: AABB, cuts: Array[BuildingRoadClearance.Prism]) -> bool:
 	for cut: BuildingRoadClearance.Prism in cuts:
 		var cut_bounds := cut.bounds
 		if cut.open_to_sky:
@@ -953,3 +1020,236 @@ static func _overlaps_any(spans: Array[Vector2], interval: Vector2) -> bool:
 		if span.x < span.y and span.x < interval.y and span.y > interval.x:
 			return true
 	return false
+
+
+func _chunk_cells(chunk: Vector2i) -> Dictionary[Vector2i, Cell]:
+	if not chunks.has(chunk):
+		var cells: Dictionary[Vector2i, Cell] = {}
+		chunks[chunk] = cells
+	return chunks[chunk]
+
+
+func _dress_house(b: BuildingBuilder.Building, chunk: Vector2i, facade: BuildingBuilder.Facade,
+		form: HouseBuilder.Form, entry: HouseBuilder.Entry, openings: Array,
+		cuts: Array[BuildingRoadClearance.Prism]) -> Layout:
+	var cfg: Dictionary = HouseBuilder.CONFIG.data
+	var family: Dictionary = CONFIG.data["families"][HouseBuilder.wall_finish(b)["family"]]
+	var piece := KitPieces.get_piece(family["window"] + KitPieces.HOUSE_SUFFIX)
+	var layout := Layout.new()
+	layout.cells = _chunk_cells(chunk)
+	layout.levels = maxi(1, floori((HouseBuilder.wall_top(b) - b.ground_y) / float(cfg["storey_m"]) + 0.001))
+	layout.variant = facade.variant
+	layout.profile = BuildingBuilder.TREATMENT_PUNCHED
+	layout.trim = FacadeWindows.trim_colour("house", facade.variant)
+	var edges: Array[Edge] = _building_edges[b]
+	if b.entrance != null and b.entrance.edge >= 0 and b.entrance.edge < edges.size():
+		var wall := edges[b.entrance.edge]
+		var spans := edge_spans(b, wall.index)
+		var sill := b.ground_y + (entry.rise if entry != null else 0.0)
+		var door_height := float(cfg["door_height_m"])
+		var blocked := garage_spans(wall, spans, openings, 0, sill)
+		blocked.append_array(_party_spans_at_height(wall, sill, sill + door_height))
+		var door := entry.opening if entry != null else entrance_span(wall, spans, blocked)
+		if door.y > door.x:
+			_mount_entrance({"door_frame": cfg["door_frame"]}, b, facade,
+				door, door_height, cuts, layout, entry)
+	if entry != null:
+		_house_entry(layout, entry, cuts)
+	var front := edges[form.front]
+	var shutters := HouseBuilder.has_shutters(b)
+	var first_bay := 0
+	for edge: Edge in edges:
+		if edge.length < float(CONFIG.data["window_min_wall_m"]):
+			continue
+		var bays := maxi(1, roundi(edge.length / float(cfg["window_spacing_m"])))
+		for floor_index: int in range(layout.levels):
+			var bottom := b.ground_y + floor_index * float(cfg["storey_m"])
+			var blocked := garage_spans(edge, edge_spans(b, edge.index), openings, floor_index, bottom)
+			blocked.append_array(_party_spans_at_height(edge, bottom, bottom + float(cfg["storey_m"])))
+			var width := minf(float(cfg["window_width_m"]), edge.length - 2.0 * float(cfg["window_end_margin_m"]))
+			var offsets: PackedFloat32Array
+			var balanced := false
+			if floor_index == 0 and b.entrance != null and b.entrance.edge == edge.index:
+				var door := entrance_span(edge, edge_spans(b, edge.index), blocked)
+				var centre := (door.x + door.y) * 0.5
+				if door.y > door.x:
+					var half := maxf((door.y - door.x) * 0.5, entry.steps_width * 0.5 if entry != null else 0.0)
+					half += float(cfg["window_door_clearance_m"])
+					blocked.append(Vector2(centre - half, centre + half))
+					if edge == front:
+						balanced = true
+						offsets = _balanced_house_bays(edge.length, centre, width, blocked, cfg)
+			if not balanced:
+				var stride := 1 if edge == front else int(cfg["rear_bay_stride" if edge.outward.dot(front.outward) < -0.5 else "side_bay_stride"])
+				for bay: int in range(0 if stride == 1 else mini(1, bays - 1), bays, stride):
+					var offset := edge.length * (bay + 0.5) / bays
+					if not _overlaps_any(blocked, Vector2(offset - width * 0.5, offset + width * 0.5)):
+						offsets.append(offset)
+			var sill := bottom + float(cfg["window_ground_sill_m" if floor_index == 0 else "window_upper_sill_m"])
+			for offset: float in offsets:
+				_house_window(layout, edge, piece, offset, sill, width,
+					float(cfg["window_opening_height_m"]), floor_index,
+					first_bay + mini(bays - 1, floori(offset * bays / edge.length)), shutters, cuts)
+		if form.dormer != null and HouseBuilder.is_gable(form, edge):
+			var mid := (edge.a + edge.b) * 0.5
+			var width := float(cfg["window_width_m"])
+			var half := edge.along * width * 0.5
+			var sill := form.eave_y + float(cfg["window_end_margin_m"])
+			var room := minf(form.roof_y(mid - half), form.roof_y(mid + half)) - sill
+			var height := minf(float(cfg["window_opening_height_m"]), room - float(cfg["window_end_margin_m"]))
+			if height > width * 0.5 and not _overlaps_any(_party_spans_at_height(edge, sill, sill + height), Vector2(edge.length * 0.5 - width, edge.length * 0.5 + width)):
+				_house_window(layout, edge, piece, edge.length * 0.5, sill, width, height, 1,
+					first_bay + bays / 2, shutters, cuts)
+		first_bay += bays
+	if form.dormer != null:
+		var margin := float(cfg["window_end_margin_m"])
+		_house_window(layout, form.dormer, piece, form.dormer.length * 0.5,
+			form.dormer_sill + margin, minf(float(cfg["window_width_m"]), form.dormer.length - 2.0 * margin),
+			form.dormer_top - form.dormer_sill - 2.0 * margin, 1, first_bay, shutters, cuts)
+	for ring_index: int in range(1, b.rings.size()):
+		for edge: Edge in ring_edges(b, ring_index):
+			if edge.length < float(CONFIG.data["window_min_wall_m"]):
+				continue
+			var width := minf(float(cfg["window_width_m"]), edge.length - 2.0 * float(cfg["window_end_margin_m"]))
+			var offsets := _house_run_bays(Vector2(0.0, edge.length), width, [], float(cfg["window_spacing_m"]))
+			for floor_index: int in range(layout.levels):
+				var sill := b.ground_y + floor_index * float(cfg["storey_m"])
+				sill += float(cfg["window_ground_sill_m" if floor_index == 0 else "window_upper_sill_m"])
+				for bay: int in range(offsets.size()):
+					_house_window(layout, edge, piece, offsets[bay], sill, width,
+						float(cfg["window_opening_height_m"]), floor_index, first_bay + bay, false, cuts, false)
+			first_bay += offsets.size()
+	_house_chimney(layout, b, form, cuts)
+	return layout
+
+
+func _balanced_house_bays(length: float, door: float, width: float,
+		blocked: Array[Vector2], cfg: Dictionary) -> PackedFloat32Array:
+	var margin := float(cfg["window_end_margin_m"])
+	var left := _house_run_bays(Vector2(margin, door), width, blocked, float(cfg["window_spacing_m"]))
+	var right := _house_run_bays(Vector2(door, length - margin), width, blocked, float(cfg["window_spacing_m"]))
+	# Keep the windows nearest the door when one side can accommodate many more.
+	var offsets := PackedFloat32Array()
+	for i: int in range(maxi(0, left.size() - right.size() - 1), left.size()):
+		offsets.append(left[i])
+	for i: int in range(mini(right.size(), left.size() + 1)):
+		offsets.append(right[i])
+	return offsets
+
+
+static func _house_run_bays(span: Vector2, width: float, blocked: Array[Vector2],
+		spacing: float) -> PackedFloat32Array:
+	var offsets := PackedFloat32Array()
+	for run: Vector2 in _unblocked(span, blocked):
+		var length := run.y - run.x
+		if length < width:
+			continue
+		var count := maxi(1, roundi(length / spacing))
+		for i: int in range(count):
+			offsets.append(run.x + length * (i + 0.5) / count)
+	return offsets
+
+
+func _house_window(layout: Layout, edge: Edge, piece: KitPieces.Piece, offset: float,
+		sill: float, width: float, height: float, storey: int, bay: int, shutters: bool,
+		cuts: Array[BuildingRoadClearance.Prism], relief: bool = true) -> void:
+	if piece == null or width <= 0.0 or height <= 0.0:
+		return
+	var centre := edge.a + edge.along * offset
+	var depth := piece.bounds.size.z * float(CONFIG.data["window_relief_scale"])
+	var at := _fit_piece(piece, centre, edge.outward, sill, Vector3(width, height, depth))
+	at.origin += Vector3(edge.outward.x, 0.0, edge.outward.y) * float(CONFIG.data["joint_m"])
+	var window := FacadeWindows.instance_data(layout.variant, storey, bay, layout.profile)
+	if not _clear(piece, at, cuts):
+		return
+	if relief:
+		_place(layout, piece, at, centre, cuts, window)
+	_project_window(layout.details, piece, at, edge, window)
+	if shutters:
+		var cfg: Dictionary = HouseBuilder.CONFIG.data
+		var shutter := KitPieces.get_piece(KitPieces.HOUSE_SHUTTER)
+		var shutter_width := float(cfg["shutter_width_m"])
+		var dims := Vector3(shutter_width, height, float(cfg["shutter_depth_m"]))
+		for side: float in [-1.0, 1.0]:
+			var x := offset + side * (width + shutter_width) * 0.5
+			if x - shutter_width * 0.5 < 0.0 or x + shutter_width * 0.5 > edge.length:
+				continue
+			var pos := edge.a + edge.along * x
+			_place(layout, shutter, _fit_piece(shutter, pos, edge.outward, sill, dims),
+				pos, cuts, Color(), Color.html(cfg["shutter_colour"]))
+
+
+func _house_entry(layout: Layout, entry: HouseBuilder.Entry,
+		cuts: Array[BuildingRoadClearance.Prism]) -> void:
+	var cfg: Dictionary = HouseBuilder.CONFIG.data
+	var edge := entry.edge
+	if entry.short_step_count() == 0:
+		var steps := KitPieces.get_piece(cfg["steps"])
+		var landing := entry.door + edge.outward * entry.depth
+		var at := _fit_piece(steps, landing, edge.outward, entry.grade_y,
+			Vector3(entry.steps_width, entry.stair_rise(), entry.steps_depth))
+		_place(layout, steps, at, landing, cuts)
+	if not entry.porch:
+		return
+	var post := KitPieces.get_piece(cfg["post"])
+	var rail := KitPieces.get_piece(KitPieces.HOUSE_RAIL)
+	var post_width := float(cfg["post_width_m"])
+	var foot := entry.deck_y()
+	var height := HouseBuilder.canopy_lip(entry) - entry.rise
+	var rail_height := float(cfg["rail_height_m"])
+	var bar := float(cfg["rail_bar_m"])
+	var centre := (entry.opening.x + entry.opening.y) * 0.5
+	var step_span := Vector2(centre - entry.steps_width * 0.5 - post_width * 0.5,
+		centre + entry.steps_width * 0.5 + post_width * 0.5)
+	var runs := _unblocked(entry.deck + Vector2(post_width, -post_width) * 0.5, [step_span])
+	var depth := entry.depth - post_width
+	for end: float in [entry.deck.x + post_width * 0.5, entry.deck.y - post_width * 0.5]:
+		if _contains(step_span, end):
+			continue
+		var rear := edge.a + edge.along * end
+		var upright := _fit_piece(post, rear, edge.outward, foot,
+			Vector3(post_width, height, post_width))
+		_place(layout, post, upright, rear, cuts)
+		var mid := rear + edge.outward * depth * 0.5
+		for level: float in [bar, rail_height]:
+			var rail_at := _fit_piece(rail, mid, edge.along, foot + level, Vector3(depth, bar, bar))
+			_place(layout, rail, rail_at, mid, cuts, Color(), layout.trim)
+	for run: Vector2 in runs:
+		var gaps := ceili((run.y - run.x) / float(cfg["post_spacing_m"]))
+		for i: int in range(gaps + 1):
+			var offset := lerpf(run.x, run.y, float(i) / maxi(1, gaps))
+			var pos := edge.a + edge.along * offset + edge.outward * depth
+			var upright := _fit_piece(post, pos, edge.outward, foot,
+				Vector3(post_width, height, post_width))
+			_place(layout, post, upright, pos, cuts)
+			if i > 0:
+				var length := (run.y - run.x) / gaps
+				pos -= edge.along * length * 0.5
+				for level: float in [bar, rail_height]:
+					var rail_at := _fit_piece(rail, pos, edge.outward, foot + level, Vector3(length, bar, bar))
+					_place(layout, rail, rail_at, pos, cuts, Color(), layout.trim)
+
+
+func _house_chimney(layout: Layout, b: BuildingBuilder.Building, form: HouseBuilder.Form,
+		cuts: Array[BuildingRoadClearance.Prism]) -> void:
+	var point := HouseBuilder.chimney_point(b, form)
+	if point == Vector2.INF:
+		return
+	var cfg: Dictionary = HouseBuilder.CONFIG.data
+	var piece := KitPieces.get_piece(KitPieces.HOUSE_CHIMNEY)
+	var size: Array = cfg["chimney_size_m"]
+	var top := form.roof_y(point) + float(cfg["chimney_above_m"])
+	var bottom := form.roof_y(point) - float(cfg["chimney_embed_m"])
+	var at := _fit_piece(piece, point - form.side * float(size[1]) * 0.5, form.side, bottom,
+		Vector3(size[0], top - bottom, size[1]))
+	_place(layout, piece, at, point, cuts)
+
+
+static func _fit_piece(piece: KitPieces.Piece, centre: Vector2, outward: Vector2,
+		bottom: float, size: Vector3) -> Transform3D:
+	var scale := size / piece.bounds.size
+	var normal := Vector3(outward.x, 0.0, outward.y)
+	var basis := Basis(Vector3.UP.cross(normal) * scale.x, Vector3.UP * scale.y, normal * scale.z)
+	var anchor := Vector3(piece.bounds.get_center().x, piece.bounds.position.y, piece.bounds.position.z)
+	return Transform3D(basis, Vector3(centre.x, bottom, centre.y) - basis * anchor
+		+ normal * float(CONFIG.data["joint_m"]))

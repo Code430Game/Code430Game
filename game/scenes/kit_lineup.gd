@@ -92,7 +92,7 @@ func _sample_row(y: float, mid: float) -> float:
 	for coord: Vector2i in built["facade_base"]:
 		var faces: RoadMeshBuilder.ChunkTriangles = built["facade_base"][coord]
 		var model := MeshInstance3D.new()
-		model.mesh = faces.to_mesh()
+		model.mesh = BuildingBuilder.to_mesh(faces)
 		model.material_override = material
 		add_child(model)
 		FacadeTiler.add_to_chunk(self, tiler.chunks.get(coord, {}))

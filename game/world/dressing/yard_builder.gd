@@ -130,6 +130,31 @@ static func by_chunk(loaded: Dictionary, chunk_size: float) -> Dictionary:
 	return out
 
 
+## Move the door end of each imported path to the bottom step, including across a chunk edge.
+static func meet_house_steps(chunks: Dictionary, steps: Dictionary, chunk_size: float) -> void:
+	if steps.is_empty():
+		return
+	var seen: Dictionary[Yard, bool] = {}
+	for key: Vector2i in chunks.keys():
+		for yard: Yard in (chunks[key]["yards"] as Array).duplicate():
+			if seen.has(yard) or yard.path.size() != 2 or not steps.has(yard.house):
+				continue
+			seen[yard] = true
+			var step: Vector2 = steps[yard.house]
+			var toward_street := yard.path[1] - yard.path[0]
+			if toward_street.dot(step - yard.path[0]) <= 0.0:
+				continue
+			yard.path[0] = step
+			# A short path can fit entirely under the steps. Keep the anchor for
+			# the frontage gap and omit the strip when the steps reach the street.
+			if toward_street.dot(yard.path[1] - step) <= 0.0:
+				yard.path[1] = step
+			var owner := Vector2i(floori(step.x / chunk_size), floori(step.y / chunk_size))
+			var entry := _entry(chunks, owner)
+			if yard not in entry["yards"]:
+				entry["yards"].append(yard)
+
+
 static func _entry(out: Dictionary, key: Vector2i) -> Dictionary:
 	if not out.has(key):
 		out[key] = {"yards": [], "fences": []}
@@ -158,8 +183,8 @@ static func build_chunk(entry: Dictionary, coord: Vector2i, heights: TerrainBuil
 					var cell := PackedVector2Array([Vector2(x0, z0), Vector2(x0 + res, z0), Vector2(x0 + res, z0 + res), Vector2(x0, z0 + res)])
 					for piece in ParkingLotBuilder.clip_to_rings(cell, a.outer, a.holes):
 						ParkingLotBuilder._add_flat_polygon(lawns, piece, heights, LAWN_LIFT_M, a.color)
-		# The path and hedges belong to the chunk holding the door.
-		if y.path.size() == 2 and chunk_rect.has_point(y.path[0]):
+		# The path and hedges belong to the chunk holding the path's house end.
+		if y.path.size() == 2 and chunk_rect.has_point(y.path[0]) and not y.path[0].is_equal_approx(y.path[1]):
 			ParkingLotBuilder._add_strip(lawns, y.path[0], y.path[1], PATH_W_M, heights, PATH_LIFT_M, 0.0, PATH)
 		var anchor := y.path[0] if y.path.size() == 2 else (y.frontage[0][0] if not y.frontage.is_empty() else Vector2.INF)
 		if anchor == Vector2.INF or not chunk_rect.has_point(anchor):
@@ -182,7 +207,7 @@ static func add_shrubs(chunk: Node3D, entry: Dictionary, coord: Vector2i, height
 	var chunk_rect := Rect2(Vector2(coord) * chunk_size, Vector2.ONE * chunk_size)
 	var models: Array = TreeMeshes.KIT.YARD_SHRUBS
 	for y: Yard in entry["yards"]:
-		if y.path.size() != 2 or not chunk_rect.has_point(y.path[0]) or y.has_hedge():
+		if y.path.size() != 2 or not chunk_rect.has_point(y.path[0]) or y.has_hedge() or y.path[0].is_equal_approx(y.path[1]):
 			continue
 		var d := (y.path[1] - y.path[0]).normalized()
 		var side := Vector2(-d.y, d.x)

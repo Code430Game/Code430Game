@@ -36,6 +36,42 @@ func test_cold_and_disk_layouts_have_identical_buffers_and_permanent_walls() -> 
 	assert_bool(saw_window).is_true()
 
 
+func test_disk_layout_preserves_glebe_slate_tops_and_roof_undersides() -> void:
+	var id := "code430.ottawa-glebe"
+	var houses := BuildingBuilder.load_buildings(PackLocator.find_pack(id))
+	var b: BuildingBuilder.Building
+	# The detached front gable from the doorstep screenshot.
+	for house: BuildingBuilder.Building in houses:
+		if house.id == "w460236999.0":
+			b = house
+			break
+	assert_object(b).is_not_null()
+	if b == null:
+		return
+	var coord := Vector2i(-3, 7)
+	var tiler := FacadeTiler.new([b])
+	var walls := BuildingBuilder.build_facade_chunk(coord, [b], {}, null, tiler)
+	var cold := FacadeTiler.pack_walls(walls[0])
+	var cache := FacadeCache.new(id, FacadeCache.key_for(["roof-shell-fixture"]), _root)
+	assert_bool(cache.write(coord, {"base": cold, "far": [], "cells": {}})).is_true()
+	var warm: Array = cache.read(coord).get("base", [])
+	assert_that(warm).is_equal(cold)
+	var slate := BuildingBuilder.KIT_WALL_FLAG + HouseBuilder.SLATE
+	var roof_tops := 0
+	var undersides := 0
+	for arrays: Array in warm:
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var uv2s: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		for i: int in range(0, vertices.size(), 3):
+			if uv2s[i].x == slate:
+				assert_float(normals[i].y).is_greater(0.0)
+				roof_tops += 1
+			elif uv2s[i].x == BuildingBuilder.TRIM_UV2 and normals[i].y < -0.1:
+				undersides += 1
+	assert_int(roof_tops).is_greater(0)
+	assert_int(undersides).is_greater(0)
+
 func test_a_config_or_format_change_rebuilds_and_prunes_the_previous_key() -> void:
 	var pack := _pack()
 	var coord := Vector2i(2, 1)

@@ -64,9 +64,15 @@ func test_build_chunk_has_collision_and_lods() -> void:
 	assert_object(chunk.get_node_or_null("terrain_lod0")).is_not_null()
 	assert_object(chunk.get_node_or_null("terrain_lod2")).is_not_null()
 	var body: StaticBody3D = chunk.get_node("collision")
-	assert_int(body.get_child_count()).is_greater_equal(2)
-	for shape in body.get_children():
-		assert_object((shape as CollisionShape3D).shape).is_instanceof(ConcavePolygonShape3D)
+	var trimeshes := 0
+	var porch_boxes := 0
+	for proxy: CollisionShape3D in body.get_children():
+		assert_bool(proxy.shape is ConcavePolygonShape3D or proxy.shape is BoxShape3D).is_true()
+		trimeshes += int(proxy.shape is ConcavePolygonShape3D)
+		porch_boxes += int(proxy.shape is BoxShape3D)
+	assert_int(trimeshes).is_greater_equal(2)
+	var boxes: Array = _pack.building_chunks["house_boxes"].get(coord, [])
+	assert_int(porch_boxes).is_equal(boxes.size())
 	var lod0: MeshInstance3D = chunk.get_node("terrain_lod0")
 	var lod1: MeshInstance3D = chunk.get_node("terrain_lod1")
 	assert_float(lod0.visibility_range_end).is_equal(lod1.visibility_range_begin)

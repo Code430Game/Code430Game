@@ -37,7 +37,10 @@ static func add_pane(out: RoadMeshBuilder.ChunkTriangles, a: Vector3, b: Vector3
 static func trim_colour(style: String, variant: int) -> Color:
 	var data: Dictionary = STYLES.data.get(style, STYLES.data["house"])
 	var colours: Array = data["trim"]
-	return Color.html(colours[posmod(variant, colours.size())])
+	var colour := Color.html(colours[posmod(variant, colours.size())])
+	var minimum := clampf(float(data.get("trim_min_luminance", 0.0)), 0.0, 1.0)
+	var luminance := colour.get_luminance()
+	return colour.lerp(Color.WHITE, (minimum - luminance) / (1.0 - luminance)) if luminance < minimum else colour
 
 
 ## Upload the cumulative probabilities shared by both facade shaders.

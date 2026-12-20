@@ -20,7 +20,9 @@
     ["T_RedBrick_BaseColor", "T_RedBrick_Normal", "T_RedBrick_ORM"],
     ["T_RedBrick_Pale_BaseColor", "T_RedBrick_Normal", "T_RedBrick_ORM"],
     ["T_Trim_BaseColor", "T_Trim_Normal", "T_Trim_ORM"],
-    ["T_MetalConcrete_BaseColor", "T_MetalConcrete_Normal", "T_MetalConcrete_ORM"]
+    ["T_MetalConcrete_BaseColor", "T_MetalConcrete_Normal", "T_MetalConcrete_ORM"],
+    ["T_HouseClapboard_BaseColor", "T_HouseClapboard_Normal", "T_HouseClapboard_ORM"],
+    ["T_RoofSlate_BaseColor", "T_RoofSlate_Normal", "T_RoofSlate_ORM"]
   ],
   "joint_m": 0.002,
   "entrance_width_m": 1.2,

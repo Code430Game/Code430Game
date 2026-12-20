@@ -205,6 +205,8 @@ func load(dir: String) -> bool:
 	parking_chunks = ParkingLotBuilder.by_chunk(parking_lots, RoadGeometry.CHUNK_SIZE_M)
 	_step(0.84, "yards")
 	yard_chunks = YardBuilder.by_chunk(YardBuilder.load_yards(dir), RoadGeometry.CHUNK_SIZE_M)
+	if not part:
+		YardBuilder.meet_house_steps(yard_chunks, building_chunks.get("house_steps", {}), RoadGeometry.CHUNK_SIZE_M)
 	_step(0.86, "trees and places")
 	# Garages after the surface lots' chunks: their stalls join parking_lots (for parked cars)
 	# but are drawn by GarageBuilder at floor height, not draped on the terrain.
@@ -431,6 +433,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	GarageBuilder.layout_garages(garages)
 	GarageBuilder.classify_buried_ramps(garages, graph, ground_height)
 	_build_roads_and_buildings()
+	YardBuilder.meet_house_steps(yard_chunks, building_chunks.get("house_steps", {}), RoadGeometry.CHUNK_SIZE_M)
 	_configure_facade_cache(dirs, rects)
 	_prepare_garage_terrain()
 	var built := GarageBuilder.build(garages, ground_height, graph)
@@ -470,6 +473,9 @@ func _build_roads_and_buildings() -> void:
 	_building_clearance = BuildingRoadClearance.new(road_meshes) if not buildings.is_empty() else null
 	_facade_openings = GarageBuilder.facade_openings(garages, buildings)
 	_restore_storefront_spans()
+	for building: BuildingBuilder.Building in buildings:
+		if HouseBuilder.is_house(building) and building.entrance != null:
+			HouseBuilder.grade_entry(building, _facade_openings.get(building.id, []), ground_height)
 	building_chunks = BuildingBuilder.build(buildings, _facade_openings, _building_clearance, null, true)
 	_index_facade_footprints()
 
@@ -824,6 +830,8 @@ func cached_chunk_parts(coord: Vector2i, entry: Dictionary, tier: int, include_f
 	var parts := GlbChunks.import_chunk_parts(glb, materials(), tier)
 	if not parts.is_empty():
 		var node: Node3D = parts["node"]
+		if near:
+			parts["collision_boxes"] = building_chunks.get("house_boxes", {}).get(coord, [])
 		_add_chunk_plants(node, parts["collision_meshes"], coord, near, heights)
 		# Imported GLBs supply collision. Runtime walls come from the same layout as relief.
 		parts["facade_load"] = _install_facade_walls(node, coord, near)
@@ -1102,12 +1110,12 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
 		collision_meshes.append(mu)
 	var use_facade := runtime_facades and facade_bounds.has(coord)
 	if near and building_chunks["lod0"].has(coord):
-		var mb0: ArrayMesh = building_chunks["lod0"][coord].to_mesh()
+		var mb0 := BuildingBuilder.to_mesh(building_chunks["lod0"][coord])
 		collision_meshes.append(mb0)
 		if not use_facade:
 			chunk.add_child(_mesh_instance("buildings_lod0", mb0, building_material, 0.0, BUILDING_LOD0_END_M))
 	if not use_facade and building_chunks["lod1"].has(coord):
-		var mb1: ArrayMesh = building_chunks["lod1"][coord].to_mesh()
+		var mb1 := BuildingBuilder.to_mesh(building_chunks["lod1"][coord])
 		chunk.add_child(_mesh_instance("buildings_lod1", mb1, building_material, BUILDING_LOD0_END_M if near else 0.0, BUILDING_LOD1_END_M))
 	var facade_load: FacadeLoad
 	if use_facade:
@@ -1161,7 +1169,9 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
 		collision_meshes.append_array(split_for_collision(t0, 4))  # four LOD1-sized shapes: one per streamed frame
 	chunk.add_child(_mesh_instance("terrain_lod1", t1, terrain_material, TERRAIN_LOD0_END_M if near else 0.0, TERRAIN_LOD1_END_M))
 	chunk.add_child(_mesh_instance("terrain_lod2", t2, terrain_material, TERRAIN_LOD1_END_M, TERRAIN_LOD2_END_M))
-	return {"node": chunk, "collision_meshes": collision_meshes, "water_mesh": water_mesh, "tier": tier, "labels": labels, "facade_load": facade_load}
+	var boxes: Array = building_chunks.get("house_boxes", {}).get(coord, []) if near else []
+	return {"node": chunk, "collision_meshes": collision_meshes, "collision_boxes": boxes,
+		"water_mesh": water_mesh, "tier": tier, "labels": labels, "facade_load": facade_load}
 
 
 
@@ -1185,6 +1195,9 @@ static func attach_collision(parts: Dictionary) -> void:
 		node.add_child(body)
 	else:
 		node.add_child(build_collision(parts["collision_meshes"]))
+	var collision := node.get_node("collision") as StaticBody3D
+	for box: Array in parts.get("collision_boxes", []):
+		collision.add_child(shape_from_box(box))
 	if parts.get("water_mesh") != null:
 		node.add_child(build_water_floor(parts["water_mesh"]))
 	# Text (lot signs) is made here, on the main thread: Label3D touches fonts and themes.
@@ -1221,6 +1234,16 @@ static func prepare_shapes(parts: Dictionary) -> void:
 			if not f.is_empty():
 				faces.append(f)
 	parts["shape_faces"] = faces
+
+
+## Main thread only: build an oriented porch-deck or stair-tread collision box.
+static func shape_from_box(box: Array) -> CollisionShape3D:
+	var bounds := BoxShape3D.new()
+	bounds.size = box[1]
+	var shape := CollisionShape3D.new()
+	shape.shape = bounds
+	shape.transform = box[0]
+	return shape
 
 
 ## Main thread only: a trimesh collision shape from a triangle list, or null when empty.

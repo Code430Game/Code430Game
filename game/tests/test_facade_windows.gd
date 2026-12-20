@@ -25,6 +25,8 @@ func test_the_kit_materials_are_opaque_and_share_glass_and_trim() -> void:
 		for colour: String in FacadeWindows.STYLES.data[style]["trim"]:
 			allowed_trim[Color.html(colour)] = true
 	var trim_materials: Dictionary[Material, bool] = {}
+	var door_materials: Dictionary[Material, bool] = {}
+	var door_paints: Array = HouseBuilder.CONFIG.data["door_paint"]
 	var glass_count := 0
 	for name: String in KitPieces.names():
 		var piece := KitPieces.get_piece(name)
@@ -37,10 +39,18 @@ func test_the_kit_materials_are_opaque_and_share_glass_and_trim() -> void:
 				assert_object(material).is_same(KitPieces.glass_material())
 				glass_count += 1
 		if piece.trim_surface >= 0:
-			for colour: Color in allowed_trim:
-				trim_materials[KitPieces.trim_material(piece, colour)] = true
+			if name in FacadeTiler.CONFIG.data["doors"]:
+				for html: String in door_paints:
+					var paint := Color.html(html)
+					var material := KitPieces.trim_material(piece, paint)
+					assert_that(material.albedo_color).is_equal(paint)
+					door_materials[material] = true
+			else:
+				for colour: Color in allowed_trim:
+					trim_materials[KitPieces.trim_material(piece, colour)] = true
 	assert_int(glass_count).is_greater(0)
 	assert_bool(trim_materials.size() <= allowed_trim.size()).is_true()
+	assert_int(door_materials.size()).is_equal(door_paints.size())
 	var code := KitPieces.WINDOW_SHADER.code
 	assert_bool(code.contains("ALPHA")).is_false()
 
