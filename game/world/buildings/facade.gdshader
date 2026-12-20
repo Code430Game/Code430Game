@@ -1,8 +1,12 @@
 shader_type spatial;
 render_mode cull_back;
 
-// Procedural facades. UV is in metres (u along the wall, v up from the ground),
-// UV2.x is the profile (+20 for a shopfront; -1 for a roof, -2 for trim).
+#include "res://world/buildings/facade_window_looks.gdshaderinc"
+
+// Houses use UV metres. Non-house walls use bay and storey coordinates shared with the kit.
+// UV2.x holds a legacy treatment or the tiled wall, trim or projected pane flag.
+// Projected panes carry the same seed, floor, bay and profile as the relief pieces.
+// Negative profiles identify roofs and trim.
 // UV2.y is the seed (+2 when COLOR supplies an authored wall tint).
 // Profiles 0–6 preserve the original wall treatments for houses.
 // Both presets select the tint and window parameters per vertex, in the same chunk mesh.
@@ -11,6 +15,9 @@ const int BRICK_ROW = 7;
 const int INDUSTRIAL = 13;
 const float SHOPFRONT_FLAG = 20.0;
 const float TINT_FLAG = 2.0;
+const int KIT_WALL_FLAG = 128;
+const int KIT_TRIM_FLAG = 144;
+const int PANE_FLAG = 256;
 
 const vec3 TINTS[7] = vec3[](
 	vec3(0.60, 0.36, 0.29),  // brick row
@@ -40,18 +47,26 @@ const vec4 WINDOWS[14] = vec4[](
 	vec4(6.0, 0.50, 0.66, 0.85)   // industrial clerestory
 );
 
-const vec3 GLASS[14] = vec3[](
-	vec3(0.10, 0.13, 0.18), vec3(0.10, 0.13, 0.18), vec3(0.16, 0.22, 0.30),
-	vec3(0.09, 0.10, 0.12), vec3(0.12, 0.14, 0.16), vec3(0.12, 0.16, 0.20),
-	vec3(0.14, 0.20, 0.28), vec3(0.10, 0.13, 0.18), vec3(0.09, 0.10, 0.12),
-	vec3(0.13, 0.16, 0.19), vec3(0.16, 0.24, 0.34), vec3(0.12, 0.16, 0.20),
-	vec3(0.10, 0.14, 0.16), vec3(0.12, 0.16, 0.17)
-);
-
 uniform float storey_height_m = 3.2;
-uniform float night = 0.0;  // 0 by day, 1 at night: lit windows glow
 uniform float snow = 0.0;  // add-weather: roofs and trim whiten
 uniform float wetness = 0.0;  // walls darken a little in the rain
+
+uniform sampler2D kit_albedo_0 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kit_normal_0 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kit_orm_0 : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kit_albedo_1 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kit_albedo_2 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kit_normal_2 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kit_orm_2 : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kit_albedo_3 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kit_normal_3 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kit_orm_3 : filter_linear_mipmap_anisotropic, repeat_enable;
+
+varying flat int kit_texture;
+varying flat int kit_trim;
+varying flat int pane_kind;
+varying flat float pane_roll;
+varying flat float pane_tint;
 
 varying flat int profile;
 varying flat float seed;
@@ -75,78 +90,162 @@ vec3 hue_color(float h) {
 }
 
 void vertex() {
-	shopfront = UV2.x >= SHOPFRONT_FLAG ? 1 : 0;
-	profile = int(round(UV2.x - float(shopfront) * SHOPFRONT_FLAG));
-	bool tagged = UV2.y >= TINT_FLAG;
-	seed = UV2.y - (tagged ? TINT_FLAG : 0.0);
-	base_colour = COLOR.rgb;
-	if (profile >= BRICK_ROW && !tagged) {
-		base_colour = TINTS[profile - BRICK_ROW] * mix(0.96, 1.04, seed);
+	int treatment = int(round(UV2.x));
+	kit_texture = -1;
+	kit_trim = 0;
+	pane_kind = -1;
+	if (treatment >= PANE_FLAG) {
+		int style_and_kind = treatment - PANE_FLAG;
+		profile = style_and_kind % WINDOW_KIND_STRIDE;
+		pane_kind = style_and_kind / WINDOW_KIND_STRIDE;
+		uvec4 grid = uvec4(round(COLOR * 255.0));
+		uint key = uint(round(UV2.y));
+		pane_roll = window_roll(uvec3(key, grid.x + 256u * grid.y, grid.z + 256u * grid.w));
+		pane_tint = fract(float(key) * 0.618034);
+	} else if (treatment >= KIT_WALL_FLAG) {
+		kit_trim = int(treatment >= KIT_TRIM_FLAG);
+		kit_texture = treatment - (kit_trim > 0 ? KIT_TRIM_FLAG : KIT_WALL_FLAG);
+		base_colour = COLOR.rgb;
+		seed = UV2.y;
+	} else {
+		shopfront = int(treatment >= int(SHOPFRONT_FLAG));
+		profile = treatment - shopfront * int(SHOPFRONT_FLAG);
+		bool tagged = UV2.y >= TINT_FLAG;
+		seed = UV2.y - (tagged ? TINT_FLAG : 0.0);
+		base_colour = COLOR.rgb;
+		if (profile >= BRICK_ROW && !tagged) {
+			base_colour = TINTS[profile - BRICK_ROW] * mix(0.96, 1.04, seed);
+		}
+		int pattern = max(profile, 0);
+		windows = WINDOWS[pattern];
+		glass_colour = GLASS[pattern];
+		if (profile == 6) {
+			glass_colour = mix(glass_colour, vec3(0.20, 0.24, 0.26), seed);
+		}
 	}
-	int pattern = max(profile, 0);
-	windows = WINDOWS[pattern];
-	glass_colour = GLASS[pattern];
-	if (profile == 6) {
-		glass_colour = mix(glass_colour, vec3(0.20, 0.24, 0.26), seed);
+}
+
+void kit_surface(int family, vec2 uv, vec2 dx, vec2 dy, out vec3 albedo, out vec3 bump, out vec3 orm) {
+	if (family == 0 || family == 1) {
+		albedo = family == 0 ? textureGrad(kit_albedo_0, uv, dx, dy).rgb : textureGrad(kit_albedo_1, uv, dx, dy).rgb;
+		bump = textureGrad(kit_normal_0, uv, dx, dy).rgb;
+		orm = textureGrad(kit_orm_0, uv, dx, dy).rgb;
+	} else if (family == 2) {
+		albedo = textureGrad(kit_albedo_2, uv, dx, dy).rgb;
+		bump = textureGrad(kit_normal_2, uv, dx, dy).rgb;
+		orm = textureGrad(kit_orm_2, uv, dx, dy).rgb;
+	} else {
+		albedo = textureGrad(kit_albedo_3, uv, dx, dy).rgb;
+		bump = textureGrad(kit_normal_3, uv, dx, dy).rgb;
+		orm = textureGrad(kit_orm_3, uv, dx, dy).rgb;
 	}
 }
 
 void fragment() {
-	vec3 base = srgb_to_linear(base_colour);
-	float u = UV.x;
-	float v = UV.y;
-	vec3 albedo = base;
-	float rough = 0.9;
-	float metal = 0.0;
-	vec3 glow = vec3(0.0);
-	if (profile > 0 && v > 0.0) {
-		float storey = floor(v / storey_height_m);
-		float sv = fract(v / storey_height_m);           // 0..1 within the storey
-		float bay_u = u / windows.x;
-		float col = floor(bay_u);
-		float su = fract(bay_u);
-		float in_col = step(abs(su - 0.5), windows.y * 0.5);
-		float in_row = step(windows.z, sv) * step(sv, windows.w);
-		float lit = step(0.72, hash21(vec2(col + seed * 97.0, storey + seed * 31.0)));
-		vec3 window = glass_colour + vec3(0.55, 0.45, 0.25) * lit * 0.6;
-		float is_window = in_col * in_row;
-		if (profile == 6) {
-			float mull = step(su, 0.04) + step(0.96, su) + step(sv, 0.03);
-			window = mix(window, vec3(0.05), clamp(mull, 0.0, 1.0) * 0.8);
+	// Derivatives must be evaluated before branching across adjacent surface types.
+	vec2 tiled_uv = vec2(UV.x, -UV.y);
+	vec2 dx = dFdx(tiled_uv);
+	vec2 dy = dFdy(tiled_uv);
+	vec3 vx = dFdx(VERTEX);
+	vec3 vy = dFdy(VERTEX);
+	vec3 reflect_world = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz);
+	if (pane_kind >= 0) {
+		ALBEDO = window_glass(GLASS[profile], pane_tint, pane_roll, NORMAL, VIEW, profile, pane_kind, UV, reflect_world);
+		ROUGHNESS = 0.26;
+		METALLIC = 0.1;
+		EMISSION = window_emission(profile, pane_kind, UV, pane_roll, TIME, pane_tint);
+	} else if (kit_texture >= 0) {
+		vec3 albedo;
+		vec3 bump;
+		vec3 orm;
+		kit_surface(kit_texture, tiled_uv, dx, dy, albedo, bump, orm);
+		if (kit_trim > 0 || seed >= TINT_FLAG) {
+			albedo *= srgb_to_linear(base_colour);
 		}
-		if (storey < 0.5 && (shopfront == 1 || profile == 2)) {
-			is_window = step(0.10, sv) * step(sv, 0.88);
-			if (shopfront == 1) {
-				// awnings over the shop bays only, in a muted seeded colour
-				float bay = step(abs(fract(u / 4.0) - 0.5), 0.42);
-				float awning = step(0.86, sv) * step(sv, 0.98) * bay;
-				vec3 awning_col = mix(hue_color(seed + floor(u / 4.0) * 0.17), vec3(0.45), 0.45) * 0.7;
-				base = mix(base, srgb_to_linear(awning_col), awning);
-				is_window *= bay;
-				window = mix(vec3(0.08, 0.10, 0.12), vec3(0.25, 0.22, 0.16), lit * 0.5);
+		vec3 tangent = normalize(vx * dy.y - vy * dx.y);
+		vec3 bitangent = normalize(vy * dx.x - vx * dy.x);
+		float handedness = sign(dx.x * dy.y - dy.x * dx.y);
+		// Godot may import normal maps as RGTC, with blue reconstructed at sampling time.
+		bump.xy = bump.xy * 2.0 - 1.0;
+		bump.z = sqrt(max(0.0, 1.0 - dot(bump.xy, bump.xy)));
+		NORMAL = normalize(NORMAL * bump.z + handedness * (tangent * bump.x - bitangent * bump.y));
+		ALBEDO = albedo * (1.0 - 0.18 * wetness);
+		AO = orm.r;
+		ROUGHNESS = orm.g;
+		METALLIC = orm.b;
+	} else {
+		vec3 base = srgb_to_linear(base_colour);
+		float u = UV.x;
+		float v = UV.y;
+		vec3 albedo = base;
+		float rough = 0.9;
+		float metal = 0.0;
+		vec3 glow = vec3(0.0);
+		if (profile > 0 && v > 0.0) {
+			bool kit_grid = profile >= BRICK_ROW;
+			float row_v = kit_grid ? v : v / storey_height_m;
+			float bay_u = kit_grid ? u : u / windows.x;
+			float storey = floor(row_v);
+			float sv = fract(row_v);
+			float col = floor(bay_u);
+			float su = fract(bay_u);
+			float in_col = step(abs(su - 0.5), windows.y * 0.5);
+			float in_row = step(windows.z, sv) * step(sv, windows.w);
+			float is_window = in_col * in_row;
+			vec2 pane = clamp(vec2((su - 0.5) / max(windows.y, 0.001) + 0.5,
+				(sv - windows.z) / max(windows.w - windows.z, 0.001)), vec2(0.0), vec2(1.0));
+			int kind = 0;
+			if (storey < 0.5 && (shopfront == 1 || profile == 2)) {
+				is_window = step(0.10, sv) * step(sv, 0.88);
+				pane = vec2(su, clamp((sv - 0.10) / 0.78, 0.0, 1.0));
+				if (shopfront == 1) {
+					kind = WINDOW_SHOP;
+					// Awnings on the legacy generated storefront treatment.
+					float bay = step(abs(su - 0.5), 0.42);
+					float awning = step(0.86, sv) * step(sv, 0.98) * bay;
+					vec3 awning_col = mix(hue_color(seed + col * 0.17), vec3(0.45), 0.45) * 0.7;
+					base = mix(base, srgb_to_linear(awning_col), awning);
+					is_window *= bay;
+				}
 			}
+			if (kit_grid) {
+				// The kit's local +X runs opposite the outer ring's direction.
+				pane.x = 1.0 - pane.x;
+			}
+			if (is_window > 0.0) {
+				uint key = uint(round(seed * float(WINDOW_SEED_COUNT)));
+				float roll = window_roll(uvec3(key, uint(storey), uint(max(col, 0.0))));
+				float building_tint = fract(float(key) * 0.618034);
+				vec3 window = window_glass(glass_colour, building_tint, roll, NORMAL, VIEW, profile, kind, pane, reflect_world);
+				if (profile == 6) {
+					float mull = step(su, 0.04) + step(0.96, su) + step(sv, 0.03);
+					window = mix(window, vec3(0.05), clamp(mull, 0.0, 1.0) * 0.8);
+				}
+				glow = window_emission(profile, kind, pane, roll, TIME, building_tint) * is_window;
+				albedo = mix(base, window, is_window);
+				rough = mix(0.9, 0.25, is_window);
+				metal = mix(0.0, 0.1, is_window);
+			} else {
+				albedo = base * (1.0 - 0.10 * step(sv, 0.04));
+			}
+			albedo *= 0.94 + 0.12 * hash21(vec2(seed, 7.0));
+			if (profile == 1 || profile == BRICK_ROW) {
+				float metres = kit_grid ? v * storey_height_m : v;
+				albedo *= 1.0 - 0.06 * step(fract(metres / 0.3), 0.12) * (1.0 - is_window);
+			} else if (profile == INDUSTRIAL) {
+				albedo *= 1.0 - 0.12 * step(fract(u * windows.x / 0.32), 0.12) * (1.0 - is_window);
+			}
+		} else if (profile == -2) {
+			albedo = mix(base * 0.75, vec3(0.86, 0.88, 0.92), snow * 0.6);  // trim
+			rough = 0.8;
+		} else if (profile == -1) {
+			albedo = mix(base * 0.85, vec3(0.88, 0.90, 0.94), snow);       // roof
+			rough = mix(rough, 0.8, snow);
 		}
-		albedo = mix(base, window, is_window);
-		glow = vec3(1.0, 0.82, 0.55) * lit * is_window * 1.0;
-		rough = mix(0.9, 0.25, is_window);
-		metal = mix(0.0, 0.1, is_window);
-		albedo *= 1.0 - 0.10 * step(sv, 0.04) * (1.0 - is_window);
-		albedo *= 0.94 + 0.12 * hash21(vec2(seed, 7.0));
-		if (profile == 1 || profile == BRICK_ROW) {
-			albedo *= 1.0 - 0.06 * step(fract(v / 0.3), 0.12) * (1.0 - is_window);
-		} else if (profile == INDUSTRIAL) {
-			albedo *= 1.0 - 0.12 * step(fract(u / 0.32), 0.25) * (1.0 - is_window);
-		}
-	} else if (profile == -2) {
-		albedo = mix(base * 0.75, vec3(0.86, 0.88, 0.92), snow * 0.6);  // trim
-		rough = 0.8;
-	} else if (profile == -1) {
-		albedo = mix(base * 0.85, vec3(0.88, 0.90, 0.94), snow);       // roof
-		rough = mix(rough, 0.8, snow);
+		albedo *= 1.0 - 0.18 * wetness;
+		ALBEDO = albedo;
+		ROUGHNESS = rough;
+		METALLIC = metal;
+		EMISSION = glow;
 	}
-	albedo *= 1.0 - 0.18 * wetness;
-	ALBEDO = albedo;
-	ROUGHNESS = rough;
-	METALLIC = metal;
-	EMISSION = glow * night;
 }

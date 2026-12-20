@@ -28,6 +28,7 @@ class Sign:
 	var text_at: Transform3D  # the name's centre, facing out
 	var text_w: float
 	var text_h: float
+	var fascia_height: float
 	var slogan_at: Transform3D
 	var text_back: Transform3D  # blades: the name on the other face
 	var chunk: Vector2i
@@ -212,8 +213,11 @@ static func fascia_bottom_m(height_m: float, cfg: Dictionary) -> float:
 
 
 static func _centre_height(height_m: float, top_above_centre: float, cfg: Dictionary) -> float:
-	return minf(float(cfg.get("sign_height_m", 3.4)),
-		height_m - float(cfg.get("clear_below_roof_m", 0.2)) - top_above_centre)
+	return minf(float(cfg.get("sign_height_m", 3.4)), _roof_centre_limit(height_m, top_above_centre, cfg))
+
+
+static func _roof_centre_limit(height_m: float, top_above_centre: float, cfg: Dictionary) -> float:
+	return height_m - float(cfg.get("clear_below_roof_m", 0.2)) - top_above_centre
 
 
 ## How far a sign of `form` reaches above its centre.
@@ -280,10 +284,23 @@ func _place(pick: Dictionary, buildings_by_id: Dictionary) -> Sign:
 	if h < float(_cfg.get("min_sign_height_m", 2.2)) and str(pick["form"]) != "fascia":
 		pick["form"] = "fascia"
 		h = _centre_height(bld.height_m, _fascia_half_height(_cfg), _cfg)
+	s.form = str(pick["form"])
+	var wall_offset := 0.0
+	if FacadeTiler.can_dress(bld):
+		var half := s.basis.x * length * 0.5
+		var mid := geometry.transform.origin
+		var span := FacadeTiler.mapped_shop_span(bld, Vector2(mid.x - half.x, mid.z - half.z),
+			Vector2(mid.x + half.x, mid.z + half.z))
+		if span != null and _on_storefront(bld, span):
+			var fascia := FacadeTiler.fascia_heights(bld)
+			h = (fascia.x + fascia.y) * 0.5
+			if s.form in ["awning", "blade"]:
+				h = minf(h, _roof_centre_limit(bld.height_m, _top_above_centre(s.form), _cfg))
+			s.fascia_height = fascia.y - fascia.x
+			wall_offset = float(FacadeTiler.CONFIG.data["storefront"]["frame_depth_m"])
 	if h < float(_cfg.get("min_sign_height_m", 2.2)):
 		return null
-	s.form = str(pick["form"])
-	s.origin = geometry.transform.origin + Vector3.UP * h
+	s.origin = geometry.transform.origin + Vector3.UP * h + s.basis.z * wall_offset
 	s.chunk = RoadGeometry.chunk_of(s.origin)
 	match s.form:
 		"awning":
@@ -309,11 +326,20 @@ func _place(pick: Dictionary, buildings_by_id: Dictionary) -> Sign:
 			var fa: Dictionary = _cfg.get("fascia", {})
 			s.width = clampf(length - 2.0 * float(fa.get("margin_m", 0.3)), float(fa.get("min_width_m", 1.4)), float(fa.get("max_width_m", 8.0)))
 			s.text_h = float(fa.get("height_m", 0.9))
+			if s.fascia_height > 0.0:
+				s.text_h = minf(s.text_h, s.fascia_height)
+				s.width = minf(s.width, length)
 			s.text_w = s.width - s.text_h * 1.1
 			var face := Vector3(s.text_h * 0.5, 0.0, float(fa.get("depth_m", 0.12)) + 0.03)
 			s.text_at = Transform3D(s.basis, s.origin + s.basis * face)
 			s.slogan_at = s.text_at.translated_local(Vector3(0.0, -s.text_h * 0.27, 0.0))
 	return s
+
+
+static func _on_storefront(building: BuildingBuilder.Building, bay: BuildingBuilder.ReservedSpan) -> bool:
+	var middle := (bay.from_m + bay.to_m) * 0.5
+	return building.reserved.any(func(span: BuildingBuilder.ReservedSpan) -> bool:
+		return span.kind == "storefront" and span.edge == bay.edge and middle >= span.from_m and middle <= span.to_m)
 
 
 ## Panel boxes (local centre, size, tilt about x, and optionally a shear: how far y drops per
@@ -351,7 +377,7 @@ func _parts(s: Sign) -> Dictionary:
 			icons.append([Vector3(x + t * 0.5 + 0.015, bh * 0.25, out + s.width * 0.5), ic, Basis(Vector3.UP, PI * 0.5)])
 		_:
 			var fa: Dictionary = _cfg.get("fascia", {})
-			var fh := float(fa.get("height_m", 0.9))
+			var fh := s.text_h
 			var depth := float(fa.get("depth_m", 0.12))
 			panels.append([Vector3(0.0, 0.0, depth * 0.5 + 0.01), Vector3(s.width, fh, depth), 0.0])
 			icons.append([Vector3(-s.width * 0.5 + fh * 0.5, 0.0, depth + 0.025), fh * 0.75, Basis()])

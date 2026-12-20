@@ -72,10 +72,110 @@
   on upper foliage because the pack supplies no snow twins for those models. Autumn is left for
   later. Door shrubs use two per-chunk kit batches with box collision proxies. Hedges keep their
   existing box strips and use the kit green, retaining the frontage gaps with no extra draws.
-- **Buildings:** a facade is split into bays the kit's wall-piece width (about 2–4 m) wide and
-  floors the kit's storey height; each bay gets a piece (window, blank, door, shop) by rules.
-  Corners get corner pieces, and roofs are kit roof pieces or our generated roof on the kit
-  palette.
+- Part 1 of **building facades** (4.3, 2026-12-19) uses `facades.json` to map non-house styles
+  to kit families and seeded window patterns. Outer walls split at reserved openings and shared
+  spans, then fit whole 2 m bays, joined for 4 m windows, to the remaining width. Storeys divide
+  the real height evenly. A seeded leaf and frame sit at the mapped entrance, storefront spans
+  get shop pieces, and garage portals stay clear. Vacant bays at a kit entrance use the same
+  parts for the interior exit. Shared faces use plain panels. Glass towers
+  keep the generated curtain wall and get kit entrances, shopfronts and cornices. Convex corners
+  get trim, and rectangular flat roofs use kit asphalt tiles within the configured tile limit.
+  Other roof shapes use the generated roof. Each piece batches by its placement in a 64 m cell
+  of the owning chunk, with a 28-batch budget and slots reserved for doors and frames. The
+  replaced wall panels fade to the generated shader facade using the same cell bounds as the
+  kit. Deck switches at 112 m with a 12 m margin and High at 224 m with a 20 m margin. Roofs,
+  short walls and other generated surfaces back the kit where needed. The original building
+  extrusion still supplies collision, the far chunk tier and the static GLB cache. The kit
+  lineup uses the same tiler for a 12 × 8 m sample of each style.
+  - **Streaming follow-up (2026-12-19).** The map loads the generated extrusions and indexes
+    footprints. The streamer queues a kit job when a near chunk enters the preset's kit
+    range plus its fade and prefetch margins. A worker builds that chunk's kit and split
+    walls together. The streamer shares the chunk worker slots and installs up to eight
+    facade instances per frame within a 6 ms streaming budget. It switches the visuals together. Layouts stay cached for re-entry. The generated panel LOD can
+    stay visible after the kit batches release. The spawn ring can supply collision before
+    the kit arrives. Generated balconies stay off kit-dressed buildings at both distances.
+  - **Glass and trim.** One opaque material replaces the glass and backing surfaces.
+    A window's building variant, storey and bay choose the same pattern in the kit and in
+    the generated panel it fades to. The distant chunk extrusion uses the same bay grid and
+    style weights. DayNight supplies the night factor and reflected sky tint. The weights
+    favour lamp, curtains and TV light in homes, and cool office light in offices and
+    institutional buildings. Shops get dark glass by day and warm, cool, or closed looks
+    at night, selected per building. The shop kind in instance data could later select
+    a shop-category interior card from a small atlas. Style trim colours share a textured
+    material in batches, with each building's variant selecting a palette colour.
+  - The eager version measured 23.0 s to load Centretown on the Mac and did not finish the
+    Deck run within 40 s. On the proving-ground Deck lap it added 0.93 ms on average and
+    raised p99 from 30.8 to 33.3 ms. The follow-up moves layout work out of startup and
+    removes transparent kit glass draws. Deck frame-time and visual checks are pending.
+
+  - **Disk cache follow-up (2026-12-19).** The Deck's streamed kit run held Centretown's
+    first playable time near main (5.30 s vs 5.35 s), but p99 rose from 37.1 to 47.5 ms.
+    The proving-ground lap had two physics spikes over 139 ms. The working hypothesis is
+    CPU contention during cold tiling. The cache stores multimesh buffers and split wall
+    surfaces per chunk, with keys covering the ordered districts' geometry and borders, the
+    generator and layout versions, and the kit data hashes. The Deck and High share the
+    layout because their distances and upload budgets affect rendering only. A successful
+    write publishes the file atomically and removes the pack's old key. Cache hits unpack
+    data on the worker. Misses share one low-priority tiler in the streamer. The main thread
+    uploads bounded wall surfaces and kit batches with a 2 ms Deck budget (3 ms on High),
+    and counts any indivisible upload that takes a frame's work over budget. The testbed's
+    headless prewarm fills the same cache used by normal play, including joined districts.
+    Deploy warms the installed test packs and the benchmark warms its selected pack before
+    starting the timer. Benchmark logs include cache hits, misses, worst tiling and attach
+    times, and frames over budget. Deck frame-time verification is pending.
+
+  - **Wall rework after the first Deck play test (2026-12-19).** The human found three
+    problems on the Deck in Centretown:
+    - buildings flash between the kit look and the old look;
+    - short walls keep the old skin;
+    - the windows read as side or upper windows, not shopfronts.
+    All three come from tiling whole 2 m kit panels:
+    - **Short walls:** a wall shorter than a bay had no piece, so it kept the generated mesh.
+    - **Batch cap:** once a cell used its 28 batches, the pieces after that were dropped.
+    - **Far look:** the far mesh is the old generated facade, a different brick and window
+      grid, so the switch at 112 m is a visible style flip that dithers for 12 m.
+    The rework separates the wall from what sits on it:
+    - **Walls.** Every outer wall is the generated extrusion, at any length. Kit-dressed
+      buildings draw it with the kit's own tileable textures (`T_RedBrick` and the pale
+      brick, trim and metal sets). The texture repeats in world space, 2 m by one storey,
+      aligned to the bay grid. Near and far use the same mesh and material, so distance
+      changes no style. Glass towers keep the curtain wall.
+    - **Openings on top.** The kit build tool derives window-only pieces from the kit's
+      window panels: frame, sill, lintel and glass, without the surrounding wall face. They
+      are placed over the wall at bay positions on every wall wide enough for one window
+      (at least 1.2 m). Doors, frames and cornices are placed as before. Corner columns and
+      cornices stretch to short walls instead of skipping them.
+    - **Far windows.** Past the kit distance the wall shader draws the same windows at the
+      same bay and storey positions, with the same per-window looks. Only the frames' relief
+      drops out.
+    - **Shopfronts.** Ground floors with a storefront span, and edge-to-edge frontages on
+      primary, secondary and tertiary streets, get a generated storefront across the span:
+      - continuous large glazing with thin mullions every 1.5 to 2 m;
+      - a fascia (sign band) above, which the shop sign sits on;
+      - a low kick plate below;
+      - the mapped door set into the glazing.
+      Frame and fascia use the family's trim material; the glass uses the shop window look,
+      and `add-window-interiors` will later show rooms through it. Side walls and upper
+      floors keep the small framed windows.
+    - **Batches.** Walls drop out of the per-piece batches, so a cell holds windows, doors,
+      frames, corners and cornices only. The cap now applies to optional dressing, never to
+      a wall or a window.
+    - The cached permanent chunk mesh uses one facade shader with the texture family
+      encoded per surface. Flat panes project the kit glass triangles onto the extrusion
+      with their original UVs and window inputs. The opaque relief covers those panes
+      up close and its existing Deck and High fades reveal them. Chunk workers load the
+      permanent mesh with the other chunk geometry. The separate facade upload budget
+      applies to the relief batches.
+    - The facade cache also covers the existing storefront bay positions so older packs
+      can supply their spans at runtime. Street class and frontage alignment come from
+      the road graph when neighbouring party walls indicate an edge-to-edge frontage.
+      The storefront gap divides the glazing around a mapped door, with equal mullion
+      spacing within each available run. Short runs that cannot fit the spacing range
+      use the closest even spacing.
+    - Courtyards use kit textures and permanent panes in the chunk mesh. Party walls
+      suppress windows and trim only where a neighbour overlaps their height. Facade
+      dressing shares the extrusion's road clearances, including cuts open to the sky
+      on low buildings. Textured cut walls carry the same authored tint as the facade.
 
 ## Mapped doors first (added 2026-12-19)
 

@@ -9,6 +9,8 @@ extends Node
 ## or physics calls), then added on the main thread a few per frame, where collision is
 ## created. A NEAR chunk the players leave is downgraded in place; a chunk beyond the far
 ## radius is freed. build_now builds a ring synchronously so a spawn has ground under it.
+## The chunk worker builds the permanent facade mesh from its cached layout. Relief uses a
+## worker slot after a near chunk lands and attaches under its own distance and upload budget.
 
 const NEAR_RADIUS_M := 700.0
 const NEAR_RELEASE_M := 900.0  # hysteresis: downgrade only past this
@@ -34,6 +36,11 @@ var stats: Dictionary = {"built": 0, "freed": 0, "downgraded": 0, "failed": 0}
 ## collision shapes. Printed by the benchmark to tell streaming hitches from the rest.
 var profile: Dictionary = {"add_max_ms": 0.0, "add_ema_ms": 0.0, "shape_max_ms": 0.0, "shape_ema_ms": 0.0, "slow_frames": 0}
 
+## Cache and upload counters for this streaming run.
+var facade_profile: Dictionary = {"hits": 0, "misses": 0, "attach_max_ms": 0.0,
+	"tiling_max_ms": 0.0, "attach_over_budget": 0, "part_max_ms": 0.0, "part_max_name": "",
+	"show_max_ms": 0.0}
+
 var _entries: Dictionary = {}  # Vector2i -> terrain index entry
 var _chunks: Dictionary = {}  # Vector2i -> {"node": Node3D, "tier": int}
 var _pending: Dictionary = {}  # Vector2i -> {"task": int, "tier": int}
@@ -44,6 +51,13 @@ var _shape_queue: Array = []  # [[StaticBody3D, CollisionShape3D], ...] shapes s
 var _mesh_queue: Array = []  # [[Node3D, Node, coord], ...] mesh instances still to add to their chunk
 var _mutex := Mutex.new()
 var _snow := false
+var _facade_task: int = -1
+var _facade_coord: Vector2i
+var _facade_result: MapPack.FacadeLoad
+var _facade_prepared: Array[FacadeTiler.RenderPart] = []
+var _facade_staging: Array[FacadeTiler.RenderPart] = []
+var _facade_install: Node3D
+var _facade_empty: Dictionary[Vector2i, bool] = {}
 ## Build chunks on worker threads. Off under the headless (dummy) renderer, as in CI and the
 ## tests: its mesh storage is not thread-safe, and chunk tasks creating meshes at once
 ## corrupted it ("Attempting to initialize the wrong RID", "Parameter mem is null", and the
@@ -80,6 +94,12 @@ func _apply_chunk_snow(node: Node3D) -> void:
 
 
 func _exit_tree() -> void:
+	if _facade_task != -1:
+		WorkerThreadPool.wait_for_task_completion(_facade_task)
+		_facade_task = -1
+	_facade_result = null
+	_facade_prepared.clear()
+	_discard_facade_stage()
 	for coord in _pending.keys():
 		WorkerThreadPool.wait_for_task_completion(_pending[coord]["task"])
 	_pending.clear()
@@ -138,8 +158,10 @@ func update() -> void:
 	var t1 := Time.get_ticks_usec()
 	_create_queued_shapes()
 	var t2 := Time.get_ticks_usec()
+	_step_facade_install()
 	_retire_and_downgrade()
-	_schedule_builds()
+	var used_facade_slot := _schedule_facade()
+	_schedule_builds(1 if used_facade_slot or _facade_task != -1 else 0)
 	var add_ms := float(t1 - t0) / 1000.0
 	var shape_ms := float(t2 - t1) / 1000.0
 	profile["add_max_ms"] = maxf(float(profile["add_max_ms"]), add_ms)
@@ -163,7 +185,8 @@ func tier_of(coord: Vector2i) -> int:
 
 ## True while builds are in flight or waiting to be added.
 func is_busy() -> bool:
-	return not _pending.is_empty() or not _ready.is_empty()
+	return (not _pending.is_empty() or not _ready.is_empty() or _facade_task != -1
+		or not _facade_staging.is_empty())
 
 
 func _wanted_tier(coord: Vector2i) -> int:
@@ -200,8 +223,9 @@ static func _chunk_distance(coord: Vector2i, p: Vector3) -> float:
 	return centre.distance_to(Vector2(p.x, p.z))
 
 
-func _schedule_builds() -> void:
-	if _pending.size() >= BUILDS_IN_FLIGHT:
+func _schedule_builds(reserved_slots: int) -> void:
+	var slots := BUILDS_IN_FLIGHT - reserved_slots
+	if _pending.size() >= slots:
 		return
 	var candidates: Array = []
 	for coord in _entries.keys():
@@ -214,7 +238,7 @@ func _schedule_builds() -> void:
 	candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var built_now := 0
 	for c in candidates:
-		if _pending.size() >= BUILDS_IN_FLIGHT or built_now >= BUILDS_IN_FLIGHT:
+		if _pending.size() >= slots or built_now >= slots:
 			break
 		var coord: Vector2i = c[1]
 		var tier: int = c[2]
@@ -229,6 +253,132 @@ func _schedule_builds() -> void:
 			continue
 		var task := WorkerThreadPool.add_task(_build_task.bind(coord, tier), false, "chunk %s" % coord)
 		_pending[coord] = {"task": task, "tier": tier}
+
+
+func _facade_distance(coord: Vector2i) -> float:
+	if not pack.facade_bounds.has(coord):
+		return INF
+	var bounds: Rect2 = pack.facade_bounds[coord]
+	var distance := INF
+	for anchor: Vector3 in anchors:
+		var point := Vector2(anchor.x, anchor.z)
+		distance = minf(distance, point.distance_to(point.clamp(bounds.position, bounds.end)))
+	return distance
+
+
+func _schedule_facade() -> bool:
+	if _facade_task != -1 or not _facade_staging.is_empty() or _pending.size() >= BUILDS_IN_FLIGHT:
+		return false
+	var max_distance := FacadeTiler.stream_distance()
+	var nearest := max_distance
+	var coord := Vector2i.ZERO
+	var target: Node3D
+	for key: Vector2i in _chunks:
+		if not pack.facade_bounds.has(key) or _facade_empty.has(key):
+			continue
+		if tier_of(key) < MapPack.Tier.NEAR:
+			continue
+		var node: Node3D = _chunks[key]["node"]
+		if node.has_node("facade_kit") or not (node.has_node("buildings_lod0") or node.has_node("buildings_lod1")):
+			continue
+		var distance := _facade_distance(key)
+		if distance <= nearest:
+			nearest = distance
+			coord = key
+			target = node
+	if target == null:
+		return false
+	_facade_coord = coord
+	if threaded:
+		_facade_task = WorkerThreadPool.add_task(_build_facade_task.bind(coord), false, "facade %s" % coord)
+	else:
+		_build_facade_task(coord)
+		_begin_facade_install()
+	return true
+
+
+func _build_facade_task(coord: Vector2i) -> void:
+	var result := pack.load_facade(coord)
+	var parts := MapPack.facade_parts(result.layout)
+	parts.reverse()
+	_mutex.lock()
+	_facade_result = result
+	_facade_prepared = parts
+	_mutex.unlock()
+
+
+func _begin_facade_install() -> void:
+	_mutex.lock()
+	var result := _facade_result
+	var visuals := _facade_prepared
+	_facade_result = null
+	_facade_prepared = []
+	_mutex.unlock()
+	if result == null:
+		return
+	# Normal chunk builds already counted this lookup. Record an unexpected detail miss.
+	if not result.cache_hit:
+		_record_facade_load(result)
+	if visuals.is_empty():
+		_facade_empty[_facade_coord] = true
+		return
+	if tier_of(_facade_coord) < MapPack.Tier.NEAR or _facade_distance(_facade_coord) > FacadeTiler.stream_distance():
+		return
+	var chunk: Node3D = _chunks[_facade_coord]["node"]
+	_facade_staging = visuals
+	_facade_install = Node3D.new()
+	_facade_install.name = "facade_kit"
+	_facade_install.hide()
+	chunk.add_child(_facade_install)
+
+
+func _step_facade_install(drain: bool = false) -> void:
+	var start := Time.get_ticks_usec()
+	var budget := FacadeTiler.attach_budget_usec()
+	var had_work := not _facade_staging.is_empty()
+	if _facade_task != -1 and WorkerThreadPool.is_task_completed(_facade_task):
+		WorkerThreadPool.wait_for_task_completion(_facade_task)
+		_facade_task = -1
+		_begin_facade_install()
+		had_work = true
+	_install_facade_parts(start + budget, drain)
+	if had_work and not drain:
+		var elapsed := Time.get_ticks_usec() - start
+		facade_profile["attach_max_ms"] = maxf(float(facade_profile["attach_max_ms"]), elapsed / 1000.0)
+		if elapsed > budget:
+			facade_profile["attach_over_budget"] += 1
+
+
+func _install_facade_parts(deadline: int, drain: bool) -> void:
+	if _facade_staging.is_empty():
+		return
+	if not is_instance_valid(_facade_install) or not _facade_install.is_inside_tree():
+		_discard_facade_stage()
+		return
+	var limit := _facade_staging.size() if drain else int(FacadeTiler.CONFIG.data["attach_per_frame"])
+	for i: int in range(mini(limit, _facade_staging.size())):
+		if not drain and Time.get_ticks_usec() >= deadline:
+			return
+		var part: FacadeTiler.RenderPart = _facade_staging.pop_back()
+		var part_start := Time.get_ticks_usec()
+		var node := part.make_node()
+		if node != null:
+			_facade_install.add_child(node)
+		var part_ms := (Time.get_ticks_usec() - part_start) / 1000.0
+		if part_ms > float(facade_profile["part_max_ms"]):
+			facade_profile["part_max_ms"] = part_ms
+			facade_profile["part_max_name"] = part.name
+	if _facade_staging.is_empty():
+		var show_start := Time.get_ticks_usec()
+		MapPack.show_facades(_facade_install.get_parent() as Node3D)
+		_facade_install = null
+		facade_profile["show_max_ms"] = maxf(float(facade_profile["show_max_ms"]),
+			(Time.get_ticks_usec() - show_start) / 1000.0)
+
+
+func _discard_facade_stage() -> void:
+	_facade_staging.clear()
+	_facade_install = null
 
 
 func _build_task(coord: Vector2i, tier: int) -> void:
@@ -297,7 +447,18 @@ func _land_ready(coord: Vector2i, parts: Dictionary) -> bool:
 	return true
 
 
+func _record_facade_load(result: MapPack.FacadeLoad) -> void:
+	if result.cache_hit:
+		facade_profile["hits"] += 1
+	else:
+		facade_profile["misses"] += 1
+		facade_profile["tiling_max_ms"] = maxf(float(facade_profile["tiling_max_ms"]), result.tiling_usec / 1000.0)
+
+
 func _add_parts(coord: Vector2i, parts: Dictionary) -> void:
+	var facade_load: MapPack.FacadeLoad = parts.get("facade_load")
+	if facade_load != null:
+		_record_facade_load(facade_load)
 	var old: Dictionary = _chunks.get(coord, {})
 	if not old.is_empty() and old["node"] != null:
 		world.remove_child(old["node"])
@@ -401,6 +562,7 @@ func flush() -> void:
 		_create_queued_shapes()
 		if _mesh_queue.size() + _shape_queue.size() == before:
 			break
+	_step_facade_install(true)
 
 
 ## Shapes and meshes still waiting to be attached.
@@ -409,6 +571,7 @@ func collision_pending() -> int:
 
 
 func _retire_and_downgrade() -> void:
+	var release := FacadeTiler.stream_distance() + float(FacadeTiler.CONFIG.data["stream_release_m"])
 	for coord in _chunks.keys():
 		var c: Dictionary = _chunks[coord]
 		var d := _distance_to_anchors(coord)
@@ -421,3 +584,5 @@ func _retire_and_downgrade() -> void:
 			MapPack.downgrade_chunk(c["node"])
 			c["tier"] = MapPack.Tier.FAR
 			stats["downgraded"] += 1
+		elif (c["node"] as Node3D).has_node("facade_kit") and _facade_distance(coord) > release:
+			MapPack.remove_facades(c["node"])

@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 25  # building wall UV2 carries the facade style and tint flag
+const GENERATOR_VERSION := 26  # non-house facade UVs use the same bay and floor grid as the kit
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts
@@ -55,14 +55,13 @@ static func export_all(pack: MapPack) -> int:
 	return count
 
 
-## Builds one chunk and writes its static geometry to the cache. Plant batches are left out:
-## MapPack.cached_chunk_parts rebuilds them at load time.
+## Cache the static extrusion. The streamer installs kit facades and plants at runtime.
 static func export_cached_chunk(pack: MapPack, entry: Dictionary, road_result: RoadMeshBuilder.Result, out_dir: String) -> Error:
 	var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))
 	var heights := pack.terrain_heights(entry)
 	if heights == null:
 		return ERR_UNAVAILABLE
-	var chunk := pack.build_chunk(coord, heights, road_result, false)
+	var chunk := pack.build_chunk(coord, heights, road_result, false, false, false)
 	for child: Node in chunk.get_children():
 		if child is TreeMeshes.PlantBatches:
 			child.free()

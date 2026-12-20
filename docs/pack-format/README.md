@@ -193,14 +193,18 @@ A building `entrance` carries `point` and `outward` as `[x, z]`, a zero-based `e
 Edges run from `rings[0][edge]` to the next vertex, wrapping to the first vertex on the last edge.
 `reserved` spans are `[edge, from_m, to_m, kind]` measured along that same direction. A garage
 portal takes precedence over an entrance, and an entrance over the storefront span it occupies.
+At close range, a non-house facade centres a kit door and frame on the entrance point and faces
+them along `outward`. Storefront spans get kit shopfronts and garage portals remain open.
 Packs can omit `entrance` and `reserved`. The game defaults to a null entrance and an empty list.
 
 A building's `facade` contains `style`, `source`, `colour` and `variant`. Styles are
 `brick_row`, `stone_heritage`, `apartment_block`, `office_glass`, `office_precast`,
 `institutional`, `industrial` and `house`. The importer chooses the first applicable source in
 this order, `override`, `tag`, `use`, `place`, `default`. The variant is an integer seed
-derived from the building id. A `#rrggbb` colour tints the walls. A null colour uses the style's
-palette. Packs can omit `facade` and the game infers it from house hints, storefronts and height.
+derived from the building id. It selects brick or pale brick for kit apartment facades.
+A `#rrggbb` colour tints generated walls, including the distant facade and glass curtain
+walls. Close kit pieces use their family materials. A null colour uses the style's palette.
+Packs can omit `facade` and the game infers it from house hints, storefronts and height.
 
 Use `{"building_facades": {"w123.0": {"style": "stone_heritage", "colour": "#ac9c84"}}}` in
 `overrides.json` to set a facade. Omit `colour` to keep the OSM tint, or give it a null value

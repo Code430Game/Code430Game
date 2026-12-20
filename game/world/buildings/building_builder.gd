@@ -38,6 +38,8 @@ const FACADE_STYLES := {
 	"industrial": 13,
 }
 const SHOPFRONT_FLAG := 20
+const KIT_WALL_FLAG := 128
+const KIT_TRIM_FLAG := 144
 const FACADE_TINT_FLAG := 2.0  # UV2.y is otherwise a seed in [0, 1)
 const FACADE_TOWER_M := 30.0
 const FACADE_TOWER_LEVELS := 10.0
@@ -224,7 +226,7 @@ static func load_buildings(pack_dir: String) -> Array[Building]:
 			if facade.get("colour") is String:
 				bld.facade.colour = parse_colour(facade["colour"])
 		else:
-			bld.facade = _fallback_facade(bld, b.get("house") is Dictionary)
+			bld.facade = fallback_facade(bld, b.get("house") is Dictionary)
 		var entrance: Variant = b.get("entrance")
 		if entrance is Dictionary:
 			bld.entrance = Entrance.new()
@@ -243,7 +245,8 @@ static func load_buildings(pack_dir: String) -> Array[Building]:
 	return out
 
 
-static func _fallback_facade(b: Building, house_hint: bool = false) -> Facade:
+## Infer a facade for legacy packs that omit the style.
+static func fallback_facade(b: Building, house_hint: bool = false) -> Facade:
 	var facade := Facade.new()
 	facade.source = "default"
 	facade.variant = hash(b.id)
@@ -324,6 +327,17 @@ static func color_for(b: Building) -> Color:
 	return _kind_color_for(b)
 
 
+## Colour carried by facade wall vertices, including authored tint.
+static func facade_wall_colour(b: Building, facade: Facade) -> Color:
+	return facade.colour if facade.colour != Color.TRANSPARENT else _kind_color_for(b)
+
+
+## Shader seed and tint flag shared by exterior walls and textured road cuts.
+static func facade_wall_seed(b: Building, facade: Facade) -> float:
+	var seed := seed_for(b.id) if facade.style == "house" else float(FacadeWindows.seed_key(facade.variant)) / FacadeWindows.SEED_COUNT
+	return seed + FACADE_TINT_FLAG if facade.colour != Color.TRANSPARENT else seed
+
+
 static func _kind_color_for(b: Building) -> Color:
 	var base: Color = KIND_COLORS.get(b.kind, DEFAULT_COLOR)
 	var h := float(hash(b.id) % 1000) / 1000.0
@@ -395,44 +409,93 @@ static func roof_style_for(b: Building, box: Dictionary) -> String:
 	return "flat"
 
 
-## Builds {"lod0": chunk -> ChunkTriangles, "lod1": chunk -> ChunkTriangles}.
+## Build chunk extrusions. A preview tiler also mounts details on this same visual mesh.
 static func build(buildings: Array[Building], openings: Dictionary = {},
-		clearance: BuildingRoadClearance = null) -> Dictionary:
+		clearance: BuildingRoadClearance = null, tiler: FacadeTiler = null, kit_fallback: bool = false) -> Dictionary:
 	var lod0 := {}
 	var lod1 := {}
-	for b in buildings:
+	var facade_base := {}
+	for b: Building in buildings:
 		var centre := b.centroid()
 		var chunk := RoadGeometry.chunk_of(Vector3(centre.x, 0.0, centre.y))
-		var box := oriented_box(b.rings[0]) if not b.rings.is_empty() and b.kind not in CANOPY_KINDS else {}
-		var style := roof_style_for(b, box) if b.kind not in CANOPY_KINDS else "flat"
-		var cuts: Array[BuildingRoadClearance.Prism] = []
-		if clearance != null:
-			var bounds := _extrusion_bounds(b, box, style)
-			cuts = clearance.nearby(bounds)
-		var portals: Array = openings.get(b.id, [])
-		var in_lod1 := b.height_m >= LOD1_MIN_HEIGHT_M or b.footprint_area() >= LOD1_MIN_AREA_M2
+		var tall := _in_lod1(b)
 		if not lod0.has(chunk):
 			lod0[chunk] = RoadMeshBuilder.ChunkTriangles.new()
-		if cuts.is_empty() and not in_lod1:
-			_extrude(b, lod0[chunk], portals, box, style)
-			continue
-		var mesh := RoadMeshBuilder.ChunkTriangles.new()
-		_extrude(b, mesh, portals, box, style)
-		if not cuts.is_empty() and not mesh.is_empty():
-			var top := -INF
-			for vertex: Vector3 in mesh.vertices:
-				top = maxf(top, vertex.y)
-			mesh = clearance.clear_mesh(mesh, b, cuts, top, portals)
-		_append_mesh(lod0[chunk], mesh)
-		if in_lod1:
+		var near: RoadMeshBuilder.ChunkTriangles = lod0[chunk]
+		var mesh := _build_one(b, chunk, openings.get(b.id, []), clearance, tiler,
+			kit_fallback, null if tall else near)
+		if tall and not mesh.is_empty():
+			_append_mesh(near, mesh)
 			if not lod1.has(chunk):
 				lod1[chunk] = RoadMeshBuilder.ChunkTriangles.new()
 			_append_mesh(lod1[chunk], mesh)
-	for lod: Dictionary in [lod0, lod1]:
-		for chunk: Vector2i in lod.keys():
-			if lod[chunk].is_empty():
-				lod.erase(chunk)
-	return {"lod0": lod0, "lod1": lod1}
+	for chunk: Vector2i in lod0.keys():
+		if lod0[chunk].is_empty():
+			lod0.erase(chunk)
+		elif tiler != null and tiler.chunks.has(chunk):
+			facade_base[chunk] = lod0[chunk]
+	return {"lod0": lod0, "lod1": lod1, "facade_base": facade_base}
+
+
+## Build permanent wall meshes once. Larger buildings keep their same mesh in both chunk tiers.
+static func build_facade_chunk(coord: Vector2i, buildings: Array, openings: Dictionary,
+		clearance: BuildingRoadClearance, tiler: FacadeTiler) -> Array[RoadMeshBuilder.ChunkTriangles]:
+	var low := RoadMeshBuilder.ChunkTriangles.new()
+	var tall := RoadMeshBuilder.ChunkTriangles.new()
+	for b: Building in buildings:
+		_build_one(b, coord, openings.get(b.id, []), clearance, tiler, false, tall if _in_lod1(b) else low)
+	return [low, tall]
+
+
+static func _in_lod1(b: Building) -> bool:
+	return b.height_m >= LOD1_MIN_HEIGHT_M or b.footprint_area() >= LOD1_MIN_AREA_M2
+
+
+static func _build_one(b: Building, coord: Vector2i, portals: Array, clearance: BuildingRoadClearance,
+		tiler: FacadeTiler, kit_fallback: bool, out: RoadMeshBuilder.ChunkTriangles) -> RoadMeshBuilder.ChunkTriangles:
+	var canopy := b.kind in CANOPY_KINDS
+	var box := {} if canopy else oriented_box(b.rings[0])
+	var style := "flat" if canopy else roof_style_for(b, box)
+	var cuts := _road_cuts(b, box, style, clearance)
+	var textured := tiler != null and tiler.dresses(b)
+	var mesh := out if out != null and cuts.is_empty() else RoadMeshBuilder.ChunkTriangles.new()
+	_extrude(b, mesh, portals, box, style, textured or (kit_fallback and FacadeTiler.can_dress(b)), textured)
+	if not cuts.is_empty() and not mesh.is_empty():
+		var facade := b.facade if b.facade != null else fallback_facade(b)
+		var tile := FacadeTiler.wall_texture(facade) if textured else -1
+		mesh = clearance.clear_mesh(mesh, b, cuts, _mesh_top(mesh), portals, tile)
+	if textured:
+		var layout := tiler.dress(b, coord, portals, cuts, style == "flat")
+		_append_mesh(mesh, layout.details)
+	if out != null and mesh != out:
+		_append_mesh(out, mesh)
+	return mesh
+
+
+static func _mesh_top(mesh: RoadMeshBuilder.ChunkTriangles) -> float:
+	var top := -INF
+	for vertex: Vector3 in mesh.vertices:
+		top = maxf(top, vertex.y)
+	return top
+
+
+## Find the road cuts that could affect a building's entrance or facade pieces.
+static func road_cuts(b: Building, clearance: BuildingRoadClearance) -> Array[BuildingRoadClearance.Prism]:
+	var box := oriented_box(b.rings[0])
+	var style := roof_style_for(b, box)
+	var cuts := _road_cuts(b, box, style, clearance)
+	if not cuts.is_empty():
+		var mesh := RoadMeshBuilder.ChunkTriangles.new()
+		_extrude(b, mesh, [], box, style, true, true)
+		BuildingRoadClearance.extend_low_cuts(cuts, b, _mesh_top(mesh))
+	return cuts
+
+
+static func _road_cuts(b: Building, box: Dictionary, style: String,
+		clearance: BuildingRoadClearance) -> Array[BuildingRoadClearance.Prism]:
+	if clearance == null:
+		return []
+	return clearance.nearby(_extrusion_bounds(b, box, style))
 
 
 static func _extrusion_bounds(b: Building, box: Dictionary, style: String) -> AABB:
@@ -468,7 +531,7 @@ static func _append_mesh(out: RoadMeshBuilder.ChunkTriangles, source: RoadMeshBu
 
 
 static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings: Array,
-		box: Dictionary, style: String) -> void:
+		box: Dictionary, style: String, kit: bool, textured: bool) -> void:
 	if b.kind in CANOPY_KINDS:
 		_canopy(b, out)
 		return
@@ -478,16 +541,19 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 	var y1 := b.ground_y + b.height_m
 	var seed := seed_for(b.id)
 	var treatment := treatment_of(b.kind, b.height_m, b.material, seed)
-	var facade := b.facade if b.facade != null else _fallback_facade(b)
-	var wall_colour := facade.colour if facade.colour != Color.TRANSPARENT else _kind_color_for(b)
+	var facade := b.facade if b.facade != null else fallback_facade(b)
+	var wall_colour := facade_wall_colour(b, facade)
 	var profile: int = FACADE_STYLES.get(facade.style, treatment)
-	var facade_seed := seed if facade.style == "house" else float(posmod(facade.variant, 10007)) / 10007.0
-	if facade.colour != Color.TRANSPARENT:
-		facade_seed += FACADE_TINT_FLAG
-	var base_uv2 := Vector2(float(profile), facade_seed)
+	var base_uv2 := Vector2(float(profile), facade_wall_seed(b, facade))
+	var tile := FacadeTiler.wall_texture(facade) if textured else -1
+	if tile >= 0:
+		base_uv2.x = KIT_WALL_FLAG + tile
 	var roof_uv2 := Vector2(-1.0, seed)
 	var trim_uv2 := Vector2(TRIM_UV2, seed)
-	for ring in b.rings:
+	var kit_grid := profile >= FACADE_STYLES["brick_row"] and b.height_m > 0.0
+	var storey_scale := FacadeTiler.storey_count(b.height_m, b.levels) / b.height_m if kit_grid else 1.0
+	for ring_index: int in range(b.rings.size()):
+		var ring: PackedVector2Array = b.rings[ring_index]
 		var along := 0.0
 		for i in range(ring.size()):
 			var a := ring[i]
@@ -495,14 +561,19 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 			if a.distance_squared_to(c) < 1e-6:
 				continue
 			var d := c - a
+			var length := d.length()
 			var outward := Vector3(d.y, 0.0, -d.x).normalized()
+			var bays := maxi(1, FacadeTiler.bay_count(length)) if kit_grid else 0
+			var uv_scale := Vector2(bays / length if kit_grid else 1.0, storey_scale)
 			var uv2 := base_uv2
-			if b.shopfront and d.length() >= SHOPFRONT_MIN_WALL_M and treatment != TREATMENT_PLAIN:
+			if not textured and b.shopfront and length >= SHOPFRONT_MIN_WALL_M and treatment != TREATMENT_PLAIN:
 				uv2.x += SHOPFRONT_FLAG
-			if b.kind in APARTMENT_KINDS and b.height_m >= BALCONY_MIN_HEIGHT_M and d.length() >= BALCONY_MIN_WALL_M and ring == b.rings[0]:
+			# Kit-dressed buildings have no generated balconies, near or far: the slabs would cross
+			# the kit's windows up close, and the far extrusion must match what the kit shows.
+			if not kit and b.kind in APARTMENT_KINDS and b.height_m >= BALCONY_MIN_HEIGHT_M and d.length() >= BALCONY_MIN_WALL_M and ring_index == 0:
 				_balconies(a, c, outward, b.ground_y, b.height_m, wall.darkened(0.2), trim_uv2, out)
-			_wall(a, c, y0, y1, along, b.ground_y, outward, wall_colour, uv2, openings, out)
-			along += d.length()
+			_wall(a, c, y0, y1, along, b.ground_y, outward, wall_colour, uv2, openings, out, uv_scale)
+			along += float(bays) if kit_grid else length
 	for t in range(0, b.roof_triangles.size(), 3):
 		var p := b.roof_vertices[b.roof_triangles[t]]
 		var q := b.roof_vertices[b.roof_triangles[t + 1]]
@@ -517,16 +588,17 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 			_box(Vector3(c2.x, y1 + ROOF_BOX_HEIGHT_M * 0.5, c2.y), Vector3(4.0, ROOF_BOX_HEIGHT_M, 3.0), box["axis"], wall.darkened(0.3), trim_uv2, out)
 
 
-static func _wall(a: Vector2, b: Vector2, bottom: float, top: float, u0: float, ground: float, outward: Vector3, colour: Color, uv2: Vector2, openings: Array, out: RoadMeshBuilder.ChunkTriangles) -> void:
+static func _wall(a: Vector2, b: Vector2, bottom: float, top: float, u0: float, ground: float, outward: Vector3, colour: Color, uv2: Vector2, openings: Array,
+		out: RoadMeshBuilder.ChunkTriangles, uv_scale: Vector2 = Vector2.ONE) -> void:
 	var d := b - a
 	var length := d.length()
 	if openings.is_empty():
 		var p := Vector3(a.x, bottom, a.y)
 		var q := Vector3(b.x, bottom, b.y)
 		var up := Vector3.UP * (top - bottom)
-		var uv_p := Vector2(u0, bottom - ground)
-		var uv_q := Vector2(u0 + length, bottom - ground)
-		var uv_up := Vector2(0, top - bottom)
+		var uv_p := Vector2(u0, (bottom - ground) * uv_scale.y)
+		var uv_q := Vector2(u0 + length * uv_scale.x, uv_p.y)
+		var uv_up := Vector2(0, (top - bottom) * uv_scale.y)
 		out.add_triangle_uv(p, q, q + up, colour, uv_p, uv_q, uv_q + uv_up, uv2)
 		out.add_triangle_uv(p, q + up, p + up, colour, uv_p, uv_q + uv_up, uv_p + uv_up, uv2)
 		return
@@ -552,7 +624,7 @@ static func _wall(a: Vector2, b: Vector2, bottom: float, top: float, u0: float, 
 			for p: Vector2 in [piece[0], piece[i], piece[i + 1]]:
 				var q := a + d * p.x
 				vertices.append(Vector3(q.x, p.y, q.y))
-				uvs.append(Vector2(u0 + p.x * length, p.y - ground))
+				uvs.append(Vector2(u0 + p.x * length * uv_scale.x, (p.y - ground) * uv_scale.y))
 			var normal := (vertices[2] - vertices[0]).cross(vertices[1] - vertices[0])
 			if normal.dot(outward) >= 0.0:
 				out.add_triangle_uv(vertices[0], vertices[1], vertices[2], colour, uvs[0], uvs[1], uvs[2], uv2)
@@ -719,7 +791,17 @@ static func _tri_out(a: Vector3, b: Vector3, c: Vector3, color: Color, uv2: Vect
 	out.add_triangle_uv(a, b, c, color, Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y), uv2)
 
 
+## Shared facade shader, including the tile sets used by the runtime kit extrusion.
 static func material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = FACADE_SHADER
+	FacadeWindows.configure(m)
+	var textures: Array = FacadeTiler.CONFIG.data["wall_textures"]
+	var maps := ["albedo", "normal", "orm"]
+	for family: int in range(textures.size()):
+		for map: int in range(maps.size()):
+			if family == 1 and map != 0:
+				continue  # Pale brick uses the same normal and ORM as red brick.
+			var path := KitPieces.DIRECTORY + "textures/" + str(textures[family][map]) + ".png"
+			m.set_shader_parameter("kit_%s_%d" % [maps[map], family], load(path))
 	return m

@@ -225,6 +225,49 @@ func test_apartments_get_balconies_and_shops_get_shopfront_walls() -> void:
 	assert_int(shopfront_walls).is_equal(8)  # the shop's four walls, two triangles each
 
 
+func test_kit_dressed_apartments_have_no_balconies_near_or_far() -> void:
+	var flats := _box("w6.0", 20.0, 20.0, 8.0, 20.0, 0.0)  # 16 m walls
+	flats.kind = "apartments"
+	var plain := BuildingBuilder.build([flats])
+	var trims_plain := _tris_with(plain["lod0"][Vector2i(0, 0)], BuildingBuilder.TRIM_UV2)
+	var kit := BuildingBuilder.build([flats], {}, null, FacadeTiler.new([flats]))
+	var far: RoadMeshBuilder.ChunkTriangles = kit["lod0"][Vector2i(0, 0)]
+	var near: RoadMeshBuilder.ChunkTriangles = kit["facade_base"][Vector2i(0, 0)]
+	# The parapet stays; the 12-triangle balcony slabs (two per wall per storey) go.
+	assert_int(_tris_with(far, BuildingBuilder.TRIM_UV2)).is_less(trims_plain - 100)
+	assert_int(_tris_with(near, BuildingBuilder.TRIM_UV2)).is_equal(_tris_with(far, BuildingBuilder.TRIM_UV2))
+
+
+func test_kit_wall_tiles_share_near_and_far_mesh_attributes() -> void:
+	var b := _box("kit-brick", 5.0, 5.0, 4.5, 12.0, 0.0)
+	b.levels = 4.0
+	b.facade = BuildingBuilder.Facade.new()
+	b.facade.style = "brick_row"
+	var tiler := FacadeTiler.new([b])
+	var built := BuildingBuilder.build([b], {}, null, tiler)
+	var near: RoadMeshBuilder.ChunkTriangles = built["lod0"][Vector2i.ZERO]
+	var far: RoadMeshBuilder.ChunkTriangles = built["lod1"][Vector2i.ZERO]
+	assert_that(far.vertices).is_equal(near.vertices)
+	assert_that(far.uvs).is_equal(near.uvs)
+	assert_that(far.uv2s).is_equal(near.uv2s)
+	var walls := 0
+	for i: int in range(0, near.vertices.size(), 3):
+		var uv2 := near.uv2s[i]
+		if uv2.x < 0.0 or uv2.x >= FacadeWindows.PANE_FLAG:
+			continue
+		assert_int(int(uv2.x)).is_equal(BuildingBuilder.KIT_WALL_FLAG)
+		walls += 1
+		for j: int in range(i, i + 3):
+			var p := near.vertices[j]
+			var uv := near.uvs[j]
+			assert_float(uv.y).is_equal_approx(p.y / 3.0, 0.001)
+			if near.vertices[i].z == 0.5 and near.vertices[i + 1].z == 0.5 and near.vertices[i + 2].z == 0.5:
+				assert_float(uv.x).is_equal_approx((p.x - 0.5) * 4.0 / 9.0, 0.001)
+	assert_int(walls).is_equal(8)
+	var material := BuildingBuilder.material()
+	assert_str((material.get_shader_parameter("kit_albedo_0") as Texture2D).resource_path.get_file()).is_equal("T_RedBrick_BaseColor.png")
+
+
 func test_tagged_colour_and_material_win() -> void:
 	assert_object(BuildingBuilder.parse_colour("#aabbcc")).is_equal(Color.html("#aabbcc"))
 	assert_object(BuildingBuilder.parse_colour("red")).is_equal(BuildingBuilder.NAMED_COLOURS["red"])

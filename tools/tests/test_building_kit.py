@@ -39,11 +39,17 @@ def test_recipes_reference_receipted_exports():
 def test_manifest_matches_mesh_bounds_and_indices():
     pieces = json.loads((BUILT / "pieces.json").read_text())
     recipes = kit.read_recipes()
-    assert pieces.keys() == recipes.keys()
+    derived = {
+        name + kit.WINDOW_SUFFIX
+        for name, recipe in recipes.items()
+        if recipe["role"] in kit.WINDOW_ROLES
+    }
+    assert set(pieces) == recipes.keys() | derived
     assert {p.stem for p in BUILT.glob("*.glb")} == set(pieces)
     for name, piece in pieces.items():
-        assert piece["role"] == recipes[name]["role"]
-        assert piece["family"] == recipes[name]["family"]
+        original = name.removesuffix(kit.WINDOW_SUFFIX)
+        assert piece["role"] == recipes[original]["role"]
+        assert piece["family"] == recipes[original]["family"]
         doc, geometry = _read_glb(BUILT / f"{name}.glb")
         positions, materials, triangle_count = [], set(), 0
         for primitive in doc["meshes"][0]["primitives"]:
@@ -58,7 +64,11 @@ def test_manifest_matches_mesh_bounds_and_indices():
             triangle_count += doc["accessors"][primitive["indices"]]["count"] // 3
             materials.add(doc["materials"][primitive["material"]]["name"])
         x, y, z = zip(*positions, strict=True)
-        assert (min(x), min(y)) == pytest.approx((0, 0), abs=0.01), name
+        if name in derived:
+            assert piece["mount_width_m"] == pieces[original]["width_m"]
+            assert piece["mount_height_m"] == pieces[original]["height_m"]
+        else:
+            assert (min(x), min(y)) == pytest.approx((0, 0), abs=0.01), name
         assert (max(x) - min(x), max(y) - min(y), max(z) - min(z)) == pytest.approx(
             (piece["width_m"], piece["height_m"], piece["depth_m"]), abs=0.01
         ), name
@@ -99,3 +109,46 @@ def test_original_import_matches_shipped_kit(tmp_path):
         for path in rebuilt.rglob("*"):
             if path.is_file():
                 assert path.read_bytes() == (shipped / path.relative_to(rebuilt)).read_bytes()
+
+
+def _triangles(document: dict, geometry: bytes) -> dict[str, set]:
+    result = {}
+    for primitive in document["meshes"][0]["primitives"]:
+        mat = document["materials"][primitive["material"]]["name"]
+        accessor = document["accessors"][primitive["attributes"]["POSITION"]]
+        positions = [
+            kit.VEC3.unpack_from(geometry, i) for i in kit.vector_offsets(document, accessor)
+        ]
+        indices = kit._indices(document, geometry, primitive)
+        result[mat] = {
+            tuple(positions[i] for i in indices[start : start + 3])
+            for start in range(0, len(indices), 3)
+        }
+    return result
+
+
+def test_derived_windows_keep_glass_and_relief_without_the_flat_panel(tmp_path):
+    first, second = tmp_path / "first", tmp_path / "second"
+    kit.build(RAW, first, BUILT / "textures")
+    kit.build(RAW, second, BUILT / "textures")
+    for path in sorted(first.glob(f"*{kit.WINDOW_SUFFIX}.glb")):
+        assert path.read_bytes() == (second / path.name).read_bytes()
+        assert path.read_bytes() == (BUILT / path.name).read_bytes()
+        source = first / f"{path.stem.removesuffix(kit.WINDOW_SUFFIX)}.glb"
+        original = _triangles(*_read_glb(source))
+        opening = _triangles(*_read_glb(path))
+        assert opening.pop("MI_Glass") == original["MI_Glass"]
+        assert "MI_FakeInterior" not in opening
+        assert "MI_InteriorWall" not in opening
+        assert opening
+        for material, faces in opening.items():
+            assert faces <= original[material]
+            if material in kit.PANEL_MATERIALS:
+                assert not any(all(abs(v[2]) < kit.PLANE_EPSILON_M for v in face) for face in faces)
+        flat_panel = {
+            face
+            for material in kit.PANEL_MATERIALS & original.keys()
+            for face in original[material]
+            if all(abs(v[2]) < kit.PLANE_EPSILON_M for v in face)
+        }
+        assert flat_panel, path.name

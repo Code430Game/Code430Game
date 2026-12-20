@@ -165,6 +165,7 @@ var _bumps: bool = false
 var _last_vy: float = 0.0
 const BUMP_THRESHOLD_MPS2 := 90.0
 var _spawn_override: Vector3 = Vector3.INF
+var _prewarm_facades: bool = false
 var _pack_id: String = ""  # --pack=<id>; resolved against Settings.map_pack and PACK_ID at load
 var _packs_pinned: PackedStringArray = PackedStringArray()  # --packs=id,id: the enabled non-map set for this run
 var _lap: LapTimer  # laps across the pack's start line (add-proving-ground), local to this player
@@ -198,6 +199,14 @@ func _ready() -> void:
 	# its nodes exist), then the command line's, which win.
 	_parse_args(extra_args)
 	_parse_args(OS.get_cmdline_user_args())
+	# --pack=<id> wins, then the saved map_pack setting, then the Ottawa default.
+	if _pack_id.is_empty():
+		_pack_id = Settings.map_pack if not Settings.map_pack.is_empty() else PACK_ID
+	if _prewarm_facades:
+		set_process(false)
+		set_physics_process(false)
+		_prewarm_facade_cache()
+		return
 	_reset_ring = HoldRing.new()
 	_reset_ring.name = "ResetRing"
 	_reset_ring.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -234,10 +243,7 @@ func _ready() -> void:
 	Session.joined.connect(_on_joined)
 	Session.refused.connect(func(reason: String) -> void: _pause_menu.set_status("join refused: " + reason); _set_mirror(false))
 	Session.session_ended.connect(func() -> void: _pause_menu.set_status("offline"); _set_mirror(false); _begin_play_log())
-	# --pack=<id> wins, then the saved map_pack setting, then the Ottawa default. The loader
-	# discovered every pack at start; --packs=id,id pins the non-map set for this run.
-	if _pack_id == "":
-		_pack_id = Settings.map_pack if Settings.map_pack != "" else PACK_ID
+	# The loader discovered every pack at start; --packs=id,id pins the non-map set for this run.
 	if not _packs_pinned.is_empty():
 		PackLoader.pin(_packs_pinned)
 	PackLoader.set_active_map(_pack_id)
@@ -251,6 +257,30 @@ func _ready() -> void:
 	add_child(_loading)
 	_load_and_start(dir)  # on into the map once it has loaded, frames from now
 
+
+
+## Warm the selected map's cache without running the testbed or starting the benchmark.
+func _prewarm_facade_cache() -> void:
+	if DisplayServer.get_name() != "headless":
+		push_error("Facade prewarm requires --headless before the -- separator")
+		get_tree().quit(2)
+		return
+	PackLoader.set_active_map(_pack_id)
+	var dirs := PackLoader.district_dirs(_pack_id)
+	var pack := MapPack.new()
+	var start := Time.get_ticks_usec()
+	if dirs.is_empty() or not await _load_pack(pack, dirs):
+		push_error("Facade prewarm: could not load %s" % _pack_id)
+		get_tree().quit(1)
+		return
+	var loaded := Time.get_ticks_usec()
+	var counts := pack.prewarm_facades()
+	var elapsed := Time.get_ticks_usec() - start
+	print("facade prewarm: %s, %d chunks, %d hits, %d written, %d failed, %.2f s total (%.2f s map, %.2f s cache)" % [
+		_pack_id, pack.facade_bounds.size(), counts["hits"], counts["misses"], counts["failed"],
+		elapsed / 1000000.0, (loaded - start) / 1000000.0, (elapsed + start - loaded) / 1000000.0])
+	print("facade prewarm source: %s %s" % [pack.manifest["version"], pack.pack_dir])
+	get_tree().quit(0 if counts["failed"] == 0 else 1)
 
 
 ## Loads the map under the loading screen, then builds everything on it. Runs from _ready and
@@ -313,6 +343,7 @@ func _load_and_start(dir: String) -> void:
 			spawn_edge = hit["edge"]
 			spawn_distance = RoadGeometry.length_xz(spawn_edge.polyline.slice(0, int(hit["segment"]) + 1)) + float(hit["t"]) if hit.has("t") else 0.0
 	await _loading_step(0.86, "Building where you start...")
+	FacadeTiler.warm_assets()  # first use of a cached batch needs no asset import while driving
 	var t_ring := Time.get_ticks_msec()
 	var ring := _streamer.build_now(spawn.origin)
 	var start_door: InteriorDoors.Door = _start_door()
@@ -440,6 +471,7 @@ func _load_and_start(dir: String) -> void:
 func _load_pack(pack: MapPack, dirs: PackedStringArray) -> bool:
 	SurfaceDetail.preset()  # the graphics preset, read here: the thread may not reach Settings
 	VegetationBuilder.read_preset()
+	FacadeTiler.read_preset()
 	if DisplayServer.get_name() == "headless":
 		# The headless renderer isn't thread-safe (see ChunkStreamer.threaded): tests load the map
 		# on the main thread, so building materials and meshes never races the rest of the tree.
@@ -580,7 +612,8 @@ func _setup_day_night() -> void:
 		_day_night.config["day_minutes"] = _day_minutes
 	add_child(_day_night)
 	_day_night.setup($Sun as DirectionalLight3D, ($WorldEnvironment as WorldEnvironment).environment)
-	_day_night.register_shader(_pack.building_material as ShaderMaterial)
+	_day_night.register_shader(_pack.building_material as ShaderMaterial, true)
+	_day_night.register_shader(KitPieces.glass_material(), true)
 	_day_night.register_emissive(VehicleMesh.light_material(), VehicleMesh.LIGHT_NIGHT_ENERGY)
 	_day_night.register_emissive(VehicleMesh.tail_material(), VehicleMesh.LIGHT_NIGHT_ENERGY * 0.6)
 	if _traffic != null and _traffic.tail_material != null:
@@ -1758,7 +1791,9 @@ func _bench_elapsed_hud(delta: float) -> void:
 
 func _parse_args(args: PackedStringArray) -> void:
 	for arg: String in args:
-		if arg.begins_with("--benchmark="):
+		if arg == "--prewarm-facades":
+			_prewarm_facades = true
+		elif arg.begins_with("--benchmark="):
 			_bench_seconds = float(arg.get_slice("=", 1))
 		elif arg == "--autodrive":
 			_autodrive = true
@@ -2336,6 +2371,11 @@ func _print_benchmark() -> void:
 		if _lap_label != null:
 			print("benchmark: lap %s (on loop %s)" % [_lap.readout(), _lap.visible])
 		print("benchmark: streamer cost add max %.1f ms (ema %.2f), shapes max %.1f ms (ema %.2f), frames over 8 ms %d" % [_streamer.profile["add_max_ms"], _streamer.profile["add_ema_ms"], _streamer.profile["shape_max_ms"], _streamer.profile["shape_ema_ms"], _streamer.profile["slow_frames"]])
+		var facade: Dictionary = _streamer.facade_profile
+		print("benchmark: facade cache hits %d misses %d, attach max %.2f ms, worker tiling max %.2f ms, attach frames over budget %d" % [
+			facade["hits"], facade["misses"], facade["attach_max_ms"], facade["tiling_max_ms"], facade["attach_over_budget"]])
+		print("benchmark: facade slowest part %.2f ms (%s), slowest swap to kit %.2f ms" % [
+			facade["part_max_ms"], facade["part_max_name"], facade["show_max_ms"]])
 
 
 const AUTODRIVE_LOOKAHEAD_M := 14.0

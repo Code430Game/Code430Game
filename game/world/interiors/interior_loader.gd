@@ -25,7 +25,7 @@ func enter(player: Player, door: InteriorDoors.Door) -> bool:
 	if not is_inside_tree() or not is_instance_valid(player) or not player.is_node_ready():
 		return false
 	var cfg: Dictionary = CONFIG.data["room"]
-	_room = BackRoom.build(door.height_scale)
+	_room = BackRoom.build(door.height_scale, door.kit_visual)
 	var roof_y := _lowest_ground_y - float(cfg["depth_below_ground_m"])
 	_room.position = Vector3(door.position.x,
 		roof_y - _room.bounds.end.y - float(cfg["shell_thickness_m"]), door.position.z)

@@ -98,6 +98,22 @@
       "MI_Trim"
     ]
   },
+  "Brick_Inset_Window_Opening": {
+    "role": "window_wide",
+    "family": "brick_pale",
+    "width_m": 2.451813,
+    "height_m": 1.550927,
+    "depth_m": 0.374285,
+    "triangles": 354,
+    "materials": [
+      "MI_Glass",
+      "MI_RedBrick_Pale",
+      "MI_Trim"
+    ],
+    "geometry_sha256": "65c279304965c8a0ec2b3c21583e1563e3c9fdf2ba281af78b0beb1a957cc53d",
+    "mount_width_m": 4.0,
+    "mount_height_m": 3.0
+  },
   "Brick_Plain_3_noWear": {
     "role": "wall",
     "family": "brick",
@@ -164,6 +180,22 @@
       "MI_Trim_MetalConcrete"
     ]
   },
+  "Brick_Window_CurvedDouble_Opening": {
+    "role": "window_wide",
+    "family": "brick_pale",
+    "width_m": 2.456123,
+    "height_m": 2.065036,
+    "depth_m": 0.260507,
+    "triangles": 1063,
+    "materials": [
+      "MI_Glass",
+      "MI_RedBrick_Pale",
+      "MI_Trim_MetalConcrete"
+    ],
+    "geometry_sha256": "567730982e97ad47d0fd35633f4288cdbc86158287b7c588831b9128ed2c9584",
+    "mount_width_m": 4.0,
+    "mount_height_m": 3.0
+  },
   "Brick_Window_Square_Single": {
     "role": "window",
     "family": "brick_pale",
@@ -178,6 +210,21 @@
       "MI_RedBrick_Pale",
       "MI_Trim"
     ]
+  },
+  "Brick_Window_Square_Single_Opening": {
+    "role": "window",
+    "family": "brick_pale",
+    "width_m": 0.709761,
+    "height_m": 1.507656,
+    "depth_m": 0.271008,
+    "triangles": 138,
+    "materials": [
+      "MI_Glass",
+      "MI_Trim"
+    ],
+    "geometry_sha256": "8aef57caf819892fcd6dab3298fe91e8ef8d194d977771e5d347e6541c4f3000",
+    "mount_width_m": 2.0,
+    "mount_height_m": 3.0
   },
   "Brick_Window_Trim": {
     "role": "window",
@@ -194,6 +241,22 @@
       "MI_Trim"
     ]
   },
+  "Brick_Window_Trim_Opening": {
+    "role": "window",
+    "family": "brick",
+    "width_m": 1.442961,
+    "height_m": 2.853558,
+    "depth_m": 0.303955,
+    "triangles": 596,
+    "materials": [
+      "MI_Glass",
+      "MI_RedBrick",
+      "MI_Trim"
+    ],
+    "geometry_sha256": "526a4af2c9821f89b93e7c7e38749636bda7bc9cb33fa8e12f5d6e7377ed7ead",
+    "mount_width_m": 2.0,
+    "mount_height_m": 3.0
+  },
   "Brick_Window_Trim_Single": {
     "role": "window",
     "family": "brick",
@@ -208,6 +271,22 @@
       "MI_RedBrick",
       "MI_Trim"
     ]
+  },
+  "Brick_Window_Trim_Single_Opening": {
+    "role": "window",
+    "family": "brick",
+    "width_m": 1.47453,
+    "height_m": 1.911307,
+    "depth_m": 0.276862,
+    "triangles": 308,
+    "materials": [
+      "MI_Glass",
+      "MI_RedBrick",
+      "MI_Trim"
+    ],
+    "geometry_sha256": "57b6ba88f94eaeff2cd54618b0965d64086b0ec9d5b674be17b2f5ce3c6c9a09",
+    "mount_width_m": 2.0,
+    "mount_height_m": 3.0
   },
   "Cornice_Brick_90Angle_L": {
     "role": "cornice_corner",
@@ -396,6 +475,21 @@
       "MI_Trim_MetalConcrete"
     ]
   },
+  "Metal_FullWindow_Opening": {
+    "role": "window",
+    "family": "metal",
+    "width_m": 2.0,
+    "height_m": 3.0,
+    "depth_m": 0.231097,
+    "triangles": 184,
+    "materials": [
+      "MI_Glass",
+      "MI_Trim_MetalConcrete"
+    ],
+    "geometry_sha256": "0a678e9f6c572dbb8ae5c065f635258848aa6bd25dceba55cb719022438975ce",
+    "mount_width_m": 2.0,
+    "mount_height_m": 3.0
+  },
   "Metal_Plain_3": {
     "role": "wall",
     "family": "metal",
@@ -422,6 +516,22 @@
       "MI_RedBrick",
       "MI_Trim_MetalConcrete"
     ]
+  },
+  "Metal_Window_Opening": {
+    "role": "window_wide",
+    "family": "metal",
+    "width_m": 3.0,
+    "height_m": 2.85236,
+    "depth_m": 0.223902,
+    "triangles": 524,
+    "materials": [
+      "MI_Glass",
+      "MI_RedBrick",
+      "MI_Trim_MetalConcrete"
+    ],
+    "geometry_sha256": "e29d86ad3187c4d296a0ae502b4435543783aa75bcc8a3bcb09824ced8356a3c",
+    "mount_width_m": 4.0,
+    "mount_height_m": 3.00059
   },
   "Roof_2x2": {
     "role": "roof_flat",
@@ -581,5 +691,21 @@
       "MI_Trim",
       "MI_Trim_Dark"
     ]
+  },
+  "Trim_Window_Opening": {
+    "role": "window",
+    "family": "trim",
+    "width_m": 1.2,
+    "height_m": 1.277865,
+    "depth_m": 0.239749,
+    "triangles": 490,
+    "materials": [
+      "MI_Glass",
+      "MI_Trim",
+      "MI_Trim_Dark"
+    ],
+    "geometry_sha256": "1a41ae97829fb010d20110ae5e276741a36e14f2dc6d90d546e8259d10e8732a",
+    "mount_width_m": 2.0,
+    "mount_height_m": 3.0
   }
 }

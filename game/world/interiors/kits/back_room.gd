@@ -16,7 +16,7 @@ var _light_cfg: Dictionary
 
 
 ## Builds a back room ready to add to the world.
-static func build(door_height_scale: float = 1.0) -> BackRoom:
+static func build(door_height_scale: float = 1.0, kit_visual: FacadeTiler.DoorAssembly = null) -> BackRoom:
 	var cfg: Dictionary = CONFIG.data["room"]
 	var room := BackRoom.new()
 	room.name = "BackRoom"
@@ -54,7 +54,9 @@ static func build(door_height_scale: float = 1.0) -> BackRoom:
 	for prop: Dictionary in cfg["furnishings"]:
 		room._box(str(prop["name"]), _vector(prop["center_m"]), _vector(prop["size_m"]),
 			materials[str(prop["material"])], detail_range)
-	var exit_door := InteriorDoorMesh.build(Vector3.BACK * half.z, room.exit_facing, door_height_scale)
+	var exit_foot := Vector3.BACK * half.z
+	var exit_door := kit_visual.place_inside(exit_foot, room.exit_facing, size.y) if kit_visual != null \
+		else InteriorDoorMesh.build(exit_foot, room.exit_facing, door_height_scale)
 	exit_door.name = "ExitDoor"
 	room.add_child(exit_door)
 	room.exit_position = exit_door.position

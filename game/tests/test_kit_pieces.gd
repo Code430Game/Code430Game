@@ -20,10 +20,13 @@ const TOLERANCE_M := 0.01
 
 func test_every_piece_loads_with_its_measured_dimensions_and_materials() -> void:
 	var entries: Dictionary = KitPieces.MANIFEST.data
-	assert_int(KitPieces.names().size()).is_equal(entries.size()).is_greater(0)
+	var source_count := 0
 	var materials: Dictionary[String, Material] = {}
 	for piece_name: String in entries:
 		var entry: Dictionary = entries[piece_name]
+		var opening := entry.has("mount_width_m")
+		if not opening:
+			source_count += 1
 		var piece := KitPieces.get_piece(piece_name)
 		assert_object(piece).override_failure_message(piece_name).is_not_null()
 		if piece == null:
@@ -33,9 +36,14 @@ func test_every_piece_loads_with_its_measured_dimensions_and_materials() -> void
 		assert_int(mesh.get_surface_count()).override_failure_message(piece_name).is_greater(0)
 		var bounds := mesh.get_aabb()
 		assert_vector(bounds.size).override_failure_message(piece_name).is_equal_approx(
-			piece.dims, Vector3.ONE * TOLERANCE_M)
-		assert_float(bounds.position.x).is_equal_approx(0.0, TOLERANCE_M)
-		assert_float(bounds.position.y).is_equal_approx(0.0, TOLERANCE_M)
+			Vector3(entry["width_m"], entry["height_m"], entry["depth_m"]), Vector3.ONE * TOLERANCE_M)
+		if opening:
+			assert_float(piece.dims.x).is_equal_approx(float(entry["mount_width_m"]), TOLERANCE_M)
+			assert_float(piece.dims.y).is_equal_approx(float(entry["mount_height_m"]), TOLERANCE_M)
+			assert_bool(piece.glass_faces.is_empty()).is_false()
+		else:
+			assert_float(bounds.position.x).is_equal_approx(0.0, TOLERANCE_M)
+			assert_float(bounds.position.y).is_equal_approx(0.0, TOLERANCE_M)
 		var width: float = WIDTH_EXCEPTIONS.get(piece_name, 2.0 if piece.dims.x < 3.0 else 4.0)
 		assert_float(piece.dims.x).override_failure_message(piece_name).is_equal_approx(width, TOLERANCE_M)
 
@@ -54,9 +62,20 @@ func test_every_piece_loads_with_its_measured_dimensions_and_materials() -> void
 			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 			@warning_ignore("integer_division")
 			triangle_count += indices.size() / 3
+		var runtime_materials := PackedStringArray()
+		for source: String in entry["materials"]:
+			var material_name := source
+			if source in KitPieces.GLASS_SOURCES:
+				material_name = KitPieces.glass_material().resource_name
+			elif source == KitPieces.TRIM_SOURCE:
+				material_name = KitPieces.TRIM_MATERIAL
+			if not runtime_materials.has(material_name):
+				runtime_materials.append(material_name)
 		piece_materials.sort()
-		assert_array(Array(piece_materials)).override_failure_message(piece_name).is_equal(entry["materials"])
+		runtime_materials.sort()
+		assert_array(Array(piece_materials)).override_failure_message(piece_name).is_equal(Array(runtime_materials))
 		assert_int(triangle_count).override_failure_message(piece_name).is_equal(int(entry["triangles"]))
+	assert_int(KitPieces.names().size()).is_equal(source_count).is_greater(0)
 
 
 func test_family_and_role_lookups_return_the_named_parts() -> void:

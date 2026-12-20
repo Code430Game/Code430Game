@@ -64,6 +64,13 @@ func test_vacant_bay_uses_the_entrance_only_within_its_wall_span() -> void:
 	doors.setup(pack)
 	assert_vector(doors.doors[0].position).is_equal_approx(near, Vector3.ONE * EPSILON)
 
+	pack.facade_entrances[building.id] = _pack.facade_entrance(_shop)
+	doors.setup(pack)
+	var facade_visuals := auto_free(Node3D.new()) as Node3D
+	doors.add_meshes(facade_visuals)
+	assert_int(facade_visuals.get_child_count()).is_equal(0)
+	assert_object(doors.nearest(doors.doors[0].standing_point, doors.reach_m)).is_same(doors.doors[0])
+
 	var far := mid + direction * face.width_m
 	entrance.point = Vector2(far.x, far.z)
 	doors.setup(pack)
@@ -288,14 +295,16 @@ func test_enter_then_leave_returns_the_player_to_the_street() -> void:
 	assert_bool(loader.is_inside()).is_true()
 	assert_object(loader.current_door()).is_same(door)
 	var room := loader.get_child(0) as BackRoom
-	var street_visual: Node3D = door_world.get_child(0)
 	var exit_visual: Node3D = room.get_node("ExitDoor")
 	assert_vector(exit_visual.basis.z).is_equal(room.exit_facing)
-	for street_part: MeshInstance3D in street_visual.get_children():
-		var exit_part: MeshInstance3D = exit_visual.get_node(str(street_part.name))
-		var street_bounds := street_part.global_transform * street_part.get_aabb()
-		var exit_bounds := exit_part.global_transform * exit_part.get_aabb()
-		assert_vector(exit_bounds.size).is_equal_approx(street_bounds.size, Vector3.ONE * EPSILON)
+	assert_object(door.kit_visual).is_not_null()
+	assert_int(door_world.get_child_count()).is_equal(0)
+	assert_int(exit_visual.get_child_count()).is_equal(door.kit_visual.pieces.size())
+	for part: MeshInstance3D in exit_visual.get_children():
+		assert_bool(door.kit_visual.pieces.has(part.name)).is_true()
+		assert_object(part.mesh).is_same(KitPieces.get_piece(part.name).mesh)
+		var room_bounds: AABB = exit_visual.transform * part.transform * part.get_aabb()
+		assert_bool(room_bounds.end.y <= room.bounds.end.y + EPSILON).is_true()
 	assert_vector(player.global_position).is_equal_approx(room.to_global(room.spawn_point), Vector3.ONE * EPSILON)
 	assert_float((-body.global_basis.z).dot(room.exit_facing)).is_greater(0.999)
 	var cfg: Dictionary = BackRoom.CONFIG.data["room"]

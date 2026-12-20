@@ -28,6 +28,20 @@ def test_the_log_parser_reads_every_benchmark_line():
     assert r["first_playable_ms"] == 1450
 
 
+def test_the_log_parser_reads_facade_work_counters():
+    result = deck_bench.parse_log(
+        "benchmark: facade cache hits 12 misses 1, attach max 1.48 ms, "
+        "worker tiling max 93.25 ms, attach frames over budget 2"
+    )
+    assert result == {
+        "facade_cache_hits": 12,
+        "facade_cache_misses": 1,
+        "facade_attach_max_ms": 1.48,
+        "facade_worker_tiling_max_ms": 93.25,
+        "facade_attach_over_budget": 2,
+    }
+
+
 def test_a_log_without_benchmark_lines_parses_empty():
     assert deck_bench.parse_log("ERROR: crashed before the benchmark\n") == {}
 
@@ -70,16 +84,17 @@ def test_the_task_note_goes_under_its_task_without_ticking_it(tmp_path):
         "  - an earlier note\n"
         "- [ ] 2.2 Human tries it\n"
     )
-    note = deck_bench.task_note(
-        [_group("main", 5.71), _group("change/x", 6.10)], today=date(2026, 10, 7)
-    )
+    main = {**_group("main", 5.71), "prewarmed": False}
+    branch = {**_group("change/x", 6.10), "prewarmed": True}
+    note = deck_bench.task_note([main, branch], today=date(2026, 10, 7))
     deck_bench.append_task_note(tasks, "2.1", note)
     lines = tasks.read_text().splitlines()
     assert lines[1] == "- [ ] 2.1 Deck benchmark on the usual route: no change"  # not ticked
     assert lines[2] == "  - an earlier note"
     assert lines[3].startswith("  - 2026-10-07 Deck benchmark")
     assert "main abcdef1: render cpu 2.05 / gpu 5.71 ms measured" in lines[3]
-    assert "change/x abcdef1" in lines[3]
+    assert "facade prewarm skipped; change/x abcdef1" in lines[3]
+    assert lines[3].endswith("facade prewarm ran.")
     assert lines[4] == "- [ ] 2.2 Human tries it"
 
 
@@ -108,6 +123,10 @@ esac
 case "$cmd" in
   true) exit 0 ;;
   pgrep*) [ "$STUB_MODE" = running ] && { echo 4242; exit 0; }; exit 1 ;;
+  *--prewarm-facades*)
+    pack="${cmd##*--pack=}"
+    echo "facade prewarm: $pack, 26 chunks, 0 hits, 26 written, 0 failed, 2.00 s total"
+    exit 0 ;;
   systemd-run*) echo "Running as unit"; exit 0 ;;
   "systemctl --user is-active"*) echo inactive; exit 3 ;;
   cat\ /tmp/*) cat "$STUB_SAMPLE"; exit 0 ;;
@@ -154,12 +173,30 @@ def test_the_script_benchmarks_and_reports_without_deploying(tmp_path):
     runs = [line for line in sent.splitlines() if line.startswith("systemd-run")]
     assert len(runs) == 2
     assert "--setenv=DISPLAY=:0" in runs[0] and "stdbuf -oL -eL" in runs[0]
-    assert "-- --benchmark=20 --autodrive --preset=deck --wanted=3" in runs[0]
+    assert (
+        "-- --benchmark=20 --autodrive --preset=deck --pack=code430.ottawa-centretown --wanted=3"
+        in runs[0]
+    )
+    assert sent.count("--prewarm-facades") == 1
+    assert sent.index("--prewarm-facades") < sent.index("systemd-run")
     (out,) = (tmp_path / "out").iterdir()
     (group,) = out.iterdir()
     meta = json.loads((group / "meta.json").read_text())
     assert meta["ref"] == "working-tree" and meta["flags"].endswith("--wanted=3")
+    assert meta["prewarmed"] is True
     assert sorted(p.name for p in group.glob("run-*.log")) == ["run-1.log", "run-2.log"]
+
+
+def test_prewarm_uses_the_route_pack_and_can_be_disabled(tmp_path):
+    proc, log = _run_script(tmp_path, "ok", "--no-deploy", "--runs", "1", "--route", "loop")
+    assert proc.returncode == 0, proc.stderr
+    assert "facade prewarm: code430.proving-ground" in proc.stdout
+    assert "--prewarm-facades --preset=deck --pack=code430.proving-ground" in log.read_text()
+    proc, log = _run_script(tmp_path, "ok", "--no-deploy", "--runs", "1", "--no-prewarm")
+    assert proc.returncode == 0, proc.stderr
+    assert log.read_text().count("--prewarm-facades") == 1  # only the first invocation
+    metadata = [json.loads(path.read_text()) for path in (tmp_path / "out").glob("*/*/meta.json")]
+    assert any(meta["prewarmed"] is False for meta in metadata)
 
 
 def test_the_script_refuses_while_the_game_runs(tmp_path):

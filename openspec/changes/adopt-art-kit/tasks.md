@@ -26,6 +26,45 @@ is its own PR, proving ground first, then the Ottawa packs.
 - [x] 4.1 Facade style per building from OSM, with authored overrides, district counts, legacy pack fallback, batched shader treatments and street-aware inference for low untyped buildings. The regenerated proving ground has 2,518 buildings (brick_row 209, stone_heritage 0, apartment_block 104, office_glass 3, office_precast 315, institutional 3, industrial 15, house 1,869) from use 2,517 and place 1 (tag 0, override 0, default 0).
 - [x] 4.2 Imported 47 Downtown City MegaKit Standard pieces across all 16 roles (11 brick, 8 pale brick, 14 metal, 14 trim), adding 13.3 MiB with shared 1024 px base color, normal and ORM textures.
 - [ ] 4.3 Facade tiling for everything but houses: bays and floors per wall, corner pieces, doors and shopfronts on the reserved spans, cornices and roofs; pieces batched per chunk (MultiMesh per piece or merged); LOD1 stays the generated extrusion; proving ground screenshots and Deck benchmark, then the Ottawa packs re-exported, downtown screenshots and Deck benchmark
+  - 2026-12-19, part 1: implemented runtime kit facades and the style lineup, with headless
+    checks for the proving-ground entrances, geometry, and batch budget. Proving-ground and
+    Ottawa visual and Deck checks, plus the Ottawa re-export, are pending.
+  - 2026-12-19, part 1 follow-up: kit and split-wall layouts stream per chunk and are cached
+    for re-entry. Kit and generated windows share opaque day and night looks, shops have their
+    own lighting flag, and style palettes tint trim without new batches. Headless checks
+    cover the handoff, cache reuse and material setup.
+  - 2026-12-19, part 1 follow-up 2: added disk-backed kit layouts, split wall uploads,
+    headless prewarming after Deck deploy and before benchmark runs, and per-run facade
+    timing counters. Headless checks cover cache round-trips, invalidation, serialized
+    misses, attachment across frames, and proving-ground prewarm coverage.
+  - 2026-12-19, Deck benchmark (deck preset, medians of 3, against main 5002b75 in the same
+    session, layouts prewarmed): proving-ground loop avg 13.95 -> 14.56 ms, p99 30.6 -> 31.7 ms,
+    GPU 11.74 -> 12.20 ms, first play 3.3 -> 3.8 s. Centretown avg 18.69 -> 19.14 ms, p99
+    38.7 -> 41.6 ms (a later session: 39.6 -> 46.7 ms), GPU 5.51 -> 6.04 ms, first play 5.3 ->
+    6.6 s. Every facade chunk came from the cache; facade attachment ran over its 2 ms budget on
+    1 to 4 frames per Centretown run (slowest single part 3 to 8 ms, small cornice batches and
+    wall uploads, not the large window batches; splitting large batches was tried and did not
+    help). The Centretown p99 gap is left for part 2 with a frame-time trace. Prewarm on the
+    Deck: Centretown 332 chunks in 60 s once per build.
+  - [x] 4.3b Wall rework from the 2026-12-19 Deck play test (design: "Wall rework"): kit-textured
+    tiled walls on the extrusion near and far, window-only pieces derived from the kit panels
+    and placed on top, generated storefronts with large glazing on shop frontages, stretched
+    corners and cornices on short walls, the cell cap limited to optional dressing; tests,
+    proving-ground and Centretown screenshots, Deck benchmark
+    - Implemented permanent kit wall surfaces and matching glass projections, window-only
+      kit meshes, generated storefronts with fascia-mounted signs, and optional-only
+      batch limits. The layout cache stores the permanent surfaces and relief batches.
+  - [x] 4.3c Daytime windows: sky reflection and some curtains or blinds visible by day. The
+    reflection streak follows the view's reflected ray and glints toward the sun (human,
+    2026-12-19: a fixed streak looked cheap). Human Deck play test 2026-12-19: wall wrap and
+    storefront placement much better. Deck benchmark (Centretown, deck preset, medians of 3,
+    against main 6532c84, shipped packs): avg 19.14 -> 19.50 ms, p99 45.9 -> 49.7 ms (main was
+    noisier this session), GPU 5.80 -> 6.16 ms, first play 5.3 -> 6.4 s; facade attachment never
+    over budget (max 1.8 ms, 186 to 192 cache hits per run)
+  - [ ] 4.3d Centretown, Glebe and Hintonburg re-exported with OSM entrances and facade styles
+    before the next Deck play test
+  - [x] 4.3e Address PR #423 review findings with regression coverage for courtyard panes,
+    party-wall and road-cut heights, textured cut tint, cache staging and storefront sign clearance.
 - [ ] 4.4 Houses from kit-style pieces on the house hints (`update-houses-and-yards` 2.1 to 2.3 build on this): door on the hint's front wall, porch, windows by storey; Glebe and Sandy Hill screenshots; Deck benchmark
 - [ ] 4.4a Yards in the kit's style (human, 2026-12-10: "maybe we look at how we can update the yards with these packs"): the yard builder's fences, hedges, shrubs and door paths take kit pieces where a kit has them (Downtown City MegaKit fences and street pieces; bushes from the nature kit of stage 3), keeping today's yard polygons, collision and one draw per chunk; proving ground and Glebe screenshots
 - [ ] 4.5 Roads, sidewalks and terrain restyled to the kit palette; screenshots

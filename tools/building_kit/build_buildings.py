@@ -24,6 +24,11 @@ RAW = Path("art/quaternius/downtown_city")
 BUILT = Path("game/assets/buildings/kit")
 TEXTURE_SIZE = 1024
 VEC3 = struct.Struct("<3f")
+WINDOW_SUFFIX = "_Opening"
+WINDOW_ROLES = {"window", "window_wide"}
+PANEL_MATERIALS = {"MI_RedBrick", "MI_RedBrick_Pale", "MI_Trim", "MI_Trim_MetalConcrete"}
+WINDOW_REVEAL_MARGIN_M = 0.55
+PLANE_EPSILON_M = 0.0001
 PALE_TEXTURE = "T_RedBrick_Pale_BaseColor.png"
 PALE_SOURCE = "T_RedBrick_BaseColor.png"
 # The Standard glTFs omit the source project's material variants and interior shaders.
@@ -205,6 +210,124 @@ def _configure_materials(document: dict) -> set[str]:
     return used
 
 
+def _indices(document: dict, geometry: bytes, primitive: dict) -> tuple[int, ...]:
+    accessor = document["accessors"][primitive["indices"]]
+    view = document["bufferViews"][accessor["bufferView"]]
+    offset = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+    kind = {5123: "H", 5125: "I"}[accessor["componentType"]]
+    return struct.unpack_from(f"<{accessor['count']}{kind}", geometry, offset)
+
+
+def _window_primitives(document: dict, geometry: bytes) -> Iterator[tuple[dict, list[int]]]:
+    """Extract glass and relief inside the opening, excluding the panel's flat skin."""
+    surfaces = []
+    glass = []
+    for primitive in document["meshes"][0]["primitives"]:
+        name = document["materials"][primitive["material"]]["name"]
+        if name in {"MI_InteriorWall", "MI_FakeInterior"}:
+            continue
+        accessor = document["accessors"][primitive["attributes"]["POSITION"]]
+        points = [VEC3.unpack_from(geometry, i) for i in vector_offsets(document, accessor)]
+        indices = _indices(document, geometry, primitive)
+        if name == "MI_Glass":
+            glass.extend(points[i] for i in indices)
+        surfaces.append((primitive, name, points, indices))
+    low, high = _bounds(iter(glass))
+    for primitive, name, points, indices in surfaces:
+        if name == "MI_Glass":
+            yield primitive, list(indices)
+            continue
+        keep = []
+        for triangle in zip(indices[::3], indices[1::3], indices[2::3], strict=True):
+            corners = [points[i] for i in triangle]
+            if any(
+                not low[axis] - WINDOW_REVEAL_MARGIN_M
+                <= v[axis]
+                <= high[axis] + WINDOW_REVEAL_MARGIN_M
+                for v in corners
+                for axis in (0, 1)
+            ):
+                continue
+            if name in PANEL_MATERIALS and all(abs(v[2]) < PLANE_EPSILON_M for v in corners):
+                continue
+            keep.extend(triangle)
+        if keep:
+            yield primitive, keep
+
+
+def _write_window(output: Path, name: str, document: dict, geometry: bytes, entry: dict) -> dict:
+    """Repack referenced vertices only, retaining the source panel's mounting dimensions."""
+    from copy import deepcopy
+
+    window = deepcopy(document)
+    window["accessors"] = []
+    window["bufferViews"] = []
+    buffer = bytearray()
+
+    def append(data: bytes, accessor: dict, count: int) -> int:
+        buffer.extend(b"\0" * (-len(buffer) % 4))
+        view = len(window["bufferViews"])
+        window["bufferViews"].append(
+            {"buffer": 0, "byteOffset": len(buffer), "byteLength": len(data)}
+        )
+        buffer.extend(data)
+        index = len(window["accessors"])
+        window["accessors"].append(
+            {**accessor, "bufferView": view, "byteOffset": 0, "count": count}
+        )
+        return index
+
+    primitives = []
+    positions = []
+    triangles = 0
+    materials = set()
+    for primitive, indices in _window_primitives(document, geometry):
+        used = dict.fromkeys(indices)
+        remap = {old: new for new, old in enumerate(used)}
+        attributes = {}
+        for key, index in primitive["attributes"].items():
+            accessor = document["accessors"][index].copy()
+            view = document["bufferViews"][accessor["bufferView"]]
+            start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+            size = {"VEC2": 8, "VEC3": 12}[accessor["type"]]
+            if accessor["componentType"] != 5126:
+                raise ValueError(f"{name}: expected float window attributes")
+            stride = view.get("byteStride", size)
+            values = b"".join(
+                geometry[start + i * stride : start + i * stride + size] for i in used
+            )
+            if key == "POSITION":
+                points = list(VEC3.iter_unpack(values))
+                accessor["min"], accessor["max"] = _bounds(iter(points))
+                positions.extend(points)
+            attributes[key] = append(values, accessor, len(used))
+        indices_at = append(
+            struct.pack(f"<{len(indices)}H", *(remap[i] for i in indices)),
+            {"componentType": 5123, "type": "SCALAR"},
+            len(indices),
+        )
+        primitives.append({**primitive, "attributes": attributes, "indices": indices_at})
+        triangles += len(indices) // 3
+        materials.add(document["materials"][primitive["material"]]["name"])
+    low, high = _bounds(iter(positions))
+    window["meshes"][0]["primitives"] = primitives
+    window["buffers"] = [{"byteLength": len(buffer)}]
+    path = output / f"{name}{WINDOW_SUFFIX}.glb"
+    _write_glb(path, window, buffer)
+    return {
+        **entry,
+        "geometry_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "mount_width_m": entry["width_m"],
+        "mount_height_m": entry["height_m"],
+        **{
+            f"{axis}_m": round(hi - lo, 6)
+            for axis, lo, hi in zip(("width", "height", "depth"), low, high, strict=True)
+        },
+        "triangles": triangles,
+        "materials": sorted(materials),
+    }
+
+
 def _build_piece(raw: Path, output: Path, name: str, recipe: Recipe) -> tuple[dict, set[str]]:
     document = json.loads((raw / f"{name}.gltf").read_text(encoding="utf-8"))
     if (
@@ -234,7 +357,7 @@ def _build_piece(raw: Path, output: Path, name: str, recipe: Recipe) -> tuple[di
     low, high = _transform(document, geometry, attributes, recipe)
     textures = _configure_materials(document)
     _write_glb(output / f"{name}.glb", document, geometry)
-    return {
+    entry = {
         "role": recipe["role"],
         "family": recipe["family"],
         **{
@@ -243,7 +366,11 @@ def _build_piece(raw: Path, output: Path, name: str, recipe: Recipe) -> tuple[di
         },
         "triangles": triangles,
         "materials": sorted(materials),
-    }, textures
+    }
+    entries = {name: entry}
+    if recipe["role"] in WINDOW_ROLES:
+        entries[name + WINDOW_SUFFIX] = _write_window(output, name, document, geometry, entry)
+    return entries, textures
 
 
 def build(raw: Path, output: Path, textures: Path, *, resize_textures: bool = False) -> None:
@@ -254,7 +381,8 @@ def build(raw: Path, output: Path, textures: Path, *, resize_textures: bool = Fa
     pieces = {}
     used_textures: set[str] = set()
     for name, recipe in sorted(read_recipes().items()):
-        pieces[name], used = _build_piece(raw, output, name, recipe)
+        entries, used = _build_piece(raw, output, name, recipe)
+        pieces.update(entries)
         used_textures.update(used)
     for name in sorted(used_textures):
         source = textures / name

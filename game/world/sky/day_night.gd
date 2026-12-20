@@ -32,6 +32,7 @@ var cloud_shadows: bool = false
 var _base_volumetric_density: float = 0.0
 var _emissive: Array = []  # [[StandardMaterial3D, base energy], ...]
 var _shaders: Array[ShaderMaterial] = []
+var _sky_shaders: Array[ShaderMaterial] = []
 var _night_factor: float = 0.0
 
 
@@ -73,9 +74,12 @@ func register_emissive(mat: StandardMaterial3D, night_energy: float) -> void:
 	_emissive.append([mat, night_energy])
 
 
-## A ShaderMaterial with a `night` uniform.
-func register_shader(mat: ShaderMaterial) -> void:
+## Drive the night uniform and optionally the material's reflected sky tint.
+func register_shader(mat: ShaderMaterial, reflects_sky: bool = false) -> void:
 	_shaders.append(mat)
+	mat.set_shader_parameter("night", _night_factor)
+	if reflects_sky:
+		_sky_shaders.append(mat)
 
 
 func night_factor() -> float:
@@ -134,6 +138,8 @@ func apply() -> void:
 	var dusk_w := float(config.get("dusk_width_deg", 10.0))
 	_night_factor = night_for_elevation(elev, float(config.get("night_lights_from_elevation_deg", 4.0)), dusk_w)
 	var daylight := clampf(elev / dusk_w, 0.0, 1.0)  # 0 at the horizon, 1 well above it
+	var toward_sun := Vector3(-sin(azimuth) * cos(deg_to_rad(elev)), sin(deg_to_rad(elev)), -cos(azimuth) * cos(deg_to_rad(elev)))
+	var glint := daylight * (1.0 - weather_coverage * 0.8) * (1.0 - weather_fog)
 	if sun != null:
 		# Sun direction: elevation above the horizon, azimuth around the up axis; south is +z.
 		var dir := Vector3(sin(azimuth) * cos(deg_to_rad(elev)), -sin(deg_to_rad(elev)), cos(azimuth) * cos(deg_to_rad(elev)))
@@ -171,6 +177,10 @@ func apply() -> void:
 		var grey := sky_hor.lerp(sky_top, 0.35) * weather_tint
 		sky_top = sky_top.lerp(grey, weather_coverage * 0.7).lerp(sky_hor * weather_tint, weather_fog)
 		sky_hor = sky_hor.lerp(sky_hor * weather_tint, maxf(weather_coverage * 0.5, weather_fog))
+		for mat: ShaderMaterial in _sky_shaders:
+			mat.set_shader_parameter("sky_tint", sky_hor)
+			mat.set_shader_parameter("sun_dir", toward_sun)
+			mat.set_shader_parameter("sun_glint", glint)
 		if sky_material != null:
 			sky_material.sky_top_color = sky_top
 			sky_material.sky_horizon_color = sky_hor
