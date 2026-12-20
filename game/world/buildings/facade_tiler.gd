@@ -187,6 +187,49 @@ static func attach_budget_usec() -> int:
 
 ## Load the facade pieces once during the testbed's loading screen.
 static func warm_assets() -> void:
+	for name: String in _warm_names():
+		KitPieces.get_piece(name)
+
+
+## Show one tiny instance of every warmed piece, in every batch format and with the batches'
+## distance fade, in front of `origin` under `parent`. Godot compiles a material's pipelines
+## when its first instance enters the scene; doing it here, behind the loading screen, keeps
+## that cost (a 92 ms frame for the first chimney on the Deck) out of driving. Free the
+## returned node after a couple of frames.
+static func warm_render(parent: Node3D, origin: Transform3D) -> Node3D:
+	var root := Node3D.new()
+	root.name = "FacadeShaderWarmup"
+	parent.add_child(root)
+	var scale := float(CONFIG.data["warmup_scale"])
+	var ahead := origin.origin - origin.basis.z * float(CONFIG.data["warmup_distance_m"])
+	for name: String in _warm_names():
+		var piece := KitPieces.get_piece(name)
+		if piece == null:
+			continue
+		for flags: int in [0, BATCH_COLOURS, BATCH_CUSTOM, BATCH_COLOURS | BATCH_CUSTOM]:
+			var part := RenderPart.new()
+			part.name = "%s_%d" % [name, flags]
+			part.piece_name = name
+			part.flags = flags
+			part.bounds = AABB(ahead - Vector3.ONE, Vector3.ONE * 2.0)
+			part.distance = float(CONFIG.data["warmup_distance_m"]) * 4.0
+			part.fade = float(CONFIG.data["warmup_distance_m"])
+			var at := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale), ahead)
+			var row := PackedFloat32Array([at.basis.x.x, at.basis.y.x, at.basis.z.x, at.origin.x,
+				at.basis.x.y, at.basis.y.y, at.basis.z.y, at.origin.y,
+				at.basis.x.z, at.basis.y.z, at.basis.z.z, at.origin.z])
+			if flags & BATCH_COLOURS:
+				row.append_array([1.0, 1.0, 1.0, 1.0])
+			if flags & BATCH_CUSTOM:
+				row.append_array([0.0, 0.0, 0.0, 0.0])
+			part.buffer = row
+			var node := part.make_node()
+			if node != null:
+				root.add_child(node)
+	return root
+
+
+static func _warm_names() -> Array[String]:
 	var names: Dictionary[String, bool] = {}
 	for family: Dictionary in CONFIG.data["families"].values():
 		for key: String in family:
@@ -203,8 +246,13 @@ static func warm_assets() -> void:
 		names[window + KitPieces.HOUSE_SUFFIX] = true
 	for key: String in ["post", "steps"]:
 		names[HouseBuilder.CONFIG.data[key]] = true
-	for name: String in names:
-		KitPieces.get_piece(name)
+	# Generated house boxes too: the chimney loads three brick textures on first use, which
+	# cost a 92 ms frame on the Deck when the first chimney streamed in mid-drive.
+	for name: String in KitPieces.HOUSE_BOXES:
+		names[name] = true
+	var result: Array[String] = []
+	result.assign(names.keys())
+	return result
 
 
 ## Whether the facade style has a kit treatment.

@@ -344,6 +344,13 @@ func _load_and_start(dir: String) -> void:
 			spawn_distance = RoadGeometry.length_xz(spawn_edge.polyline.slice(0, int(hit["segment"]) + 1)) + float(hit["t"]) if hit.has("t") else 0.0
 	await _loading_step(0.86, "Building where you start...")
 	FacadeTiler.warm_assets()  # first use of a cached batch needs no asset import while driving
+	# Compile every facade and house material behind the loading screen, not on first sight.
+	var t_warm := Time.get_ticks_msec()
+	var warm := FacadeTiler.warm_render(_world, Transform3D(Basis.IDENTITY, spawn.origin) if _camera == null else _camera.global_transform)
+	for i: int in range(2):
+		await get_tree().process_frame
+	warm.queue_free()
+	print("testbed: facade shaders warmed in %d ms" % (Time.get_ticks_msec() - t_warm))
 	var t_ring := Time.get_ticks_msec()
 	var ring := _streamer.build_now(spawn.origin)
 	var start_door: InteriorDoors.Door = _start_door()

@@ -4,6 +4,8 @@
   "stream_lead_m": 72.0,
   "stream_release_m": 32.0,
   "attach_per_frame": 8,
+  "warmup_scale": 0.01,
+  "warmup_distance_m": 3.0,
   "batches_per_cell": 12,
   "bay_m": 2.0,
   "window_min_wall_m": 1.2,
