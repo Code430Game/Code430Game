@@ -498,3 +498,24 @@ func _pieces(tiler: FacadeTiler, role: String) -> Array[AABB]:
 					for at: Transform3D in cell.pieces[name]:
 						bounds.append(at * KitPieces.get_piece(name).bounds)
 	return bounds
+
+
+func test_porch_boxes_become_one_outward_trimesh_per_chunk() -> void:
+	var at := Transform3D(Basis(Vector3.UP, 0.4), Vector3(3.0, 1.0, -2.0))
+	var size := Vector3(2.0, 0.5, 1.5)
+	var faces := MapPack.box_faces([[at, size]])
+	assert_int(faces.size()).is_equal(36)
+	var area := 0.0
+	for i: int in range(0, faces.size(), 3):
+		var a := faces[i]
+		var b := faces[i + 1]
+		var c := faces[i + 2]
+		var outward := (c - a).cross(b - a)
+		assert_float(outward.dot((a + b + c) / 3.0 - at.origin)).is_greater(0.0)
+		area += outward.length() * 0.5
+	assert_float(area).is_equal_approx(2.0 * (size.x * size.y + size.y * size.z + size.x * size.z), 0.001)
+	var parts := {"collision_meshes": [], "collision_boxes": [[at, size], [at.translated(Vector3.RIGHT * 4.0), size]]}
+	MapPack.prepare_shapes(parts)
+	assert_array(parts["collision_boxes"]).is_empty()
+	assert_int(parts["shape_faces"].size()).is_equal(1)
+	assert_int(parts["shape_faces"][0].size()).is_equal(72)

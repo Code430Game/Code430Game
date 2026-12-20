@@ -63,6 +63,9 @@ static var _facade_tiling_mutex := Mutex.new()
 var facade_bounds: Dictionary[Vector2i, Rect2] = {}
 var facade_chunks: Dictionary[Vector2i, FacadeChunk] = {}
 var facade_entrances: Dictionary[String, FacadeTiler.DoorAssembly] = {}
+## A box's six faces as corner indices (bit 1 = +x, 2 = +y, 4 = +z).
+const BOX_QUADS := [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]
+
 var facade_cache: FacadeCache
 var _facade_buildings: Dictionary[Vector2i, Array] = {}
 var _facade_neighbours: Dictionary[Vector2i, Array] = {}
@@ -1244,7 +1247,38 @@ static func prepare_shapes(parts: Dictionary) -> void:
 			var f: PackedVector3Array = m.get_faces()
 			if not f.is_empty():
 				faces.append(f)
+	# Porch decks and stair treads join as one trimesh per chunk. Hundreds of box shapes added
+	# to the chunk's road and terrain body made Jolt rebuild that body's compound shape: about
+	# 95 ms physics frames and +2.4 ms physics per frame on the Deck in Centretown.
+	var boxes: Array = parts.get("collision_boxes", [])
+	if not boxes.is_empty():
+		faces.append(box_faces(boxes))
+		parts["collision_boxes"] = []
 	parts["shape_faces"] = faces
+
+
+## Triangles of oriented boxes ([Transform3D, size] each), wound to face out of each box.
+static func box_faces(boxes: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for box: Array in boxes:
+		var at: Transform3D = box[0]
+		var half: Vector3 = box[1] * 0.5
+		var corners: Array[Vector3] = []
+		for i: int in range(8):
+			corners.append(at * Vector3(half.x if i & 1 else -half.x, half.y if i & 2 else -half.y, half.z if i & 4 else -half.z))
+		var centre := at.origin
+		for quad: Array in BOX_QUADS:
+			for tri: Array in [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]]:
+				var a: Vector3 = corners[tri[0]]
+				var b: Vector3 = corners[tri[1]]
+				var c: Vector3 = corners[tri[2]]
+				# Outward is (c - a) x (b - a), the convention of the building meshes.
+				if (c - a).cross(b - a).dot((a + b + c) / 3.0 - centre) < 0.0:
+					var swap := b
+					b = c
+					c = swap
+				out.append_array([a, b, c])
+	return out
 
 
 ## Main thread only: build an oriented porch-deck or stair-tread collision box.
