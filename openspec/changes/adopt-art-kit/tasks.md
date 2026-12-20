@@ -46,6 +46,14 @@ is its own PR, proving ground first, then the Ottawa packs.
     wall uploads, not the large window batches; splitting large batches was tried and did not
     help). The Centretown p99 gap is left for part 2 with a frame-time trace. Prewarm on the
     Deck: Centretown 332 chunks in 60 s once per build.
+  - [ ] 4.3b Wall rework from the 2026-12-19 Deck play test (design: "Wall rework"): kit-textured
+    tiled walls on the extrusion near and far, window-only pieces derived from the kit panels
+    and placed on top, generated storefronts with large glazing on shop frontages, stretched
+    corners and cornices on short walls, the cell cap limited to optional dressing; tests,
+    proving-ground and Centretown screenshots, Deck benchmark
+  - [ ] 4.3c Daytime windows: sky reflection and some curtains or blinds visible by day
+  - [ ] 4.3d Centretown, Glebe and Hintonburg re-exported with OSM entrances and facade styles
+    before the next Deck play test
 - [ ] 4.4 Houses from kit-style pieces on the house hints (`update-houses-and-yards` 2.1 to 2.3 build on this): door on the hint's front wall, porch, windows by storey; Glebe and Sandy Hill screenshots; Deck benchmark
 - [ ] 4.4a Yards in the kit's style (human, 2026-12-10: "maybe we look at how we can update the yards with these packs"): the yard builder's fences, hedges, shrubs and door paths take kit pieces where a kit has them (Downtown City MegaKit fences and street pieces; bushes from the nature kit of stage 3), keeping today's yard polygons, collision and one draw per chunk; proving ground and Glebe screenshots
 - [ ] 4.5 Roads, sidewalks and terrain restyled to the kit palette; screenshots

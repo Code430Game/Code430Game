@@ -124,6 +124,43 @@
     starting the timer. Benchmark logs include cache hits, misses, worst tiling and attach
     times, and frames over budget. Deck frame-time verification is pending.
 
+  - **Wall rework after the first Deck play test (2026-12-19).** The human found three
+    problems on the Deck in Centretown:
+    - buildings flash between the kit look and the old look;
+    - short walls keep the old skin;
+    - the windows read as side or upper windows, not shopfronts.
+    All three come from tiling whole 2 m kit panels:
+    - **Short walls:** a wall shorter than a bay had no piece, so it kept the generated mesh.
+    - **Batch cap:** once a cell used its 28 batches, the pieces after that were dropped.
+    - **Far look:** the far mesh is the old generated facade, a different brick and window
+      grid, so the switch at 112 m is a visible style flip that dithers for 12 m.
+    The rework separates the wall from what sits on it:
+    - **Walls.** Every outer wall is the generated extrusion, at any length. Kit-dressed
+      buildings draw it with the kit's own tileable textures (`T_RedBrick` and the pale
+      brick, trim and metal sets). The texture repeats in world space, 2 m by one storey,
+      aligned to the bay grid. Near and far use the same mesh and material, so distance
+      changes no style. Glass towers keep the curtain wall.
+    - **Openings on top.** The kit build tool derives window-only pieces from the kit's
+      window panels: frame, sill, lintel and glass, without the surrounding wall face. They
+      are placed over the wall at bay positions on every wall wide enough for one window
+      (at least 1.2 m). Doors, frames and cornices are placed as before. Corner columns and
+      cornices stretch to short walls instead of skipping them.
+    - **Far windows.** Past the kit distance the wall shader draws the same windows at the
+      same bay and storey positions, with the same per-window looks. Only the frames' relief
+      drops out.
+    - **Shopfronts.** Ground floors with a storefront span, and edge-to-edge frontages on
+      primary, secondary and tertiary streets, get a generated storefront across the span:
+      - continuous large glazing with thin mullions every 1.5 to 2 m;
+      - a fascia (sign band) above, which the shop sign sits on;
+      - a low kick plate below;
+      - the mapped door set into the glazing.
+      Frame and fascia use the family's trim material; the glass uses the shop window look,
+      and `add-window-interiors` will later show rooms through it. Side walls and upper
+      floors keep the small framed windows.
+    - **Batches.** Walls drop out of the per-piece batches, so a cell holds windows, doors,
+      frames, corners and cornices only. The cap now applies to optional dressing, never to
+      a wall or a window.
+
 ## Mapped doors first (added 2026-12-19)
 
 The human, 2026-12-19: OSM doors should be the default, which is the reason for having door
