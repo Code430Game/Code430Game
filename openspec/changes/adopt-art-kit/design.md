@@ -160,6 +160,18 @@
     - **Batches.** Walls drop out of the per-piece batches, so a cell holds windows, doors,
       frames, corners and cornices only. The cap now applies to optional dressing, never to
       a wall or a window.
+    - The cached permanent chunk mesh uses one facade shader with the texture family
+      encoded per surface. Flat panes project the kit glass triangles onto the extrusion
+      with their original UVs and window inputs. The opaque relief covers those panes
+      up close and its existing Deck and High fades reveal them. Chunk workers load the
+      permanent mesh with the other chunk geometry. The separate facade upload budget
+      applies to the relief batches.
+    - The facade cache also covers the existing storefront bay positions so older packs
+      can supply their spans at runtime. Street class and frontage alignment come from
+      the road graph when neighbouring party walls indicate an edge-to-edge frontage.
+      The storefront gap divides the glazing around a mapped door, with equal mullion
+      spacing within each available run. Short runs that cannot fit the spacing range
+      use the closest even spacing.
 
 ## Mapped doors first (added 2026-12-19)
 

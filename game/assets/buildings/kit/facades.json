@@ -4,9 +4,24 @@
   "stream_lead_m": 72.0,
   "stream_release_m": 32.0,
   "attach_per_frame": 8,
-  "wall_triangles_per_upload": 512,
-  "batches_per_cell": 28,
+  "batches_per_cell": 12,
   "bay_m": 2.0,
+  "window_min_wall_m": 1.2,
+  "window_relief_scale": 0.25,
+  "storefront": {
+    "sill_m": 0.5, "head_m": 3.0, "fascia_min_m": 0.4,
+    "mullion_min_spacing_m": 1.5, "mullion_max_spacing_m": 2.0,
+    "mullion_width_m": 0.07, "frame_depth_m": 0.09, "glass_depth_m": 0.05,
+    "street_classes": ["primary", "secondary", "tertiary"],
+    "street_reach_m": 22.0, "street_max_dy_m": 3.0, "street_parallel_cos": 0.85,
+    "mapped_span_snap_m": 0.03
+  },
+  "wall_textures": [
+    ["T_RedBrick_BaseColor", "T_RedBrick_Normal", "T_RedBrick_ORM"],
+    ["T_RedBrick_Pale_BaseColor", "T_RedBrick_Normal", "T_RedBrick_ORM"],
+    ["T_Trim_BaseColor", "T_Trim_Normal", "T_Trim_ORM"],
+    ["T_MetalConcrete_BaseColor", "T_MetalConcrete_Normal", "T_MetalConcrete_ORM"]
+  ],
   "joint_m": 0.002,
   "entrance_width_m": 1.2,
   "party_gap_m": 0.6,
@@ -29,34 +44,34 @@
   },
   "families": {
     "brick": {
-      "wall": "Brick_Plain_3_noWear", "window": "Brick_Window_Trim_Single",
-      "shop": "Trim_FirstFloor_Window_001", "door_frame": "DoorFrame_Trim",
+      "wall_texture": 0, "window": "Brick_Window_Trim_Single_Opening",
+      "door_frame": "DoorFrame_Trim",
       "corner": "Brick_Corner_Plain", "cornice": "Cornice_Brick_Center",
       "cornice_corners": ["Cornice_Brick_90Angle_L", "Cornice_Brick_90Angle_R"],
-      "base_trim": "Brick_BottomTrim", "roof": "Roof_4x4"
+      "roof": "Roof_4x4"
     },
     "brick_pale": {
-      "wall": "Brick_Inset", "wide_wall": "Brick_Inset", "window": "Brick_Window_Square_Single", "wide_window": "Brick_Inset_Window",
-      "shop": "Trim_FirstFloor_Window_001", "door_frame": "DoorFrame_Trim",
+      "wall_texture": 1, "window": "Brick_Window_Square_Single_Opening", "wide_window": "Brick_Inset_Window_Opening",
+      "door_frame": "DoorFrame_Trim",
       "corner": "Brick_CornerColumn_Center", "cornice": "Cornice_Trim_Center",
       "cornice_corners": ["Cornice_Trim_90Angle_L", "Cornice_Trim_90Angle_R"],
-      "top_trim": "Brick_TopTrim", "roof": "Roof_4x4"
+      "roof": "Roof_4x4"
     },
     "trim": {
-      "wall": "Trim_Plain_3", "window": "Trim_Window",
-      "shop": "Trim_FirstFloor_Window_001", "door_frame": "DoorFrame_Trim",
+      "wall_texture": 2, "window": "Trim_Window_Opening",
+      "door_frame": "DoorFrame_Trim",
       "corner": "Trim_Corner", "cornice": "Cornice_Trim_Center",
       "cornice_corners": ["Cornice_Trim_90Angle_L", "Cornice_Trim_90Angle_R"],
       "base_guard": "Trim_Wall_Guard", "roof": "Roof_4x4"
     },
     "metal": {
-      "wall": "Metal_Plain_3", "window": "Metal_FullWindow", "wide_window": "Metal_Window",
-      "shop": "Metal_FirstFloor_Window", "door_frame": "DoorFrame_Metal_Single",
+      "wall_texture": 3, "window": "Metal_FullWindow_Opening", "wide_window": "Metal_Window_Opening",
+      "door_frame": "DoorFrame_Metal_Single",
       "corner": "Metal_Column_Center", "cornice": "Cornice_Metal_Center",
       "cornice_corners": ["Cornice_Metal_90Angle_L", "Cornice_Metal_90Angle_R"], "roof": "Roof_4x4"
     },
     "glass": {
-      "party_wall": "Metal_Plain_3", "shop": "Metal_FirstFloor_Window", "door_frame": "DoorFrame_Metal_Single",
+      "door_frame": "DoorFrame_Metal_Single",
       "cornice": "Cornice_Metal_Center",
       "cornice_corners": ["Cornice_Metal_90Angle_L", "Cornice_Metal_90Angle_R"], "roof": "Roof_4x4"
     }

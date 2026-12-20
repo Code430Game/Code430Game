@@ -14,7 +14,7 @@ func after_test() -> void:
 	_remove_tree(_root)
 
 
-func test_cold_and_disk_layouts_have_identical_buffers_and_split_walls() -> void:
+func test_cold_and_disk_layouts_have_identical_buffers_and_permanent_walls() -> void:
 	var pack := _pack()
 	var coord := Vector2i(2, 1)
 	var cold := pack.load_facade(coord)
@@ -27,6 +27,7 @@ func test_cold_and_disk_layouts_have_identical_buffers_and_split_walls() -> void
 	assert_int(from_disk.tiling_usec).is_equal(0)
 	assert_that(from_disk.layout.cells).is_equal(cold.layout.cells)
 	assert_that(from_disk.layout.base).is_equal(cold.layout.base)
+	assert_that(from_disk.layout.far).is_equal(cold.layout.far)
 	var saw_window := false
 	for cell: Dictionary in cold.layout.cells.values():
 		for batch: Array in cell["batches"].values():

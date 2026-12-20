@@ -9,8 +9,8 @@ extends Node
 ## or physics calls), then added on the main thread a few per frame, where collision is
 ## created. A NEAR chunk the players leave is downgraded in place; a chunk beyond the far
 ## radius is freed. build_now builds a ring synchronously so a spawn has ground under it.
-## Facades use one of the worker slots after a near chunk lands, with their own tighter
-## distance. Their split walls and kit instances are attached incrementally and shown together.
+## The chunk worker builds the permanent facade mesh from its cached layout. Relief uses a
+## worker slot after a near chunk lands and attaches under its own distance and upload budget.
 
 const NEAR_RADIUS_M := 700.0
 const NEAR_RELEASE_M := 900.0  # hysteresis: downgrade only past this
@@ -279,7 +279,7 @@ func _schedule_facade() -> bool:
 		if tier_of(key) < MapPack.Tier.NEAR:
 			continue
 		var node: Node3D = _chunks[key]["node"]
-		if node.has_node("facade_kit") or not node.has_node("buildings_lod0"):
+		if node.has_node("facade_kit") or not (node.has_node("buildings_lod0") or node.has_node("buildings_lod1")):
 			continue
 		var distance := _facade_distance(key)
 		if distance <= nearest:
@@ -316,11 +316,9 @@ func _begin_facade_install() -> void:
 	_mutex.unlock()
 	if result == null:
 		return
-	if result.cache_hit:
-		facade_profile["hits"] += 1
-	else:
-		facade_profile["misses"] += 1
-		facade_profile["tiling_max_ms"] = maxf(float(facade_profile["tiling_max_ms"]), result.tiling_usec / 1000.0)
+	# Normal chunk builds already counted this lookup. Record an unexpected detail miss.
+	if not result.cache_hit:
+		_record_facade_load(result)
 	if visuals.is_empty():
 		_facade_empty[_facade_coord] = true
 		return
@@ -363,7 +361,7 @@ func _install_facade_parts(deadline: int, drain: bool) -> void:
 			return
 		var part: FacadeTiler.RenderPart = _facade_staging.pop_back()
 		var part_start := Time.get_ticks_usec()
-		var node := part.make_node(pack.building_material)
+		var node := part.make_node()
 		if node != null:
 			_facade_install.add_child(node)
 		var part_ms := (Time.get_ticks_usec() - part_start) / 1000.0
@@ -449,7 +447,18 @@ func _land_ready(coord: Vector2i, parts: Dictionary) -> bool:
 	return true
 
 
+func _record_facade_load(result: MapPack.FacadeLoad) -> void:
+	if result.cache_hit:
+		facade_profile["hits"] += 1
+	else:
+		facade_profile["misses"] += 1
+		facade_profile["tiling_max_ms"] = maxf(float(facade_profile["tiling_max_ms"]), result.tiling_usec / 1000.0)
+
+
 func _add_parts(coord: Vector2i, parts: Dictionary) -> void:
+	var facade_load: MapPack.FacadeLoad = parts.get("facade_load")
+	if facade_load != null:
+		_record_facade_load(facade_load)
 	var old: Dictionary = _chunks.get(coord, {})
 	if not old.is_empty() and old["node"] != null:
 		world.remove_child(old["node"])

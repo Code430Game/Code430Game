@@ -135,6 +135,26 @@ func test_signs_build_one_panel_set_per_bay_and_label_the_nearest() -> void:
 	assert_int(shown.size()).is_less_equal(40 + 16)
 
 
+func test_fascia_sign_fits_the_kit_storefront_band() -> void:
+	var bay := _bay(0)
+	var b := BuildingBuilder.Building.new()
+	b.height_m = 12.0
+	b.levels = 4.0
+	b.ground_y = 70.0
+	b.rings = [PackedVector2Array([Vector2.ZERO, Vector2(0, -8), Vector2(8, -8), Vector2(8, 0)])]
+	b.facade = BuildingBuilder.Facade.new()
+	b.facade.style = "brick_row"
+	b.reserved.append(FacadeTiler.mapped_shop_span(b, Vector2.ZERO, Vector2(8, 0)))
+	var signs: ShopSigns = auto_free(ShopSigns.new())
+	signs.set("_cfg", ShopSigns.config())
+	var sign_node: ShopSigns.Sign = signs.call("_place", {"bay": bay, "form": "fascia"}, {bay["building"]: b})
+	var fascia := FacadeTiler.fascia_heights(b)
+	var depth := float(FacadeTiler.CONFIG.data["storefront"]["frame_depth_m"])
+	assert_float(sign_node.origin.y).is_equal_approx(b.ground_y + (fascia.x + fascia.y) * 0.5, 0.001)
+	assert_float(sign_node.origin.z).is_equal_approx(depth, 0.001)
+	assert_float(sign_node.text_h).is_less_equal(fascia.y - fascia.x)
+
+
 func test_a_tone_switch_renames_the_labels_in_place() -> void:
 	var signs := _signs([_bay(0, "cafe", "mapped", {"chain": "Q175106"})])
 	signs.update_labels(Vector3(4, 72, 5))

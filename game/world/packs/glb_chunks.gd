@@ -61,7 +61,7 @@ static func export_cached_chunk(pack: MapPack, entry: Dictionary, road_result: R
 	var heights := pack.terrain_heights(entry)
 	if heights == null:
 		return ERR_UNAVAILABLE
-	var chunk := pack.build_chunk(coord, heights, road_result, false, false)
+	var chunk := pack.build_chunk(coord, heights, road_result, false, false, false)
 	for child: Node in chunk.get_children():
 		if child is TreeMeshes.PlantBatches:
 			child.free()

@@ -136,7 +136,7 @@ static func _cell(p: Vector3) -> Vector2i:
 
 ## Removes intrusions while keeping facade UVs and closing cuts into the main solid.
 func clear_mesh(source: RoadMeshBuilder.ChunkTriangles, building: BuildingBuilder.Building,
-		cuts: Array[Prism], top: float, openings: Array) -> RoadMeshBuilder.ChunkTriangles:
+		cuts: Array[Prism], top: float, openings: Array, wall_texture: int = -1) -> RoadMeshBuilder.ChunkTriangles:
 	var is_canopy := building.kind in BuildingBuilder.CANOPY_KINDS
 	if not is_canopy:
 		# A raised deck through a low building leaves a shallow strip of wall above the
@@ -191,7 +191,7 @@ func clear_mesh(source: RoadMeshBuilder.ChunkTriangles, building: BuildingBuilde
 					_uv_at(r - a, ab, ac, n, area, source.uvs, i), source.uv2s[i])
 	_append_span(out, source, span_start, vertices.size())
 	if not is_canopy:
-		_cap_cuts(building, cuts, openings, out)
+		_cap_cuts(building, cuts, openings, out, wall_texture)
 	return out
 
 
@@ -279,12 +279,17 @@ static func _subtract(face: PackedVector3Array, cut: Prism, cap: bool, own_norma
 # A cut face is visible where it lies within the building and outside the other
 # cuts. Reuse the triangulated footprint so courtyards stay open.
 static func _cap_cuts(building: BuildingBuilder.Building, cuts: Array[Prism],
-		openings: Array, out: RoadMeshBuilder.ChunkTriangles) -> void:
+		openings: Array, out: RoadMeshBuilder.ChunkTriangles, wall_texture: int) -> void:
 	var base := building.ground_y - BuildingBuilder.WALL_EMBED_M
 	var height := building.height_m + BuildingBuilder.WALL_EMBED_M
 	var portals := _portal_prisms(openings, base)
 	var color := BuildingBuilder.color_for(building)
 	var seed := BuildingBuilder.seed_for(building.id)
+	var wall := float(BuildingBuilder.TREATMENT_PLAIN if wall_texture < 0 else BuildingBuilder.KIT_WALL_FLAG + wall_texture)
+	var scale := Vector2.ONE
+	if wall_texture >= 0:
+		scale = Vector2(1.0 / float(FacadeTiler.CONFIG.data["bay_m"]),
+			FacadeTiler.storey_count(building.height_m, building.levels) / building.height_m)
 	for i in range(0, building.roof_triangles.size(), 3):
 		var a := building.roof_vertices[building.roof_triangles[i]]
 		var b := building.roof_vertices[building.roof_triangles[i + 1]]
@@ -317,7 +322,7 @@ static func _cap_cuts(building: BuildingBuilder.Building, cuts: Array[Prism],
 						for j in range(1, piece.size() - 1):
 							_add_cap(out, piece[0], piece[j], piece[j + 1], into_road,
 								BuildingBuilder.roof_color_for(building, color) if roof else color,
-								Vector2(-1.0 if roof else BuildingBuilder.TREATMENT_PLAIN, seed))
+								Vector2(-1.0 if roof else wall, seed), scale)
 
 
 # Garage openings cut the original facade during extrusion. Keep them clear
@@ -344,7 +349,7 @@ static func _portal_prisms(openings: Array, base: float) -> Array[Prism]:
 
 
 static func _add_cap(out: RoadMeshBuilder.ChunkTriangles, a: Vector3, b: Vector3,
-		c: Vector3, into_road: Vector3, color: Color, uv2: Vector2) -> void:
+		c: Vector3, into_road: Vector3, color: Color, uv2: Vector2, scale: Vector2) -> void:
 	var front := (c - a).cross(b - a)
 	if front.length_squared() <= MIN_FACE_AREA_SQUARED:
 		return
@@ -356,4 +361,5 @@ static func _add_cap(out: RoadMeshBuilder.ChunkTriangles, a: Vector3, b: Vector3
 	if absf(into_road.y) > 0.5:
 		out.add_triangle_uv(a, b, c, color, Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(c.x, c.z), uv2)
 	else:
-		out.add_triangle_uv(a, b, c, color, Vector2(a.dot(along), a.y), Vector2(b.dot(along), b.y), Vector2(c.dot(along), c.y), uv2)
+		out.add_triangle_uv(a, b, c, color, Vector2(a.dot(along), a.y) * scale,
+			Vector2(b.dot(along), b.y) * scale, Vector2(c.dot(along), c.y) * scale, uv2)

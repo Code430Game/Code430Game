@@ -1,9 +1,9 @@
 class_name FacadeCache
 extends RefCounted
 ## A local geometry cache. Each file is one object-free Variant containing the packed
-## multimesh buffers and pre-split wall surfaces. Publish a completed file by rename.
+## multimesh buffers and permanent chunk wall surfaces. Publish a completed file by rename.
 
-const LAYOUT_VERSION := 2  # 2: files are zstd-compressed
+const LAYOUT_VERSION := 3
 const ROOT := "user://facade_cache"
 const STYLE_PATH := "res://assets/buildings/kit/window_styles.json"
 const MAX_CHUNK_BYTES := 64 * 1024 * 1024
@@ -71,7 +71,7 @@ func _write_file(path: String, data: Dictionary) -> bool:
 	if DirAccess.make_dir_recursive_absolute(directory) != OK:
 		return false
 	var stage := "%s.%d.%d.tmp" % [path, OS.get_process_id(), Time.get_ticks_usec()]
-	# zstd: the wall-split vertex arrays are repetitive, and decompressing is cheap next to tiling.
+	# zstd: the wall vertex arrays are repetitive, and decompressing is cheap next to tiling.
 	var f := FileAccess.open_compressed(stage, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return false
@@ -110,13 +110,13 @@ static func _is_key(name: String) -> bool:
 
 
 static func _valid(data: Variant) -> bool:
-	if not data is Dictionary or not data.get("cells") is Dictionary or not _valid_walls(data.get("base")):
+	if not data is Dictionary or not data.get("cells") is Dictionary or not _valid_walls(data.get("base")) or not _valid_walls(data.get("far")):
 		return false
 	for coord: Variant in data["cells"]:
 		var cell: Variant = data["cells"][coord]
 		if not coord is Vector2i or not cell is Dictionary or not cell.get("bounds") is AABB:
 			return false
-		if not _valid_walls(cell.get("walls")) or not cell.get("batches") is Dictionary:
+		if not cell.get("batches") is Dictionary:
 			return false
 		for name: Variant in cell["batches"]:
 			var batch: Variant = cell["batches"][name]
@@ -130,7 +130,7 @@ static func _valid(data: Variant) -> bool:
 
 
 static func _valid_walls(walls: Variant) -> bool:
-	if not walls is Array:
+	if not walls is Array or walls.size() > 1:
 		return false
 	for surface: Variant in walls:
 		if not surface is Array or surface.size() != Mesh.ARRAY_MAX:

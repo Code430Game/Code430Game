@@ -1,15 +1,12 @@
 class_name FacadeTiler
 extends RefCounted
-## Split the outer walls at openings and shared spans, then fit whole kit bays into
-## each run. Keep the generated wall behind each replaced panel in the same 64 m cell
-## as its kit piece so both have the same distance origin at the LOD switch.
+## Fit window relief and trim to the extrusion's wall grid. Emit the pane projections
+## and the storefront surfaces once, for the chunk mesh that stays at every distance.
 
 const CONFIG: JSON = preload("res://assets/buildings/kit/facades.json")
 const PRESETS: JSON = preload("res://core/settings/presets.json")
 
 static var _preset: Dictionary = PRESETS.data["deck"]
-
-enum PanelKind { WALL, WINDOW, SHOP }
 
 
 const BATCH_COLOURS := 1
@@ -22,51 +19,38 @@ class RenderPart:
 	var piece_name: String
 	var buffer: PackedFloat32Array
 	var flags: int
-	var surface: Array
 	var bounds: AABB
-	var distance: Vector2
-	var fade: Vector2
+	var distance: float
+	var fade: float
 
-	## Create and upload one render part within the streamer's attachment budget.
-	func make_node(material: Material) -> GeometryInstance3D:
-		var instance: GeometryInstance3D
-		if not piece_name.is_empty():
-			var piece := KitPieces.get_piece(piece_name)
-			if piece == null:
-				return null
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = piece.mesh
-			mm.custom_aabb = bounds
-			mm.use_colors = (flags & BATCH_COLOURS) != 0
-			mm.use_custom_data = (flags & BATCH_CUSTOM) != 0
-			mm.instance_count = int(buffer.size() / float(FacadeTiler.batch_stride(flags)))
-			mm.buffer = buffer
-			var batch := MultiMeshInstance3D.new()
-			batch.multimesh = mm
-			instance = batch
-		else:
-			var mesh := ArrayMesh.new()
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
-			var extrusion := MeshInstance3D.new()
-			extrusion.mesh = mesh
-			extrusion.material_override = material
-			instance = extrusion
-		instance.name = name
-		instance.custom_aabb = bounds
-		instance.visibility_range_begin = distance.x
-		instance.visibility_range_end = distance.y
-		instance.visibility_range_begin_margin = fade.x
-		instance.visibility_range_end_margin = fade.y
-		instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		return instance
+	## Create and upload one batch within the streamer's attachment budget.
+	func make_node() -> MultiMeshInstance3D:
+		var piece := KitPieces.get_piece(piece_name)
+		if piece == null:
+			return null
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = piece.mesh
+		mm.custom_aabb = bounds
+		mm.use_colors = (flags & BATCH_COLOURS) != 0
+		mm.use_custom_data = (flags & BATCH_CUSTOM) != 0
+		mm.instance_count = int(buffer.size() / float(FacadeTiler.batch_stride(flags)))
+		mm.buffer = buffer
+		var batch := MultiMeshInstance3D.new()
+		batch.name = name
+		batch.multimesh = mm
+		batch.custom_aabb = bounds
+		batch.visibility_range_end = distance
+		batch.visibility_range_end_margin = fade
+		batch.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		return batch
 
 
 class Cell:
 	var pieces: Dictionary[String, Array] = {}
 	var window_data: Dictionary[String, Array] = {}
 	var trim_data: Dictionary[String, Array] = {}
-	var fallback: RoadMeshBuilder.ChunkTriangles = RoadMeshBuilder.ChunkTriangles.new()
+	var optional_batches: int
 	var bounds: AABB
 
 	func _add(piece: KitPieces.Piece, at: Transform3D, glass: Color, trim: Color) -> void:
@@ -85,19 +69,12 @@ class Cell:
 			trim_data[piece.name].append(trim)
 
 
-class PanelSpan:
-	var span: Vector2
-	var cell: Cell
-	var bay: int
-	var kind: PanelKind
-
-
 class Layout:
 	var levels: int
 	var variant: int
 	var profile: int
 	var trim: Color
-	var panels: Dictionary[int, Array] = {} # edge * levels + floor -> sorted PanelSpans
+	var details := RoadMeshBuilder.ChunkTriangles.new()
 	var cells: Dictionary[Vector2i, Cell]
 
 
@@ -156,18 +133,16 @@ class Edge:
 
 var chunks: Dictionary[Vector2i, Dictionary] = {}
 var entrances: Dictionary[String, DoorAssembly] = {}
+var optional_batch_limit: int = int(CONFIG.data["batches_per_cell"])
 var _edges: Dictionary[Vector2i, Array] = {}
 var _building_edges: Dictionary[BuildingBuilder.Building, Array] = {}
-var _required: Dictionary[String, bool] = {}
+var _roads: RoadGraph
 
 
 ## Index neighbouring edges once, including houses whose facades stay generated.
-func _init(buildings: Array[BuildingBuilder.Building]) -> void:
+func _init(buildings: Array[BuildingBuilder.Building], roads: RoadGraph = null) -> void:
+	_roads = roads
 	var gap := float(CONFIG.data["party_gap_m"])
-	for family: Dictionary in (CONFIG.data["families"] as Dictionary).values():
-		_required[family["door_frame"]] = true
-	for door: String in CONFIG.data["doors"]:
-		_required[door] = true
 	for building: BuildingBuilder.Building in buildings:
 		if building.rings.is_empty() or building.kind in BuildingBuilder.CANOPY_KINDS:
 			continue
@@ -205,7 +180,10 @@ static func attach_budget_usec() -> int:
 static func warm_assets() -> void:
 	var names: Dictionary[String, bool] = {}
 	for family: Dictionary in CONFIG.data["families"].values():
-		for pick: Variant in family.values():
+		for key: String in family:
+			if key == "wall_texture":
+				continue
+			var pick: Variant = family[key]
 			for name: String in pick if pick is Array else [pick]:
 				names[name] = true
 	for name: String in CONFIG.data["doors"]:
@@ -228,10 +206,15 @@ static func _family(facade: BuildingBuilder.Facade) -> Dictionary:
 	return {} if families.is_empty() else CONFIG.data["families"][families[posmod(facade.variant, families.size())]]
 
 
+## Texture index shared with the facade shader, or -1 for curtain walls and houses.
+static func wall_texture(facade: BuildingBuilder.Facade) -> int:
+	return int(_family(facade).get("wall_texture", -1))
+
+
 ## Return equal-width bays, choosing the smaller count when halfway between two sizes.
 static func bay_count(length: float) -> int:
 	var target := float(CONFIG.data["bay_m"])
-	return ceili(length / target - 0.5) if length >= target else 0
+	return maxi(1, ceili(length / target - 0.5))
 
 
 ## Split real height evenly across tagged levels or the existing estimated storey height.
@@ -239,7 +222,7 @@ static func storey_count(height: float, levels: float) -> int:
 	return maxi(1, roundi(levels if levels > 0.0 else height / BuildingBuilder.STOREY_M))
 
 
-## Place the kit pieces and return the wall panels they replace in the near mesh.
+## Place relief pieces and generate the permanent window and storefront surfaces.
 func dress(b: BuildingBuilder.Building, chunk: Vector2i, openings: Array,
 		cuts: Array[BuildingRoadClearance.Prism], flat_roof: bool) -> Layout:
 	var facade := b.facade if b.facade != null else BuildingBuilder.fallback_facade(b)
@@ -266,27 +249,28 @@ func dress(b: BuildingBuilder.Building, chunk: Vector2i, openings: Array,
 			continue
 		var shared := _party_spans(edge)
 		var spans := _edge_spans(b, index)
+		var shops := _shop_spans(edges, index, spans)
 		for floor_index: int in range(layout.levels):
 			var bottom := b.ground_y + floor_index * height
 			var blocked := _garage_spans(edge, spans, openings, floor_index, bottom)
-			var door := Vector2.ZERO
-			if floor_index == 0 and b.entrance != null and b.entrance.edge == index:
-				door = _entrance_span(edge, spans, blocked + shared)
-				if door.x < door.y and _mount_entrance(family, b, facade, door, height, cuts, layout) == null:
-					door = Vector2.ZERO
-			var panels := _dress_row(layout, edge, style, family, spans, shared, blocked, door,
-				bottom, height, floor_index, first_bay, hash(Vector2i(seed, index)), cuts)
-			if not panels.is_empty():
-				layout.panels[index * layout.levels + floor_index] = panels
-		if bay_count(edge.length) > 0:
-			_trims(layout, edges, index, family, shared, spans, openings, height, seed, cuts)
-		first_bay += maxi(1, bay_count(edge.length))
+			blocked.append_array(shared)
+			if floor_index == 0:
+				var door := Vector2.ZERO
+				if b.entrance != null and b.entrance.edge == index:
+					door = _entrance_span(edge, spans, blocked)
+					var door_height := _door_height(edge, door, shops, height)
+					if door.x < door.y and _mount_entrance(family, b, facade, door,
+							door_height, cuts, layout) == null:
+						door = Vector2.ZERO
+				_storefronts(layout, edge, family, shops, blocked, door, height, first_bay, cuts)
+				blocked.append(door)
+				blocked.append_array(shops)
+			_dress_row(layout, edge, style, family, blocked, bottom, height, floor_index,
+				first_bay, hash(Vector2i(seed, index)), cuts)
+		_trims(layout, edges, index, family, shared, spans, openings, height, seed, cuts)
+		first_bay += bay_count(edge.length)
 	if flat_roof:
 		_roof(layout, edges, b, family, cuts)
-	# The clearance builder has already cut elevated road openings out of the original
-	# extrusion. Keep that geometry whole, with the surviving kit pieces mounted proud.
-	if not cuts.is_empty():
-		layout.panels.clear()
 	return layout
 
 
@@ -305,8 +289,9 @@ func entrance_only(b: BuildingBuilder.Building, openings: Array,
 	if span.x >= span.y:
 		return null
 	var facade := b.facade if b.facade != null else BuildingBuilder.fallback_facade(b)
-	return _mount_entrance(_family(facade), b, facade, span,
-		b.height_m / storey_count(b.height_m, b.levels), cuts)
+	var height := b.height_m / storey_count(b.height_m, b.levels)
+	var shops := _shop_spans(edges, b.entrance.edge, reserved)
+	return _mount_entrance(_family(facade), b, facade, span, _door_height(edge, span, shops, height), cuts)
 
 
 static func _edge_spans(b: BuildingBuilder.Building, edge: int) -> Array[BuildingBuilder.ReservedSpan]:
@@ -317,28 +302,21 @@ static func _edge_spans(b: BuildingBuilder.Building, edge: int) -> Array[Buildin
 	return spans
 
 
-## Show the kit and generated wall pairs directly in a preview.
-static func add_to_chunk(chunk: Node3D, cells: Dictionary, material: Material, far_end: float,
-		preset: Dictionary = {}) -> void:
-	var parts := render_parts(cells, far_end, preset)
+## Show the kit relief directly in a preview.
+static func add_to_chunk(chunk: Node3D, cells: Dictionary, preset: Dictionary = {}) -> void:
+	var parts := cached_render_parts(pack_cells(cells), preset)
 	if parts.is_empty():
 		return
 	var root := Node3D.new()
 	root.name = "facade_kit"
 	for part: RenderPart in parts:
-		var instance := part.make_node(material)
+		var instance := part.make_node()
 		if instance != null:
 			root.add_child(instance)
 	chunk.add_child(root)
 
 
-## Prepare render parts from the tiler's live cells in a preview or unit test.
-static func render_parts(cells: Dictionary, far_end: float,
-		preset: Dictionary = {}) -> Array[RenderPart]:
-	return cached_render_parts(pack_cells(cells), far_end, preset)
-
-
-## Convert tile placements to Godot multimesh buffers and bounded wall uploads for disk.
+## Convert relief placements to Godot MultiMesh buffers for disk.
 static func pack_cells(cells: Dictionary) -> Dictionary:
 	var packed := {}
 	for coord: Vector2i in cells:
@@ -352,39 +330,33 @@ static func pack_cells(cells: Dictionary) -> Dictionary:
 			var windows: Array = cell.window_data.get(piece_name, [])
 			var flags := (0 if colours.is_empty() else BATCH_COLOURS) | (0 if windows.is_empty() else BATCH_CUSTOM)
 			batches[piece_name] = [flags, _batch_buffer(cell.pieces[piece_name], colours, windows)]
-		for point: Vector3 in cell.fallback.vertices:
-			bounds = bounds.expand(point)
-		packed[coord] = {"bounds": bounds, "batches": batches, "walls": pack_walls(cell.fallback)}
+		packed[coord] = {"bounds": bounds, "batches": batches}
 	return packed
 
 
-## Pack triangle positions, normals, colours and UVs without making rendering resources.
+## Pack a single chunk surface with normals, ready for upload on the chunk worker.
 static func pack_walls(faces: RoadMeshBuilder.ChunkTriangles) -> Array:
-	var parts: Array = []
-	var limit := int(CONFIG.data["wall_triangles_per_upload"]) * 3
-	for start: int in range(0, faces.vertices.size(), limit):
-		var end := mini(start + limit, faces.vertices.size())
-		var normals := PackedVector3Array()
-		normals.resize(end - start)
-		for i: int in range(start, end, 3):
-			var normal := (faces.vertices[i + 2] - faces.vertices[i]).cross(
-				faces.vertices[i + 1] - faces.vertices[i]).normalized()
-			for vertex: int in range(3):
-				normals[i - start + vertex] = normal
-		var arrays: Array = []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = faces.vertices.slice(start, end)
-		arrays[Mesh.ARRAY_NORMAL] = normals
-		arrays[Mesh.ARRAY_COLOR] = faces.colors.slice(start, end)
-		arrays[Mesh.ARRAY_TEX_UV] = faces.uvs.slice(start, end)
-		arrays[Mesh.ARRAY_TEX_UV2] = faces.uv2s.slice(start, end)
-		parts.append(arrays)
-	return parts
+	if faces.is_empty():
+		return []
+	var normals := PackedVector3Array()
+	normals.resize(faces.vertices.size())
+	for i: int in range(0, faces.vertices.size(), 3):
+		var normal := (faces.vertices[i + 2] - faces.vertices[i]).cross(
+			faces.vertices[i + 1] - faces.vertices[i]).normalized()
+		for vertex: int in range(3):
+			normals[i + vertex] = normal
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = faces.vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = faces.colors
+	arrays[Mesh.ARRAY_TEX_UV] = faces.uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = faces.uv2s
+	return [arrays]
 
 
 ## Unpack render descriptors from cached buffers without touching the rendering server.
-static func cached_render_parts(cells: Dictionary, far_end: float,
-		preset: Dictionary = {}) -> Array[RenderPart]:
+static func cached_render_parts(cells: Dictionary, preset: Dictionary = {}) -> Array[RenderPart]:
 	var parts: Array[RenderPart] = []
 	var graphics := _preset if preset.is_empty() else preset
 	var distance: float = graphics["facade_lod0_m"]
@@ -392,15 +364,6 @@ static func cached_render_parts(cells: Dictionary, far_end: float,
 	for coord: Vector2i in cells:
 		var cell: Dictionary = cells[coord]
 		var bounds: AABB = cell["bounds"]
-		var walls: Array = cell["walls"]
-		for i: int in range(walls.size()):
-			var extrusion := RenderPart.new()
-			extrusion.name = "facade_%d_%d_%d_lod1" % [coord.x, coord.y, i]
-			extrusion.surface = walls[i]
-			extrusion.bounds = bounds
-			extrusion.distance = Vector2(distance, far_end)
-			extrusion.fade = Vector2(margin, margin)
-			parts.append(extrusion)
 		var batches: Dictionary = cell["batches"]
 		for piece_name: String in batches:
 			var batch := RenderPart.new()
@@ -409,8 +372,8 @@ static func cached_render_parts(cells: Dictionary, far_end: float,
 			batch.flags = batches[piece_name][0]
 			batch.buffer = batches[piece_name][1]
 			batch.bounds = bounds
-			batch.distance = Vector2(0.0, distance)
-			batch.fade = Vector2(0.0, margin)
+			batch.distance = distance
+			batch.fade = margin
 			parts.append(batch)
 	return parts
 
@@ -540,9 +503,13 @@ func _mount_entrance(family: Dictionary, b: BuildingBuilder.Building, facade: Bu
 	var frame_at := _panel_transform(frame, centre, outward, b.ground_y, width, height)
 	var door_at := _panel_transform(door, centre, outward, b.ground_y,
 		door.dims.x * width / frame.dims.x, door.dims.y * h_scale)
-	# Centre both meshes on the authored wall plane, with the leaf slightly forward.
-	frame_at.origin -= frame_at.basis.z * frame.bounds.get_center().z
-	door_at.origin -= door_at.basis.z * (door.bounds.get_center().z - float(CONFIG.data["joint_m"]))
+	# Mount the assembly proud of the continuous extrusion with shallow relief.
+	var scale := float(CONFIG.data["window_relief_scale"])
+	frame_at.basis.z *= scale
+	door_at.basis.z *= scale
+	var joint := float(CONFIG.data["joint_m"]) * scale
+	frame_at.origin -= frame_at.basis.z * frame.bounds.position.z
+	door_at.origin -= door_at.basis.z * (door.bounds.position.z - joint)
 	if not _clear(frame, frame_at, cuts) or not _clear(door, door_at, cuts):
 		return null
 	var foot := Vector3(centre.x, b.ground_y, centre.y)
@@ -562,101 +529,245 @@ func _mount_entrance(family: Dictionary, b: BuildingBuilder.Building, facade: Bu
 	return assembly
 
 
-func _dress_row(layout: Layout, edge: Edge, style: Dictionary, family: Dictionary,
-		reserved: Array[BuildingBuilder.ReservedSpan], shared: Array[Vector2], blocked: Array[Vector2],
-		door: Vector2, bottom: float, height: float, floor_index: int, first_bay: int, seed: int,
-		cuts: Array[BuildingRoadClearance.Prism]) -> Array[PanelSpan]:
-	var tiles: Array[PanelSpan] = []
-	var shops: Array[Vector2] = []
-	if floor_index == 0:
-		for span: BuildingBuilder.ReservedSpan in reserved:
-			if span.kind == "storefront":
-				shops.append(Vector2(span.from_m, span.to_m))
-	var breaks: Array[float] = [0.0, edge.length]
-	for spans: Array[Vector2] in [shared, blocked, shops, [door] as Array[Vector2]]:
-		for span: Vector2 in spans:
-			breaks.append(clampf(span.x, 0.0, edge.length))
-			breaks.append(clampf(span.y, 0.0, edge.length))
-	breaks.sort()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed  # stack the pattern vertically on the same unbroken runs
-	for i: int in range(breaks.size() - 1):
-		var lo := breaks[i]
-		var hi := breaks[i + 1]
-		var middle := (lo + hi) * 0.5
-		if hi - lo <= float(CONFIG.data["joint_m"]) or _contains_any(blocked, middle):
+## Project an older pack's mapped shop bay back onto its original footprint edge.
+static func mapped_shop_span(building: BuildingBuilder.Building, a: Vector2, b: Vector2) -> BuildingBuilder.ReservedSpan:
+	var ring := building.rings[0]
+	var snap := float(CONFIG.data["storefront"]["mapped_span_snap_m"])
+	for i: int in range(ring.size()):
+		var start := ring[i]
+		var end := ring[(i + 1) % ring.size()]
+		var length := start.distance_to(end)
+		if is_zero_approx(length):
 			continue
-		if _contains(door, middle):
-			if is_equal_approx(lo, door.x):
-				_cover(tiles, _get_cell(layout, edge.building.entrance.point), door, first_bay, PanelKind.WALL)
+		if Geometry2D.get_closest_point_to_segment(a, start, end).distance_to(a) > snap or Geometry2D.get_closest_point_to_segment(b, start, end).distance_to(b) > snap:
 			continue
-		if bay_count(edge.length) == 0:
-			continue
-		var party := _contains_any(shared, middle)
-		var shop := not party and _contains_any(shops, middle)
-		var count := maxi(1, bay_count(hi - lo))
-		var step := (hi - lo) / count
-		var bay := 0
-		while bay < count:
-			var piece_name := str(family.get("wall", ""))
-			var bays := 1
-			var windows := float(style.get("ground_windows" if floor_index == 0 else "upper_windows", 0.0))
-			var window_roll := rng.randf()
-			var width_roll := rng.randf()
-			if party:
-				piece_name = str(family.get("party_wall", piece_name))
-			elif shop:
-				piece_name = family["shop"]
-			elif window_roll < windows:
-				piece_name = str(family.get("window", ""))
-				if bay + 1 < count and family.has("wide_window") and width_roll < float(style["wide_windows"]):
-					piece_name = family["wide_window"]
-					bays = 2
-			elif floor_index == 0 and family.has("base_trim"):
-				piece_name = family["base_trim"]
-			elif floor_index == layout.levels - 1 and family.has("top_trim"):
-				piece_name = family["top_trim"]
-			if piece_name == family.get("wall") and family.has("wide_wall") and bay + 1 < count:
-				piece_name = family["wide_wall"]
-				bays = 2
-			var span := Vector2(lo + bay * step, lo + (bay + bays) * step)
-			bay += bays
-			var piece := KitPieces.get_piece(piece_name) if not piece_name.is_empty() else null
-			if piece == null:
+		var along := (end - start) / length
+		var offsets := Vector2((a - start).dot(along), (b - start).dot(along))
+		var span := BuildingBuilder.ReservedSpan.new()
+		span.edge = i
+		span.from_m = clampf(minf(offsets.x, offsets.y), 0.0, length)
+		span.to_m = clampf(maxf(offsets.x, offsets.y), 0.0, length)
+		span.kind = "storefront"
+		return span
+	return null
+
+
+func _shop_spans(edges: Array[Edge], index: int,
+		reserved: Array[BuildingBuilder.ReservedSpan]) -> Array[Vector2]:
+	var edge := edges[index]
+	var spans: Array[Vector2] = []
+	for span: BuildingBuilder.ReservedSpan in reserved:
+		if span.kind == "storefront":
+			spans.append(Vector2(clampf(span.from_m, 0.0, edge.length), clampf(span.to_m, 0.0, edge.length)))
+	if not spans.is_empty():
+		return spans
+	if _roads == null:
+		return spans
+	var prev := edges[posmod(index - 1, edges.size())]
+	var next := edges[(index + 1) % edges.size()]
+	var gap := float(CONFIG.data["party_gap_m"])
+	if not _contains_any(_party_spans(prev), maxf(0.0, prev.length - gap)) or not _contains_any(_party_spans(next), minf(gap, next.length)):
+		return spans
+	var centre := (edge.a + edge.b) * 0.5
+	var cfg: Dictionary = CONFIG.data["storefront"]
+	var road := _roads.nearest_edge(Vector3(centre.x, edge.building.ground_y, centre.y),
+		float(cfg["street_reach_m"]), float(cfg["street_max_dy_m"]))
+	if road.is_empty():
+		return spans
+	var street: RoadGraph.RoadEdge = road["edge"]
+	if street.road_class not in cfg["street_classes"]:
+		return spans
+	var segment: int = road["segment"]
+	var d := street.polyline[segment + 1] - street.polyline[segment]
+	var hit: Vector3 = road["point"]
+	if absf(Vector2(d.x, d.z).normalized().dot(edge.along)) >= float(cfg["street_parallel_cos"]) and (Vector2(hit.x, hit.z) - centre).dot(edge.outward) > 0.0:
+		spans.append(Vector2(0.0, edge.length))
+	return spans
+
+
+## Height interval above ground shared by generated fascia and mounted signs.
+static func fascia_heights(building: BuildingBuilder.Building) -> Vector2:
+	var cfg: Dictionary = CONFIG.data["storefront"]
+	var height := building.height_m / storey_count(building.height_m, building.levels)
+	return Vector2(maxf(0.0, minf(float(cfg["head_m"]), height - float(cfg["fascia_min_m"]))), height)
+
+
+static func _door_height(edge: Edge, span: Vector2, shops: Array[Vector2], height: float) -> float:
+	var head := fascia_heights(edge.building).x
+	return head if head > 0.0 and _overlaps_any(shops, span) else height
+
+
+func _storefronts(layout: Layout, edge: Edge, family: Dictionary, shops: Array[Vector2],
+		blocked: Array[Vector2], door: Vector2, height: float, first_bay: int,
+		cuts: Array[BuildingRoadClearance.Prism]) -> void:
+	var cfg: Dictionary = CONFIG.data["storefront"]
+	var head := fascia_heights(edge.building).x
+	var sill := minf(float(cfg["sill_m"]), head * 0.5)
+	var frame_depth := float(cfg["frame_depth_m"])
+	var texture := 3 if int(family.get("wall_texture", 3)) == 3 else 2
+	var trim := Vector2(BuildingBuilder.KIT_TRIM_FLAG + texture, 0.0)
+	for shop: Vector2 in shops:
+		for run: Vector2 in _unblocked(shop, blocked):
+			var box := AABB(_shop_point(edge, run.x, 0.0, 0.0), Vector3.ZERO)
+			box = box.expand(_shop_point(edge, run.y, height, frame_depth))
+			box = box.expand(_shop_point(edge, run.x, 0.0, frame_depth))
+			box = box.expand(_shop_point(edge, run.y, 0.0, 0.0))
+			if _hits_road(box.grow(float(CONFIG.data["joint_m"])), cuts):
 				continue
-			var centre := edge.a + edge.along * ((span.x + span.y) * 0.5)
-			var at := _panel_transform(piece, centre, edge.outward, bottom, span.y - span.x, height)
-			if not cuts.is_empty():
-				at.origin -= at.basis.z * piece.bounds.position.z
-			var midpoint := (span.x + span.y) * 0.5
-			var edge_bays := maxi(1, bay_count(edge.length))
-			var window_bay := first_bay + clampi(floori(midpoint / edge.length * edge_bays), 0, edge_bays - 1)
-			var glass := FacadeWindows.instance_data(layout.variant, floor_index, window_bay,
-				layout.profile, FacadeWindows.SHOP if shop else 0) if piece.has_glass else Color()
-			var cell := _place(layout, piece, at, centre, cuts, glass)
-			if cell != null:
-				var kind := PanelKind.SHOP if shop else (PanelKind.WINDOW if piece.has_glass else PanelKind.WALL)
-				_cover(tiles, cell, span, window_bay, kind)
-				if floor_index == 0 and not shop and not party and piece_name == family.get("wall") and family.has("base_guard"):
-					var guard := KitPieces.get_piece(family["base_guard"])
-					if guard != null:
-						var guard_at := _panel_transform(guard, centre, edge.outward, bottom, span.y - span.x, minf(height, guard.dims.y))
-						guard_at.origin += at.basis.z * maxf(0.0, piece.bounds.end.z)
-						_place(layout, guard, guard_at, centre, cuts)
-	return tiles
+			_shop_strip(layout, edge, run, Vector2(head, height), trim)
+			for glass_run: Vector2 in _unblocked(run, [door]):
+				_shop_strip(layout, edge, glass_run, Vector2(0.0, sill), trim)
+				if head > sill:
+					_shop_glazing(layout, edge, glass_run, Vector2(sill, head), trim, first_bay)
 
 
-static func _cover(tiles: Array[PanelSpan], cell: Cell, span: Vector2, bay: int, kind: PanelKind) -> void:
-	if (kind == PanelKind.WALL and not tiles.is_empty() and tiles[-1].kind == kind
-			and tiles[-1].cell == cell and is_equal_approx(tiles[-1].span.y, span.x)):
-		tiles[-1].span.y = span.y
+static func _unblocked(span: Vector2, blocked: Array[Vector2]) -> Array[Vector2]:
+	var runs: Array[Vector2] = []
+	if span.y > span.x:
+		runs.append(span)
+	for cut: Vector2 in blocked:
+		if cut.x >= cut.y:
+			continue
+		var rest: Array[Vector2] = []
+		for run: Vector2 in runs:
+			if cut.x >= run.y or cut.y <= run.x:
+				rest.append(run)
+			else:
+				if run.x < cut.x:
+					rest.append(Vector2(run.x, cut.x))
+				if cut.y < run.y:
+					rest.append(Vector2(cut.y, run.y))
+		runs = rest
+	return runs
+
+
+static func _shop_glazing(layout: Layout, edge: Edge, run: Vector2, vertical: Vector2,
+		trim: Vector2, first_bay: int) -> void:
+	var cfg: Dictionary = CONFIG.data["storefront"]
+	var width := run.y - run.x
+	var bays := ceili(width / float(cfg["mullion_max_spacing_m"]))
+	var smaller := floori(width / float(cfg["mullion_min_spacing_m"]))
+	if smaller > 0 and smaller < bays:
+		# When the span lies between feasible bay counts, pick the closer spacing.
+		var undersize := float(cfg["mullion_min_spacing_m"]) - width / bays
+		var oversize := width / smaller - float(cfg["mullion_max_spacing_m"])
+		if oversize < undersize:
+			bays = smaller
+	var step := width / bays
+	var half_mullion := minf(float(cfg["mullion_width_m"]), step) * 0.5
+	var depth := float(cfg["glass_depth_m"])
+	for i: int in range(bays):
+		var lo := run.x + step * i
+		var hi := run.x + step * (i + 1)
+		_shop_strip(layout, edge, Vector2(maxf(run.x, lo - half_mullion), lo + half_mullion), vertical, trim)
+		var a := _shop_point(edge, hi - half_mullion, vertical.x, depth)
+		var b := _shop_point(edge, lo + half_mullion, vertical.x, depth)
+		var up := Vector3.UP * (vertical.y - vertical.x)
+		var bay := floori((lo + hi) * 0.5 / edge.length * bay_count(edge.length))
+		var window := FacadeWindows.instance_data(layout.variant, 0, first_bay + bay, layout.profile, FacadeWindows.SHOP)
+		if edge.along.cross(edge.outward) > 0.0:
+			FacadeWindows.add_pane(layout.details, a, b, b + up, Vector2.RIGHT, Vector2.ZERO, Vector2.DOWN, window)
+			FacadeWindows.add_pane(layout.details, a, b + up, a + up, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE, window)
+		else:
+			FacadeWindows.add_pane(layout.details, b, a, a + up, Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, window)
+			FacadeWindows.add_pane(layout.details, b, a + up, b + up, Vector2.ZERO, Vector2.ONE, Vector2.DOWN, window)
+	_shop_strip(layout, edge, Vector2(run.y - half_mullion, run.y), vertical, trim)
+
+
+static func _shop_strip(layout: Layout, edge: Edge, run: Vector2, vertical: Vector2, trim: Vector2) -> void:
+	if vertical.y <= vertical.x:
+		return
+	var depth := float(CONFIG.data["storefront"]["frame_depth_m"])
+	var a := _shop_point(edge, run.x, vertical.x, depth)
+	var b := _shop_point(edge, run.y, vertical.x, depth)
+	var up := Vector3.UP * (vertical.y - vertical.x)
+	var back := -Vector3(edge.outward.x, 0.0, edge.outward.y) * depth
+	var centre := (a + b + up + back) * 0.5
+	_trim_quad(layout, a, b, b + up, a + up, centre, trim)
+	_trim_quad(layout, a, a + up, a + up + back, a + back, centre, trim)
+	_trim_quad(layout, b, b + back, b + up + back, b + up, centre, trim)
+	_trim_quad(layout, a, a + back, b + back, b, centre, trim)
+	_trim_quad(layout, a + up, b + up, b + up + back, a + up + back, centre, trim)
+
+
+static func _trim_quad(layout: Layout, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
+		centre: Vector3, trim: Vector2) -> void:
+	var uv := Vector2(a.distance_to(b), b.distance_to(c)) / float(CONFIG.data["bay_m"])
+	var u := Vector2(uv.x, 0)
+	var v := Vector2(0, uv.y)
+	if (c - a).cross(b - a).dot(a - centre) < 0.0:
+		layout.details.add_triangle_uv(a, c, b, layout.trim, Vector2.ZERO, uv, u, trim)
+		layout.details.add_triangle_uv(a, d, c, layout.trim, Vector2.ZERO, v, uv, trim)
 	else:
-		var panel := PanelSpan.new()
-		panel.span = span
-		panel.cell = cell
-		panel.bay = bay
-		panel.kind = kind
-		tiles.append(panel)
+		layout.details.add_triangle_uv(a, b, c, layout.trim, Vector2.ZERO, u, uv, trim)
+		layout.details.add_triangle_uv(a, c, d, layout.trim, Vector2.ZERO, uv, v, trim)
+
+
+static func _shop_point(edge: Edge, offset: float, height: float, depth: float) -> Vector3:
+	var p := edge.a + edge.along * offset + edge.outward * depth
+	return Vector3(p.x, edge.building.ground_y + height, p.y)
+
+
+func _dress_row(layout: Layout, edge: Edge, style: Dictionary, family: Dictionary,
+		blocked: Array[Vector2], bottom: float, height: float, floor_index: int, first_bay: int,
+		seed: int, cuts: Array[BuildingRoadClearance.Prism]) -> void:
+	if not family.has("window") or edge.length < float(CONFIG.data["window_min_wall_m"]):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed  # Stack the window pattern vertically.
+	var count := bay_count(edge.length)
+	var step := edge.length / count
+	var bay := 0
+	while bay < count:
+		var window_roll := rng.randf()
+		var width_roll := rng.randf()
+		var windows := float(style["ground_windows" if floor_index == 0 else "upper_windows"])
+		var span := Vector2(bay * step, (bay + 1) * step)
+		if not _overlaps_any(blocked, span):
+			var name: String = family["window"]
+			var wide := Vector2(span.x, span.y + step)
+			if bay + 1 < count and family.has("wide_window") and width_roll < float(style["wide_windows"]) and not _overlaps_any(blocked, wide):
+				name = family["wide_window"]
+				span = wide
+			var centre := edge.a + edge.along * ((span.x + span.y) * 0.5)
+			if window_roll < windows or edge.length < float(CONFIG.data["bay_m"]):
+				var piece := KitPieces.get_piece(name)
+				if piece != null:
+					var at := _panel_transform(piece, centre, edge.outward, bottom, span.y - span.x, height)
+					at.basis.z *= float(CONFIG.data["window_relief_scale"])
+					at.origin += at.basis.z * -piece.bounds.position.z
+					at.origin += Vector3(edge.outward.x, 0.0, edge.outward.y) * float(CONFIG.data["joint_m"])
+					var window := FacadeWindows.instance_data(layout.variant, floor_index,
+						first_bay + floori((span.x + span.y) * 0.5 / step), layout.profile)
+					if _place(layout, piece, at, centre, cuts, window):
+						_project_window(layout.details, piece, at, edge, window)
+				bay += roundi((span.y - span.x) / step)
+				continue
+			if floor_index == 0 and family.has("base_guard"):
+				var guard := KitPieces.get_piece(family["base_guard"])
+				if guard != null:
+					var at := _panel_transform(guard, centre, edge.outward, bottom, step, minf(height, guard.dims.y))
+					_place(layout, guard, at, centre, cuts)
+		bay += 1
+
+
+static func _project_window(out: RoadMeshBuilder.ChunkTriangles, piece: KitPieces.Piece,
+		at: Transform3D, edge: Edge, window: Color) -> void:
+	var glass := piece.glass_faces
+	var vertices: PackedVector3Array = glass[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = glass[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array = glass[Mesh.ARRAY_INDEX]
+	var normal := Vector3(edge.outward.x, 0.0, edge.outward.y)
+	var depth := normal.dot(Vector3(edge.a.x, 0.0, edge.a.y)) + float(CONFIG.data["joint_m"])
+	var projection := Transform3D(
+		Basis(Vector3.RIGHT - normal * normal.x, Vector3.UP, Vector3.BACK - normal * normal.z),
+		normal * depth) * at
+	for i: int in range(0, indices.size(), 3):
+		var a := indices[i]
+		var b := indices[i + 1]
+		var c := indices[i + 2]
+		FacadeWindows.add_pane(out, projection * vertices[a], projection * vertices[b],
+			projection * vertices[c], uv[a], uv[b], uv[c], window)
 
 
 func _trims(layout: Layout, edges: Array[Edge], index: int, family: Dictionary,
@@ -687,7 +798,7 @@ func _trims(layout: Layout, edges: Array[Edge], index: int, family: Dictionary,
 				or (span.edge == posmod(index - 1, edges.size()) and span.to_m >= previous.length - float(CONFIG.data["joint_m"]))):
 			return
 	var outward := (edge.outward + previous.outward).normalized()
-	var corner_width := float(CONFIG.data["corner_width_m"])
+	var corner_width := minf(float(CONFIG.data["corner_width_m"]), minf(edge.length, previous.length))
 	var profile: String = family.get("corner", "")
 	if not profile.is_empty():
 		var corner := KitPieces.get_piece(profile)
@@ -754,15 +865,17 @@ func _place(layout: Layout, piece: KitPieces.Piece, at: Transform3D, centre: Vec
 	if not _clear(piece, at, cuts):
 		return null
 	var cell := _get_cell(layout, centre)
-	var optional_count := 0
-	if not cell.pieces.has(piece.name) and not _required.has(piece.name):
-		for name: String in cell.pieces:
-			if not _required.has(name):
-				optional_count += 1
-		if optional_count >= int(CONFIG.data["batches_per_cell"]) - _required.size():
+	if not cell.pieces.has(piece.name) and not _required_piece(piece.name):
+		if cell.optional_batches >= optional_batch_limit:
 			return null
+		cell.optional_batches += 1
 	cell._add(piece, at, glass, layout.trim)
 	return cell
+
+
+static func _required_piece(name: String) -> bool:
+	var role: String = KitPieces.MANIFEST.data[name]["role"]
+	return role in ["window", "window_wide", "door", "door_frame"]
 
 
 static func _get_cell(layout: Layout, centre: Vector2) -> Cell:
@@ -774,14 +887,16 @@ static func _get_cell(layout: Layout, centre: Vector2) -> Cell:
 
 static func _clear(piece: KitPieces.Piece, at: Transform3D,
 		cuts: Array[BuildingRoadClearance.Prism]) -> bool:
-	if not cuts.is_empty():
-		# The road clip may open the cut through the roof of a low building.
-		var bounds: AABB = at * piece.bounds
-		for cut: BuildingRoadClearance.Prism in cuts:
-			if bounds.end.y >= cut.bounds.position.y and bounds.intersects(AABB(
-					cut.bounds.position, Vector3(cut.bounds.size.x, INF, cut.bounds.size.z))):
-				return false
-	return true
+	return cuts.is_empty() or not _hits_road(at * piece.bounds, cuts)
+
+
+static func _hits_road(bounds: AABB, cuts: Array[BuildingRoadClearance.Prism]) -> bool:
+	# The road clip may open the cut through the roof of a low building.
+	for cut: BuildingRoadClearance.Prism in cuts:
+		if bounds.end.y >= cut.bounds.position.y and bounds.intersects(AABB(
+				cut.bounds.position, Vector3(cut.bounds.size.x, INF, cut.bounds.size.z))):
+			return true
+	return false
 
 
 static func _contains(span: Vector2, offset: float) -> bool:
@@ -798,6 +913,6 @@ static func _contains_any(spans: Array[Vector2], offset: float) -> bool:
 
 static func _overlaps_any(spans: Array[Vector2], interval: Vector2) -> bool:
 	for span: Vector2 in spans:
-		if span.x < interval.y and span.y > interval.x:
+		if span.x < span.y and span.x < interval.y and span.y > interval.x:
 			return true
 	return false

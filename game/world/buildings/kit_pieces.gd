@@ -19,6 +19,7 @@ class Piece:
 	var mesh: Mesh
 	var dims: Vector3
 	var bounds: AABB
+	var glass_faces: Array
 	var has_glass: bool
 	var trim_surface: int = -1
 
@@ -30,12 +31,15 @@ static var _glass: ShaderMaterial
 static var _trim_colours: Dictionary[Color, StandardMaterial3D] = {}
 
 
-## Piece names in manifest order, optionally filtered by role and family.
+## Source kit catalog names in manifest order, optionally filtered by role and family.
 static func names(role: String = "", family: String = "") -> PackedStringArray:
 	var out := PackedStringArray()
 	var entries: Dictionary = MANIFEST.data
 	for piece_name: String in entries:
 		var entry: Dictionary = entries[piece_name]
+		# The catalog showcases the source panels; the tiler addresses derived openings by name.
+		if entry.has("mount_width_m"):
+			continue
 		if (role.is_empty() or entry["role"] == role) and (family.is_empty() or entry["family"] == family):
 			out.append(piece_name)
 	return out
@@ -64,7 +68,8 @@ static func _get_piece(piece_name: String) -> Piece:
 	var entry: Dictionary = entries[piece_name]
 	var piece := Piece.new()
 	piece.name = piece_name
-	piece.dims = Vector3(entry["width_m"], entry["height_m"], entry["depth_m"])
+	piece.dims = Vector3(entry.get("mount_width_m", entry["width_m"]),
+		entry.get("mount_height_m", entry["height_m"]), entry["depth_m"])
 	piece.mesh = _prepare_mesh(mesh, piece)
 	if piece.mesh == null:
 		return null
@@ -170,6 +175,8 @@ static func _prepare_mesh(source: Mesh, piece: Piece) -> ArrayMesh:
 		var index := result.get_surface_count()
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		result.surface_set_material(index, _glass_material())
+		if MANIFEST.data[piece.name].has("mount_width_m"):
+			piece.glass_faces = arrays
 	return result
 
 

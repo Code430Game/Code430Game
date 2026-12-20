@@ -2,68 +2,106 @@ extends GdUnitTestSuite
 ## Kit layout, generated wall LODs and the proving-ground runtime coverage.
 
 
-func test_wall_bays_and_storey_height() -> void:
-	for example: Vector2 in [Vector2(10, 5), Vector2(9, 4), Vector2(1.5, 0)]:
-		var b := _box("bays", Vector2(4, 10), example.x, 8.0)
+func test_short_walls_keep_trim_and_add_a_window_at_the_configured_threshold() -> void:
+	for width: float in [1.0, 1.4]:
+		var b := _box("narrow", Vector2(4, 10), width, 8.0)
 		var tiler := FacadeTiler.new([b])
 		var layout := tiler.dress(b, Vector2i.ZERO, [], [], false)
-		assert_int(FacadeTiler.bay_count(example.x)).is_equal(int(example.y))
 		var rows := _pieces(tiler)
-		var front := _facing(rows, b.rings[0][0].y, Vector2(0, -1), "wall", 0.0)
-		front.append_array(_facing(rows, b.rings[0][0].y, Vector2(0, -1), "window", 0.0))
-		assert_int(front.size()).is_equal(int(example.y))
-		for instance: Dictionary in front:
-			var piece := KitPieces.get_piece(instance["name"])
-			var at: Transform3D = instance["at"]
-			assert_float(at.basis.x.length() * piece.dims.x).is_equal_approx(example.x / example.y, 0.001)
-			assert_float(at.basis.y.length() * piece.dims.y).is_equal_approx(3.0, 0.001)
 		assert_int(layout.levels).is_equal(4)
-		assert_int(FacadeTiler.storey_count(12.0, 4.0)).is_equal(4)
+		assert_int(FacadeTiler.bay_count(width)).is_equal(1)
+		var cornices := _by_role(rows, "cornice").filter(func(row: Dictionary) -> bool:
+			var at: Transform3D = row["at"]
+			return at.basis.z.normalized().is_equal_approx(Vector3.FORWARD) and at.origin.z > 9.9)
+		assert_int(cornices.size()).is_equal(1)
+		var at: Transform3D = cornices[0]["at"]
+		assert_float(at.basis.x.length() * KitPieces.get_piece(cornices[0]["name"]).dims.x).is_equal_approx(width, 0.001)
+		assert_int(_by_role(rows, "corner_outer").size()).is_equal(16)
+		assert_int(_facing(rows, 10.0, Vector2(0, -1), "window", 0.0).size()).is_equal(0 if width < 1.2 else 1)
+		assert_bool(rows.any(func(row: Dictionary) -> bool: return row["role"] == "wall")).is_false()
 
 
-func test_openings_and_partial_party_wall() -> void:
-	var b := _box("shop", Vector2(10, 10), 12.0, 8.0)
-	_entrance(b, 0, Vector2(12.7, 10), Vector2(0, -1))
-	b.reserved = [_span(0, 2.1, 3.3, "entrance"), _span(0, 3.3, 7.3, "storefront"),
-		_span(0, 8.0, 12.0, "garage_portal")]
-	var next := _box("neighbour", Vector2(22.4, 10), 5.0, 5.0)
-	next.facade.style = "house"
-	var buildings: Array[BuildingBuilder.Building] = [b, next]
-	var tiler := FacadeTiler.new(buildings)
-	var built := BuildingBuilder.build(buildings, {}, null, tiler)
-	var original := BuildingBuilder.build(buildings)
-	var collision: RoadMeshBuilder.ChunkTriangles = built["lod0"][Vector2i.ZERO]
-	var original_collision: RoadMeshBuilder.ChunkTriangles = original["lod0"][Vector2i.ZERO]
-	assert_that(collision.vertices).is_equal(original_collision.vertices)
-
+func test_storefront_glazing_frames_and_door_gap() -> void:
+	var b := _box("shop", Vector2(10, 10), 14.0, 8.0)
+	b.facade.style = "brick_row"
+	_entrance(b, 0, Vector2(16.1, 10), Vector2(0, -1))
+	b.reserved = [_span(0, 0.0, 12.2, "storefront"), _span(0, 5.5, 6.7, "entrance"),
+		_span(0, 12.2, 14.0, "garage_portal")]
+	var tiler := FacadeTiler.new([b])
+	var layout := tiler.dress(b, Vector2i.ZERO, [], [], false)
+	var faces := layout.details
+	var glass := _shop_faces(faces, b)
+	assert_int(glass.size()).is_equal(6)
+	var starts: Array[float] = []
+	for pane: Rect2 in glass:
+		starts.append(pane.position.x)
+		assert_bool(pane.end.x <= 15.5 or pane.position.x >= 16.7).is_true()
+		assert_float(pane.position.y).is_equal_approx(0.5, 0.001)
+		assert_float(pane.end.y).is_equal_approx(FacadeTiler.fascia_heights(b).x, 0.001)
+		assert_float(pane.size.x + float(FacadeTiler.CONFIG.data["storefront"]["mullion_width_m"])).is_between(1.5, 2.0)
+	assert_float(starts[1] - starts[0]).is_equal_approx(starts[2] - starts[1], 0.001)
+	var fascia := false
+	var kick := false
+	var mullion := false
+	for i: int in range(0, faces.vertices.size(), 3):
+		if int(faces.uv2s[i].x) != BuildingBuilder.KIT_TRIM_FLAG + 2:
+			continue
+		var a := faces.vertices[i]
+		var c := faces.vertices[i + 2]
+		var bottom := minf(a.y, c.y)
+		var top := maxf(a.y, c.y)
+		fascia = fascia or (is_equal_approx(bottom, FacadeTiler.fascia_heights(b).x)
+			and is_equal_approx(top, 3.0) and is_equal_approx(absf(a.x - c.x), 12.2))
+		kick = kick or (is_zero_approx(bottom) and is_equal_approx(top, 0.5))
+		mullion = mullion or (is_equal_approx(bottom, 0.5) and is_equal_approx(top, FacadeTiler.fascia_heights(b).x)
+			and is_equal_approx(absf(a.x - c.x), 0.07))
+	assert_bool(fascia and kick and mullion).is_true()
 	var rows := _pieces(tiler)
 	for role: String in ["door", "door_frame"]:
 		var placements := _by_role(rows, role)
 		assert_int(placements.size()).is_equal(1)
-		var at: Transform3D = placements[0]["at"]
-		var point := _bottom_centre(placements[0])
-		assert_float(Vector2(point.x, point.z).distance_to(b.entrance.point)).is_less(0.05)
-		assert_float(at.basis.z.normalized().dot(Vector3(0, 0, -1))).is_greater(0.999)
-		assert_float(at.basis.determinant()).is_greater(0.0)
-	var shops := _by_role(rows, "shop")
-	assert_int(shops.size()).is_equal(2)
-	for cell: FacadeTiler.Cell in tiler.chunks[Vector2i.ZERO].values():
-		for name: String in cell.window_data:
-			if _role(name) == "shop":
-				for data: Color in cell.window_data[name]:
-					assert_int(floori(data.a / FacadeWindows.KIND_STRIDE)).is_equal(FacadeWindows.SHOP)
-	for shop: Dictionary in shops:
-		var p := _bottom_centre(shop)
-		assert_float(p.x).is_between(13.3, 17.3)
-		assert_float(p.y).is_equal_approx(0.0, 0.001)
-	for row: Dictionary in rows:
+		var p := _bottom_centre(placements[0])
+		assert_float(p.x).is_equal_approx(b.entrance.point.x, 0.01)
+		assert_float(p.y).is_equal_approx(b.ground_y, 0.01)
+	assert_int(_facing(rows, 24.0, Vector2.RIGHT, "window", 3.0).size()).is_greater(0)
+
+
+func test_tertiary_frontage_between_party_walls_gets_a_storefront() -> void:
+	var b := _box("middle", Vector2(10, 10), 12.0, 8.0)
+	var left := _box("left", Vector2(0, 10), 10.0, 8.0)
+	var right := _box("right", Vector2(22, 10), 10.0, 8.0)
+	var street := RoadGraph.RoadEdge.new()
+	street.polyline = PackedVector3Array([Vector3(0, 0, 5), Vector3(32, 0, 5)])
+	street.road_class = "tertiary"
+	var roads := RoadGraph.new()
+	roads.edges["street"] = street
+	var tiler := FacadeTiler.new([b, left, right], roads)
+	var layout := tiler.dress(b, Vector2i.ZERO, [], [], false)
+	assert_int(_shop_faces(layout.details, b).size()).is_equal(6)
+	for row: Dictionary in _by_role(_pieces(tiler), "window"):
 		var p := _bottom_centre(row)
-		var at: Transform3D = row["at"]
-		if is_zero_approx(p.y) and at.basis.z.normalized().is_equal_approx(Vector3.FORWARD):
-			assert_bool(p.x > 18.0 and p.x < 22.0).is_false()
-		if at.basis.z.normalized().is_equal_approx(Vector3.RIGHT) and p.z < 15.0:
-			assert_bool(row["role"] in ["window", "window_wide", "door", "door_frame"]).is_false()
-	assert_int(_facing(rows, 22.0, Vector2.RIGHT, "wall", 3.0).size()).is_greater(0)
+		assert_bool(is_zero_approx(p.y) and (absf(p.x - 10.0) < 0.2 or absf(p.x - 22.0) < 0.2)).is_false()
+
+
+func _shop_faces(faces: RoadMeshBuilder.ChunkTriangles, b: BuildingBuilder.Building) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	var frontage := b.rings[0][0].y
+	for i: int in range(0, faces.vertices.size(), 3):
+		if int(faces.uv2s[i].x) != FacadeWindows.PANE_FLAG + BuildingBuilder.FACADE_STYLES[b.facade.style] + FacadeWindows.SHOP * FacadeWindows.KIND_STRIDE:
+			continue
+		var uv := faces.uvs.slice(i, i + 3)
+		if not Vector2.ZERO in uv or not Vector2.RIGHT in uv:
+			continue  # The first triangle contains both bottom corners.
+		var a := faces.vertices[i]
+		var c := faces.vertices[i + 2]
+		var normal := (c - a).cross(faces.vertices[i + 1] - a).normalized()
+		assert_that(normal).is_equal(Vector3.FORWARD)
+		assert_float(a.z).is_equal_approx(frontage - float(FacadeTiler.CONFIG.data["storefront"]["glass_depth_m"]), 0.01)
+		var corner := faces.vertices[i + 1]
+		var lo := a.min(c).min(corner)
+		var hi := a.max(c).max(corner)
+		result.append(Rect2(Vector2(lo.x, lo.y), Vector2(hi.x - lo.x, hi.y - lo.y)))
+	return result
 
 
 func test_a_shared_wall_rejects_an_entrance_and_a_house_keeps_its_extrusion() -> void:
@@ -100,21 +138,14 @@ func test_chunk_batches_and_lod_ranges_are_deterministic() -> void:
 		var preset: Dictionary = FacadeTiler.PRESETS.data[preset_name]
 		var a := auto_free(Node3D.new()) as Node3D
 		var copy := auto_free(Node3D.new()) as Node3D
-		FacadeTiler.add_to_chunk(a, cells, BuildingBuilder.material(), 600.0, preset)
-		FacadeTiler.add_to_chunk(copy, next.chunks[Vector2i.ZERO], BuildingBuilder.material(), 600.0, preset)
+		FacadeTiler.add_to_chunk(a, cells, preset)
+		FacadeTiler.add_to_chunk(copy, next.chunks[Vector2i.ZERO], preset)
 		var root := a.get_node("facade_kit")
 		var twin := copy.get_node("facade_kit")
-		var distances := {}
-		for node: Node in root.get_children():
-			if node is MeshInstance3D:
-				var extrusion := node as MeshInstance3D
-				distances[extrusion.custom_aabb] = extrusion.visibility_range_begin
-				assert_float(extrusion.visibility_range_begin_margin).is_equal(float(preset["facade_fade_m"]))
 		for node: Node in root.get_children():
 			if node is MultiMeshInstance3D:
 				var batch := node as MultiMeshInstance3D
 				assert_float(batch.visibility_range_end).is_equal(float(preset["facade_lod0_m"]))
-				assert_float(batch.visibility_range_end).is_equal(distances[batch.custom_aabb])
 				assert_float(batch.visibility_range_end_margin).is_equal(float(preset["facade_fade_m"]))
 				var twin_batch := twin.get_node(NodePath(batch.name)) as MultiMeshInstance3D
 				assert_that(batch.multimesh.buffer).is_equal(twin_batch.multimesh.buffer)
@@ -129,7 +160,7 @@ func test_chunk_batches_and_lod_ranges_are_deterministic() -> void:
 		assert_object(a.get_node_or_null("facade_kit")).is_null()
 
 
-func test_streamer_tiles_only_in_range_and_reuses_the_layout() -> void:
+func test_streamer_keeps_permanent_walls_and_streams_relief_in_range() -> void:
 	var pack := MapPack.new()
 	assert_bool(pack.load(PackLocator.find_pack("code430.proving-ground"))).is_true()
 	assert_bool(pack.facade_chunks.is_empty()).is_true()
@@ -153,13 +184,14 @@ func test_streamer_tiles_only_in_range_and_reuses_the_layout() -> void:
 	var centre := Vector3((coord.x + 0.5) * chunk_size, 0.0, (coord.y + 0.5) * chunk_size)
 	assert_int(streamer.build_now(centre, 1.0)).is_equal(1)
 	var chunk := world.get_node("chunk_%d_%d" % [coord.x, coord.y])
-	var generated := chunk.get_node("buildings_lod0") as MeshInstance3D
+	var generated := chunk.get_node("buildings_lod1") as MeshInstance3D
+	var wall_mesh := generated.mesh
 	var near_point := pack.facade_bounds[coord].get_center()
 	var close := Vector3(near_point.x, 0, near_point.y)
 	var distant := centre + Vector3.RIGHT * 550.0
 	streamer.anchors = PackedVector3Array([distant])
 	streamer.update()
-	assert_bool(pack.facade_chunks.is_empty()).is_true()
+	assert_bool(pack.facade_chunks.has(coord)).is_true()
 	assert_object(chunk.get_node_or_null("facade_kit")).is_null()
 	streamer.anchors = PackedVector3Array([close])
 	streamer.update()
@@ -178,51 +210,83 @@ func test_streamer_tiles_only_in_range_and_reuses_the_layout() -> void:
 		if root.visible:
 			break
 	assert_bool(root.visible).is_true()
-	assert_bool(generated.visible).is_false()
+	assert_bool(generated.visible).is_true()
 	streamer.anchors = PackedVector3Array([distant])
 	streamer.update()
 	assert_object(chunk.get_node_or_null("facade_kit")).is_null()
-	var distant_facade := chunk.get_node("facade_extrusion") as Node3D
-	assert_bool(distant_facade.visible).is_true()
-	for item: Node in distant_facade.get_children():
-		assert_bool(item is MultiMeshInstance3D).is_false()
+	assert_bool(generated.visible).is_true()
+	assert_object(generated.mesh).is_same(wall_mesh)
 	streamer.anchors = PackedVector3Array([close])
 	streamer.update()
 	assert_object(pack.facade_layout(coord)).is_same(cached)
 	await get_tree().process_frame
 
 
-func test_split_extrusion_uses_the_same_seed_floor_and_bay_as_the_glass() -> void:
+func test_flat_window_triangles_match_kit_pane_positions_and_shader_inputs() -> void:
 	var b := _box("window", Vector2(10, 10), 12.0, 8.0)
 	b.facade.variant = 4095
+	b.facade.style = "apartment_block"
 	var tiler := FacadeTiler.new([b])
-	var built := BuildingBuilder.build([b], {}, null, tiler)
-	assert_bool(built["facade_base"].has(Vector2i.ZERO)).is_true()
+	var layout := tiler.dress(b, Vector2i.ZERO, [], [], false)
+	var faces := layout.details
+	var triangle := 0
 	for cell: FacadeTiler.Cell in tiler.chunks[Vector2i.ZERO].values():
-		var faces := cell.fallback
 		for name: String in cell.window_data:
-			if _role(name) != "window":
+			var piece := KitPieces.get_piece(name)
+			if piece.glass_faces.is_empty():
 				continue
-			for window: Color in cell.window_data[name]:
-				var at: int = cell.window_data[name].find(window)
-				var transform: Transform3D = cell.pieces[name][at]
-				var z := transform.origin.z
-				var matches := false
-				for i: int in range(0, faces.vertices.size(), 3):
-					var profile := roundi(faces.uv2s[i].x) - BuildingBuilder.PANEL_FLAG
-					if profile != int(window.a) or absf(faces.vertices[i].z - z) > 0.01:
-						continue
-					var bay := floori(faces.uvs[i].x + 0.001)
-					var storey := floori(faces.uvs[i].y + 0.001)
-					if bay == int(window.b) and storey == int(window.g):
-						var seed := roundi(faces.uv2s[i].y * FacadeWindows.SEED_COUNT)
-						assert_int(seed).is_equal(int(window.r))
-						matches = true
-						break
-				# Use one frontage-facing physical pane to check the emitted render attributes.
-				if absf(transform.basis.z.z) > 0.9 and matches:
-					return
-	fail("No generated window panel matched its kit pane")
+			var glass_points: PackedVector3Array = piece.glass_faces[Mesh.ARRAY_VERTEX]
+			var glass_uv: PackedVector2Array = piece.glass_faces[Mesh.ARRAY_TEX_UV]
+			var indices: PackedInt32Array = piece.glass_faces[Mesh.ARRAY_INDEX]
+			for i: int in range(cell.window_data[name].size()):
+				var window: Color = cell.window_data[name][i]
+				var at: Transform3D = cell.pieces[name][i]
+				var pane_start := at * glass_points[indices[0]]
+				var outward := at.basis.z.normalized()
+				var candidates := PackedInt32Array()
+				for f: int in range(0, faces.vertices.size(), 3):
+					var data := faces.colors[f]
+					var storey := roundi(data.r * 255) + 256 * roundi(data.g * 255)
+					var bay := roundi(data.b * 255) + 256 * roundi(data.a * 255)
+					if storey == int(window.g) and bay == int(window.b):
+						candidates.append(f)
+				assert_int(candidates.size()).is_equal(indices.size() / 3)
+				var first := candidates[0]
+				var delta := pane_start - faces.vertices[first]
+				assert_float(delta.cross(outward).length()).is_equal_approx(0.0, 0.001)
+				assert_float(delta.dot(outward)).is_greater(0.0)
+				for j: int in range(indices.size()):
+					var f := first + j
+					var k := indices[j]
+					assert_float((at * glass_points[k] - faces.vertices[f]).cross(outward).length()).is_equal_approx(0.0, 0.001)
+					assert_that(faces.uvs[f]).is_equal(glass_uv[k])
+					assert_that(faces.uv2s[f]).is_equal(Vector2(FacadeWindows.PANE_FLAG + window.a, window.r))
+				triangle += candidates.size()
+	assert_int(triangle * 3).is_equal(faces.vertices.size())
+	assert_int(triangle).is_greater(0)
+
+
+func test_required_batches_survive_a_dense_cell_with_no_optional_slots() -> void:
+	var buildings: Array[BuildingBuilder.Building] = []
+	for i: int in range(8):
+		var a := Vector2(3 + 14 * (i % 4), 3 + 20 * floori(i / 4.0))
+		var b := _box(str(i), a, 10, 9)
+		b.facade.style = ["brick_row", "office_precast", "industrial", "stone_heritage"][i % 4]
+		_entrance(b, 0, a + Vector2(5, 0), Vector2(0, -1))
+		buildings.append(b)
+	var capped := FacadeTiler.new(buildings)
+	capped.optional_batch_limit = 0
+	BuildingBuilder.build(buildings, {}, null, capped)
+	var uncapped := FacadeTiler.new(buildings)
+	BuildingBuilder.build(buildings, {}, null, uncapped)
+	var required := _pieces(uncapped).filter(func(row: Dictionary) -> bool:
+		return row["role"] in ["window", "window_wide", "door", "door_frame"])
+	var rows := _pieces(capped)
+	assert_int(_by_role(rows, "door").size()).is_equal(buildings.size())
+	assert_int(_by_role(rows, "door_frame").size()).is_equal(buildings.size())
+	assert_int(_by_role(rows, "window").size()).is_greater(0)
+	assert_int(rows.size()).is_equal(required.size())
+	assert_array(rows).contains_exactly_in_any_order(required)
 
 
 func test_proving_ground_has_one_kit_door_and_frame_per_non_house_entrance() -> void:
@@ -239,8 +303,10 @@ func test_proving_ground_has_one_kit_door_and_frame_per_non_house_entrance() -> 
 		for cell: Dictionary in cells.values():
 			var models: Dictionary = cell["batches"]
 			batches += models.size()
-			peak = maxi(peak, models.size())
+			var optional := 0
 			for name: String in models:
+				if _role(name) not in ["window", "window_wide", "door", "door_frame"]:
+					optional += 1
 				var batch: Array = models[name]
 				var count := int(batch[1].size() / float(FacadeTiler.batch_stride(batch[0])))
 				pieces += count
@@ -248,6 +314,7 @@ func test_proving_ground_has_one_kit_door_and_frame_per_non_house_entrance() -> 
 					doors += count
 				if _role(name) == "door_frame":
 					frames += count
+			peak = maxi(peak, optional)
 
 	var expected := 0
 	for b: BuildingBuilder.Building in pack.buildings:
@@ -279,7 +346,7 @@ func test_proving_ground_has_one_kit_door_and_frame_per_non_house_entrance() -> 
 							matches[role] += 1
 		assert_int(matches["door"]).override_failure_message("%s door at %s" % [b.id, b.entrance.point]).is_equal(1)
 		assert_int(matches["door_frame"]).override_failure_message("%s frame at %s" % [b.id, b.entrance.point]).is_equal(1)
-	print("Proving ground facades: %d pieces, %d doors, %d frames, %d batches, %d batches/cell max" % [pieces, doors, frames, batches, peak])
+	print("Proving ground facades: %d pieces, %d doors, %d frames, %d batches, %d optional batches/cell max" % [pieces, doors, frames, batches, peak])
 	assert_int(expected).is_greater(0)
 	assert_int(doors).is_equal(expected)
 	assert_int(frames).is_equal(expected)
@@ -346,7 +413,7 @@ func _facing(rows: Array[Dictionary], plane: float, outward: Vector2, role: Stri
 		var position := _bottom_centre(row)
 		if Vector2(at.basis.z.x, at.basis.z.z).normalized().is_equal_approx(outward):
 			var coordinate := position.x if outward.x != 0.0 else position.z
-			if absf(coordinate - plane) < 0.5 and is_equal_approx(position.y, bottom):
+			if absf(coordinate - plane) < 0.5 and is_equal_approx(at.origin.y, bottom):
 				matches.append(row)
 	return matches
 

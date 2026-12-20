@@ -48,7 +48,7 @@ func test_cached_chunk_leaves_plants_out_and_near_loading_restores_them() -> voi
 func test_cached_chunk_keeps_the_extrusion_and_restores_facade_batches() -> void:
 	for entry: Dictionary in _pack.terrain_index["chunks"]:
 		var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))
-		if not _pack.facade_bounds.has(coord):
+		if not _pack.facade_bounds.has(coord) or not _pack.building_chunks["lod1"].has(coord):
 			continue
 		var out_dir := _dir.path_join("chunks")
 		DirAccess.make_dir_recursive_absolute(out_dir)
@@ -71,6 +71,10 @@ func test_cached_chunk_keeps_the_extrusion_and_restores_facade_batches() -> void
 		var distant := _pack.cached_chunk_parts(coord, entry, MapPack.Tier.FAR)
 		var far_chunk := auto_free(distant["node"]) as Node3D
 		assert_object(far_chunk.get_node_or_null("facade_kit")).is_null()
+		var near_walls := near_chunk.get_node("buildings_lod1") as MeshInstance3D
+		var far_walls := far_chunk.get_node("buildings_lod1") as MeshInstance3D
+		assert_that(near_walls.mesh.surface_get_arrays(0)).is_equal(far_walls.mesh.surface_get_arrays(0))
+		assert_object(far_walls.material_override).is_same(near_walls.material_override)
 		return
 	fail("No proving-ground terrain chunk has kit facades")
 

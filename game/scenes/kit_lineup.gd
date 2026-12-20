@@ -95,7 +95,7 @@ func _sample_row(y: float, mid: float) -> float:
 		model.mesh = faces.to_mesh()
 		model.material_override = material
 		add_child(model)
-		FacadeTiler.add_to_chunk(self, tiler.chunks.get(coord, {}), material, MapPack.BUILDING_LOD0_END_M)
+		FacadeTiler.add_to_chunk(self, tiler.chunks.get(coord, {}))
 	return width
 
 

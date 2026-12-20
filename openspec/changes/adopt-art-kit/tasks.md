@@ -51,6 +51,9 @@ is its own PR, proving ground first, then the Ottawa packs.
     and placed on top, generated storefronts with large glazing on shop frontages, stretched
     corners and cornices on short walls, the cell cap limited to optional dressing; tests,
     proving-ground and Centretown screenshots, Deck benchmark
+    - Implemented permanent kit wall surfaces and matching glass projections, window-only
+      kit meshes, generated storefronts with fascia-mounted signs, and optional-only
+      batch limits. The layout cache stores the permanent surfaces and relief batches.
   - [ ] 4.3c Daytime windows: sky reflection and some curtains or blinds visible by day
   - [ ] 4.3d Centretown, Glebe and Hintonburg re-exported with OSM entrances and facade styles
     before the next Deck play test

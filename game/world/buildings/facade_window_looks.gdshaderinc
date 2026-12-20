@@ -35,10 +35,44 @@ int window_look(int profile, float roll) {
 	return 5;
 }
 
-vec3 window_glass(vec3 tint, float building_tint, float roll, vec3 normal, vec3 view_dir) {
+// By day a pane shows the sky, brighter toward the top with one soft diagonal sheen, and the
+// same curtains, blinds or office lights the window has at night. Shops show a warm interior
+// low in the glass where displays stand. All of it fades out as night comes on.
+const vec3 DAY_FABRIC_A = vec3(0.62, 0.55, 0.45);
+const vec3 DAY_FABRIC_B = vec3(0.42, 0.48, 0.58);
+const vec3 DAY_SLATS = vec3(0.72, 0.70, 0.64);
+const vec3 DAY_SHOP = vec3(0.34, 0.28, 0.22);
+
+vec3 window_day(vec3 glass, int profile, int kind, vec2 pane, float roll, float building_tint) {
+	float sheen = smoothstep(0.09, 0.0, abs(pane.x + pane.y * 0.6 - 0.3 - roll * 0.6));
+	vec3 c = mix(glass, sky_tint * 0.5, 0.12 + 0.28 * pane.y) + sky_tint * 0.18 * sheen;
+	if (kind == WINDOW_SHOP) {
+		float displays = smoothstep(0.6, 0.15, pane.y);
+		return mix(c, DAY_SHOP * mix(0.7, 1.2, building_tint), 0.45 * displays);
+	}
+	if (kind == WINDOW_DOOR) {
+		return c;
+	}
+	int look = window_look(profile, roll);
+	if (look == 2) {
+		float side = 1.0 - smoothstep(0.14, 0.30, pane.x) * smoothstep(0.14, 0.30, 1.0 - pane.x);
+		c = mix(c, mix(DAY_FABRIC_A, DAY_FABRIC_B, step(0.5, fract(roll * 7.0))), side * 0.9);
+	} else if (look == 3) {
+		float drawn = 0.3 + 0.55 * fract(roll * 13.0);
+		float slat = step(1.0 - drawn, pane.y) * (1.0 - 0.35 * step(0.7, fract(pane.y * 14.0)));
+		c = mix(c, DAY_SLATS, slat * 0.85);
+	} else if (look == 5) {
+		c += vec3(0.10) * step(0.86, pane.y);
+	}
+	return c;
+}
+
+vec3 window_glass(vec3 tint, float building_tint, float roll, vec3 normal, vec3 view_dir,
+		int profile, int kind, vec2 pane) {
 	float grazing = 1.0 - abs(dot(normal, view_dir));
-	return mix(tint * mix(0.84, 1.16, building_tint) * mix(0.92, 1.08, roll), sky_tint,
-		grazing * grazing * mix(0.30, 0.08, night));
+	vec3 glass = tint * mix(0.84, 1.16, building_tint) * mix(0.92, 1.08, roll);
+	glass = mix(window_day(glass, profile, kind, pane, roll, building_tint), glass, night);
+	return mix(glass, sky_tint, grazing * grazing * mix(0.30, 0.08, night));
 }
 
 // Shops by night: most are open and lit, warm or (for some) cool fluorescent, brightest in the

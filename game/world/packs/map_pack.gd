@@ -48,6 +48,7 @@ var building_chunks: Dictionary = {"lod0": {}, "lod1": {}}
 class FacadeChunk:
 	var cells: Dictionary
 	var base: Array
+	var far: Array
 
 
 class FacadeLoad:
@@ -170,6 +171,7 @@ func load(dir: String) -> bool:
 	_step(0.45, "buildings")
 	building_material = BuildingBuilder.material()
 	buildings = BuildingBuilder.load_buildings(dir)
+	storefronts = load_storefronts(dir)
 	garages = GarageBuilder.load_garages(dir, graph, false)
 	_step(0.55, "building meshes")
 	if not part:
@@ -211,7 +213,6 @@ func load(dir: String) -> bool:
 	FacadeTiler.read_preset()
 	green_areas = VegetationBuilder.load_areas(dir)
 	services = Services.load_places(dir)
-	storefronts = load_storefronts(dir)
 	turfs = Turf.load_all(dir)
 	for t in turfs:
 		# The turf's centre is a place on the maps (kind "turf"), beside the services.
@@ -468,8 +469,30 @@ func _build_roads_and_buildings() -> void:
 	road_meshes = RoadMeshBuilder.build(graph, junctions)
 	_building_clearance = BuildingRoadClearance.new(road_meshes) if not buildings.is_empty() else null
 	_facade_openings = GarageBuilder.facade_openings(garages, buildings)
+	_restore_storefront_spans()
 	building_chunks = BuildingBuilder.build(buildings, _facade_openings, _building_clearance, null, true)
 	_index_facade_footprints()
+
+
+func _restore_storefront_spans() -> void:
+	var legacy: Dictionary[String, BuildingBuilder.Building] = {}
+	for building: BuildingBuilder.Building in buildings:
+		if FacadeTiler.can_dress(building) and not building.reserved.any(
+				func(span: BuildingBuilder.ReservedSpan) -> bool: return span.kind == "storefront"):
+			legacy[building.id] = building
+	for bay: Dictionary in storefronts:
+		var building: BuildingBuilder.Building = legacy.get(str(bay.get("building", "")))
+		if building == null:
+			continue
+		var face := ShopSigns.bay_face(bay, building)
+		if face == null:
+			continue
+		var origin := face.transform.origin
+		var half := face.transform.basis.x * face.width_m * 0.5
+		var span := FacadeTiler.mapped_shop_span(building, Vector2(origin.x - half.x, origin.z - half.z),
+			Vector2(origin.x + half.x, origin.z + half.z))
+		if span != null:
+			building.reserved.append(span)
 
 
 func _index_facade_footprints() -> void:
@@ -521,12 +544,15 @@ func _configure_facade_cache(dirs: PackedStringArray, borders: Array[Rect2i] = [
 	var inputs := PackedStringArray()
 	for i: int in range(dirs.size()):
 		inputs.append(GlbChunks.inputs_hash(dirs[i]))
+		var shops := dirs[i].path_join("storefronts.v0.json")
+		if FileAccess.file_exists(shops):
+			inputs.append(FileAccess.get_sha256(shops))
 		if not borders.is_empty():
 			inputs.append(str(borders[i]))
 	facade_cache = FacadeCache.new(str(manifest.get("id", "")), FacadeCache.key_for(inputs))
 
 
-## Get or build the packed layout used by the chunk's kit and split walls.
+## Get or build the packed layout used by the chunk's relief and permanent walls.
 func facade_layout(coord: Vector2i) -> FacadeChunk:
 	return load_facade(coord).layout
 
@@ -548,15 +574,15 @@ func load_facade(coord: Vector2i, retain: bool = true) -> FacadeLoad:
 	layout = _read_facade(coord, retain)
 	if layout == null:
 		result.tiling_started_usec = Time.get_ticks_usec()
-		var tiler := FacadeTiler.new(_nearby_buildings(facade_bounds[coord]))
-		var base := BuildingBuilder.build_facade_chunk(coord, _facade_buildings[coord],
+		var tiler := FacadeTiler.new(_nearby_buildings(facade_bounds[coord]), graph)
+		var meshes := BuildingBuilder.build_facade_chunk(coord, _facade_buildings[coord],
 			_facade_openings, _building_clearance, tiler)
 		layout = FacadeChunk.new()
 		layout.cells = FacadeTiler.pack_cells(tiler.chunks.get(coord, {}))
-		if not layout.cells.is_empty():
-			layout.base = FacadeTiler.pack_walls(base)
+		layout.base = FacadeTiler.pack_walls(meshes[0])
+		layout.far = FacadeTiler.pack_walls(meshes[1])
 		result.tiling_usec = Time.get_ticks_usec() - result.tiling_started_usec
-		result.stored = facade_cache != null and facade_cache.write(coord, {"cells": layout.cells, "base": layout.base})
+		result.stored = facade_cache != null and facade_cache.write(coord, {"cells": layout.cells, "base": layout.base, "far": layout.far})
 		if retain:
 			_remember_facade(coord, layout)
 	else:
@@ -582,6 +608,7 @@ func _read_facade(coord: Vector2i, retain: bool) -> FacadeChunk:
 	var layout := FacadeChunk.new()
 	layout.cells = packed["cells"]
 	layout.base = packed["base"]
+	layout.far = packed["far"]
 	return _remember_facade(coord, layout) if retain else layout
 
 
@@ -620,7 +647,7 @@ func facade_entrance(building: BuildingBuilder.Building) -> FacadeTiler.DoorAsse
 	if not facade_bounds.has(coord):
 		return null
 	var point := building.entrance.point
-	var tiler := FacadeTiler.new(_nearby_buildings(Rect2(point, Vector2.ZERO)))
+	var tiler := FacadeTiler.new(_nearby_buildings(Rect2(point, Vector2.ZERO)), graph)
 	var door := tiler.entrance_only(building, _facade_openings.get(building.id, []),
 		BuildingBuilder.road_cuts(building, _building_clearance))
 	facade_entrances[building.id] = door
@@ -798,24 +825,37 @@ func cached_chunk_parts(coord: Vector2i, entry: Dictionary, tier: int, include_f
 	if not parts.is_empty():
 		var node: Node3D = parts["node"]
 		_add_chunk_plants(node, parts["collision_meshes"], coord, near, heights)
+		# Imported GLBs supply collision. Runtime walls come from the same layout as relief.
+		parts["facade_load"] = _install_facade_walls(node, coord, near)
 		if near and include_facades:
 			_attach_requested_facades(node, coord)
 	return parts
 
 
-## Turn a packed layout into upload descriptors without creating meshes or MultiMeshes.
+## Turn the cached relief into upload descriptors without creating MultiMeshes.
 static func facade_parts(layout: FacadeChunk) -> Array[FacadeTiler.RenderPart]:
-	if layout == null or layout.cells.is_empty():
-		return []
-	var parts := FacadeTiler.cached_render_parts(layout.cells, BUILDING_LOD0_END_M)
-	for i: int in range(layout.base.size()):
-		var base := FacadeTiler.RenderPart.new()
-		base.name = "facade_base_%d" % i
-		base.surface = layout.base[i]
-		base.distance = Vector2(0.0, BUILDING_LOD0_END_M)
-		base.fade = Vector2(0.0, LOD_FADE_M)
-		parts.append(base)
-	return parts
+	return [] if layout == null else FacadeTiler.cached_render_parts(layout.cells)
+
+
+func _install_facade_walls(chunk: Node3D, coord: Vector2i, near: bool) -> FacadeLoad:
+	if not facade_bounds.has(coord):
+		return null
+	var result := load_facade(coord, near)
+	for role: String in ["buildings_lod0", "buildings_lod1"]:
+		var original := chunk.get_node_or_null(role)
+		if original != null:
+			original.free()
+	if near and not result.layout.base.is_empty():
+		_add_facade_wall(chunk, result.layout.base[0], "buildings_lod0", BUILDING_LOD0_END_M)
+	if not result.layout.far.is_empty():
+		_add_facade_wall(chunk, result.layout.far[0], "buildings_lod1", BUILDING_LOD1_END_M)
+	return result
+
+
+func _add_facade_wall(chunk: Node3D, arrays: Array, role: String, distance: float) -> void:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	chunk.add_child(_mesh_instance(role, mesh, building_material, 0.0, distance))
 
 
 ## Build a complete kit node for a non-streamed chunk or a preview.
@@ -826,7 +866,7 @@ func build_facade_visuals(coord: Vector2i) -> Node3D:
 	var root := Node3D.new()
 	root.name = "facade_kit"
 	for part: FacadeTiler.RenderPart in parts:
-		var instance := part.make_node(building_material)
+		var instance := part.make_node()
 		if instance != null:
 			root.add_child(instance)
 	return root
@@ -839,36 +879,17 @@ func _attach_requested_facades(chunk: Node3D, coord: Vector2i) -> void:
 		show_facades(chunk)
 
 
-## Switch from the generated walls to the completed kit and split-wall pair.
+## Reveal relief only after all parts have landed. The permanent mesh stays visible.
 static func show_facades(chunk: Node3D) -> void:
-	var facade := chunk.get_node("facade_kit") as Node3D
-	var previous := chunk.get_node_or_null("facade_extrusion") as Node3D
-	if previous != null:
-		chunk.remove_child(previous)
-		previous.queue_free()
-	var generated := chunk.get_node_or_null("buildings_lod0") as MeshInstance3D
-	if generated != null:
-		generated.hide()
-	facade.show()
+	(chunk.get_node("facade_kit") as Node3D).show()
 
 
-## Release kit instances while leaving their exact window panels at the generated LOD.
+## Release relief outside the kit range. The chunk already has its far window surfaces.
 static func remove_facades(chunk: Node3D) -> void:
-	var facade := chunk.get_node_or_null("facade_kit") as Node3D
-	if facade == null:
-		return
-	if not facade.visible:
-		# A partial installation never replaced the currently visible extrusion.
+	var facade := chunk.get_node_or_null("facade_kit")
+	if facade != null:
 		chunk.remove_child(facade)
 		facade.queue_free()
-		return
-	for child: Node in facade.get_children():
-		if child is MultiMeshInstance3D:
-			facade.remove_child(child)
-			child.queue_free()
-		elif child is MeshInstance3D:
-			(child as MeshInstance3D).visibility_range_begin = 0.0
-	facade.name = "facade_extrusion"
 
 
 func _add_chunk_plants(chunk: Node3D, collisions: Array[Mesh], coord: Vector2i, near: bool, heights: TerrainBuilder.ChunkHeights) -> void:
@@ -1011,8 +1032,8 @@ static func _combine_plain_chunks(base: RoadMeshBuilder.ChunkTriangles, extra: R
 
 
 func build_chunk(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, road_result: RoadMeshBuilder.Result,
-		with_collision: bool, include_facades: bool = false) -> Node3D:
-	var parts := build_chunk_meshes(coord, heights, road_result, Tier.NEAR, include_facades)
+		with_collision: bool, include_facades: bool = false, runtime_facades: bool = true) -> Node3D:
+	var parts := build_chunk_meshes(coord, heights, road_result, Tier.NEAR, include_facades, runtime_facades)
 	if with_collision:
 		attach_collision(parts)
 	return parts["node"]
@@ -1022,7 +1043,8 @@ func build_chunk(coord: Vector2i, heights: TerrainBuilder.ChunkHeights, road_res
 ## server, so it may run on a worker thread. Returns {"node", "collision_meshes",
 ## "water_mesh", "tier"}; attach_collision adds the bodies on the main thread.
 func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
-		road_result: RoadMeshBuilder.Result, tier: int, include_facades: bool = false) -> Dictionary:
+		road_result: RoadMeshBuilder.Result, tier: int, include_facades: bool = false,
+		runtime_facades: bool = true) -> Dictionary:
 	var holes: Array = terrain_holes.get(coord, [])
 	var near := tier >= Tier.NEAR
 	var chunk := Node3D.new()
@@ -1078,15 +1100,20 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
 		var mu: ArrayMesh = underpass_chunks[coord].to_mesh()
 		chunk.add_child(_mesh_instance("underpasses_lod0", mu, underpass_material, 0.0, SidewalkBuilder.VISIBLE_TO_M))
 		collision_meshes.append(mu)
+	var use_facade := runtime_facades and facade_bounds.has(coord)
 	if near and building_chunks["lod0"].has(coord):
 		var mb0: ArrayMesh = building_chunks["lod0"][coord].to_mesh()
-		chunk.add_child(_mesh_instance("buildings_lod0", mb0, building_material, 0.0, BUILDING_LOD0_END_M))
 		collision_meshes.append(mb0)
-		if include_facades:
-			_attach_requested_facades(chunk, coord)
-	if building_chunks["lod1"].has(coord):
+		if not use_facade:
+			chunk.add_child(_mesh_instance("buildings_lod0", mb0, building_material, 0.0, BUILDING_LOD0_END_M))
+	if not use_facade and building_chunks["lod1"].has(coord):
 		var mb1: ArrayMesh = building_chunks["lod1"][coord].to_mesh()
 		chunk.add_child(_mesh_instance("buildings_lod1", mb1, building_material, BUILDING_LOD0_END_M if near else 0.0, BUILDING_LOD1_END_M))
+	var facade_load: FacadeLoad
+	if use_facade:
+		facade_load = _install_facade_walls(chunk, coord, near)
+		if near and include_facades:
+			_attach_requested_facades(chunk, coord)
 	if water_chunks.has(coord):
 		var mw: ArrayMesh = water_chunks[coord].to_mesh()
 		chunk.add_child(_mesh_instance("water", mw, water_material, 0.0, TERRAIN_LOD2_END_M))
@@ -1134,7 +1161,7 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
 		collision_meshes.append_array(split_for_collision(t0, 4))  # four LOD1-sized shapes: one per streamed frame
 	chunk.add_child(_mesh_instance("terrain_lod1", t1, terrain_material, TERRAIN_LOD0_END_M if near else 0.0, TERRAIN_LOD1_END_M))
 	chunk.add_child(_mesh_instance("terrain_lod2", t2, terrain_material, TERRAIN_LOD1_END_M, TERRAIN_LOD2_END_M))
-	return {"node": chunk, "collision_meshes": collision_meshes, "water_mesh": water_mesh, "tier": tier, "labels": labels}
+	return {"node": chunk, "collision_meshes": collision_meshes, "water_mesh": water_mesh, "tier": tier, "labels": labels, "facade_load": facade_load}
 
 
 
@@ -1215,7 +1242,7 @@ static func downgrade_chunk(node: Node3D) -> void:
 		downgrade_chunk(veg)  # its LOD0 MultiMeshes go, LOD1 takes over from the chunk's middle
 	for child in node.get_children():
 		var n := String(child.name)
-		if n in ["facade_kit", "facade_extrusion"] or n in NEAR_ROLES or (n.begins_with("veg_") and n.ends_with("_lod0")):
+		if n == "facade_kit" or n in NEAR_ROLES or (n.begins_with("veg_") and n.ends_with("_lod0")):
 			node.remove_child(child)
 			child.queue_free()
 		elif child is GeometryInstance3D and (child as GeometryInstance3D).visibility_range_begin > 0.0 and (child as GeometryInstance3D).visibility_range_begin < TERRAIN_LOD1_END_M:
