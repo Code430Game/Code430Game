@@ -3,10 +3,13 @@ extends RefCounted
 ## A local geometry cache. Each file is one object-free Variant containing the packed
 ## multimesh buffers and permanent chunk wall surfaces. Publish a completed file by rename.
 
-const LAYOUT_VERSION := 4
+const LAYOUT_VERSION := 6
 const ROOT := "user://facade_cache"
 const STYLE_PATH := "res://assets/buildings/kit/window_styles.json"
 const MAX_CHUNK_BYTES := 64 * 1024 * 1024
+## The whole map's building extrusions (Ottawa: about 216 MB unpacked, 25 MB on disk).
+const BUILDINGS_FILE := "buildings.bin"
+const MAX_BUILDINGS_BYTES := 1024 * 1024 * 1024
 
 static var _disk_mutex := Mutex.new()
 
@@ -33,6 +36,7 @@ static func key_for(inputs: PackedStringArray, version: int = LAYOUT_VERSION,
 	geometry.append(FileAccess.get_sha256(FacadeTiler.CONFIG.resource_path) if facade_hash.is_empty() else facade_hash)
 	geometry.append(FileAccess.get_sha256(STYLE_PATH) if style_hash.is_empty() else style_hash)
 	geometry.append(FileAccess.get_sha256(KitPieces.MANIFEST.resource_path))
+	geometry.append(FileAccess.get_sha256(HouseBuilder.CONFIG.resource_path))
 	# The preset controls culling and upload timing only; both presets use the same layout.
 	return "\n".join(geometry).sha256_text()
 
@@ -44,16 +48,65 @@ func read(coord: Vector2i) -> Dictionary:
 	return _read_file(_chunk_path(coord))
 
 
-static func _read_file(path: String, expected_size: int = -1) -> Dictionary:
+static func _read_file(path: String, expected_size: int = -1, buildings: bool = false) -> Dictionary:
 	if _is_link(path):
 		return {}
 	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-	if f == null or f.get_length() > MAX_CHUNK_BYTES:
+	if f == null or f.get_length() > (MAX_BUILDINGS_BYTES if buildings else MAX_CHUNK_BYTES):
 		return {}
 	if expected_size >= 0 and f.get_length() != expected_size:
 		return {}
 	var data: Variant = f.get_var(false)
-	return data if f.get_error() == OK and f.get_position() == f.get_length() and _valid(data) else {}
+	if f.get_error() != OK or f.get_position() != f.get_length():
+		return {}
+	return data if (_valid_buildings(data) if buildings else _valid(data)) else {}
+
+
+## Read the cached load-time building extrusions, or {} on a miss.
+func read_buildings() -> Dictionary:
+	if directory.is_empty():
+		return {}
+	return _read_file(directory.path_join(BUILDINGS_FILE), -1, true)
+
+
+## Write the load-time building extrusions under this cache key.
+func write_buildings(data: Dictionary) -> bool:
+	if directory.is_empty():
+		return false
+	_disk_mutex.lock()
+	var ok := _write_file(directory.path_join(BUILDINGS_FILE), data, true)
+	if ok:
+		_prune()
+	_disk_mutex.unlock()
+	return ok
+
+
+static func _valid_buildings(data: Variant) -> bool:
+	if not data is Dictionary:
+		return false
+	for key: String in ["lod0", "lod1", "house_boxes", "house_steps"]:
+		if not data.get(key) is Dictionary:
+			return false
+	for key: String in ["lod0", "lod1"]:
+		for coord: Variant in data[key]:
+			var mesh: Variant = data[key][coord]
+			if not coord is Vector2i or not mesh is Array or mesh.size() != 4:
+				return false
+			if not mesh[0] is PackedVector3Array or not mesh[1] is PackedColorArray or not mesh[2] is PackedVector2Array or not mesh[3] is PackedVector2Array:
+				return false
+			if mesh[0].size() % 3 != 0 or mesh[1].size() != mesh[0].size():
+				return false
+			if not mesh[2].is_empty() and mesh[2].size() != mesh[0].size():
+				return false
+			if not mesh[3].is_empty() and mesh[3].size() != mesh[0].size():
+				return false
+	for coord: Variant in data["house_boxes"]:
+		if not coord is Vector2i or not data["house_boxes"][coord] is Array:
+			return false
+	for id: Variant in data["house_steps"]:
+		if not id is String or not data["house_steps"][id] is Vector2:
+			return false
+	return true
 
 
 ## Write a completed layout and prune previous keys for the same pack after the write succeeds.
@@ -72,7 +125,7 @@ func _chunk_path(coord: Vector2i) -> String:
 	return directory.path_join("%d_%d.bin" % [coord.x, coord.y])
 
 
-func _write_file(path: String, data: Dictionary) -> bool:
+func _write_file(path: String, data: Dictionary, buildings: bool = false) -> bool:
 	if DirAccess.make_dir_recursive_absolute(directory) != OK:
 		return false
 	var stage := "%s.%d.%d.tmp" % [path, OS.get_process_id(), Time.get_ticks_usec()]
@@ -84,14 +137,14 @@ func _write_file(path: String, data: Dictionary) -> bool:
 	var size := f.get_position()
 	f.close()
 	if saved:
-		return _publish_stage(stage, path, size)
+		return _publish_stage(stage, path, size, buildings)
 	DirAccess.remove_absolute(stage)
 	return false
 
 
-static func _publish_stage(stage: String, path: String, size: int) -> bool:
+static func _publish_stage(stage: String, path: String, size: int, buildings: bool = false) -> bool:
 	# Compression writes to disk on close. Decode once before replacing a usable cache.
-	if size <= MAX_CHUNK_BYTES and not _read_file(stage, size).is_empty() and DirAccess.rename_absolute(stage, path) == OK:
+	if size <= (MAX_BUILDINGS_BYTES if buildings else MAX_CHUNK_BYTES) and not _read_file(stage, size, buildings).is_empty() and DirAccess.rename_absolute(stage, path) == OK:
 		return true
 	DirAccess.remove_absolute(stage)
 	return false
@@ -133,7 +186,7 @@ static func _valid(data: Variant) -> bool:
 			return false
 		for name: Variant in cell["batches"]:
 			var batch: Variant = cell["batches"][name]
-			if not name is String or not KitPieces.MANIFEST.data.has(name) or not batch is Array or batch.size() != 2:
+			if not name is String or not KitPieces.has_piece(name) or not batch is Array or batch.size() != 2:
 				return false
 			if not batch[0] is int or batch[0] < 0 or batch[0] > 3 or not batch[1] is PackedFloat32Array:
 				return false

@@ -69,6 +69,8 @@ func test_every_piece_loads_with_its_measured_dimensions_and_materials() -> void
 				material_name = KitPieces.glass_material().resource_name
 			elif source == KitPieces.TRIM_SOURCE:
 				material_name = KitPieces.TRIM_MATERIAL
+			elif source == KitPieces.DOOR_SOURCE and entry["role"] == "door":
+				material_name = KitPieces.DOOR_MATERIAL
 			if not runtime_materials.has(material_name):
 				runtime_materials.append(material_name)
 		piece_materials.sort()

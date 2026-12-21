@@ -288,16 +288,23 @@ static func _cap_cuts(building: BuildingBuilder.Building, cuts: Array[Prism],
 	var base := building.ground_y - BuildingBuilder.WALL_EMBED_M
 	var height := building.height_m + BuildingBuilder.WALL_EMBED_M
 	var portals := _portal_prisms(openings, base)
+	var house := HouseBuilder.is_house(building) and wall_texture >= 0
+	if house:
+		height = HouseBuilder.eave_of(building) - base
 	var color := BuildingBuilder.color_for(building)
 	var seed := BuildingBuilder.seed_for(building.id)
-	var wall := float(BuildingBuilder.TREATMENT_PLAIN if wall_texture < 0 else BuildingBuilder.KIT_WALL_FLAG + wall_texture)
+	var wall := BuildingBuilder.TREATMENT_PLAIN if wall_texture < 0 else BuildingBuilder.KIT_WALL_FLAG + wall_texture
 	var wall_colour := color
-	var wall_seed := seed
+	var wall_uv2 := Vector2(wall, seed)
 	var scale := Vector2.ONE
-	if wall_texture >= 0:
+	if house:
+		wall_colour = HouseBuilder.paint(building, wall_texture)
+		wall_uv2 = HouseBuilder.texture_id(wall_texture, wall_colour)
+		scale = Vector2.ONE / HouseBuilder.wall_repeat(wall_texture)
+	elif wall_texture >= 0:
 		var facade := building.facade if building.facade != null else BuildingBuilder.fallback_facade(building)
 		wall_colour = BuildingBuilder.facade_wall_colour(building, facade)
-		wall_seed = BuildingBuilder.facade_wall_seed(building, facade)
+		wall_uv2.y = BuildingBuilder.facade_wall_seed(building, facade)
 		scale = Vector2(1.0 / float(FacadeTiler.CONFIG.data["bay_m"]),
 			FacadeTiler.storey_count(building.height_m, building.levels) / building.height_m)
 	for i in range(0, building.roof_triangles.size(), 3):
@@ -330,9 +337,12 @@ static func _cap_cuts(building: BuildingBuilder.Building, cuts: Array[Prism],
 						pieces = _subtract_all(poly, _bounds(poly), portals)
 					for piece in pieces:
 						for j in range(1, piece.size() - 1):
-							_add_cap(out, piece[0], piece[j], piece[j + 1], into_road,
-								BuildingBuilder.roof_color_for(building, color) if roof else wall_colour,
-								Vector2(-1.0, seed) if roof else Vector2(wall, wall_seed), scale)
+							if roof and house:
+								HouseBuilder.slate_tri(out, piece[0], piece[j], piece[j + 1], HouseBuilder.roof_tint(building))
+							else:
+								_add_cap(out, piece[0], piece[j], piece[j + 1], into_road,
+									BuildingBuilder.roof_color_for(building, color) if roof else wall_colour,
+									Vector2(-1.0, seed) if roof else wall_uv2, scale)
 
 
 # Garage openings cut the original facade during extrusion. Keep them clear

@@ -45,11 +45,11 @@ func test_treatment_rules() -> void:
 	assert_float(BuildingBuilder.seed_for("w1.0")).is_not_equal(BuildingBuilder.seed_for("w2.0"))
 
 
-func test_wall_uvs_are_metres() -> void:
+func test_house_wall_uvs_repeat_in_world_space() -> void:
 	var b := BuildingBuilder.Building.new()
 	b.id = "w9.0"
 	b.kind = "house"
-	b.material = "brick"  # pins the punched treatment whatever the seed says
+	b.material = "brick"
 	b.roof_shape = "flat"
 	b.height_m = 8.0
 	b.ground_y = 50.0
@@ -59,21 +59,14 @@ func test_wall_uvs_are_metres() -> void:
 	b.roof_triangles = PackedInt32Array([0, 1, 2, 0, 2, 3])
 	var tris: RoadMeshBuilder.ChunkTriangles = BuildingBuilder.build([b])["lod0"][Vector2i(0, 0)]
 	assert_int(tris.uvs.size()).is_equal(tris.vertices.size())
-	var max_u := 0.0
-	var min_v := INF
-	var max_v := -INF
-	var walls := 0
-	for i in range(tris.vertices.size()):
-		if tris.uv2s[i].x >= 0.0:
-			walls += 1
-			max_u = maxf(max_u, tris.uvs[i].x)
-			min_v = minf(min_v, tris.uvs[i].y)
-			max_v = maxf(max_v, tris.uvs[i].y)
-			assert_float(tris.uv2s[i].x).is_equal(float(BuildingBuilder.TREATMENT_PUNCHED))
-	assert_int(walls).is_equal(24)
-	assert_float(max_u).is_equal_approx(12.0 + 5.0 + 12.0 + 5.0, 1e-4)  # perimeter, cumulative along the ring
-	assert_float(min_v).is_equal_approx(-BuildingBuilder.WALL_EMBED_M, 1e-4)
-	assert_float(max_v).is_equal_approx(8.0, 1e-4)
+	var repeat := HouseBuilder.wall_repeat(0)
+	for edge: int in range(ring.size()):
+		var along := (ring[(edge + 1) % ring.size()] - ring[edge]).normalized()
+		for i: int in range(edge * 6, (edge + 1) * 6):
+			var p := tris.vertices[i]
+			assert_int(roundi(tris.uv2s[i].x)).is_equal(BuildingBuilder.KIT_WALL_FLAG)
+			var expected := Vector2(Vector2(p.x, p.z).dot(along), p.y) / repeat
+			assert_vector(tris.uvs[i]).is_equal_approx(expected, Vector2.ONE * 0.0001)
 	var mesh := tris.to_mesh()
 	assert_int(mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2).is_not_equal(0)
 

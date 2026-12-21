@@ -14,3 +14,7 @@ The Standard exports' wear masks are excluded from the rendered vertex colors.
 Pieces are measured in metres. The street mounting plane is Z=0 with +Z facing
 out. Sills, stairs and other protrusions can extend past that plane.
 `pieces.json` records the bounding dimensions, triangles and kit material names.
+
+The three `T_HouseClapboard_*.png` maps are project-made. Generate the 1024 px
+material with `uv run python -m building_kit.build_clapboard` from `tools/`.
+Sixteen boards repeat over 2.4 m for a 0.15 m exposure.

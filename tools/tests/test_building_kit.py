@@ -81,7 +81,11 @@ def test_glbs_reference_only_shipped_1024_px_maps():
     for glb in BUILT.glob("*.glb"):
         document, _ = _read_glb(glb)
         used.update((BUILT / image["uri"]).resolve() for image in document["images"])
-    assert used == set((BUILT / "textures").glob("*.png"))
+    assert used == {
+        path
+        for path in (BUILT / "textures").glob("*.png")
+        if not path.name.startswith("T_HouseClapboard_")
+    }
     for path in used:
         assert struct.unpack_from(">II", path.read_bytes(), 16) == (
             kit.TEXTURE_SIZE,

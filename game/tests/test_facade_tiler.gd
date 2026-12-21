@@ -104,7 +104,7 @@ func _shop_faces(faces: RoadMeshBuilder.ChunkTriangles, b: BuildingBuilder.Build
 	return result
 
 
-func test_a_shared_wall_rejects_an_entrance_and_a_house_keeps_its_extrusion() -> void:
+func test_a_shared_wall_rejects_an_entrance_and_a_house_uses_the_kit() -> void:
 	var b := _box("attached", Vector2(4, 10), 12.0, 8.0)
 	_entrance(b, 1, Vector2(16, 14), Vector2.RIGHT)
 	var house := _box("house", Vector2(16.4, 10), 12.0, 8.0)
@@ -112,10 +112,10 @@ func test_a_shared_wall_rejects_an_entrance_and_a_house_keeps_its_extrusion() ->
 	_entrance(house, 0, Vector2(20, 10), Vector2(0, -1))
 	var tiler := FacadeTiler.new([b, house])
 	var built := BuildingBuilder.build([b, house], {}, null, tiler)
-	assert_bool(_by_role(_pieces(tiler), "door").is_empty()).is_true()
+	assert_int(_by_role(_pieces(tiler), "door").size()).is_equal(1)
 	var house_only := FacadeTiler.new([house])
 	BuildingBuilder.build([house], {}, null, house_only)
-	assert_bool(house_only.chunks.is_empty()).is_true()
+	assert_bool(house_only.chunks.is_empty()).is_false()
 	assert_bool(built["lod0"].has(Vector2i.ZERO)).is_true()
 
 
@@ -364,7 +364,7 @@ func test_proving_ground_has_one_kit_door_and_frame_per_non_house_entrance() -> 
 			batches += models.size()
 			var optional := 0
 			for name: String in models:
-				if _role(name) not in ["window", "window_wide", "door", "door_frame"]:
+				if not FacadeTiler.required_piece(name):
 					optional += 1
 				var batch: Array = models[name]
 				var count := int(batch[1].size() / float(FacadeTiler.batch_stride(batch[0])))
@@ -407,8 +407,8 @@ func test_proving_ground_has_one_kit_door_and_frame_per_non_house_entrance() -> 
 		assert_int(matches["door_frame"]).override_failure_message("%s frame at %s" % [b.id, b.entrance.point]).is_equal(1)
 	print("Proving ground facades: %d pieces, %d doors, %d frames, %d batches, %d optional batches/cell max" % [pieces, doors, frames, batches, peak])
 	assert_int(expected).is_greater(0)
-	assert_int(doors).is_equal(expected)
-	assert_int(frames).is_equal(expected)
+	assert_int(doors).is_greater(expected)
+	assert_int(frames).is_equal(doors)
 	assert_bool(peak <= int(FacadeTiler.CONFIG.data["batches_per_cell"])).is_true()
 
 
@@ -454,7 +454,7 @@ func _pieces(tiler: FacadeTiler) -> Array[Dictionary]:
 
 
 func _role(name: String) -> String:
-	return KitPieces.MANIFEST.data[name]["role"]
+	return KitPieces.role_of(name)
 
 
 func _by_role(rows: Array[Dictionary], role: String) -> Array[Dictionary]:

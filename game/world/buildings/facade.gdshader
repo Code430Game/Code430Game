@@ -3,12 +3,12 @@ render_mode cull_back;
 
 #include "res://world/buildings/facade_window_looks.gdshaderinc"
 
-// Houses use UV metres. Non-house walls use bay and storey coordinates shared with the kit.
+// Houses use UVs scaled to a world-space repeat. Other kit walls use their bay and storey coordinates.
 // UV2.x holds a legacy treatment or the tiled wall, trim or projected pane flag.
 // Projected panes carry the same seed, floor, bay and profile as the relief pieces.
 // Negative profiles identify roofs and trim.
 // UV2.y is the seed (+2 when COLOR supplies an authored wall tint).
-// Profiles 0–6 preserve the original wall treatments for houses.
+// Profiles 0–6 preserve the original wall treatments and house window looks.
 // Both presets select the tint and window parameters per vertex, in the same chunk mesh.
 
 const int BRICK_ROW = 7;
@@ -18,6 +18,10 @@ const float TINT_FLAG = 2.0;
 const int KIT_WALL_FLAG = 128;
 const int KIT_TRIM_FLAG = 144;
 const int PANE_FLAG = 256;
+const int SLATE_TEXTURE = 5;
+const int STUCCO_TEXTURE = 6;
+// Plaster-only rows of the kit trim atlas, with room for mipmap filtering.
+const vec2 PLASTER_ROWS = vec2(0.06, 0.41);
 
 const vec3 TINTS[7] = vec3[](
 	vec3(0.60, 0.36, 0.29),  // brick row
@@ -61,6 +65,18 @@ uniform sampler2D kit_orm_2 : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D kit_albedo_3 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D kit_normal_3 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D kit_orm_3 : filter_linear_mipmap_anisotropic, repeat_enable;
+
+uniform sampler2D kit_albedo_4 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+
+uniform sampler2D kit_normal_4 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+
+uniform sampler2D kit_orm_4 : filter_linear_mipmap_anisotropic, repeat_enable;
+
+uniform sampler2D kit_albedo_5 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+
+uniform sampler2D kit_normal_5 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+
+uniform sampler2D kit_orm_5 : filter_linear_mipmap_anisotropic, repeat_enable;
 
 varying flat int kit_texture;
 varying flat int kit_trim;
@@ -130,14 +146,38 @@ void kit_surface(int family, vec2 uv, vec2 dx, vec2 dy, out vec3 albedo, out vec
 		albedo = family == 0 ? textureGrad(kit_albedo_0, uv, dx, dy).rgb : textureGrad(kit_albedo_1, uv, dx, dy).rgb;
 		bump = textureGrad(kit_normal_0, uv, dx, dy).rgb;
 		orm = textureGrad(kit_orm_0, uv, dx, dy).rgb;
-	} else if (family == 2) {
+	} else if (family == 2 || family == STUCCO_TEXTURE) {
+		bool stucco = family == STUCCO_TEXTURE;
+		float phase = fract(uv.y * 0.5);
+		bool mirrored = phase > 0.5;
+		if (stucco) {
+			uv.y = mix(PLASTER_ROWS.x, PLASTER_ROWS.y, 1.0 - abs(phase * 2.0 - 1.0));
+			float scale = (PLASTER_ROWS.y - PLASTER_ROWS.x) * (mirrored ? -1.0 : 1.0);
+			dx.y *= scale;
+			dy.y *= scale;
+		}
 		albedo = textureGrad(kit_albedo_2, uv, dx, dy).rgb;
 		bump = textureGrad(kit_normal_2, uv, dx, dy).rgb;
 		orm = textureGrad(kit_orm_2, uv, dx, dy).rgb;
-	} else {
+		if (stucco) {
+			float neutral = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+			albedo = vec3(clamp(neutral * 1.7, 0.0, 1.0));
+			if (mirrored) {
+				bump.y = 1.0 - bump.y;
+			}
+		}
+	} else if (family == 3) {
 		albedo = textureGrad(kit_albedo_3, uv, dx, dy).rgb;
 		bump = textureGrad(kit_normal_3, uv, dx, dy).rgb;
 		orm = textureGrad(kit_orm_3, uv, dx, dy).rgb;
+	} else if (family == 4) {
+		albedo = textureGrad(kit_albedo_4, uv, dx, dy).rgb;
+		bump = textureGrad(kit_normal_4, uv, dx, dy).rgb;
+		orm = textureGrad(kit_orm_4, uv, dx, dy).rgb;
+	} else {
+		albedo = textureGrad(kit_albedo_5, uv, dx, dy).rgb;
+		bump = textureGrad(kit_normal_5, uv, dx, dy).rgb;
+		orm = textureGrad(kit_orm_5, uv, dx, dy).rgb;
 	}
 }
 
@@ -169,6 +209,9 @@ void fragment() {
 		bump.xy = bump.xy * 2.0 - 1.0;
 		bump.z = sqrt(max(0.0, 1.0 - dot(bump.xy, bump.xy)));
 		NORMAL = normalize(NORMAL * bump.z + handedness * (tangent * bump.x - bitangent * bump.y));
+		if (kit_texture == SLATE_TEXTURE) {
+			albedo = mix(albedo, vec3(0.88, 0.90, 0.94), snow);
+		}
 		ALBEDO = albedo * (1.0 - 0.18 * wetness);
 		AO = orm.r;
 		ROUGHNESS = orm.g;

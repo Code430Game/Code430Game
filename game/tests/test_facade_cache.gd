@@ -36,6 +36,42 @@ func test_cold_and_disk_layouts_have_identical_buffers_and_permanent_walls() -> 
 	assert_bool(saw_window).is_true()
 
 
+func test_disk_layout_preserves_glebe_slate_tops_and_roof_undersides() -> void:
+	var id := "code430.ottawa-glebe"
+	var houses := BuildingBuilder.load_buildings(PackLocator.find_pack(id))
+	var b: BuildingBuilder.Building
+	# The detached front gable from the doorstep screenshot.
+	for house: BuildingBuilder.Building in houses:
+		if house.id == "w460236999.0":
+			b = house
+			break
+	assert_object(b).is_not_null()
+	if b == null:
+		return
+	var coord := Vector2i(-3, 7)
+	var tiler := FacadeTiler.new([b])
+	var walls := BuildingBuilder.build_facade_chunk(coord, [b], {}, null, tiler)
+	var cold := FacadeTiler.pack_walls(walls[0])
+	var cache := FacadeCache.new(id, FacadeCache.key_for(["roof-shell-fixture"]), _root)
+	assert_bool(cache.write(coord, {"base": cold, "far": [], "cells": {}})).is_true()
+	var warm: Array = cache.read(coord).get("base", [])
+	assert_that(warm).is_equal(cold)
+	var slate := BuildingBuilder.KIT_WALL_FLAG + HouseBuilder.SLATE
+	var roof_tops := 0
+	var undersides := 0
+	for arrays: Array in warm:
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var uv2s: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		for i: int in range(0, vertices.size(), 3):
+			if uv2s[i].x == slate:
+				assert_float(normals[i].y).is_greater(0.0)
+				roof_tops += 1
+			elif uv2s[i].x == BuildingBuilder.TRIM_UV2 and normals[i].y < -0.1:
+				undersides += 1
+	assert_int(roof_tops).is_greater(0)
+	assert_int(undersides).is_greater(0)
+
 func test_a_config_or_format_change_rebuilds_and_prunes_the_previous_key() -> void:
 	var pack := _pack()
 	var coord := Vector2i(2, 1)
@@ -127,3 +163,30 @@ static func _remove_tree(path: String) -> void:
 		_remove_tree(path.path_join(subdir))
 	if DirAccess.dir_exists_absolute(path):
 		DirAccess.remove_absolute(path)
+
+
+func test_building_extrusions_round_trip_through_the_disk_cache() -> void:
+	var buildings := BuildingBuilder.load_buildings(PackLocator.find_pack(PACK_ID))
+	var built := BuildingBuilder.build(buildings, {}, null, null, true)
+	var cache := FacadeCache.new(PACK_ID, FacadeCache.key_for(["buildings-fixture"]), _root)
+	assert_bool(cache.write_buildings(BuildingBuilder.pack_chunks(built))).is_true()
+	var read := cache.read_buildings()
+	assert_bool(read.is_empty()).is_false()
+	var back := BuildingBuilder.unpack_chunks(read)
+	for key: String in ["lod0", "lod1"]:
+		assert_array(back[key].keys()).contains_exactly_in_any_order(built[key].keys())
+		for coord: Vector2i in built[key]:
+			var a: RoadMeshBuilder.ChunkTriangles = built[key][coord]
+			var b: RoadMeshBuilder.ChunkTriangles = back[key][coord]
+			assert_bool(a.vertices == b.vertices and a.colors == b.colors and a.uvs == b.uvs and a.uv2s == b.uv2s).is_true()
+	assert_dict(back["house_steps"]).is_equal(built["house_steps"])
+	assert_array(back["house_boxes"].keys()).contains_exactly_in_any_order(built["house_boxes"].keys())
+
+
+func test_a_malformed_building_cache_is_a_miss() -> void:
+	var cache := FacadeCache.new(PACK_ID, FacadeCache.key_for(["buildings-bad"]), _root)
+	# Colours shorter than vertices must not load as a mesh.
+	var bad := {"lod0": {Vector2i.ZERO: [PackedVector3Array([Vector3.ZERO, Vector3.ONE, Vector3.UP]), PackedColorArray(), PackedVector2Array(), PackedVector2Array()]},
+		"lod1": {}, "house_boxes": {}, "house_steps": {}}
+	assert_bool(cache.write_buildings(bad)).is_false()
+	assert_dict(cache.read_buildings()).is_empty()

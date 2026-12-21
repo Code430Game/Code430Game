@@ -294,6 +294,32 @@ func test_textured_cut_caps_keep_the_wall_tint_and_seed() -> void:
 		assert_float(faces.uv2s[i].y).is_greater_equal(BuildingBuilder.FACADE_TINT_FLAG)
 
 
+func test_house_road_cut_slate_caps_have_upward_winding_and_normals() -> void:
+	var house := _rectangle("slate-under-deck", 9.0, 6.0, 20.0)
+	house.kind = "house"
+	var clearance := BuildingRoadClearance.new(_sloped_road("residential", true))
+	var faces: RoadMeshBuilder.ChunkTriangles = BuildingBuilder.build([house], {}, clearance)["lod0"][Vector2i.ZERO]
+	var arrays: Array = FacadeTiler.pack_walls(faces)[0]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var live_normals: PackedVector3Array = BuildingBuilder.to_mesh(faces).surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	var cap_area := 0.0
+	for i: int in range(0, faces.vertices.size(), 3):
+		if faces.uv2s[i].x != BuildingBuilder.KIT_WALL_FLAG + HouseBuilder.SLATE:
+			continue
+		var a := faces.vertices[i]
+		var b := faces.vertices[i + 1]
+		var c := faces.vertices[i + 2]
+		if maxf(a.y, maxf(b.y, c.y)) >= house.ground_y + house.height_m:
+			continue
+		var cross := (c - a).cross(b - a)
+		assert_float(cross.y).is_greater(0)
+		for j: int in range(i, i + 3):
+			assert_float(cross.normalized().dot(normals[j])).is_greater(0.999)
+			assert_float(cross.normalized().dot(live_normals[j])).is_greater(0.999)
+		cap_area += cross.y * 0.5
+	assert_float(cap_area).is_greater(0.0)
+
+
 func test_road_dressing_keeps_windows_above_a_tunnel_but_omits_them_above_an_open_cut() -> void:
 	var clearance := BuildingRoadClearance.new(_sloped_road("residential", true))
 	for height: float in [20.0, 15.0]:

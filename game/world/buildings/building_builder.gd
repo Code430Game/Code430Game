@@ -12,14 +12,10 @@ const WALL_EMBED_M := 2.0
 const LOD1_MIN_HEIGHT_M := 12.0
 const LOD1_MIN_AREA_M2 := 300.0
 const ROOF_DARKEN := 0.12
-## Houses get black asphalt shingles whatever their walls (human, 2026-10-21: "a simple
-## improvement is to make all house roofs black shingles"), a little lighter or darker each.
-const SHINGLE_COLOR := Color(0.13, 0.13, 0.14)
-const SHINGLE_VARIATION := 0.08
 const VARIATION := 0.08
 const FACADE_SHADER := preload("res://world/buildings/facade.gdshader")
 ## Facade treatments (see facade.gdshader): 0 plain, 1 punched brick, 2 glass grid, 3 stone,
-## 4 stucco, 5 precast, 6 curtain wall. House walls keep these original treatments.
+## 4 stucco, 5 precast, 6 curtain wall. House wall materials use a kit texture index.
 const TREATMENT_PLAIN := 0
 const TREATMENT_PUNCHED := 1
 const TREATMENT_GLASS := 2
@@ -163,6 +159,10 @@ class Building:
 	var entrance: Entrance
 	var reserved: Array[ReservedSpan] = []
 	var facade: Facade
+	var house: HouseBuilder.Hint
+	var house_group: HouseBuilder.Group
+	var shared_house_edges := PackedInt32Array()
+	var house_entry_grades := Vector2.INF
 
 	## Average outer-ring vertex, used to assign the building to a chunk.
 	func centroid() -> Vector2:
@@ -234,6 +234,25 @@ static func load_buildings(pack_dir: String) -> Array[Building]:
 			bld.entrance.edge = int(entrance["edge"])
 			bld.entrance.outward = Vector2(float(entrance["outward"][0]), float(entrance["outward"][1]))
 			bld.entrance.source = str(entrance["source"])
+		var hint: Variant = b.get("house")
+		if hint is Dictionary:
+			bld.house = HouseBuilder.Hint.new()
+			bld.house.kind = str(hint.get("type", "detached"))
+			bld.house.storeys = float(hint.get("storeys", 2.0))
+			bld.house.front_edge = int(hint.get("front_edge", -1))
+			bld.house.party_walls = PackedInt32Array(hint.get("party_walls", []))
+			bld.house.setback_m = float(hint["setback_m"]) if hint.get("setback_m") != null else 0.0
+			bld.house.street = str(hint.get("street", ""))
+			var door: Array = hint.get("door", [])
+			if door.size() == 2:
+				bld.house.door = Vector2(float(door[0]), float(door[1]))
+				if bld.entrance == null and bld.house.front_edge >= 0 and bld.house.front_edge < bld.rings[0].size():
+					var edge := FacadeTiler.ring_edges(bld)[bld.house.front_edge]
+					bld.entrance = Entrance.new()
+					bld.entrance.edge = bld.house.front_edge
+					bld.entrance.point = bld.house.door
+					bld.entrance.outward = edge.outward
+					bld.entrance.source = "house_hint"
 		for span: Array in b.get("reserved", []):
 			var opening := ReservedSpan.new()
 			opening.edge = int(span[0])
@@ -344,11 +363,10 @@ static func _kind_color_for(b: Building) -> Color:
 	return base.lightened((h - 0.5) * VARIATION) if h >= 0.5 else base.darkened((0.5 - h) * VARIATION)
 
 
-## A building's roof colour: black shingles on houses, else its walls a little darker.
+## Slate tint for houses, or a darker wall colour for other buildings.
 static func roof_color_for(b: Building, wall: Color) -> Color:
-	if b.kind in HOUSE_KINDS:
-		var h := float(hash(b.id + ":roof") % 1000) / 1000.0
-		return SHINGLE_COLOR.lightened((h - 0.5) * SHINGLE_VARIATION)
+	if HouseBuilder.is_house(b):
+		return HouseBuilder.roof_tint(b)
 	return wall.darkened(ROOF_DARKEN)
 
 
@@ -395,16 +413,29 @@ static func _ring_area(r: PackedVector2Array) -> float:
 	return a * 0.5
 
 
-## Roof style for a building: "gable", "hip" or "flat".
+## Roof style for a building, keeping the legacy roof on ineligible house footprints.
 static func roof_style_for(b: Building, box: Dictionary) -> String:
+	if b.house != null and can_pitch(b, box):
+		return HouseBuilder.roof_kind(b, box)
+	return _legacy_roof_style(b, box)
+
+
+## Existing footprint size, fill and height limits for pitched roofs.
+static func can_pitch(b: Building, box: Dictionary) -> bool:
+	return (b.rings.size() == 1 and b.height_m <= PITCHED_MAX_HEIGHT_M
+		and float(box.get("fill", 0.0)) >= PITCHED_MIN_FILL
+		and float(box.get("half_short", INF)) <= PITCHED_MAX_HALF_SHORT_M
+		and b.footprint_area() <= PITCHED_MAX_AREA_M2)
+
+
+static func _legacy_roof_style(b: Building, box: Dictionary) -> String:
 	if b.roof_shape in ["gabled", "gable", "pitched", "saltbox"]:
 		return "gable"
 	if b.roof_shape in ["hipped", "hip", "pyramidal"]:
 		return "hip"
 	if b.roof_shape != "":
 		return "flat"
-	var house_sized := b.footprint_area() <= PITCHED_MAX_AREA_M2 and float(box.get("half_short", 99.0)) <= PITCHED_MAX_HALF_SHORT_M
-	if b.kind in HOUSE_KINDS and house_sized and b.height_m <= PITCHED_MAX_HEIGHT_M and b.rings.size() == 1 and float(box.get("fill", 0.0)) >= PITCHED_MIN_FILL:
+	if b.kind in HOUSE_KINDS and can_pitch(b, box):
 		return "gable" if seed_for(b.id) < 0.75 else "hip"
 	return "flat"
 
@@ -415,6 +446,10 @@ static func build(buildings: Array[Building], openings: Dictionary = {},
 	var lod0 := {}
 	var lod1 := {}
 	var facade_base := {}
+	var house_data := {"boxes": {}, "steps": {}}
+	# Single-building probes of a loaded map retain that building's shared roofline.
+	if buildings.size() > 1:
+		HouseBuilder.group_attached(buildings)
 	for b: Building in buildings:
 		var centre := b.centroid()
 		var chunk := RoadGeometry.chunk_of(Vector3(centre.x, 0.0, centre.y))
@@ -423,7 +458,7 @@ static func build(buildings: Array[Building], openings: Dictionary = {},
 			lod0[chunk] = RoadMeshBuilder.ChunkTriangles.new()
 		var near: RoadMeshBuilder.ChunkTriangles = lod0[chunk]
 		var mesh := _build_one(b, chunk, openings.get(b.id, []), clearance, tiler,
-			kit_fallback, null if tall else near)
+			kit_fallback, null if tall else near, house_data)
 		if tall and not mesh.is_empty():
 			_append_mesh(near, mesh)
 			if not lod1.has(chunk):
@@ -434,7 +469,37 @@ static func build(buildings: Array[Building], openings: Dictionary = {},
 			lod0.erase(chunk)
 		elif tiler != null and tiler.chunks.has(chunk):
 			facade_base[chunk] = lod0[chunk]
-	return {"lod0": lod0, "lod1": lod1, "facade_base": facade_base}
+	return {"lod0": lod0, "lod1": lod1, "facade_base": facade_base,
+		"house_boxes": house_data["boxes"], "house_steps": house_data["steps"]}
+
+
+## Object-free copy of `build()`'s result for the facade disk cache.
+static func pack_chunks(built: Dictionary) -> Dictionary:
+	var packed := {"house_boxes": built.get("house_boxes", {}), "house_steps": built.get("house_steps", {})}
+	for key: String in ["lod0", "lod1"]:
+		var meshes := {}
+		for coord: Vector2i in built[key]:
+			var m: RoadMeshBuilder.ChunkTriangles = built[key][coord]
+			meshes[coord] = [m.vertices, m.colors, m.uvs, m.uv2s]
+		packed[key] = meshes
+	return packed
+
+
+## Restore `pack_chunks()` output into the shape `build()` returns.
+static func unpack_chunks(packed: Dictionary) -> Dictionary:
+	var built := {"facade_base": {}, "house_boxes": packed["house_boxes"], "house_steps": packed["house_steps"]}
+	for key: String in ["lod0", "lod1"]:
+		var meshes := {}
+		for coord: Vector2i in packed[key]:
+			var arrays: Array = packed[key][coord]
+			var m := RoadMeshBuilder.ChunkTriangles.new()
+			m.vertices = arrays[0]
+			m.colors = arrays[1]
+			m.uvs = arrays[2]
+			m.uv2s = arrays[3]
+			meshes[coord] = m
+		built[key] = meshes
+	return built
 
 
 ## Build permanent wall meshes once. Larger buildings keep their same mesh in both chunk tiers.
@@ -452,20 +517,30 @@ static func _in_lod1(b: Building) -> bool:
 
 
 static func _build_one(b: Building, coord: Vector2i, portals: Array, clearance: BuildingRoadClearance,
-		tiler: FacadeTiler, kit_fallback: bool, out: RoadMeshBuilder.ChunkTriangles) -> RoadMeshBuilder.ChunkTriangles:
+		tiler: FacadeTiler, kit_fallback: bool, out: RoadMeshBuilder.ChunkTriangles,
+		house_data: Dictionary = {}) -> RoadMeshBuilder.ChunkTriangles:
 	var canopy := b.kind in CANOPY_KINDS
 	var box := {} if canopy else oriented_box(b.rings[0])
 	var style := "flat" if canopy else roof_style_for(b, box)
 	var cuts := _road_cuts(b, box, style, clearance)
+	var form := HouseBuilder.form_for(b, box, style) if not canopy and HouseBuilder.is_house(b) else null
 	var textured := tiler != null and tiler.dresses(b)
 	var mesh := out if out != null and cuts.is_empty() else RoadMeshBuilder.ChunkTriangles.new()
-	_extrude(b, mesh, portals, box, style, textured or (kit_fallback and FacadeTiler.can_dress(b)), textured)
+	_extrude(b, mesh, portals, box, style, textured or (kit_fallback and FacadeTiler.can_dress(b)), textured, form)
 	if not cuts.is_empty() and not mesh.is_empty():
 		var facade := b.facade if b.facade != null else fallback_facade(b)
-		var tile := FacadeTiler.wall_texture(facade) if textured else -1
+		var tile := int(HouseBuilder.wall_finish(b)["texture"]) if form != null else (FacadeTiler.wall_texture(facade) if textured else -1)
 		mesh = clearance.clear_mesh(mesh, b, cuts, _mesh_top(mesh), portals, tile)
+	var entry := HouseBuilder.entry_for(b, portals, cuts) if form != null else null
+	if entry != null:
+		if not kit_fallback:
+			HouseBuilder.entry_mesh(mesh, entry)
+		if not house_data.is_empty():
+			(house_data["boxes"].get_or_add(coord, []) as Array).append_array(entry.collision_boxes())
+			if entry.edge.index == form.front:
+				house_data["steps"][b.id] = entry.bottom_step()
 	if textured:
-		var layout := tiler.dress(b, coord, portals, cuts, style == "flat")
+		var layout := tiler.dress(b, coord, portals, cuts, style == "flat", form, entry)
 		_append_mesh(mesh, layout.details)
 	if out != null and mesh != out:
 		_append_mesh(out, mesh)
@@ -486,7 +561,8 @@ static func road_cuts(b: Building, clearance: BuildingRoadClearance) -> Array[Bu
 	var cuts := _road_cuts(b, box, style, clearance)
 	if not cuts.is_empty():
 		var mesh := RoadMeshBuilder.ChunkTriangles.new()
-		_extrude(b, mesh, [], box, style, true, true)
+		var form := HouseBuilder.form_for(b, box, style) if HouseBuilder.is_house(b) and b.kind not in CANOPY_KINDS else null
+		_extrude(b, mesh, [], box, style, true, true, form)
 		BuildingRoadClearance.extend_low_cuts(cuts, b, _mesh_top(mesh))
 	return cuts
 
@@ -504,6 +580,12 @@ static func _extrusion_bounds(b: Building, box: Dictionary, style: String) -> AA
 	for point in ring:
 		plan = plan.expand(point)
 	var top := b.ground_y + b.height_m
+	if HouseBuilder.is_house(b):
+		var reach := float(HouseBuilder.CONFIG.data["porch_depth_m"]) + float(HouseBuilder.CONFIG.data["steps_depth_m"])
+		plan = plan.grow(reach)
+		top = maxf(top, HouseBuilder.wall_top(b))
+		if b.house_group != null:
+			top = maxf(top, b.house_group.ridge_y)
 	if b.kind in CANOPY_KINDS:
 		top = b.ground_y + maxf(b.height_m, CANOPY_MIN_CLEARANCE_M + CANOPY_THICK_M)
 		plan = plan.grow(CANOPY_POST_M * 2.0)
@@ -531,14 +613,14 @@ static func _append_mesh(out: RoadMeshBuilder.ChunkTriangles, source: RoadMeshBu
 
 
 static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings: Array,
-		box: Dictionary, style: String, kit: bool, textured: bool) -> void:
+		box: Dictionary, style: String, kit: bool, textured: bool, form: HouseBuilder.Form) -> void:
 	if b.kind in CANOPY_KINDS:
 		_canopy(b, out)
 		return
 	var wall := color_for(b)
 	var roof := roof_color_for(b, wall)
 	var y0 := b.ground_y - WALL_EMBED_M
-	var y1 := b.ground_y + b.height_m
+	var y1 := form.eave_y if form != null else b.ground_y + b.height_m
 	var seed := seed_for(b.id)
 	var treatment := treatment_of(b.kind, b.height_m, b.material, seed)
 	var facade := b.facade if b.facade != null else fallback_facade(b)
@@ -549,6 +631,10 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 	if tile >= 0:
 		base_uv2.x = KIT_WALL_FLAG + tile
 	var roof_uv2 := Vector2(-1.0, seed)
+	if form != null:
+		tile = int(HouseBuilder.wall_finish(b)["texture"])
+		wall_colour = HouseBuilder.paint(b, tile)
+		base_uv2 = HouseBuilder.texture_id(tile, wall_colour)
 	var trim_uv2 := Vector2(TRIM_UV2, seed)
 	var kit_grid := profile >= FACADE_STYLES["brick_row"] and b.height_m > 0.0
 	var storey_scale := FacadeTiler.storey_count(b.height_m, b.levels) / b.height_m if kit_grid else 1.0
@@ -566,26 +652,38 @@ static func _extrude(b: Building, out: RoadMeshBuilder.ChunkTriangles, openings:
 			var bays := maxi(1, FacadeTiler.bay_count(length)) if kit_grid else 0
 			var uv_scale := Vector2(bays / length if kit_grid else 1.0, storey_scale)
 			var uv2 := base_uv2
-			if not textured and b.shopfront and length >= SHOPFRONT_MIN_WALL_M and treatment != TREATMENT_PLAIN:
+			var uv_origin := along
+			var uv_ground := b.ground_y
+			if form != null:
+				uv_scale = Vector2.ONE / HouseBuilder.wall_repeat(tile)
+				uv_origin = a.dot(d / length) * uv_scale.x
+				uv_ground = 0.0
+			if form == null and not textured and b.shopfront and length >= SHOPFRONT_MIN_WALL_M and treatment != TREATMENT_PLAIN:
 				uv2.x += SHOPFRONT_FLAG
 			# Kit-dressed buildings have no generated balconies, near or far: the slabs would cross
 			# the kit's windows up close, and the far extrusion must match what the kit shows.
 			if not kit and b.kind in APARTMENT_KINDS and b.height_m >= BALCONY_MIN_HEIGHT_M and d.length() >= BALCONY_MIN_WALL_M and ring_index == 0:
 				_balconies(a, c, outward, b.ground_y, b.height_m, wall.darkened(0.2), trim_uv2, out)
-			_wall(a, c, y0, y1, along, b.ground_y, outward, wall_colour, uv2, openings, out, uv_scale)
+			_wall(a, c, y0, y1, uv_origin, uv_ground, outward, wall_colour, uv2, openings, out, uv_scale)
 			along += float(bays) if kit_grid else length
+	if form != null and form.pitched:
+		HouseBuilder.pitched_mesh(b, form, out)
+		return
 	for t in range(0, b.roof_triangles.size(), 3):
 		var p := b.roof_vertices[b.roof_triangles[t]]
 		var q := b.roof_vertices[b.roof_triangles[t + 1]]
 		var r := b.roof_vertices[b.roof_triangles[t + 2]]
-		out.add_triangle_uv(Vector3(p.x, y1, p.y), Vector3(q.x, y1, q.y), Vector3(r.x, y1, r.y), roof, p, q, r, roof_uv2)
+		if form != null:
+			HouseBuilder.slate_tri(out, Vector3(p.x, y1, p.y), Vector3(q.x, y1, q.y), Vector3(r.x, y1, r.y), roof)
+		else:
+			out.add_triangle_uv(Vector3(p.x, y1, p.y), Vector3(q.x, y1, q.y), Vector3(r.x, y1, r.y), roof, p, q, r, roof_uv2)
 	if style != "flat" and not box.is_empty():
 		_pitched_roof(box, y1, style, roof.darkened(0.1), roof_uv2, out)
-	elif b.height_m >= PARAPET_MIN_HEIGHT_M and treatment != TREATMENT_CURTAIN and b.kind not in HOUSE_KINDS:
+	elif b.height_m >= PARAPET_MIN_HEIGHT_M and treatment != TREATMENT_CURTAIN and form == null and b.kind not in HOUSE_KINDS:
 		_parapet(b.rings[0], y1, wall.darkened(0.1), trim_uv2, out)
 		if b.height_m >= ROOF_BOX_MIN_HEIGHT_M and not box.is_empty() and float(box["half_short"]) > 6.0:
 			var c2: Vector2 = box["centre"]
-			_box(Vector3(c2.x, y1 + ROOF_BOX_HEIGHT_M * 0.5, c2.y), Vector3(4.0, ROOF_BOX_HEIGHT_M, 3.0), box["axis"], wall.darkened(0.3), trim_uv2, out)
+			add_box(Vector3(c2.x, y1 + ROOF_BOX_HEIGHT_M * 0.5, c2.y), Vector3(4.0, ROOF_BOX_HEIGHT_M, 3.0), box["axis"], wall.darkened(0.3), trim_uv2, out)
 
 
 static func _wall(a: Vector2, b: Vector2, bottom: float, top: float, u0: float, ground: float, outward: Vector3, colour: Color, uv2: Vector2, openings: Array,
@@ -673,7 +771,7 @@ static func _canopy(b: Building, out: RoadMeshBuilder.ChunkTriangles) -> void:
 			var inward := ((prev - here).normalized() + (next - here).normalized()).normalized()
 			var p := here + inward * CANOPY_POST_M
 			var foot := b.ground_y - WALL_EMBED_M
-			_box(Vector3(p.x, (y0 + foot) * 0.5, p.y), Vector3(CANOPY_POST_M, y0 - foot, CANOPY_POST_M), Vector2.RIGHT, wall.darkened(0.15), uv2, out)
+			add_box(Vector3(p.x, (y0 + foot) * 0.5, p.y), Vector3(CANOPY_POST_M, y0 - foot, CANOPY_POST_M), Vector2.RIGHT, wall.darkened(0.15), uv2, out)
 	var roof := roof_color_for(b, wall)
 	var roof_uv2 := Vector2(-1.0, seed_for(b.id))
 	for t in range(0, b.roof_triangles.size(), 3):
@@ -755,11 +853,11 @@ static func _balconies(a: Vector2, c: Vector2, outward: Vector3, ground_y: float
 		for s in range(1, storeys):
 			var y := ground_y + s * STOREY_M
 			var mid := Vector3(centre.x, y, centre.y) + outward * (BALCONY_DEPTH_M * 0.5)
-			_box(mid, Vector3(BALCONY_WIDTH_M, BALCONY_SLAB_M, BALCONY_DEPTH_M), dir, color, uv2, out)
+			add_box(mid, Vector3(BALCONY_WIDTH_M, BALCONY_SLAB_M, BALCONY_DEPTH_M), dir, color, uv2, out)
 
 
 ## A box centred at `centre` with size (along axis, up, across axis).
-static func _box(centre: Vector3, size: Vector3, axis: Vector2, color: Color, uv2: Vector2, out: RoadMeshBuilder.ChunkTriangles) -> void:
+static func add_box(centre: Vector3, size: Vector3, axis: Vector2, color: Color, uv2: Vector2, out: RoadMeshBuilder.ChunkTriangles) -> void:
 	var ax := Vector3(axis.x, 0.0, axis.y) * size.x * 0.5
 	var az := Vector3(-axis.y, 0.0, axis.x) * size.z * 0.5
 	var lo := centre - Vector3(0.0, size.y * 0.5, 0.0)
@@ -789,6 +887,14 @@ static func _tri_out(a: Vector3, b: Vector3, c: Vector3, color: Color, uv2: Vect
 		b = c
 		c = t
 	out.add_triangle_uv(a, b, c, color, Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y), uv2)
+
+
+## Build a chunk mesh with the same face normals used by the facade disk cache.
+static func to_mesh(faces: RoadMeshBuilder.ChunkTriangles) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	if not faces.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, FacadeTiler.pack_walls(faces)[0])
+	return mesh
 
 
 ## Shared facade shader, including the tile sets used by the runtime kit extrusion.

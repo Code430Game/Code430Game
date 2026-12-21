@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 26  # non-house facade UVs use the same bay and floor grid as the kit
+const GENERATOR_VERSION := 29  # house cut caps at the real eave, porch rear posts, hedge gap at the frontage
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts
@@ -23,7 +23,7 @@ const NON_GEOMETRY_FILES: PackedStringArray = [
 ## file is covered without a list going stale, while a regenerated validation report or an ad
 ## edit keeps the cache.
 static func inputs_hash(pack_dir: String) -> String:
-	var parts := PackedStringArray([str(GENERATOR_VERSION)])
+	var parts := PackedStringArray([str(GENERATOR_VERSION), FileAccess.get_md5(HouseBuilder.CONFIG.resource_path)])
 	for rel in MapPack.pack_files(pack_dir):
 		if rel in NON_GEOMETRY_FILES or rel.ends_with(".md"):
 			continue
