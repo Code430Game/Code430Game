@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 28  # closed roof shells on house extrusions
+const GENERATOR_VERSION := 29  # house cut caps at the real eave, porch rear posts, hedge gap at the frontage
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts

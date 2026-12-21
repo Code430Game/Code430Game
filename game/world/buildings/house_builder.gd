@@ -391,14 +391,31 @@ static func roof_kind(b: BuildingBuilder.Building, box: Dictionary) -> String:
 	return "hip"
 
 
+## Eave level the extrusion uses: the group's on a pitched group, the full height when the
+## pitched roof is refused (except bungalows), else the nominal wall top. Matches form_for.
+static func eave_for(b: BuildingBuilder.Building, box: Dictionary, style: String) -> float:
+	if b.house == null:
+		return wall_top(b)
+	var custom := BuildingBuilder.can_pitch(b, box)
+	if not custom:
+		return wall_top(b) if b.house.kind == "bungalow" else b.ground_y + b.height_m
+	if b.house_group != null and style != "flat" and not box.is_empty():
+		return b.house_group.eave_y
+	return wall_top(b)
+
+
+## Eave level of a house's extrusion, from its own footprint (see eave_for).
+static func eave_of(b: BuildingBuilder.Building) -> float:
+	var box := BuildingBuilder.oriented_box(b.rings[0])
+	return eave_for(b, box, BuildingBuilder.roof_style_for(b, box))
+
+
 ## Compute the form once for the extrusion and its windows.
 static func form_for(b: BuildingBuilder.Building, box: Dictionary, style: String) -> Form:
 	var form := Form.new()
 	form.front = front_edge(b)
-	form.eave_y = wall_top(b)
+	form.eave_y = eave_for(b, box, style)
 	var custom := b.house != null and BuildingBuilder.can_pitch(b, box)
-	if not custom and b.house != null and b.house.kind != "bungalow":
-		form.eave_y = b.ground_y + b.height_m
 	form.ridge_y = form.eave_y
 	form.pitched = style != "flat" and not box.is_empty()
 	if not form.pitched:
@@ -788,6 +805,12 @@ static func canopy_lip(entry: Entry) -> float:
 	var depth := entry.depth if entry.porch else float(CONFIG.data["stoop_canopy_depth_m"])
 	return maxf(entry.rise + float(CONFIG.data["canopy_min_headroom_m"]),
 		_canopy_wall_height(entry) - depth * float(CONFIG.data["canopy_pitch"]))
+
+
+## Height of the shed roof at a distance out from the wall (it slopes from the wall to the lip).
+static func canopy_height_at(entry: Entry, distance: float) -> float:
+	var depth := entry.depth if entry.porch else float(CONFIG.data["stoop_canopy_depth_m"])
+	return lerpf(_canopy_wall_height(entry), canopy_lip(entry), clampf(distance / maxf(depth, EPSILON), 0.0, 1.0))
 
 
 ## Seeded eligibility for High's exterior shutters.

@@ -48,6 +48,13 @@ class Yard:
 	var path := PackedVector2Array()  # door, lawn edge; empty: none
 	var frontage: Array[PackedVector2Array] = []
 	var bounds: Rect2
+	var gap := Vector2.INF  # where the path crosses the frontage, kept when the path is collapsed
+
+	## The path for the hedge gap: door to the frontage crossing, even when steps cover the path.
+	func hedge_path() -> PackedVector2Array:
+		if gap == Vector2.INF or path.size() != 2:
+			return path
+		return PackedVector2Array([path[0], gap])
 
 	## A hedge along the frontage (else shrubs by the door), seeded by the house id.
 	func has_hedge() -> bool:
@@ -148,6 +155,8 @@ static func meet_house_steps(chunks: Dictionary, steps: Dictionary, chunk_size: 
 			# A short path can fit entirely under the steps. Keep the anchor for
 			# the frontage gap and omit the strip when the steps reach the street.
 			if toward_street.dot(yard.path[1] - step) <= 0.0:
+				if yard.gap == Vector2.INF:
+					yard.gap = yard.path[1]
 				yard.path[1] = step
 			var owner := Vector2i(floori(step.x / chunk_size), floori(step.y / chunk_size))
 			var entry := _entry(chunks, owner)
@@ -191,7 +200,7 @@ static func build_chunk(entry: Dictionary, coord: Vector2i, heights: TerrainBuil
 			continue
 		if y.has_hedge():
 			for line in y.frontage:
-				for seg in hedge_segments(line, y.path):
+				for seg in hedge_segments(line, y.hedge_path()):
 					if not GarageBuilder.blocks_entrance(entrances, seg[0], seg[1], HEDGE_W_M * 0.5):
 						ParkingLotBuilder._add_strip(props, seg[0], seg[1], HEDGE_W_M, heights, 0.0, HEDGE_H_M, HEDGE)
 	for seg: PackedVector2Array in entry["fences"]:

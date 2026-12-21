@@ -290,8 +290,7 @@ static func _cap_cuts(building: BuildingBuilder.Building, cuts: Array[Prism],
 	var portals := _portal_prisms(openings, base)
 	var house := HouseBuilder.is_house(building) and wall_texture >= 0
 	if house:
-		var eave := building.house_group.eave_y if building.house_group != null else HouseBuilder.wall_top(building)
-		height = eave - base
+		height = HouseBuilder.eave_of(building) - base
 	var color := BuildingBuilder.color_for(building)
 	var seed := BuildingBuilder.seed_for(building.id)
 	var wall := BuildingBuilder.TREATMENT_PLAIN if wall_texture < 0 else BuildingBuilder.KIT_WALL_FLAG + wall_texture

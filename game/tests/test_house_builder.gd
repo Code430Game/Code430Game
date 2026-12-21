@@ -519,3 +519,27 @@ func test_porch_boxes_become_one_outward_trimesh_per_chunk() -> void:
 	assert_array(parts["collision_boxes"]).is_empty()
 	assert_int(parts["shape_faces"].size()).is_equal(1)
 	assert_int(parts["shape_faces"][0].size()).is_equal(72)
+
+
+func test_a_refused_cottage_reports_its_full_wall_height_to_cut_caps_and_neighbours() -> void:
+	var b := _house("cottage", Vector2(4, 4), 22, 20)
+	b.rings.append(PackedVector2Array([Vector2(8, 8), Vector2(8, 10), Vector2(10, 10), Vector2(10, 8)]))
+	var form := _form(b)
+	assert_float(form.eave_y).is_equal_approx(b.ground_y + b.height_m, 0.001)
+	assert_float(HouseBuilder.eave_of(b)).is_equal_approx(form.eave_y, 0.001)
+	assert_float(HouseBuilder.wall_top(b)).is_less(form.eave_y)
+	var pitched := _house("detached", Vector2(40, 4), 10, 10)
+	assert_float(HouseBuilder.eave_of(pitched)).is_equal_approx(_form(pitched).eave_y, 0.001)
+
+
+func test_the_porch_canopy_slopes_from_the_wall_to_its_lip() -> void:
+	for kind: String in ["detached", "terrace"]:
+		var b := _house(kind, Vector2(4, 4), 10, 10)
+		var entry := HouseBuilder.entry_for(b, [], [])
+		var depth := entry.depth if entry.porch else float(HouseBuilder.CONFIG.data["stoop_canopy_depth_m"])
+		var lip := HouseBuilder.canopy_lip(entry)
+		assert_float(HouseBuilder.canopy_height_at(entry, depth)).is_equal_approx(lip, 0.0001)
+		assert_float(HouseBuilder.canopy_height_at(entry, 0.0)).is_greater(lip)
+		var near := HouseBuilder.canopy_height_at(entry, 0.2)
+		assert_float(near).is_less(HouseBuilder.canopy_height_at(entry, 0.0))
+		assert_float(near).is_greater(lip)

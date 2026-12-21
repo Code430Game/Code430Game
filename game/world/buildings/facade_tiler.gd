@@ -561,7 +561,7 @@ func party_neighbours(edge: Edge) -> Dictionary[Edge, Rect2]:
 				var neighbour := other.building
 				var top := neighbour.ground_y + neighbour.height_m
 				if HouseBuilder.is_house(neighbour):
-					top = neighbour.house_group.eave_y if neighbour.house_group != null else HouseBuilder.wall_top(neighbour)
+					top = HouseBuilder.eave_of(neighbour)
 				if span.y - span.x >= float(CONFIG.data["party_min_overlap_m"]) and top > neighbour.ground_y:
 					matches[other] = Rect2(span.x, neighbour.ground_y,
 						span.y - span.x, top - neighbour.ground_y)
@@ -1255,8 +1255,10 @@ func _house_entry(layout: Layout, entry: HouseBuilder.Entry,
 		if _contains(step_span, end):
 			continue
 		var rear := edge.a + edge.along * end
+		# The canopy is higher by the wall: fit the rear posts to its underside at their outer face.
+		var rear_height := HouseBuilder.canopy_height_at(entry, post_width) - entry.rise
 		var upright := _fit_piece(post, rear, edge.outward, foot,
-			Vector3(post_width, height, post_width))
+			Vector3(post_width, rear_height, post_width))
 		_place(layout, post, upright, rear, cuts)
 		var mid := rear + edge.outward * depth * 0.5
 		for level: float in [bar, rail_height]:
