@@ -28,6 +28,7 @@ Two presets exist from day one, defined as data in `game/core/settings/presets.j
 | Cloud layers (`cloud_layers`) | 1 | 2 (a second, slower high layer) | sky shader via `DayNight` (add-weather) |
 | Cloud shadows (`cloud_shadows`) | off | on: a noise projector on the sun once the sky is mostly cloud | `DayNight` |
 | Rain / snow particles (`rain_particles`, `snow_particles`) | 1500 / 600 | 6000 / 2500 | `Precipitation`, the particle box around the camera |
+| Horizon past the map (`horizon_far_m`, `horizon_ease_m`, `horizon_fade_start_m`, `horizon_fade_end_m`) | 9 km out, eased over 2 km, fading into the sky from 2.5 to 7.6 km | the same, fading from 3.5 km | `Horizon`: one static mesh (a few thousand triangles, one draw, no collision) around the map's extent (add-map-horizon) |
 
 ## Adding a feature
 1. Add the key to both presets in `presets.json`.

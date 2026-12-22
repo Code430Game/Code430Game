@@ -110,6 +110,8 @@ var yard_chunks: Dictionary = {}  # Vector2i -> {"yards", "fences"} (YardBuilder
 
 ## The pack ids of the districts played together (add-district-stitching); empty for one.
 var districts: PackedStringArray = []
+var _district_rects: Array[Rect2i] = []  # a district set's borders, for the extent
+var _extent: MapExtent = null
 ## Why the districts asked for couldn't be played together ("" when they could).
 var set_refusal: String = ""
 ## How many border crossings joined between the districts.
@@ -130,6 +132,8 @@ func load(dir: String) -> bool:
 		step_times = []
 		_step_at_us = 0
 	districts = []
+	_district_rects = []
+	_extent = null
 	pack_dir = dir
 	_content_hash = ""
 	_height_chunks.clear()
@@ -297,6 +301,8 @@ static func load_storefronts(dir: String) -> Array:
 ## joined go. One directory loads as `load`. False, with `set_refusal`, when they don't fit.
 func load_districts(dirs: PackedStringArray) -> bool:
 	set_refusal = ""
+	_district_rects = []
+	_extent = null
 	step_times = []
 	_step_at_us = 0
 	if dirs.size() == 1:
@@ -323,6 +329,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	var rects: Array[Rect2i] = []
 	for m: Dictionary in manifests:
 		rects.append(DistrictSet.border_rect(m["map"]["border"]))
+	_district_rects = rects
 	var graphs: Array = []
 	var borders: Array = []
 	for k in range(dirs.size()):
@@ -1031,6 +1038,27 @@ func terrain_heights(entry: Dictionary) -> TerrainBuilder.ChunkHeights:
 	if heights != null:
 		TerrainBuilder.apply_aprons(heights, _garage_aprons.get(Vector2i(heights.cx, heights.cz), []))
 	return heights
+
+
+## Where the loaded map is (add-map-horizon): a district set's borders, a pack's own border,
+## or the chunks its terrain covers. Built once, on first use.
+func map_extent() -> MapExtent:
+	if _extent != null:
+		return _extent
+	if not _district_rects.is_empty():
+		_extent = MapExtent.from_rects(_district_rects, DistrictSet.CHUNK_M)
+	elif (manifest.get("map", {}) as Dictionary).has("border"):
+		_extent = MapExtent.from_rects([DistrictSet.border_rect(manifest["map"]["border"])] as Array[Rect2i], DistrictSet.CHUNK_M)
+	else:
+		var coords: Array = []
+		for entry: Dictionary in terrain_index.get("chunks", []):
+			coords.append(Vector2i(int(entry["cx"]), int(entry["cz"])))
+		_extent = MapExtent.from_cells(coords, _terrain_chunk_m())
+	return _extent
+
+
+func _terrain_chunk_m() -> float:
+	return float(int(terrain_index.get("samples_per_chunk", 2)) - 1) * float(terrain_index.get("resolution_m", 1.0))
 
 
 ## Terrain height at a local x, z from the pack's heightmaps, with no physics and no chunk
