@@ -642,7 +642,31 @@ func _setup_day_night() -> void:
 	_car.add_headlights(bool(preset.get("headlight_shadows", false)))
 	_day_night.cloud_layers = int(preset.get("cloud_layers", 1))
 	_day_night.cloud_shadows = bool(preset.get("cloud_shadows", false))
+	_setup_horizon(preset)
 	_setup_weather()
+
+
+## Ground past the map's edge and the invisible walls on it (add-map-horizon).
+func _setup_horizon(preset: Dictionary) -> void:
+	var extent := _pack.map_extent()
+	if extent.is_empty():
+		return
+	var t0 := Time.get_ticks_msec()
+	var samples := extent.samples(_pack.ground_height)
+	var horizon := Horizon.build(extent, samples, _pack.ground_height, preset)
+	add_child(horizon)
+	_day_night.register_shader(horizon.material_override as ShaderMaterial, true)
+	var low := INF
+	var high := -INF
+	for sm: Dictionary in samples:
+		low = minf(low, float(sm["h"]))
+		high = maxf(high, float(sm["h"]))
+	if samples.is_empty():
+		low = 0.0
+		high = 0.0
+	add_child(Horizon.build_walls(extent, low, high))
+	print("horizon: %d edge runs, %d samples, %d triangles in %d ms" % [extent.edges().size(), samples.size(),
+		(horizon.mesh as ArrayMesh).surface_get_array_len(0) / 3, Time.get_ticks_msec() - t0])
 
 
 ## The weather rides on the clock: seeded table, or one state held by --weather=.
@@ -1723,6 +1747,7 @@ func _setup_maps() -> void:
 	_overview.places = places
 	_overview.legend.go_to_requested.connect(_go_to_place)
 	_minimap.places = places
+	_map_renderer.edge = _pack.map_extent().edges()
 	var t0 := Time.get_ticks_msec()
 	await _map_renderer.render(self, _pack.graph, _pack.water_polygons, _pack.buildings, _pack.parking_lots, _pack.green_areas, _pack.turfs)
 	print("map texture %s rendered in %d ms" % [_map_renderer.size_px, Time.get_ticks_msec() - t0])

@@ -15,6 +15,8 @@ const WATER := Color(0.16, 0.32, 0.45)
 const BUILDING := Color(0.20, 0.21, 0.24)
 const PARKING := Color(0.25, 0.26, 0.29)  # lots: a shade lighter than buildings, under them
 const GARAGE := Color(0.45, 0.62, 0.9)
+const MAP_EDGE := Color(0.9, 0.35, 0.3, 0.85)  # where the map ends (add-map-horizon)
+const MAP_EDGE_PX := 2.0
 const GREEN := {"park": Color(0.17, 0.27, 0.17), "garden": Color(0.17, 0.27, 0.17), "grass": Color(0.16, 0.24, 0.16), "wood": Color(0.13, 0.23, 0.14), "scrub": Color(0.16, 0.24, 0.15)}  # underground garages: a dashed outline over the buildings (their marker is a PlaceIcons garage)
 
 var metres_per_pixel: float = DEFAULT_METRES_PER_PIXEL
@@ -22,6 +24,8 @@ var min_x: float = 0.0
 var min_z: float = 0.0
 var size_px: Vector2i = Vector2i.ZERO
 var texture: Texture2D
+## The map's edge runs (MapExtent.edges()), drawn over everything; empty: no edge line.
+var edge: Array = []
 
 
 ## Sets the world bounds the texture covers (local metres).
@@ -204,3 +208,7 @@ class MapCanvas:
 			draw_polyline(pts, color.darkened(0.25), MapRenderer.road_width_px(e.road_class), true)
 		for t: Turf in turfs:
 			_draw_turf(t)
+		for e: Dictionary in renderer.edge:
+			var a: Vector2 = e["a"]
+			var b: Vector2 = e["b"]
+			draw_line(renderer.world_to_pixel(a.x, a.y), renderer.world_to_pixel(b.x, b.y), MapRenderer.MAP_EDGE, MapRenderer.MAP_EDGE_PX, true)

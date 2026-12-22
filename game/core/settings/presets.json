@@ -37,7 +37,11 @@
     "cloud_layers": 1,
     "cloud_shadows": false,
     "rain_particles": 1500,
-    "snow_particles": 600
+    "snow_particles": 600,
+    "horizon_far_m": 9000.0,
+    "horizon_ease_m": 2000.0,
+    "horizon_fade_start_m": 2500.0,
+    "horizon_fade_end_m": 7600.0
   },
   "high": {
     "label": "High (desktop)",
@@ -76,6 +80,10 @@
     "cloud_layers": 2,
     "cloud_shadows": true,
     "rain_particles": 6000,
-    "snow_particles": 2500
+    "snow_particles": 2500,
+    "horizon_far_m": 9000.0,
+    "horizon_ease_m": 2000.0,
+    "horizon_fade_start_m": 3500.0,
+    "horizon_fade_end_m": 7600.0
   }
 }
