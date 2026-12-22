@@ -14,6 +14,8 @@ const CONFIG_PATH := "res://world/sky/day_night.json"
 var config: Dictionary = {}
 var hour: float = 14.0
 var running: bool = true
+## The map's grid rotation (MapGrid): the sun keeps to the real compass on a turned grid.
+var grid_rotation_deg: float = 0.0
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var environment: Environment
@@ -134,7 +136,8 @@ static func night_for_elevation(elev_deg: float, lights_from_deg: float, _dusk_w
 ## Applies the current hour to the sun, moon, sky, ambient and registered materials.
 func apply() -> void:
 	var elev := elevation_deg(hour, float(config.get("sun_max_elevation_deg", 62.0)))
-	var azimuth := (hour - 12.0) / 24.0 * TAU  # 0 at noon (south), sweeping west
+	# 0 at noon (south), sweeping west; turned onto the map's grid (MapGrid).
+	var azimuth := (hour - 12.0) / 24.0 * TAU + deg_to_rad(grid_rotation_deg)
 	var dusk_w := float(config.get("dusk_width_deg", 10.0))
 	_night_factor = night_for_elevation(elev, float(config.get("night_lights_from_elevation_deg", 4.0)), dusk_w)
 	var daylight := clampf(elev / dusk_w, 0.0, 1.0)  # 0 at the horizon, 1 well above it

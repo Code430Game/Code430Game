@@ -963,6 +963,8 @@ def write_pack(
     manifest.update(content_fields or {})
     if border is not None:
         manifest["map"]["border"] = {"chunks": list(border)}
+    if frame.rotation_deg:
+        manifest["map"]["grid_rotation_deg"] = frame.rotation_deg
     if build:
         manifest["build"] = build
     if spawn:

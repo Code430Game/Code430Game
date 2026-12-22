@@ -89,3 +89,30 @@ func test_a_fixed_hour_stays_put_and_run_starts_the_clock_again() -> void:
 	assert_str(dn.clock_text()).is_equal("10:00")
 	dn.set_day_minutes(48.0)
 	assert_float(dn.day_minutes()).is_equal(48.0)
+
+
+func _sun_rise_direction(grid_rotation_deg: float) -> Vector2:
+	var dn: DayNight = auto_free(DayNight.new())
+	dn.load_config()
+	add_child(dn)
+	dn.set_process(false)
+	dn.grid_rotation_deg = grid_rotation_deg
+	dn.hour = 7.0
+	var sun: DirectionalLight3D = auto_free(DirectionalLight3D.new())
+	add_child(sun)
+	var env := Environment.new()
+	dn.setup(sun, env)
+	dn.apply()
+	var toward_sun := sun.global_transform.basis.z  # the light shines along -z
+	return Vector2(toward_sun.x, toward_sun.z).normalized()
+
+
+func test_on_a_turned_grid_the_sun_still_rises_in_the_real_east() -> void:
+	# add-rotated-map-grid 2.3: on the plain grid the morning sun is east (+x).
+	var plain := _sun_rise_direction(0.0)
+	assert_float(plain.x).is_greater(0.9)
+	# Turned 45° anticlockwise (Sainte-Thérèse): real east is grid (cos 45°, sin 45°).
+	var turned := _sun_rise_direction(-45.0)
+	var east := Vector2(cos(deg_to_rad(-45.0)), -sin(deg_to_rad(-45.0)))
+	assert_float(turned.dot(east)).is_greater(0.9)
+	assert_float(turned.angle_to(plain)).is_equal_approx(deg_to_rad(-45.0), 1e-3)

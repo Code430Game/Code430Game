@@ -17,7 +17,8 @@ const CHUNK_M := 256.0
 
 
 ## Why `manifests` (pack.json dictionaries) can't be played together, or "" when they can:
-## every one a map with a border, one origin and projection, no two borders overlapping.
+## every one a map with a border, one origin, projection and grid rotation, no two borders
+## overlapping.
 static func refusal(manifests: Array) -> String:
 	if manifests.size() < 2:
 		return ""
@@ -36,6 +37,8 @@ static func refusal(manifests: Array) -> String:
 		var o0: Dictionary = first.get("origin", {})
 		if not is_equal_approx(float(o.get("easting", 0.0)), float(o0.get("easting", 0.0))) or not is_equal_approx(float(o.get("northing", 0.0)), float(o0.get("northing", 0.0))):
 			return "%s has another origin than %s" % [id, manifests[0].get("id", "?")]
+		if not is_equal_approx(MapGrid.rotation_of(m), MapGrid.rotation_of(manifests[0])):
+			return "%s turns its grid %s° but %s turns it %s°" % [id, MapGrid.rotation_of(m), manifests[0].get("id", "?"), MapGrid.rotation_of(manifests[0])]
 		var r := border_rect(map["border"])
 		for k in range(rects.size()):
 			if rects[k].intersects(r):

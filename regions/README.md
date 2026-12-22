@@ -19,6 +19,14 @@ origin (x east, z south). The import box is the lat/lon box around it, and the p
 a sibling region file with the same origin, so every chunk belongs to one district and
 neighbouring districts can be played together later (`add-district-stitching`).
 
+**Turn the grid to the land.** `"grid_rotation_deg": -45` turns the whole chunk grid clockwise
+(negative: anticlockwise) about the pinned origin, so a row of chunks can follow a river or a
+main street. It needs a pinned origin; every district sharing that origin must use the same
+rotation; and changing it on a re-export is refused like moving the origin. The pack records it
+as `map.grid_rotation_deg`, and the game keeps north north on its maps and for the sun. Plan
+districts with `tools/region_picker/districts.html` (open it in a browser: drag the origin pin,
+set the rotation and each district's size, copy the region files).
+
 A region can also be built entirely from files, with no network: `"inputs"` names an Overpass
 JSON file per layer (`osm`, `water`, `buildings`, `parking`, `bridges`, `services`,
 `vegetation`, relative to the region file), `"extras"` lists pack files to copy in as they are

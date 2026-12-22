@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Code 430 district planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; background: #1b1d21; color: #e6e6e6; }
+  #map { position: absolute; top: 0; left: 0; right: 340px; bottom: 0; }
+  #panel { position: absolute; top: 0; right: 0; bottom: 0; width: 340px; padding: 16px; box-sizing: border-box; overflow: auto; background: #24272c; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  p, li { font-size: 13px; line-height: 1.4; }
+  label { display: block; font-size: 13px; margin-top: 10px; }
+  input[type=number] { width: 70px; background: #111; color: #e6e6e6; border: 1px solid #333; padding: 4px; }
+  textarea { width: 100%; height: 220px; background: #111; color: #9fd49f; border: 1px solid #333; font-size: 11px; }
+  .key { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <h1>District planner</h1>
+  <p><b>Drag the red pin</b> to move both districts (it is the pinned origin, a chunk corner on the split line).
+  The grid is the game's 256 m chunks. Districts are whole chunks, so the split is the chunk row nearest the river.</p>
+  <p><span class="key" style="background:#5ac46a"></span>North district &nbsp; <span class="key" style="background:#4aa3df"></span>South district<br>
+  <span class="key" style="background:#e05555"></span>Split line between them</p>
+  <label>Width in chunks <input id="w" type="number" min="2" max="20" value="14"></label>
+  <label>North depth in chunks <input id="n" type="number" min="1" max="20" value="14"></label>
+  <label>South depth in chunks <input id="s" type="number" min="1" max="20" value="6"></label>
+  <label>Shift along the grid in chunks <input id="x" type="number" min="-20" max="20" value="-7"></label>
+  <label>Grid rotation <input id="r" type="number" min="-90" max="90" step="1" value="45">° (clockwise; 0 = north up)</label>
+  <input id="rs" type="range" min="-90" max="90" step="1" value="45" style="width:100%">
+  <p id="size"></p>
+  <p>Region files (send these back, or just the pin's lat/lon):</p>
+  <textarea id="out" readonly></textarea>
+  <p style="color:#999">A rotated grid needs the importer's grid rotation (add-rotated-map-grid); north stays north in the game's map and compass.</p>
+  <p style="color:#999">Lat/lon here follow the importer's UTM grid (with its tilt from true north) to within a few metres over a few km.</p>
+</div>
+<script>
+const CHUNK = 256;
+// Proposed: the Autoroute 15 bridge (Pont Gédéon-Ouimet) over the Rivière des Mille Îles,
+// Sainte-Thérèse to the north, Laval (Sainte-Rose / Fabreville) to the south.
+let origin = L.latLng(45.6114, -73.8146);
+const map = L.map('map').setView(L.latLng(origin.lat + 0.012, origin.lng), 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+const pin = L.marker(origin, { draggable: true }).addTo(map);
+pin.setIcon(L.divIcon({ className: '', html: '<div style="width:16px;height:16px;border-radius:8px;background:#e05555;border:2px solid #fff;margin:-8px 0 0 -8px"></div>' }));
+
+function toLatLng(gx, gz) { // grid x, z in metres from origin, rotated clockwise by the grid rotation
+  // The importer works in UTM, whose grid north leans from true north by the meridian
+  // convergence; turn by it too so the chunks drawn here are the ones imported (within a few m).
+  const phi = origin.lat * Math.PI / 180;
+  const zone = Math.floor((origin.lng + 180) / 6) + 1, cm = -183 + 6 * zone;
+  const conv = Math.atan(Math.tan((origin.lng - cm) * Math.PI / 180) * Math.sin(phi));
+  const a = val('r') * Math.PI / 180 + conv;
+  const x = gx * Math.cos(a) - gz * Math.sin(a);
+  const z = gx * Math.sin(a) + gz * Math.cos(a);
+  const mLat = 111132.954 - 559.822 * Math.cos(2 * phi) + 1.175 * Math.cos(4 * phi);
+  const mLon = 111412.84 * Math.cos(phi) - 93.5 * Math.cos(3 * phi);
+  return L.latLng(origin.lat - z / mLat, origin.lng + x / mLon);
+}
+function val(id) { return parseInt(document.getElementById(id).value, 10); }
+
+function draw() {
+  layer.clearLayers();
+  const w = val('w'), n = val('n'), s = val('s'), x0 = val('x');
+  // Grid lines over both districts plus a margin.
+  const gx0 = x0 - 2, gx1 = x0 + w + 2, gz0 = -n - 2, gz1 = s + 2;
+  for (let gx = gx0; gx <= gx1; gx++)
+    L.polyline([toLatLng(gx * CHUNK, gz0 * CHUNK), toLatLng(gx * CHUNK, gz1 * CHUNK)], { color: '#000', weight: 0.5, opacity: 0.35 }).addTo(layer);
+  for (let gz = gz0; gz <= gz1; gz++)
+    L.polyline([toLatLng(gx0 * CHUNK, gz * CHUNK), toLatLng(gx1 * CHUNK, gz * CHUNK)], { color: '#000', weight: 0.5, opacity: 0.35 }).addTo(layer);
+  const box = (cx0, cz0, cx1, cz1, colour) => L.polygon([toLatLng(cx0 * CHUNK, cz0 * CHUNK), toLatLng(cx1 * CHUNK, cz0 * CHUNK),
+    toLatLng(cx1 * CHUNK, cz1 * CHUNK), toLatLng(cx0 * CHUNK, cz1 * CHUNK)], { color: colour, weight: 2, fillOpacity: 0.12 }).addTo(layer);
+  box(x0, -n, x0 + w, 0, '#5ac46a');
+  box(x0, 0, x0 + w, s, '#4aa3df');
+  L.polyline([toLatLng(x0 * CHUNK, 0), toLatLng((x0 + w) * CHUNK, 0)], { color: '#e05555', weight: 3 }).addTo(layer);
+  const km = v => (v * CHUNK / 1000).toFixed(1);
+  document.getElementById('size').textContent =
+    `North ${km(w)} × ${km(n)} km, south ${km(w)} × ${km(s)} km (${(w * CHUNK / 1000 * (n + s) * CHUNK / 1000).toFixed(1)} km² together).`;
+  const pinned = { lat: +origin.lat.toFixed(7), lon: +origin.lng.toFixed(7) };
+  const region = (name, z0, z1) => ({ name, pack_id: 'code430.' + name, dem: 'hrdem', origin: pinned,
+    grid_rotation_deg: val('r'),
+    border: { chunks: [x0, z0, x0 + w, z1] } });
+  document.getElementById('out').value =
+    JSON.stringify(region('montreal-sainte-therese', -n, 0), null, 2) + '\n' + JSON.stringify(region('montreal-laval-sainte-rose', 0, s), null, 2);
+}
+pin.on('drag', e => { origin = e.target.getLatLng(); draw(); });
+for (const id of ['w', 'n', 's', 'x', 'r']) document.getElementById(id).addEventListener('input', draw);
+document.getElementById('rs').addEventListener('input', e => { document.getElementById('r').value = e.target.value; draw(); });
+document.getElementById('r').addEventListener('input', e => { document.getElementById('rs').value = e.target.value; });
+draw();
+</script>
+</body>
+</html>
