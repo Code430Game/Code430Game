@@ -11,6 +11,17 @@ Each locked pack SHALL be marked bundled or library; game builds SHALL contain o
 - **WHEN** a bundled pack depends on a pack locked as library
 - **THEN** the lock check fails and names both packs
 
+### Requirement: Cities And Districts
+The Packs list and the Library SHALL show a city's district packs as sub-rows of one city row, grouped by the districts' `map.city` or, without one, by a shared origin and grid, and SHALL let the player install or update a whole city at once.
+
+#### Scenario: Ottawa in the menu
+- **WHEN** the player opens the Packs tab with Ottawa's three districts installed
+- **THEN** one Ottawa row shows, and expanding it lists Centretown, the Glebe and Hintonburg
+
+#### Scenario: Installing a whole city
+- **WHEN** the player installs a city row from the Library
+- **THEN** every district of that city is downloaded and installed
+
 ### Requirement: The Pack Library
 The Packs tab SHALL offer a Library page listing installed packs, the packs this build lists, and, on request and when online, packs found on GitHub by their topics, each with its version, size and source, with found packs marked as not reviewed.
 

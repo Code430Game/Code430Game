@@ -78,8 +78,17 @@ else delete after a confirm dialog naming the pack and its size. Its facade cach
   `~/.local/share/godot/app_userdata/Code 430/packs/` after the build, and prewarms their cache.
 - `pack_tools lock check` validates `bundle` and refuses a bundled pack depending on a library one.
 
+## Cities and districts
+- Grouping key: `map.city.id` when given; else districts sharing origin, CRS and grid rotation
+  (DistrictSet's rule) group under the first one's `name`.
+- The city row shows the city name, district count, total size and the newest state of its
+  districts (installed / update / partly installed). Expanding it lists the districts.
+- The importer copies `city` from the region file into `pack.json`; the pack template's region
+  README documents it. Ottawa's and Rive-Nord's regions gain it on their next re-export.
+
+## Decided
+- Ottawa stays bundled (113 MB unpacked, 17 MB zipped in 2026-12): the primary area and the demo.
+
 ## Open questions for review
-- Ottawa bundled, or the proving ground alone with Ottawa as the first library download? Bundling
-  Ottawa keeps "start and drive" working offline; it is most of the build's size.
 - Should the Library also offer a game update when a listed pack needs a newer `engine_api`?
   (Proposed: show "needs a newer game" and stop there.)

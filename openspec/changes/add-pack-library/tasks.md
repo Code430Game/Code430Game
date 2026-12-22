@@ -4,6 +4,11 @@
 - [ ] 1.3 `deploy-deck.sh --with <id>[,...]` installs library packs into the Deck's user pack folder and prewarms their cache
 - [ ] 1.4 Tests: pytest for the lock field, `library.json` and the dependency rule; a packaging dry run lists the right packs
 
+## 1b. Cities and districts
+- [ ] 1b.1 Optional `map.city` ({id, name}) in pack schemas v0/v1, the importer (from the region), docs and the pack template
+- [ ] 1b.2 Grouping in PackLoader (city id, else shared origin/grid); the Packs list and Library show city rows with district sub-rows; install/update a whole city
+- [ ] 1b.3 Tests: Ottawa's three districts group under one row; a lone pack stays its own row; districts without `city` but one origin group
+
 ## 2. Install pipeline
 - [ ] 2.1 `PackZip`: safe unpack (absolute, `..`, drive letters, backslashes, links, extensions, size and entry caps); gdUnit tests with crafted zips
 - [ ] 2.2 `PackLibrary`: download to staging with progress and cancel, sha256, unpack, PackLoader checks, `tree_sha256` for listed packs, shadowing rules, atomic move, reload; failures leave nothing behind

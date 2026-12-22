@@ -13,9 +13,17 @@ the player browses and installs from inside the game, and their own packs should
 - **Bundled and library packs.** Each `packs.lock.json` entry gains `bundle` (`true` or `false`;
   absent means `true`, so today's lock is unchanged). Packaging ships only bundled packs. CI still
   fetches every locked pack, so library packs are tested against the build that lists them.
-  Default split: bundled = the base content, characters, the first story and the proving ground
-  plus Ottawa (the map a new player starts on); library = every other map and story, starting
-  with Rive-Nord.
+  Split (human, 2026-12-22): bundled = the base content, characters, the first story, the
+  proving ground and **Ottawa**, the primary area: the map tuned from real knowledge and the
+  demo for new players ("we leave it in for now"); library = every other map and story,
+  starting with Rive-Nord.
+- **Cities and their districts.** The Packs list and the Library show a city as one main row
+  (Ottawa) with its districts as sub-rows (Centretown, the Glebe, Hintonburg), so which
+  districts a city includes can change without the menu changing. A district names its city
+  with an optional `map.city` in `pack.json` (`{"id": "ottawa", "name": "Ottawa"}`; additive,
+  absent = its own row), written by the importer from the region file. Districts that share an
+  origin and grid but give no city still group, under the first one's name. Installing or
+  updating a city row fetches all its districts; a district row can be installed on its own.
 - **The library catalog.** Two sources, shown together on a new **Library** page of the Packs tab:
   - **Listed packs:** the lock's library entries, built into the game (id, name, repository, tag,
     size, sha256). They work offline as a list, are pinned to versions tested with this build, and
@@ -60,7 +68,7 @@ lands, single player is the only path. The gap: a joining peer missing a pack sh
 it from the Library (listed or by repository); task added to add-coop-multiplayer section 6.
 
 ## Impact
-- Affected specs: packs (ADDED: Bundled And Library Packs; ADDED: The Pack Library; ADDED:
+- Affected specs: packs (ADDED: Bundled And Library Packs; ADDED: Cities And Districts; ADDED: The Pack Library; ADDED:
   Installing A Pack; ADDED: Updating And Removing Packs; ADDED: Custom Packs; ADDED: What The
   Game May Fetch).
 - Affected code: `packs.lock.json` and its schema, `scripts/package-linux.sh`, `package.sh`,
@@ -68,7 +76,8 @@ it from the Library (listed or by repository); task added to add-coop-multiplaye
   `game/core/packs/pack_library.gd` (catalog, download, verify, unpack, install) and
   `pack_zip.gd` (safe unpack); the Packs tab (`game/ui/pause/pause_menu.gd`) gains the Library
   page; settings gain `library_online`; tests with a local fake release server.
-- Pack format: none. `packs.lock.json` gains an optional field (additive).
+- Pack format: an optional `map.city` in map manifests (additive, like `facade` and
+  `grid_rotation_deg`); `packs.lock.json` gains an optional `bundle` (additive).
 - Size: the Linux build drops Rive-Nord (55 MB) now, and every future library pack.
 - Not in this change: a registry service of our own, ratings or comments, paid or private-only
   packs beyond a token from the environment for scripts, system (code) packs, automatic updates.
