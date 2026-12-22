@@ -132,7 +132,7 @@ hash. A join is refused with the name of the first pack that differs or is missi
 | `dependencies` | no | Packs this pack needs: `[{"id": "...", "version": "^1.0"}]`. |
 | `trusted` | system only | Must be `true` for system packs and absent or `false` otherwise. |
 | `homepage` | no | URL. |
-| `map` | map only | `crs` (for example `EPSG:32618`), `origin` (`easting`, `northing`, `lat`, `lon`), optional `bbox`. |
+| `map` | map only | `crs` (for example `EPSG:32618`), `origin` (`easting`, `northing`, `lat`, `lon`), optional `bbox`, optional `grid_rotation_deg` (the grid turned clockwise about the origin; absent = 0, x east and z south). |
 | `build` | no | Written by the importer with `--build-stamp`: `importer` (the game commit it ran from, `-dirty` when `tools/osm_import` had local changes) and `inputs` (per layer, the OpenStreetMap snapshot time or the input file's name), so a diff shows whether the data or the code changed. |
 
 | `supported_modes` | no | Tone modes the pack's content supports, for example `["clean", "gritty", "dystopia"]`. The game warns when the active mode is missing. |
@@ -241,7 +241,7 @@ A pack's `version` tells packs built on it what changed. Compare with the last r
 
 | Bump | When |
 |---|---|
-| major | Something a pack built on this one can break on: an id is removed or renamed (buildings, turf, ads, parking, yards, ...), the map origin moves, or `engine_api` changes. |
+| major | Something a pack built on this one can break on: an id is removed or renamed (buildings, turf, ads, parking, yards, ...), the map origin moves or its grid turns, or `engine_api` changes. |
 | minor | New ids, nothing removed: a re-export with more buildings, a new ad. |
 | patch | Files changed but no ids were added or removed: a wrong height, a moved bench. |
 

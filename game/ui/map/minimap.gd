@@ -15,6 +15,9 @@ const COMPASS_INSET_PX := 12.0
 const COMPASS_COLOR := Color(1.0, 1.0, 1.0, 0.9)
 const GARAGE_FLOOR := Color(0.2, 0.21, 0.24)
 const GARAGE_STALL := Color(0.7, 0.7, 0.66, 0.8)
+## The map's grid rotation (MapGrid), so N points to true north on a turned grid.
+var grid_rotation_deg: float = 0.0
+
 const GARAGE_RAMP := Color(0.34, 0.36, 0.4)
 const GARAGE_COLUMN := Color(0.5, 0.5, 0.48)
 const POLICE_BLUE := Color(0.2, 0.45, 1.0)
@@ -74,9 +77,10 @@ static func map_rotation_for(heading: Vector3) -> float:
 	return -atan2(heading.x, -heading.z)
 
 
-## Unit screen direction of world north on a map rotated by `rot` (up is -y on screen).
-static func north_on_screen(rot: float) -> Vector2:
-	return Vector2(0.0, -1.0).rotated(rot)
+## Unit screen direction of true north on a map rotated by `rot` (up is -y on screen), for a
+## grid turned `grid_rotation_deg` clockwise (MapGrid).
+static func north_on_screen(rot: float, grid_rotation_deg := 0.0) -> Vector2:
+	return MapGrid.north(grid_rotation_deg).rotated(rot)
 
 
 func _draw() -> void:
@@ -237,7 +241,7 @@ func _draw_garage(g: GarageBuilder.Garage, at: Vector2, centre: Vector2, rot: fl
 ## N at the rim where north points, with short ticks for the other three directions.
 func _draw_compass(centre: Vector2, rot: float) -> void:
 	var radius := size.x * 0.5 - COMPASS_INSET_PX
-	var north := north_on_screen(rot)
+	var north := north_on_screen(rot, grid_rotation_deg)
 	var font := ThemeDB.fallback_font
 	for k in range(4):
 		var dir := north.rotated(PI * 0.5 * k)

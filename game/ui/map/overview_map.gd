@@ -23,6 +23,8 @@ const HOVER_RADIUS_M := 40.0
 const PLAYER_MARKER_PX := 14.0
 const COMBO_ACTIONS := ["debug_toggle", "debug_graph", "reset_vehicle"]
 const LEGEND_MARGIN_PX := 16.0
+const NORTH_ARROW_PX := 22.0
+const NORTH_ARROW_INSET_PX := 44.0
 ## The map's key-cap hints, one row each in the column's footer (human, 2026-10-07: "I wonder
 ## if we align those so the items are all on the right").
 const HINT_ROWS := [
@@ -61,6 +63,8 @@ var _back_armed: bool = false
 var _focus_locked: bool = false
 var _hover_hidden: bool = false  # just picked a place: its label, not the road's, until the cursor moves
 
+## The map's grid rotation (MapGrid): on a turned grid a north arrow shows where north is.
+var grid_rotation_deg: float = 0.0
 var credits: Label  # the pack's attribution lines, bottom left (MapCredits)
 
 @onready var _view: Control = $View
@@ -324,6 +328,20 @@ func _draw_view() -> void:
 	_view.draw_arc(c, 9.0, 0.0, TAU, 24, Color(1, 1, 1, 0.9), 2.0, true)
 	_view.draw_line(c + Vector2(-14, 0), c + Vector2(14, 0), Color(1, 1, 1, 0.6), 1.0)
 	_view.draw_line(c + Vector2(0, -14), c + Vector2(0, 14), Color(1, 1, 1, 0.6), 1.0)
+	if not is_zero_approx(grid_rotation_deg):
+		# Left of the title/legend column, whose panels draw over the view.
+		_draw_north_arrow(Vector2(_column.position.x - LEGEND_MARGIN_PX - NORTH_ARROW_INSET_PX, NORTH_ARROW_INSET_PX))
+
+
+## An arrow with an N at its tip pointing to true north; the map itself stays on the grid.
+func _draw_north_arrow(at: Vector2) -> void:
+	var dir := MapGrid.north(grid_rotation_deg)
+	var side := Vector2(-dir.y, dir.x)
+	var tip := at + dir * NORTH_ARROW_PX
+	var tail := at - dir * NORTH_ARROW_PX * 0.6
+	_view.draw_circle(at, NORTH_ARROW_PX + 8.0, Color(0.1, 0.1, 0.12, 0.7))
+	_view.draw_colored_polygon(PackedVector2Array([tip, tail + side * 8.0, at, tail - side * 8.0]), Color(1, 1, 1, 0.9))
+	_view.draw_string(ThemeDB.fallback_font, tip + dir * 12.0 + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.95))
 
 
 ## Mission markers (add-story-pack) set by the scene: [{"at": Vector2 xz, "shape": "objective"

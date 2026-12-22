@@ -218,6 +218,12 @@
             }
           }
         },
+        "grid_rotation_deg": {
+          "description": "Optional (add-rotated-map-grid): the chunk grid is turned this many degrees clockwise about the origin, so local x/z are not east/south. Absent means 0. Districts that join share it. The game turns the map's north and the sun by it.",
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
         "spawn": {
           "description": "Optional fixed start: local metres and a compass heading (0 north, 90 east). Without it the game picks a spot on the highway.",
           "type": "object",

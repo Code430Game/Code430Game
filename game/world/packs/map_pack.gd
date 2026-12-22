@@ -1535,8 +1535,8 @@ func spawn_transform() -> Transform3D:
 	if not fixed.is_empty():
 		var hit := _fixed_spawn_hit()
 		var y := float(hit["point"].y) if not hit.is_empty() else 0.0
-		var heading := deg_to_rad(float(fixed.get("heading_deg", 0.0)))
-		var forward := Vector3(sin(heading), 0.0, -cos(heading))  # 0 north (-z), 90 east (+x)
+		var heading := deg_to_rad(MapGrid.grid_heading_deg(float(fixed.get("heading_deg", 0.0)), MapGrid.rotation_of(manifest)))
+		var forward := Vector3(sin(heading), 0.0, -cos(heading))  # grid: 0 along -z, 90 along +x
 		return Transform3D(Basis.looking_at(forward, Vector3.UP), Vector3(float(fixed["x"]), y + 1.0, float(fixed["z"])))
 	var best := spawn_edge()
 	if best == null:

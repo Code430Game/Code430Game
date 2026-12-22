@@ -629,6 +629,7 @@ func _setup_day_night() -> void:
 			_day_night.load_config()
 		_day_night.config["day_minutes"] = _day_minutes
 	add_child(_day_night)
+	_day_night.grid_rotation_deg = MapGrid.rotation_of(_pack.manifest)
 	_day_night.setup($Sun as DirectionalLight3D, ($WorldEnvironment as WorldEnvironment).environment)
 	_day_night.register_shader(_pack.building_material as ShaderMaterial, true)
 	_day_night.register_shader(KitPieces.glass_material(), true)
@@ -1706,6 +1707,8 @@ func _setup_maps() -> void:
 	_setup_map_credits()
 	_overview.renderer = _map_renderer
 	_overview.graph = _pack.graph
+	_minimap.grid_rotation_deg = MapGrid.rotation_of(_pack.manifest)
+	_overview.grid_rotation_deg = MapGrid.rotation_of(_pack.manifest)
 	_overview.player = Players.local_controlled_body()
 	var places: Array = _pack.services.duplicate()
 	places.append_array(Services.garage_places(_pack.parking_lots, _pack.graph, PlaceIcons.num("garage_street_m", 120.0)))

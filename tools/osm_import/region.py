@@ -9,6 +9,9 @@
   chunk belongs to exactly one district. The import box is the lat/lon box around it. A border
   needs an origin, and it must not overlap a sibling region (a region file beside this one
   with the same origin).
+- **A turned grid.** `grid_rotation_deg` (clockwise, about the origin; default 0) turns the
+  whole chunk grid, so a row of chunks can follow a river. It needs a pinned origin, and
+  siblings sharing the origin must share the rotation (the game refuses a mix).
 """
 
 from __future__ import annotations
@@ -32,6 +35,14 @@ def origin_of(region: dict) -> tuple[float, float] | None:
     if not isinstance(o, dict) or "lat" not in o or "lon" not in o:
         raise RegionError('origin must be {"lat": ..., "lon": ...}')
     return float(o["lat"]), float(o["lon"])
+
+
+def rotation_of(region: dict) -> float:
+    """The region's grid rotation in degrees (0 when absent)."""
+    r = region.get("grid_rotation_deg", 0)
+    if isinstance(r, bool) or not isinstance(r, int | float) or not -180 <= r <= 180:
+        raise RegionError("grid_rotation_deg must be a number of degrees from -180 to 180")
+    return float(r)
 
 
 def border_of(region: dict) -> tuple[int, int, int, int] | None:
@@ -68,11 +79,12 @@ def _overlaps(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> boo
 
 
 def check_siblings(region_path: Path, region: dict) -> None:
-    """Raise when this region's border overlaps a sibling district's (same origin)."""
+    """Raise when a sibling region (same origin) turns its grid differently, or when this
+    region's border overlaps a sibling district's."""
     border = border_of(region)
-    if border is None:
-        return
     origin = origin_of(region)
+    if origin is None:
+        return
     for other in sorted(region_path.parent.glob("*.json")):
         if other.resolve() == region_path.resolve():
             continue
@@ -82,8 +94,14 @@ def check_siblings(region_path: Path, region: dict) -> None:
             continue
         if not isinstance(data, dict) or origin_of(data) != origin:
             continue
+        if rotation_of(data) != rotation_of(region):
+            raise RegionError(
+                f"{other.name} shares this region's origin but turns its grid "
+                f"{rotation_of(data)}° instead of {rotation_of(region)}°; districts of a city "
+                "share one grid"
+            )
         theirs = border_of(data)
-        if theirs is not None and _overlaps(border, theirs):
+        if border is not None and theirs is not None and _overlaps(border, theirs):
             raise RegionError(
                 f"border {list(border)} overlaps {other.name}'s {list(theirs)}; districts of a "
                 "city must not share chunks"
@@ -95,16 +113,21 @@ def projector_for(region: dict, bbox: BBox | None) -> tuple[Projector, BBox]:
     when given, otherwise the bbox and its centre."""
     origin = origin_of(region)
     border = border_of(region)
+    rotation = rotation_of(region)
+    if rotation and origin is None:
+        raise RegionError("grid_rotation_deg needs a pinned origin (the grid turns about it)")
     if border is not None:
         if origin is None:
             raise RegionError("a border needs a pinned origin (the city's)")
         if region.get("bbox") is not None:
             raise RegionError("give a border or a bbox, not both")
-        proj = Projector.for_origin(*origin)
+        proj = Projector.for_origin(*origin, rotation)
         return proj, border_bbox(border, proj)
     if bbox is None:
         raise RegionError("a region needs a bbox or a border")
-    proj = Projector.for_origin(*origin) if origin is not None else Projector.for_bbox(bbox)
+    proj = (
+        Projector.for_origin(*origin, rotation) if origin is not None else Projector.for_bbox(bbox)
+    )
     return proj, bbox
 
 
@@ -129,4 +152,11 @@ def check_origin(pack_out: Path, frame: LocalFrame, allow_new: bool) -> None:
             f"{o.get('northing')} ({old_crs}) to {frame.origin_easting}, {frame.origin_northing} "
             f"({frame.crs}), which moves everything placed on the map; pin the old origin in the "
             "region file (`origin`), or pass --new-origin and bump the pack's major version"
+        )
+    old_rot = float((old.get("map") or {}).get("grid_rotation_deg", 0.0))
+    if old_rot != frame.rotation_deg:
+        raise RegionError(
+            f"this export would turn the pack's grid from {old_rot}° to {frame.rotation_deg}°, "
+            "which moves everything placed on the map; keep the region's grid_rotation_deg, or "
+            "pass --new-origin and bump the pack's major version"
         )

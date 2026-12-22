@@ -26,6 +26,13 @@ func test_a_set_must_share_an_origin_have_borders_and_not_overlap() -> void:
 	var none := e.duplicate(true)
 	(none["map"] as Dictionary).erase("border")
 	assert_str(DistrictSet.refusal([w, none])).contains("no border")
+	# add-rotated-map-grid 2.1: districts that join share one grid rotation.
+	var turned := e.duplicate(true)
+	turned["map"]["grid_rotation_deg"] = -45.0
+	assert_str(DistrictSet.refusal([w, turned])).contains("turns its grid")
+	var both := w.duplicate(true)
+	both["map"]["grid_rotation_deg"] = -45.0
+	assert_str(DistrictSet.refusal([both, turned])).is_empty()
 
 
 func test_two_districts_load_as_one_map_joined_at_the_border() -> void:

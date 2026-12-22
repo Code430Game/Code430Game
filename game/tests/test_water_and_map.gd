@@ -66,6 +66,22 @@ func test_minimap_compass_north_follows_the_rotation() -> void:
 	assert_float(absf(facing_east.y)).is_less(0.01)
 
 
+func test_on_a_turned_grid_the_minimap_n_points_to_true_north() -> void:
+	# add-rotated-map-grid 2.3: a grid turned 45° anticlockwise (-45) has true north up and to the
+	# right of grid north when the map faces grid north.
+	var rot := Minimap.map_rotation_for(Vector3(0, 0, -1))
+	var n := Minimap.north_on_screen(rot, -45.0)
+	assert_float(n.x).is_equal_approx(sqrt(0.5), 1e-4)
+	assert_float(n.y).is_equal_approx(-sqrt(0.5), 1e-4)
+	# Facing true north on that grid puts N straight up again.
+	var north := MapGrid.north(-45.0)
+	var facing := Minimap.north_on_screen(Minimap.map_rotation_for(Vector3(north.x, 0, north.y)), -45.0)
+	assert_float(facing.y).is_less(-0.999)
+	# Rotation 0 is the plain grid.
+	assert_vector(MapGrid.north(0.0)).is_equal_approx(Vector2(0, -1), Vector2(1e-6, 1e-6))
+	assert_float(MapGrid.grid_heading_deg(90.0, -45.0)).is_equal(135.0)
+
+
 func test_minimap_rotation_points_heading_up() -> void:
 	# Heading north (-z) needs no rotation; heading east (+x) rotates the map a quarter turn counter-clockwise.
 	assert_float(Minimap.map_rotation_for(Vector3(0, 0, -1))).is_equal_approx(0.0, 1e-6)

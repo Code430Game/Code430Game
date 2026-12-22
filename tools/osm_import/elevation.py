@@ -173,9 +173,23 @@ def hrdem_source(
 
     # Destination grid in UTM: x east = easting - origin_e; z south = origin_n - northing.
     frame = proj.frame
-    dst_transform = from_origin(
-        frame.origin_easting + min_x, frame.origin_northing - min_z, res, res
-    )
+    if frame.rotation_deg:
+        # A turned grid: column steps go along grid x, row steps along grid z, both turned
+        # clockwise from east/south by the rotation (see Projector.turn).
+        from rasterio.transform import Affine
+
+        ox, oz = proj.turn(min_x, min_z)
+        (cx, cz), (rx, rz) = proj.turn(res, 0.0), proj.turn(0.0, res)
+        dst_transform = Affine(
+            cx, rx, frame.origin_easting + ox, -cz, -rz, frame.origin_northing - oz
+        )
+    else:
+        dst_transform = from_origin(
+            frame.origin_easting + min_x, frame.origin_northing - min_z, res, res
+        )
+    corners = [proj.turn(x, z) for x in (min_x, max_x) for z in (min_z, max_z)]
+    e_lo, e_hi = min(c[0] for c in corners), max(c[0] for c in corners)
+    s_lo, s_hi = min(c[1] for c in corners), max(c[1] for c in corners)
     dst = np.full((rows, cols), np.nan, dtype=np.float32)
     log.info("fetching HRDEM window from %s", url)
     with rasterio.open(url) as src:
@@ -185,10 +199,10 @@ def hrdem_source(
         b = transform_bounds(
             frame.crs,
             src.crs,
-            frame.origin_easting + min_x,
-            frame.origin_northing - max_z,
-            frame.origin_easting + max_x,
-            frame.origin_northing - min_z,
+            frame.origin_easting + e_lo,
+            frame.origin_northing - s_hi,
+            frame.origin_easting + e_hi,
+            frame.origin_northing - s_lo,
         )
         pad = 4 * res
         win = from_bounds(b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad, transform=src.transform)
