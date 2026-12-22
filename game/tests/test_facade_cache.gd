@@ -165,18 +165,40 @@ func test_a_parallel_cold_build_writes_the_same_layouts_as_the_serial_prewarm() 
 
 
 func test_the_loading_bar_moves_through_the_cache_build_and_never_back() -> void:
-	# update-cache-build-loading 2.1/2.3: the cold step counts chunks and fills to its end; a warm
-	# pack has no cold chunks, so the step is skipped (checked above: cold_facade_chunks() empty).
-	var testbed: GDScript = load("res://scenes/play_testbed.gd")
 	var last := 0.3
 	for done in range(0, 11):
-		var step: Array = testbed.call("cache_build_step", 0.3, done, 10)
+		var step := ColdCacheBuild.step(0.3, done, 10)
 		assert_float(step[0]).is_greater_equal(last)
 		last = step[0]
 		assert_str(step[1]).contains("%d / 10" % done)
-	assert_float(last).is_equal_approx(testbed.get("CACHE_BUILD_END"), 1e-6)
-	var late: Array = testbed.call("cache_build_step", 0.95, 5, 10)
-	assert_float(late[0]).is_equal(0.95)
+	assert_float(last).is_equal_approx(ColdCacheBuild.END, 1e-6)
+	assert_float(ColdCacheBuild.step(0.95, 5, 10)[0]).is_equal(0.95)
+
+
+class RecordingLoadingScreen extends LoadingScreen:
+	var shown: Array[String] = []
+
+	func set_progress(fraction: float, text: String) -> void:
+		shown.append(text)
+		super(fraction, text)
+
+
+func test_a_cold_load_shows_the_cache_step_to_the_end_and_a_warm_load_does_not() -> void:
+	# update-cache-build-loading 2.1/2.3, through the loading step the testbed runs.
+	var pack := _pack()
+	var cold := pack.cold_facade_chunks().size()
+	var screen: RecordingLoadingScreen = auto_free(RecordingLoadingScreen.new())
+	screen.set_progress(0.4, "Loading the map...")
+	var built := await ColdCacheBuild.run(pack, screen, get_tree())
+	assert_int(built["cold"]).is_equal(cold)
+	assert_int(built["failed"]).is_equal(0)
+	assert_str(screen.shown[-1]).is_equal(ColdCacheBuild.TEXT % [cold, cold])
+	assert_float(screen.progress()).is_equal_approx(ColdCacheBuild.END, 1e-3)
+	var warm_screen: RecordingLoadingScreen = auto_free(RecordingLoadingScreen.new())
+	var before := warm_screen.shown.size()  # the screen's own "Loading..."
+	var warm := await ColdCacheBuild.run(pack, warm_screen, get_tree())
+	assert_int(warm["cold"]).is_equal(0)
+	assert_int(warm_screen.shown.size()).is_equal(before)
 
 
 func _pack(root: String = "") -> MapPack:

@@ -13,7 +13,6 @@ const CAR_SCENE := preload("res://actors/vehicles/placeholder_car.tscn")
 const CAR_SCRIPT := preload("res://actors/vehicles/placeholder_car.gd")
 const PLAYER_SCENE := preload("res://actors/player/player.tscn")
 const ON_FOOT_OFFSET_M := 2.2
-const CACHE_BUILD_END := 0.85  # the loading bar after a cold cache build, before the spawn ring
 const GO_TO_STEP_M := 4.0  # "Go to": how far from the place, toward its street, the player stands
 const GO_TO_CLEAR_M := 1.0  # and at least this far outside any building on the way
 const TURF_GO_TO_OUT_M := 10.0  # "Go to" a turf: this far outside one of its corners
@@ -506,34 +505,9 @@ func _load_pack(pack: MapPack, dirs: PackedStringArray) -> bool:
 	return ok
 
 
-## Tile every facade chunk missing from the cache on worker threads, with the count on the
-## loading screen (update-cache-build-loading). Returns {"cold", "failed"}. Nothing else tiles
-## until it returns: the streamer isn't set up yet, and the prewarm waits for it.
-## The loading bar during a cold cache build: [fraction, text]. It runs from `start` to
-## CACHE_BUILD_END as chunks finish and never goes back past `start`.
-static func cache_build_step(start: float, done: int, total: int) -> Array:
-	var t := clampf(float(done) / maxi(total, 1), 0.0, 1.0)
-	return [lerpf(start, maxf(start, CACHE_BUILD_END), t),
-		"Building the city cache (first launch after an update): %d / %d" % [done, total]]
-
-
+## Builds the facade chunks missing from the cache behind a loading step (ColdCacheBuild).
 func _build_cold_cache(pack: MapPack) -> Dictionary:
-	var cold := pack.cold_facade_chunks()
-	if cold.is_empty():
-		return {"cold": 0, "failed": 0}
-	var started := Time.get_ticks_msec()
-	var task := pack.start_cold_facade_build(cold)
-	var start := _loading.progress() if _loading != null else 0.0
-	while not WorkerThreadPool.is_group_task_completed(task):
-		if _loading != null:
-			var step := cache_build_step(start, pack.cold_build_done(), cold.size())
-			_loading.set_progress(step[0], step[1])
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_group_task_completion(task)
-	var failed := pack.cold_build_failed()
-	print("testbed: city cache built, %d chunks (%d failed) on %d threads in %d ms" % [
-		cold.size(), failed, maxi(1, OS.get_processor_count() - 1), Time.get_ticks_msec() - started])
-	return {"cold": cold.size(), "failed": failed}
+	return await ColdCacheBuild.run(pack, _loading, get_tree())
 
 
 ## Moves the bar to `fraction` on `text`, and lets it draw before the next blocking step.
