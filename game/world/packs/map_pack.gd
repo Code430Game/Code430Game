@@ -132,6 +132,8 @@ func load(dir: String) -> bool:
 		step_times = []
 		_step_at_us = 0
 	districts = []
+	_district_rects = []
+	_extent = null
 	pack_dir = dir
 	_content_hash = ""
 	_height_chunks.clear()
@@ -299,6 +301,8 @@ static func load_storefronts(dir: String) -> Array:
 ## joined go. One directory loads as `load`. False, with `set_refusal`, when they don't fit.
 func load_districts(dirs: PackedStringArray) -> bool:
 	set_refusal = ""
+	_district_rects = []
+	_extent = null
 	step_times = []
 	_step_at_us = 0
 	if dirs.size() == 1:

@@ -6,7 +6,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 
 uniform vec3 grass : source_color = vec3(0.30, 0.36, 0.26);
 uniform vec3 sky_tint : source_color = vec3(0.70, 0.76, 0.84);
-uniform float night = 0.0;
+uniform float night = 0.0;  // set with the other sky shaders; unused here
 uniform float fade_start = 2500.0;
 uniform float fade_end = 7600.0;
 // Set with the other sky shaders; unused here.
@@ -17,6 +17,6 @@ void fragment() {
 	float fade = smoothstep(fade_start, fade_end, length(VERTEX));  // VERTEX is view space here
 	vec3 ground = grass * mix(1.0, 0.7, fade);
 	ALBEDO = ground * (1.0 - fade);
-	EMISSION = sky_tint * fade * (1.0 - 0.6 * night);
+	EMISSION = sky_tint * fade;  // sky_tint is already the night sky's colour at night
 	ROUGHNESS = 1.0;
 }

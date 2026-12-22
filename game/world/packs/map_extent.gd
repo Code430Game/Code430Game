@@ -105,10 +105,14 @@ func samples(ground: Callable, step_m: float = 64.0) -> Array:
 		var a: Vector2 = e["a"]
 		var b: Vector2 = e["b"]
 		var inward: Vector2 = -(e["out"] as Vector2) * 0.5
+		var along := (b - a).normalized() * 0.5
 		var n := maxi(1, ceili(a.distance_to(b) / step_m))
 		for i in range(n + 1):
 			var p := a.lerp(b, float(i) / n)
-			var h: float = ground.call(p.x + inward.x, p.y + inward.y)
+			# Probe inside the map: inward, and at the run's ends toward its middle too, so a
+			# corner's probe never lands on the (excluded) far side of the chunk grid.
+			var probe := p + inward + (along if i == 0 else (-along if i == n else Vector2.ZERO))
+			var h: float = ground.call(probe.x, probe.y)
 			if not is_nan(h):
 				out.append({"at": p, "h": h})
 	return out

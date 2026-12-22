@@ -63,7 +63,7 @@ func test_the_horizon_meets_the_edge_and_eases_to_the_mean() -> void:
 	var cfg := {"horizon_far_m": 6000.0, "horizon_ease_m": 1000.0}
 	var mesh := Horizon.build_mesh(e, samples, ground, cfg)
 	var verts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	assert_int(verts.size() / 3).is_less(8000)
+	assert_int(verts.size() / 3).is_less(12000)
 	var b := e.bounds()
 	var on_edge := 0
 	var far := 0
@@ -111,3 +111,58 @@ func test_the_walls_stop_bodies_at_the_edge_on_the_ground_and_at_helicopter_heig
 			await get_tree().physics_frame
 		assert_float(body.global_position.x).override_failure_message("a body at %s m crossed the edge" % height).is_less(256.0)
 		body.queue_free()
+
+
+static func _bumpy(x: float, z: float) -> float:
+	return 10.0 + 6.0 * sin(x / 23.0) + 4.0 * cos(z / 17.0)
+
+
+func test_the_seam_follows_a_bumpy_edge_every_edge_step() -> void:
+	# CodeRabbit on #435: straight lines between 128 m grid points bridge dips in the terrain.
+	var e := MapExtent.from_rects([Rect2i(-1, -1, 2, 2)] as Array[Rect2i])
+	var inside := func(x: float, z: float) -> float:
+		return _bumpy(x, z) if e.covers(Vector2(x, z)) else NAN
+	var samples := e.samples(inside)
+	var mesh := Horizon.build_mesh(e, samples, Callable(self, "_bumpy"), {"horizon_far_m": 3000.0})
+	var verts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var b := e.bounds()
+	var seam := {}
+	for v in verts:
+		var p := Vector2(v.x, v.z)
+		if _on_boundary(p, b):
+			seam[p] = true
+			assert_float(v.y).is_equal_approx(_bumpy(p.x, p.y) - Horizon.SINK_M, 1e-3)
+	# Every 32 m along the 2 km of edge (plus the corners).
+	assert_int(seam.size()).is_greater_equal(int(4 * 512 / 32.0))
+
+
+func test_the_far_corner_keeps_its_samples() -> void:
+	var e := MapExtent.from_rects([Rect2i(0, 0, 2, 2)] as Array[Rect2i])
+	var strict := func(x: float, z: float) -> float:
+		return 1.0 if e.covers(Vector2(x, z)) else NAN
+	var corners := 0
+	for s: Dictionary in e.samples(strict):
+		if (s["at"] as Vector2).is_equal_approx(Vector2(512, 512)):
+			corners += 1
+	assert_int(corners).is_equal(2)  # one from each run meeting there
+
+
+func test_reloading_another_map_gives_its_own_extent() -> void:
+	var pack: MapPack = auto_free(MapPack.new())
+	assert_bool(pack.load(WEST)).is_true()
+	var west := pack.map_extent().bounds()
+	assert_bool(pack.load(EAST)).is_true()
+	assert_that(pack.map_extent().bounds()).is_not_equal(west)
+	assert_bool(pack.load_districts(PackedStringArray([WEST, EAST]))).is_true()
+	assert_bool(pack.map_extent().bounds().encloses(west)).is_true()
+	assert_bool(pack.load(WEST)).is_true()
+	assert_that(pack.map_extent().bounds()).is_equal(west)
+
+
+func test_a_preset_switch_moves_the_fade() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = Horizon.SHADER
+	Horizon.apply_preset(mat, {"horizon_fade_start_m": 3500.0, "horizon_fade_end_m": 7600.0})
+	Horizon.apply_preset(mat, {"horizon_fade_start_m": 2500.0})
+	assert_float(mat.get_shader_parameter("fade_start")).is_equal(2500.0)
+	assert_float(mat.get_shader_parameter("fade_end")).is_equal(Horizon.DEFAULTS["horizon_fade_end_m"])

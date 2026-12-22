@@ -4,8 +4,11 @@ extends RefCounted
 ##
 ## The horizon is one static, collision-free mesh around the map's extent: a grid whose lines
 ## are `fine_m` apart over the extent (plus a margin) and double in spacing outward until they
-## pass `far_m` beyond it. Cells on the map are left out; the map's own terrain is there. A
-## vertex on the edge takes the ground height there; one outside eases from the height at the
+## pass `far_m` beyond it. Cells on the map are left out; the map's own terrain is there. Cells
+## sharing a side with the map are split into `edge_m` sub-cells so the seam follows the
+## terrain's profile, not straight lines between grid points; their other sub-points blend the
+## cell's corners, so neighbouring cells still meet them without cracks. A vertex on the edge
+## takes the ground height there; one outside eases from the height at the
 ## nearest edge sample to the mean edge height over `ease_m`, so hills at the edge roll down
 ## (or up) to a level. The shader fades it into the sky's horizon colour with distance from the
 ## camera, so it ends before the camera's far plane without a seam. It doesn't need to follow
@@ -24,7 +27,7 @@ const WALL_ABOVE_M := 600.0  # above the highest edge: past the helicopter's cei
 ## Tunables, from the graphics preset (core/settings/presets.json) when it has them.
 const DEFAULTS := {
 	"horizon_far_m": 9000.0, "horizon_ease_m": 2000.0, "horizon_fine_m": 128.0,
-	"horizon_fine_margin_m": 512.0, "horizon_fade_start_m": 2500.0, "horizon_fade_end_m": 7600.0,
+	"horizon_fine_margin_m": 512.0, "horizon_edge_m": 32.0, "horizon_fade_start_m": 2500.0, "horizon_fade_end_m": 7600.0,
 	"horizon_grass": [0.30, 0.36, 0.26],
 }
 
@@ -108,32 +111,70 @@ static func build_mesh(extent: MapExtent, samples: Array, ground: Callable, cfg:
 		for i in range(xs.size()):
 			var p := Vector2(xs[i], zs[j])
 			var h := NAN
-			if _touches_map(extent, p, fine_m):
+			if _touches_map(extent, p):
 				h = ground.call(p.x, p.y)
 			if is_nan(h):
 				h = height_at(p, samples, mean, ease_m, bounds)
 			heights[j * xs.size() + i] = h - SINK_M
+	var edge_m := float(c["horizon_edge_m"])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in range(zs.size() - 1):
 		for i in range(xs.size() - 1):
-			var centre := Vector2((xs[i] + xs[i + 1]) * 0.5, (zs[j] + zs[j + 1]) * 0.5)
+			var lo := Vector2(xs[i], zs[j])
+			var hi := Vector2(xs[i + 1], zs[j + 1])
+			var centre := (lo + hi) * 0.5
 			if extent.covers(centre):
 				continue
-			var v00 := Vector3(xs[i], heights[j * xs.size() + i], zs[j])
-			var v10 := Vector3(xs[i + 1], heights[j * xs.size() + i + 1], zs[j])
-			var v01 := Vector3(xs[i], heights[(j + 1) * xs.size() + i], zs[j + 1])
-			var v11 := Vector3(xs[i + 1], heights[(j + 1) * xs.size() + i + 1], zs[j + 1])
-			for v in [v00, v10, v11, v00, v11, v01]:
-				st.add_vertex(v)
+			var corner := [heights[j * xs.size() + i], heights[j * xs.size() + i + 1],
+				heights[(j + 1) * xs.size() + i], heights[(j + 1) * xs.size() + i + 1]]
+			var k := 1
+			if _beside_map(extent, centre, hi - lo):
+				k = maxi(1, roundi((hi.x - lo.x) / edge_m))
+			_add_cell(st, extent, ground, lo, hi, corner, k)
 	st.generate_normals()
 	return st.commit()
 
 
+## One grid cell as k x k sub-cells. Sub-points on the map's edge take the ground height (less
+## SINK_M); the others blend the cell's corner heights `corner` (00, 10, 01, 11), so the cell's
+## outer sides stay the straight lines its neighbours have.
+static func _add_cell(st: SurfaceTool, extent: MapExtent, ground: Callable, lo: Vector2, hi: Vector2, corner: Array, k: int) -> void:
+	var pts: Array[Vector3] = []
+	for b in range(k + 1):
+		for a in range(k + 1):
+			var u := float(a) / k
+			var v := float(b) / k
+			var p := lo + Vector2((hi.x - lo.x) * u, (hi.y - lo.y) * v)
+			var h := lerpf(lerpf(corner[0], corner[1], u), lerpf(corner[2], corner[3], u), v)
+			var on_corner := (a == 0 or a == k) and (b == 0 or b == k)
+			if k > 1 and not on_corner and _touches_map(extent, p):
+				var g: float = ground.call(p.x, p.y)
+				if not is_nan(g):
+					h = g - SINK_M
+			pts.append(Vector3(p.x, h, p.y))
+	for b in range(k):
+		for a in range(k):
+			var v00 := pts[b * (k + 1) + a]
+			var v10 := pts[b * (k + 1) + a + 1]
+			var v01 := pts[(b + 1) * (k + 1) + a]
+			var v11 := pts[(b + 1) * (k + 1) + a + 1]
+			for vtx in [v00, v10, v11, v00, v11, v01]:
+				st.add_vertex(vtx)
+
+
+## Whether the cell centred at `centre` of `size` shares a side with the map.
+static func _beside_map(extent: MapExtent, centre: Vector2, size: Vector2) -> bool:
+	for d: Vector2 in [Vector2(size.x, 0), Vector2(-size.x, 0), Vector2(0, size.y), Vector2(0, -size.y)]:
+		if extent.covers(centre + d):
+			return true
+	return false
+
+
 ## Whether a grid point lies on (or at a corner of) a covered chunk: then it is on the edge and
 ## takes the ground height.
-static func _touches_map(extent: MapExtent, p: Vector2, fine_m: float) -> bool:
-	var e := fine_m * 0.25
+static func _touches_map(extent: MapExtent, p: Vector2) -> bool:
+	var e := 0.5
 	for d: Vector2 in [Vector2(-e, -e), Vector2(e, -e), Vector2(-e, e), Vector2(e, e)]:
 		if extent.covers(p + d):
 			return true
@@ -153,10 +194,17 @@ static func build(extent: MapExtent, samples: Array, ground: Callable, cfg: Dict
 	mat.shader = SHADER
 	var g: Array = c["horizon_grass"]
 	mat.set_shader_parameter("grass", Color(float(g[0]), float(g[1]), float(g[2])))
-	mat.set_shader_parameter("fade_start", float(c["horizon_fade_start_m"]))
-	mat.set_shader_parameter("fade_end", float(c["horizon_fade_end_m"]))
+	apply_preset(mat, c)
 	node.material_override = mat
 	return node
+
+
+## Sets the material's fade distances from a graphics preset (DEFAULTS where it has none), e.g.
+## when the player switches presets: the mesh's distances are the same in both, so only the
+## fade changes.
+static func apply_preset(mat: ShaderMaterial, preset: Dictionary) -> void:
+	mat.set_shader_parameter("fade_start", float(preset.get("horizon_fade_start_m", DEFAULTS["horizon_fade_start_m"])))
+	mat.set_shader_parameter("fade_end", float(preset.get("horizon_fade_end_m", DEFAULTS["horizon_fade_end_m"])))
 
 
 ## Invisible walls on every edge run of `extent`, from WALL_BELOW_M under `low` to WALL_ABOVE_M

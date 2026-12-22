@@ -646,6 +646,15 @@ func _setup_day_night() -> void:
 	_setup_weather()
 
 
+var _horizon_material: ShaderMaterial
+
+
+## A preset switch (the settings menu) moves the horizon's fade.
+func _on_preset_for_horizon(_preset_name: String, preset: Dictionary) -> void:
+	if _horizon_material != null:
+		Horizon.apply_preset(_horizon_material, preset)
+
+
 ## Ground past the map's edge and the invisible walls on it (add-map-horizon).
 func _setup_horizon(preset: Dictionary) -> void:
 	var extent := _pack.map_extent()
@@ -655,7 +664,10 @@ func _setup_horizon(preset: Dictionary) -> void:
 	var samples := extent.samples(_pack.ground_height)
 	var horizon := Horizon.build(extent, samples, _pack.ground_height, preset)
 	add_child(horizon)
-	_day_night.register_shader(horizon.material_override as ShaderMaterial, true)
+	var mat := horizon.material_override as ShaderMaterial
+	_day_night.register_shader(mat, true)
+	_horizon_material = mat
+	Settings.preset_applied.connect(_on_preset_for_horizon)
 	var low := INF
 	var high := -INF
 	for sm: Dictionary in samples:
