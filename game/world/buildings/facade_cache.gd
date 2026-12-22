@@ -41,6 +41,11 @@ static func key_for(inputs: PackedStringArray, version: int = LAYOUT_VERSION,
 	return "\n".join(geometry).sha256_text()
 
 
+## Whether a layout file exists for the chunk (not validated: a bad file is a miss when read).
+func has(coord: Vector2i) -> bool:
+	return not directory.is_empty() and FileAccess.file_exists(_chunk_path(coord))
+
+
 ## Read a packed layout. Missing, oversized or malformed files are treated as cache misses.
 func read(coord: Vector2i) -> Dictionary:
 	if directory.is_empty():

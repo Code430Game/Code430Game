@@ -144,10 +144,45 @@ func test_prewarm_fills_every_proving_ground_kit_chunk() -> void:
 	assert_int(warm["misses"]).is_equal(0)
 
 
-func _pack() -> MapPack:
+func test_a_parallel_cold_build_writes_the_same_layouts_as_the_serial_prewarm() -> void:
+	var parallel := _pack()
+	var cold := parallel.cold_facade_chunks()
+	assert_int(cold.size()).is_equal(parallel.facade_bounds.size())
+	var task := parallel.start_cold_facade_build(cold)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	assert_int(parallel.cold_build_done()).is_equal(cold.size())
+	assert_int(parallel.cold_build_failed()).is_equal(0)
+	assert_bool(parallel.cold_facade_chunks().is_empty()).is_true()
+	assert_bool(parallel.facade_chunks.is_empty()).is_true()
+	var serial := _pack(_root + "-serial")
+	assert_int(serial.prewarm_facades()["misses"]).is_equal(cold.size())
+	for coord: Vector2i in cold:
+		assert_that(parallel.facade_cache.read(coord)).is_equal(serial.facade_cache.read(coord))
+	_remove_tree(_root + "-serial")
+	var warm := parallel.prewarm_facades()
+	assert_int(warm["hits"]).is_equal(cold.size())
+	assert_int(warm["misses"]).is_equal(0)
+
+
+func test_the_loading_bar_moves_through_the_cache_build_and_never_back() -> void:
+	# update-cache-build-loading 2.1/2.3: the cold step counts chunks and fills to its end; a warm
+	# pack has no cold chunks, so the step is skipped (checked above: cold_facade_chunks() empty).
+	var testbed: GDScript = load("res://scenes/play_testbed.gd")
+	var last := 0.3
+	for done in range(0, 11):
+		var step: Array = testbed.call("cache_build_step", 0.3, done, 10)
+		assert_float(step[0]).is_greater_equal(last)
+		last = step[0]
+		assert_str(step[1]).contains("%d / 10" % done)
+	assert_float(last).is_equal_approx(testbed.get("CACHE_BUILD_END"), 1e-6)
+	var late: Array = testbed.call("cache_build_step", 0.95, 5, 10)
+	assert_float(late[0]).is_equal(0.95)
+
+
+func _pack(root: String = "") -> MapPack:
 	var pack := MapPack.new()
 	assert_bool(pack.load(PackLocator.find_pack(PACK_ID))).is_true()
-	pack.facade_cache = FacadeCache.new(PACK_ID, pack.facade_cache.key, _root)
+	pack.facade_cache = FacadeCache.new(PACK_ID, pack.facade_cache.key, _root if root.is_empty() else root)
 	return pack
 
 
@@ -157,6 +192,8 @@ static func _miss(pack: MapPack, coord: Vector2i, gate: Semaphore) -> MapPack.Fa
 
 
 static func _remove_tree(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
 	for file: String in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(file))
 	for subdir: String in DirAccess.get_directories_at(path):
