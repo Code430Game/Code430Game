@@ -58,7 +58,13 @@ class FacadeLoad:
 	var tiling_started_usec: int
 	var tiling_usec: int
 
+## Said on the loading screen while a cold cache is built.
+const CACHE_BUILD_NOTE := "(building the city cache: first launch after an update)"
 static var _facade_tiling_mutex := Mutex.new()
+var _cold_mutex := Mutex.new()
+var _cold_coords: Array[Vector2i] = []
+var _cold_done := 0
+var _cold_failed := 0
 
 var facade_bounds: Dictionary[Vector2i, Rect2] = {}
 var facade_chunks: Dictionary[Vector2i, FacadeChunk] = {}
@@ -484,6 +490,9 @@ func _build_roads_and_buildings() -> void:
 	# Mac, 0.1 s to read). Streamed facade chunks still read each house's group and grade.
 	var cached := facade_cache.read_buildings() if facade_cache != null else {}
 	if cached.is_empty():
+		if facade_cache != null:
+			var to := _sink if _sink != null else self
+			to.progress_text += " " + CACHE_BUILD_NOTE
 		building_chunks = BuildingBuilder.build(buildings, _facade_openings, _building_clearance, null, true)
 		if facade_cache != null:
 			facade_cache.write_buildings(BuildingBuilder.pack_chunks(building_chunks))
@@ -593,24 +602,87 @@ func load_facade(coord: Vector2i, retain: bool = true) -> FacadeLoad:
 	# A caller waiting for the tiler may find that the previous job filled this chunk.
 	layout = _read_facade(coord, retain)
 	if layout == null:
-		result.tiling_started_usec = Time.get_ticks_usec()
-		var tiler := FacadeTiler.new(_nearby_buildings(facade_bounds[coord]), graph)
-		var meshes := BuildingBuilder.build_facade_chunk(coord, _facade_buildings[coord],
-			_facade_openings, _building_clearance, tiler)
-		layout = FacadeChunk.new()
-		layout.cells = FacadeTiler.pack_cells(tiler.chunks.get(coord, {}))
-		layout.base = FacadeTiler.pack_walls(meshes[0])
-		layout.far = FacadeTiler.pack_walls(meshes[1])
-		result.tiling_usec = Time.get_ticks_usec() - result.tiling_started_usec
-		result.stored = facade_cache != null and facade_cache.write(coord, {"cells": layout.cells, "base": layout.base, "far": layout.far})
-		if retain:
-			_remember_facade(coord, layout)
+		layout = _tile_facade(coord, retain, result)
 	else:
 		result.cache_hit = true
 		result.stored = true
 	_facade_tiling_mutex.unlock()
 	result.layout = layout
 	return result
+
+
+# Tile one chunk and write it to the cache. Callers hold the play lock, or run the
+# loading-screen build where nothing else tiles (see start_cold_facade_build).
+func _tile_facade(coord: Vector2i, retain: bool, result: FacadeLoad) -> FacadeChunk:
+	result.tiling_started_usec = Time.get_ticks_usec()
+	var tiler := FacadeTiler.new(_nearby_buildings(facade_bounds[coord]), graph)
+	var meshes := BuildingBuilder.build_facade_chunk(coord, _facade_buildings[coord],
+		_facade_openings, _building_clearance, tiler)
+	var layout := FacadeChunk.new()
+	layout.cells = FacadeTiler.pack_cells(tiler.chunks.get(coord, {}))
+	layout.base = FacadeTiler.pack_walls(meshes[0])
+	layout.far = FacadeTiler.pack_walls(meshes[1])
+	result.tiling_usec = Time.get_ticks_usec() - result.tiling_started_usec
+	result.stored = facade_cache != null and facade_cache.write(coord, {"cells": layout.cells, "base": layout.base, "far": layout.far})
+	if retain:
+		layout = _remember_facade(coord, layout)
+	return layout
+
+
+## Facade chunks with no cache file yet, sorted. Empty when there is no cache.
+func cold_facade_chunks() -> Array[Vector2i]:
+	var cold: Array[Vector2i] = []
+	if facade_cache == null:
+		return cold
+	for coord: Vector2i in facade_bounds.keys():
+		if not facade_cache.has(coord):
+			cold.append(coord)
+	cold.sort()
+	return cold
+
+
+## Start tiling `coords` on worker threads (one fewer than the cores, at least one) and return
+## the group task id. Only for the loading screen and the headless prewarm: nothing else may
+## tile until the task completes. Poll `cold_build_done()` and wait with
+## `WorkerThreadPool.wait_for_group_task_completion`.
+func start_cold_facade_build(coords: Array[Vector2i]) -> int:
+	# Build the shared lazy state now so the workers only read it.
+	FacadeTiler.warm_assets()
+	if graph != null:
+		graph.nearest_edge(Vector3.ZERO, 0.0)
+	if _building_clearance != null:
+		_building_clearance.prepare()
+	_cold_done = 0
+	_cold_failed = 0
+	_cold_coords = coords.duplicate()
+	var workers := maxi(1, OS.get_processor_count() - 1)
+	return WorkerThreadPool.add_group_task(_cold_tile, _cold_coords.size(), workers, false, "cold facade cache")
+
+
+## Chunks finished by the cold build so far.
+func cold_build_done() -> int:
+	_cold_mutex.lock()
+	var done := _cold_done
+	_cold_mutex.unlock()
+	return done
+
+
+## Chunks the cold build could not write to the cache.
+func cold_build_failed() -> int:
+	_cold_mutex.lock()
+	var failed := _cold_failed
+	_cold_mutex.unlock()
+	return failed
+
+
+func _cold_tile(index: int) -> void:
+	var result := FacadeLoad.new()
+	_tile_facade(_cold_coords[index], false, result)
+	_cold_mutex.lock()
+	_cold_done += 1
+	if not result.stored:
+		_cold_failed += 1
+	_cold_mutex.unlock()
 
 
 func _read_facade(coord: Vector2i, retain: bool) -> FacadeChunk:

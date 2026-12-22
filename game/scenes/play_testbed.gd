@@ -274,7 +274,12 @@ func _prewarm_facade_cache() -> void:
 		get_tree().quit(1)
 		return
 	var loaded := Time.get_ticks_usec()
+	var built := await _build_cold_cache(pack)
+	# The serial pass reads what the parallel build wrote and tiles anything it could not.
 	var counts := pack.prewarm_facades()
+	var written: int = built["cold"] - built["failed"]
+	counts["hits"] -= written
+	counts["misses"] += written
 	var elapsed := Time.get_ticks_usec() - start
 	print("facade prewarm: %s, %d chunks, %d hits, %d written, %d failed, %.2f s total (%.2f s map, %.2f s cache)" % [
 		_pack_id, pack.facade_bounds.size(), counts["hits"], counts["misses"], counts["failed"],
@@ -316,6 +321,7 @@ func _load_and_start(dir: String) -> void:
 		_lap_label.add_theme_color_override("font_shadow_color", Color.BLACK)
 		_lap_label.visible = false
 		$HUD.add_child(_lap_label)
+	await _build_cold_cache(_pack)
 	await _loading_step(0.8, "Building the streets around you...")
 	var t0 := Time.get_ticks_msec()
 	_streamer = ChunkStreamer.new()
@@ -497,6 +503,11 @@ func _load_pack(pack: MapPack, dirs: PackedStringArray) -> bool:
 	slowest.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) > float(b[1]))
 	print("testbed: map loaded in %d ms; slowest: %s" % [Time.get_ticks_msec() - t0, ", ".join(slowest.slice(0, 3).map(func(x: Array) -> String: return "%s %d ms" % [x[0], int(x[1])]))])
 	return ok
+
+
+## Builds the facade chunks missing from the cache behind a loading step (ColdCacheBuild).
+func _build_cold_cache(pack: MapPack) -> Dictionary:
+	return await ColdCacheBuild.run(pack, _loading, get_tree())
 
 
 ## Moves the bar to `fraction` on `text`, and lets it draw before the next blocking step.
