@@ -200,6 +200,16 @@ func clear_mesh(source: RoadMeshBuilder.ChunkTriangles, building: BuildingBuilde
 	return out
 
 
+## Make every cutter and its faces now, so worker threads tiling chunks only read them.
+func prepare() -> void:
+	for roads: Array in _cells.values():
+		for road: RoadTriangle in roads:
+			if road.prism == null:
+				road.prism = Prism.new(road.vertices[0], road.vertices[1], road.vertices[2],
+					-SURFACE_GAP_M, VEHICLE_CLEARANCE_M + SURFACE_GAP_M, SIDE_GAP_M)
+			road.prism._prepare_faces()
+
+
 ## Finds cutters whose bounds touch the building's planned extrusion.
 func nearby(bounds: AABB) -> Array[Prism]:
 	var seen := {}
