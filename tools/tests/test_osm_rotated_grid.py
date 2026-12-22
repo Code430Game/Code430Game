@@ -154,3 +154,24 @@ def test_the_dem_grid_is_sampled_in_the_turned_frame(tmp_path):
         ux, uz = plain.to_local(lat, lon)
         expected = 0.01 * (-uz) + 0.003 * ux + 30.0
         assert grid.sample(x, z) == pytest.approx(expected, abs=0.05)
+
+
+def test_siblings_with_a_bbox_must_still_share_the_rotation(tmp_path):
+    origin = {"lat": ORIGIN[0], "lon": ORIGIN[1]}
+    a = {"origin": origin, "grid_rotation_deg": -45, "bbox": [45.6, -73.85, 45.65, -73.8]}
+    b = {"origin": origin, "grid_rotation_deg": 0, "border": {"chunks": [-7, 0, 7, 7]}}
+    (tmp_path / "a.json").write_text(json.dumps(a))
+    (tmp_path / "b.json").write_text(json.dumps(b))
+    with pytest.raises(RegionError, match="one grid"):
+        check_siblings(tmp_path / "a.json", a)
+
+
+def test_a_rotated_frame_passes_the_road_graph_origin_schema():
+    jsonschema = pytest.importorskip("jsonschema")
+    from pathlib import Path
+
+    schema_path = Path(__file__).resolve().parents[2] / "docs/pack-format/road_graph.schema.v0.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    origin_schema = schema["properties"]["meta"]["properties"]["origin"]
+    jsonschema.validate(Projector.for_origin(*ORIGIN, -45.0).frame.to_dict(), origin_schema)
+    jsonschema.validate(Projector.for_origin(*ORIGIN).frame.to_dict(), origin_schema)

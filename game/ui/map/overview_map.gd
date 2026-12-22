@@ -329,7 +329,8 @@ func _draw_view() -> void:
 	_view.draw_line(c + Vector2(-14, 0), c + Vector2(14, 0), Color(1, 1, 1, 0.6), 1.0)
 	_view.draw_line(c + Vector2(0, -14), c + Vector2(0, 14), Color(1, 1, 1, 0.6), 1.0)
 	if not is_zero_approx(grid_rotation_deg):
-		_draw_north_arrow(Vector2(_view.size.x - NORTH_ARROW_INSET_PX, NORTH_ARROW_INSET_PX))
+		# Left of the title/legend column, whose panels draw over the view.
+		_draw_north_arrow(Vector2(_column.position.x - LEGEND_MARGIN_PX - NORTH_ARROW_INSET_PX, NORTH_ARROW_INSET_PX))
 
 
 ## An arrow with an N at its tip pointing to true north; the map itself stays on the grid.

@@ -79,11 +79,12 @@ def _overlaps(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> boo
 
 
 def check_siblings(region_path: Path, region: dict) -> None:
-    """Raise when this region's border overlaps a sibling district's (same origin)."""
+    """Raise when a sibling region (same origin) turns its grid differently, or when this
+    region's border overlaps a sibling district's."""
     border = border_of(region)
-    if border is None:
-        return
     origin = origin_of(region)
+    if origin is None:
+        return
     for other in sorted(region_path.parent.glob("*.json")):
         if other.resolve() == region_path.resolve():
             continue
@@ -100,7 +101,7 @@ def check_siblings(region_path: Path, region: dict) -> None:
                 "share one grid"
             )
         theirs = border_of(data)
-        if theirs is not None and _overlaps(border, theirs):
+        if border is not None and theirs is not None and _overlaps(border, theirs):
             raise RegionError(
                 f"border {list(border)} overlaps {other.name}'s {list(theirs)}; districts of a "
                 "city must not share chunks"
