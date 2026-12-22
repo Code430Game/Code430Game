@@ -68,6 +68,8 @@ tools/report_relay/.venv-workers/
 packs/ottawa-centretown/
 packs/ottawa-glebe/
 packs/ottawa-hintonburg/
+packs/rive-nord-sainte-therese/
+packs/rive-nord-riverfront/
 packs/.fetched/
 
 # A local Gemini API key (AI Studio); workflows use the GEMINI_API_KEY secret.

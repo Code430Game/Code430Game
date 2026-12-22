@@ -30,6 +30,26 @@
       "asset": "hintonburg-v0.7.0.zip",
       "sha256": "816d4b04212f6bb509e06d8ed749495a9ec6b243a1a2916ef956d0ec647d237a",
       "tree_sha256": "88b02477c6ea2c134ccc4f06fea7535d675a13a87877b12b63c83ae0ed5988ed"
+    },
+    {
+      "id": "code430.rive-nord-sainte-therese",
+      "folder": "rive-nord-sainte-therese",
+      "repo": "Code430Packs/Location-RiveNordQcCa",
+      "tag": "sainte-therese-v0.2.0",
+      "commit": "5ba9f3085328003142d158f2669cbddc0b2b9e77",
+      "asset": "sainte-therese-v0.2.0.zip",
+      "sha256": "7cb52882e25ff1e5d722478066ca0a0ff35a9569f34e6c8baa59de9755847311",
+      "tree_sha256": "b0d6c8d38d62e677a3d5b5e4f2735ce6bf5cd71bfde9c022791d830f915b6597"
+    },
+    {
+      "id": "code430.rive-nord-riverfront",
+      "folder": "rive-nord-riverfront",
+      "repo": "Code430Packs/Location-RiveNordQcCa",
+      "tag": "riverfront-v0.2.0",
+      "commit": "5ba9f3085328003142d158f2669cbddc0b2b9e77",
+      "asset": "riverfront-v0.2.0.zip",
+      "sha256": "7296d994a962ba0b8826cd2bca1338d283afacad9e175ce05c8e0e59166bd85f",
+      "tree_sha256": "9bd46e5b205c6ab3d0e6fc275af171c7526cca825f35a9dc8644851e7a5e7899"
     }
   ]
 }

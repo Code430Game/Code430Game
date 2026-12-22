@@ -25,8 +25,8 @@
   The grid is the game's 256 m chunks. Districts are whole chunks, so the split is the chunk row nearest the river.</p>
   <p><span class="key" style="background:#5ac46a"></span>North district &nbsp; <span class="key" style="background:#4aa3df"></span>South district<br>
   <span class="key" style="background:#e05555"></span>Split line between them</p>
-  <label>North district name <input id="nn" type="text" value="montreal-sainte-therese"></label>
-  <label>South district name <input id="sn" type="text" value="montreal-riverfront"></label>
+  <label>North district name <input id="nn" type="text" value="rive-nord-sainte-therese"></label>
+  <label>South district name <input id="sn" type="text" value="rive-nord-riverfront"></label>
   <label>Width in chunks <input id="w" type="number" min="2" max="20" value="14"></label>
   <label>North depth in chunks <input id="n" type="number" min="1" max="20" value="14"></label>
   <label>South depth in chunks <input id="s" type="number" min="1" max="20" value="7"></label>
@@ -43,7 +43,7 @@
 const CHUNK = 256;
 // Proposed: the Autoroute 15 bridge (Pont Gédéon-Ouimet) over the Rivière des Mille Îles,
 // Sainte-Thérèse to the north, Laval (Sainte-Rose / Fabreville) to the south.
-let origin = L.latLng(45.6229223, -73.8194275);  // the Montreal-north origin chosen 2026-12-22
+let origin = L.latLng(45.6229223, -73.8194275);  // the Rive-Nord origin chosen 2026-12-22
 const map = L.map('map').setView(L.latLng(origin.lat + 0.012, origin.lng), 13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);

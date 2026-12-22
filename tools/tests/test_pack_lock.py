@@ -65,7 +65,7 @@ def releases(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_the_game_lock_file_lists_the_ottawa_districts():
+def test_the_game_lock_file_lists_the_ottawa_and_rive_nord_districts():
     # Whether the fetched packs match the lock is the "Locked packs" step of
     # scripts/ci-local.sh (pack_tools lock check); checking it here again took 25 s.
     entries = lock.load_lock()
@@ -73,6 +73,8 @@ def test_the_game_lock_file_lists_the_ottawa_districts():
         "ottawa-centretown",
         "ottawa-glebe",
         "ottawa-hintonburg",
+        "rive-nord-sainte-therese",
+        "rive-nord-riverfront",
     ]
 
 
