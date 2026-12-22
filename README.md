@@ -25,9 +25,12 @@ with AI agents, and it's early: expect rough edges.
    you type.
 
 ## What's in it
-A playable sandbox in central Ottawa (Centretown), plus Double Cross, a small generated test
-district:
-- roads, bridges, buildings with houses and yards, water, parking lots and garages, trees;
+A playable sandbox in central Ottawa (Centretown, the Glebe and Hintonburg, joined into one map),
+plus Double Cross, a small generated test district:
+- roads, bridges, water, parking lots and garages, trees; buildings with kit facades, windows,
+  doors and storefronts, and houses by type (slate roofs, brick and clapboard, porches) with yards;
+- ground that carries on past the map's edge to the horizon, and an invisible wall where the map
+  ends;
 - traffic, pedestrians and buses, a day-night cycle and weather (rain, snow, fog);
 - an on-foot player with a character creator; cars to drive or take (each with a radio), and
   the police helicopter to fly;
