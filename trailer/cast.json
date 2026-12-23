@@ -35,6 +35,42 @@
         "skin": 6,
         "top": 0
       }
+    },
+    "0.6.0": {
+      "player1": {
+        "beard": 2,
+        "body": 1,
+        "bottom": 5,
+        "build": 1.05,
+        "glasses": 1,
+        "hair": 5,
+        "hair_colour": 4,
+        "hat": 0,
+        "height": 0.9,
+        "jacket": 0,
+        "jacket_colour": 0,
+        "outfit": 4,
+        "shoes": 4,
+        "skin": 5,
+        "top": 0
+      },
+      "player2": {
+        "beard": 0,
+        "body": 0,
+        "bottom": 9,
+        "build": 1.05,
+        "glasses": 0,
+        "hair": 3,
+        "hair_colour": 0,
+        "hat": 0,
+        "height": 1.06,
+        "jacket": 0,
+        "jacket_colour": 11,
+        "outfit": 3,
+        "shoes": 3,
+        "skin": 0,
+        "top": 3
+      }
     }
   },
   "schema_version": 1
