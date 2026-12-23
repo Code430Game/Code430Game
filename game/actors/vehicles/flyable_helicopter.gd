@@ -73,7 +73,7 @@ var _rotor_phase: float = 0.0  # rotor beat phase in radians, wrapped at TAU so 
 var _noise_state: Array = [0x7531]
 
 const DEFAULTS := {
-	"max_speed_mps": 42.0, "accel_mps2": 9.0, "brake_mps2": 12.0, "climb_mps": 10.0,
+	"max_speed_mps": 42.0, "accel_mps2": 9.0, "brake_mps2": 12.0, "turn_brake_mps2": 24.0, "climb_mps": 10.0,
 	"descend_mps": 8.0, "vertical_accel_mps2": 14.0, "yaw_rate_rad_s": 1.4,
 	"yaw_accel_rad_s2": 4.0, "max_tilt_deg": 14.0, "tilt_speed": 4.0, "spool_s": 2.5,
 	"lift_spool": 0.8, "ceiling_m": 180.0, "ceiling_push_mps": 4.0, "boundary_margin_m": 80.0,
@@ -146,6 +146,7 @@ func tun(key: String) -> float:
 ## Puts it at `t` (its heading follows) and parks it there.
 func place_at(t: Transform3D) -> void:
 	global_transform = t
+	reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	heading = t.basis.get_euler().y
 	settled = false
 	park()
@@ -170,6 +171,7 @@ func _settle() -> void:
 	if hit.is_empty():
 		return
 	global_position = hit["position"]
+	reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	height_above_ground = 0.0
 	settled = true
 
@@ -252,6 +254,7 @@ func lift_clear() -> Vector3:
 			exclude.append(hit["rid"])
 	var at := Vector3(p.x, maxf(p.y, top + tun("lift_clear_m")), p.z)
 	global_transform = Transform3D(Basis(Vector3.UP, heading), at)
+	reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_velocity = Vector3.ZERO
 	_yaw_rate = 0.0
 	_tilt = Vector2.ZERO
@@ -320,7 +323,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if disabled:
 		desired = Vector3(_velocity.x, 0.0, _velocity.z) * tun("autorotate_glide")
 	desired += boundary_push(state.transform.origin, bounds, tun("boundary_margin_m"), tun("boundary_push_mps"))
-	var h := step_horizontal(Vector3(_velocity.x, 0.0, _velocity.z), desired, tun("accel_mps2"), tun("brake_mps2"), dt)
+	var h := step_horizontal(Vector3(_velocity.x, 0.0, _velocity.z), desired, tun("accel_mps2"), tun("brake_mps2"), dt, tun("turn_brake_mps2"))
 	# Vertical.
 	var vy_goal := 0.0
 	if disabled:
@@ -365,11 +368,23 @@ func _pilot_input() -> Dictionary:
 	}
 
 
-## Velocity `v` moved toward `desired`: at `accel` while the stick asks for speed, at `brake`
-## when it is let go (a quicker stop, so it holds where it is).
-static func step_horizontal(v: Vector3, desired: Vector3, accel: float, brake: float, dt: float) -> Vector3:
-	var rate := accel if desired.length() > 0.05 else brake
-	return v.move_toward(desired, rate * dt)
+## Velocity `v` moved toward `desired`: at `brake` when the stick is let go (a quicker stop, so it
+## holds where it is). While the stick asks for speed, the part of the velocity going the way the
+## stick points builds at `accel`, and the rest (sideways, or backwards after a reversal) bleeds
+## off at `turn_brake`, so a turn or a reversal answers at once instead of coasting for seconds.
+static func step_horizontal(v: Vector3, desired: Vector3, accel: float, brake: float, dt: float, turn_brake: float = -1.0) -> Vector3:
+	if desired.length() <= 0.05:
+		return v.move_toward(desired, brake * dt)
+	if turn_brake < 0.0:
+		return v.move_toward(desired, accel * dt)
+	var dir := desired.normalized()
+	var along := v.dot(dir)
+	var side := (v - dir * along).move_toward(Vector3.ZERO, turn_brake * dt)
+	if along < 0.0:
+		along = move_toward(along, 0.0, turn_brake * dt)
+	else:
+		along = move_toward(along, desired.length(), accel * dt)
+	return dir * along + side
 
 
 ## The climb (+) or descent (-) rate asked for by `climb` (-1..1) at `height` above the ground.

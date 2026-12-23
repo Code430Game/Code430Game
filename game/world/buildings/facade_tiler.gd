@@ -177,7 +177,13 @@ static func read_preset() -> void:
 
 ## Maximum distance from a chunk's facade footprint at which to queue its kit.
 static func stream_distance() -> float:
+	if disabled:
+		return -1.0  # --no-facades: no chunk is ever close enough
 	return float(_preset["facade_lod0_m"]) + float(_preset["facade_fade_m"]) + float(CONFIG.data["stream_lead_m"])
+
+
+## --no-facades (benchmarks): buildings keep their plain walls, no kit facades stream in.
+static var disabled := false
 
 
 ## Main-thread facade upload budget, independent of road and shape streaming.

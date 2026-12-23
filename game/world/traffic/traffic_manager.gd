@@ -998,6 +998,7 @@ func _assign_bodies() -> void:
 			if a.body.guarded:
 				a.body.refreeze()
 			a.body.global_transform = a.transform
+			a.body.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 
 
 func _free_body() -> TrafficCar:
@@ -1096,6 +1097,7 @@ func take_car(body: TrafficCar) -> VehicleBody3D:
 	var holder: Node = get_parent() if get_parent() != null else self
 	holder.add_child(car)
 	car.global_transform = a.transform.translated_local(Vector3(0.0, 0.1, 0.0))
+	car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	if car.has_method("set_spawn"):
 		car.set_spawn(car.global_transform)
 	_leave_junction(a)

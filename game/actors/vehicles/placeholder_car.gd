@@ -356,6 +356,7 @@ func set_spawn(t: Transform3D) -> void:
 ## Puts the car back at the spawn transform with no velocity.
 func reset_to_spawn() -> void:
 	global_transform = _spawn
+	reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 

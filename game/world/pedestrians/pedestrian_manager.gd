@@ -670,6 +670,7 @@ func _assign_bodies() -> void:
 	for a in agents:
 		if a.body != null and a.state == Pedestrian.State.WALKING:
 			a.body.global_transform = a.transform
+			a.body.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 
 
 func _free_body() -> PedestrianBody:

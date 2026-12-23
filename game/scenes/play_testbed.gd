@@ -117,6 +117,7 @@ var _bench_physics: PackedFloat32Array = PackedFloat32Array()  # each second's s
 var _bench_physics_next_s := 0.0  # bench time of the next physics reading
 var _bench_clock := BenchClock.new()  # wall-clock frame times, slow motion, helicopter flight
 var _bench_heli: FlyableHelicopter = null
+var _max_fps: int = -1  # --max-fps=N: cap the frame rate (pacing experiments); -1 keeps the preset's
 var _fly_reverse_at: float = -1.0  # --fly-reverse-at=S: flip the held stick S seconds into the benchmark
 var _autodrive: bool = false
 var _screenshot_path: String = ""
@@ -375,6 +376,7 @@ func _load_and_start(dir: String) -> void:
 	_spawn_transform = spawn
 	_car.recover_callback = _recover_car
 	_car.global_transform = spawn
+	_car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	if _start_damage > 0.0:
 		_damage_around(_car, _start_damage)
 	_car.set_spawn(spawn)
@@ -476,6 +478,8 @@ func _load_and_start(dir: String) -> void:
 	if _bench_seconds > 0.0:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	if _max_fps >= 0:
+		Engine.max_fps = _max_fps
 	_end_loading()
 	map_loaded = true
 	map_ready.emit()
@@ -608,6 +612,7 @@ func _on_take_granted(t: Transform3D, color: Color, vehicle_id: String, station:
 	car.set("radio_station", station)  # the host's pick, so the car plays the same on every peer
 	add_child(car)
 	car.global_transform = t.translated_local(Vector3(0.0, 0.1, 0.0))
+	car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	car.set_spawn(car.global_transform)
 	_report_theft(car.global_position)
 	if not _player.is_driving():
@@ -919,6 +924,7 @@ func _place_player(at: Vector3, heading: float = NAN) -> void:
 	_streamer.anchors = PackedVector3Array([at])
 	_streamer.build_now(at)
 	_player.global_position = at + Vector3.UP * 1.0
+	_player.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_player.velocity = Vector3.ZERO
 	if is_nan(heading):
 		_player.reset_facing()
@@ -1611,6 +1617,7 @@ func _on_joined(_info: Dictionary) -> void:
 			break
 	var t := _spawn_transform.translated_local(Vector3(0.0, 0.0, 8.0 * slot))
 	_car.global_transform = t
+	_car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_car.linear_velocity = Vector3.ZERO
 	_car.set_spawn(t)
 	if not _player.is_driving():
@@ -1768,7 +1775,7 @@ func _setup_maps() -> void:
 	_map_renderer.edge = _pack.map_extent().edges()
 	var t0 := Time.get_ticks_msec()
 	await _map_renderer.render(self, _pack.graph, _pack.water_polygons, _pack.buildings, _pack.parking_lots, _pack.green_areas, _pack.turfs)
-	print("map texture %s rendered in %d ms" % [_map_renderer.size_px, Time.get_ticks_msec() - t0])
+	print("map texture %s rendered in %d ms (shapes on a worker in %d ms)" % [_map_renderer.size_px, Time.get_ticks_msec() - t0, _map_renderer.last_layers_ms])
 	if _open_map_on_start or _map_pick != "":
 		_overview.open()
 	if _map_pick != "":
@@ -1834,6 +1841,7 @@ func _recover_car(car: VehicleBody3D) -> void:
 		car.reset_to_spawn()
 		return
 	car.global_transform = _spawn_on_edge(hit)
+	car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	car.linear_velocity = Vector3.ZERO
 	car.angular_velocity = Vector3.ZERO
 
@@ -1975,6 +1983,10 @@ func _parse_args(args: PackedStringArray) -> void:
 			_peds_cap = int(arg.get_slice("=", 1))
 		elif arg.begins_with("--knockdown-every="):
 			_knockdown_every = float(arg.get_slice("=", 1))
+		elif arg == "--no-facades":
+			FacadeTiler.disabled = true
+		elif arg.begins_with("--max-fps="):
+			_max_fps = int(arg.get_slice("=", 1))
 		elif arg == "--mute":
 			_mute = true
 		elif arg.begins_with("--time="):
@@ -2355,7 +2367,8 @@ func _process(delta: float) -> void:
 	if _bench_seconds > 0.0:
 		_bench_elapsed += delta
 		if _bench_elapsed > BENCH_WARMUP_S:
-			_bench_clock.frame(delta)
+			if map_loaded:
+				_bench_clock.frame(delta)  # in play only: the loading screen's own stalls aren't play
 			if _fly_reverse_at > 0.0 and _bench_elapsed >= _fly_reverse_at and _bench_heli != null and not _fly_input.is_empty():
 				_fly_reverse_at = -1.0
 				_fly_input = {"move": -(_fly_input["move"] as Vector2), "climb": _fly_input["climb"], "yaw": _fly_input["yaw"]}
