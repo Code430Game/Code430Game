@@ -76,10 +76,13 @@ func render(host: Node, graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon
 	# The shapes are worked out on a worker thread (tens of thousands of footprints froze the game
 	# for ~7 s on the Deck when this ran inside _draw); the canvas then draws a few big arrays.
 	var layers := {}
+	var tree := host.get_tree()
 	var task := WorkerThreadPool.add_task(func() -> void: layers.merge(build_layers(graph, water, buildings, lots, green)), false, "map texture layers")
 	while not WorkerThreadPool.is_task_completed(task):
-		await host.get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(task)  # always collected, even if the host is gone
+	if not is_instance_valid(host) or not host.is_inside_tree():
+		return  # the scene closed while the shapes were worked out
 	last_layers_ms = int(layers.get("ms", 0))
 	var viewport := SubViewport.new()
 	viewport.size = size_px
@@ -93,6 +96,8 @@ func render(host: Node, graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon
 	viewport.add_child(canvas)
 	host.add_child(viewport)
 	await RenderingServer.frame_post_draw
+	if not is_instance_valid(viewport):
+		return
 	# The viewport keeps what it drew (UPDATE_ONCE): its texture is the map, with no copy back
 	# from the GPU. It stays in the tree for as long as the map is used.
 	texture = viewport.get_texture()
