@@ -93,6 +93,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # drawn smoothly between physics steps; the rest of the world isn't (fix/startup-freezes)
 	add_to_group("vehicles")
 	mass = tun("mass_kg")
 	health = tun("health")

@@ -70,6 +70,7 @@ const SHELL_COLOR := Color(0.07, 0.06, 0.055)  # a burnt-out wreck
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # drawn smoothly between physics steps; the rest of the world isn't (fix/startup-freezes)
 	_spawn = global_transform
 	contact_monitor = true
 	max_contacts_reported = 4

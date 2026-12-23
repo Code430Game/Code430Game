@@ -190,6 +190,9 @@ var _go_to_pick: String = ""  # --go-to=kind[,n]: the legend's "Go to" on place 
 
 
 func _ready() -> void:
+	# Physics interpolation is on for the moving bodies only (they turn it on themselves): props,
+	# pickups and markers placed by script would otherwise slide in from their old spot for a frame.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if SingleInstance.rejected:
 		return  # another copy is running; this one is quitting, so load nothing
 	# The testbed itself keeps running while the overview map pauses the game, so the

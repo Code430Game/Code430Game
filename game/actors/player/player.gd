@@ -96,6 +96,7 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # drawn smoothly between physics steps; the rest of the world isn't (fix/startup-freezes)
 	if config == null:
 		config = load("res://actors/player/player_config.tres")
 	floor_max_angle = deg_to_rad(config.floor_max_angle_deg)
