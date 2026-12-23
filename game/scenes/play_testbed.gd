@@ -2355,7 +2355,8 @@ func _process(delta: float) -> void:
 	if _bench_seconds > 0.0:
 		_bench_elapsed += delta
 		if _bench_elapsed > BENCH_WARMUP_S:
-			_bench_clock.frame(delta)
+			if map_loaded:
+				_bench_clock.frame(delta)  # in play only: the loading screen's own stalls aren't play
 			if _fly_reverse_at > 0.0 and _bench_elapsed >= _fly_reverse_at and _bench_heli != null and not _fly_input.is_empty():
 				_fly_reverse_at = -1.0
 				_fly_input = {"move": -(_fly_input["move"] as Vector2), "climb": _fly_input["climb"], "yaw": _fly_input["yaw"]}

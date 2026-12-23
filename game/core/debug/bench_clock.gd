@@ -9,6 +9,7 @@ extends RefCounted
 
 const HITCH_MS := 50.0
 const WORST_KEPT := 6
+const PRINT_HITCH_MS := 250.0
 
 var _last_usec: int = 0
 var _wall_ms: PackedFloat32Array = PackedFloat32Array()
@@ -43,6 +44,8 @@ func frame(delta: float) -> void:
 	_lost_s += maxf(wall - delta, 0.0)
 	if wall * 1000.0 > HITCH_MS:
 		_hitches += 1
+		if wall * 1000.0 > PRINT_HITCH_MS:
+			print("hitch: %.0f ms at %.1f s real" % [wall * 1000.0, _wall_s])  # lands next to whatever froze it
 		var speed := 0.0
 		if _heli != null and is_instance_valid(_heli):
 			speed = Vector2(_heli.linear_velocity.x, _heli.linear_velocity.z).length()
