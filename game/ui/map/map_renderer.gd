@@ -24,6 +24,11 @@ var min_x: float = 0.0
 var min_z: float = 0.0
 var size_px: Vector2i = Vector2i.ZERO
 var texture: Texture2D
+## Map shape jobs still running on the worker pool. A scene that closes mid-job never resumes
+## render(), so its owner calls drain() on the way out: a job left uncollected crashed the engine
+## at exit.
+static var _pending: Array[int] = []
+var _viewport: SubViewport  # holds the drawn map; freed with its host
 ## The map's edge runs (MapExtent.edges()), drawn over everything; empty: no edge line.
 var edge: Array = []
 
@@ -77,10 +82,17 @@ func render(host: Node, graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon
 	# for ~7 s on the Deck when this ran inside _draw); the canvas then draws a few big arrays.
 	var layers := {}
 	var tree := host.get_tree()
-	var task := WorkerThreadPool.add_task(func() -> void: layers.merge(build_layers(graph, water, buildings, lots, green)), false, "map texture layers")
+	# The task gets copies of the numbers it needs, never `self`: a test (or a scene change) can drop
+	# this renderer while the task still runs.
+	var frame := Vector3(min_x, min_z, metres_per_pixel)
+	var task := WorkerThreadPool.add_task(MapRenderer._build_into.bind(layers, frame, graph, water, buildings, lots, green), false, "map texture layers")
+	_pending.append(task)
 	while not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(task)  # always collected, even if the host is gone
+	if not _pending.has(task):
+		return  # drain() already collected it: the scene closed
+	_pending.erase(task)
+	WorkerThreadPool.wait_for_task_completion(task)
 	if not is_instance_valid(host) or not host.is_inside_tree():
 		return  # the scene closed while the shapes were worked out
 	last_layers_ms = int(layers.get("ms", 0))
@@ -106,19 +118,20 @@ func render(host: Node, graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon
 
 ## The map's shapes in texture pixels, ready to draw: one triangle array for the ground layers
 ## (green, lots, buildings in that order), one for water, the underground garages' outlines, and
-## the roads as line segments grouped by width and colour. Pure, so it runs on a worker thread.
-func build_layers(graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon], buildings: Array[BuildingBuilder.Building], lots: Array, green: Array) -> Dictionary:
+## the roads as line segments grouped by width and colour. `frame` is (min_x, min_z, metres per
+## pixel). Static and pure, so it runs on a worker thread.
+static func build_layers(frame: Vector3, graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon], buildings: Array[BuildingBuilder.Building], lots: Array, green: Array) -> Dictionary:
 	var t0 := Time.get_ticks_msec()
 	var under := Triangles.new()
 	for area: Dictionary in green:
-		var gp := _to_pixels_2d(area["vertices"])
+		var gp := _to_pixels_2d(frame, area["vertices"])
 		var tris: PackedInt32Array = area["triangles"]
 		var col: Color = GREEN.get(area["kind"], GREEN["grass"])
 		for t in range(0, tris.size() - 2, 3):
 			under.add(gp[tris[t]], gp[tris[t + 1]], gp[tris[t + 2]], col)
 	var garages: Array[PackedVector2Array] = []
 	for lot: ParkingLotBuilder.Lot in lots:
-		var pts := _to_pixels_2d(lot.outer)
+		var pts := _to_pixels_2d(frame, lot.outer)
 		if lot.kind == "underground":
 			garages.append(pts)  # drawn on top of the buildings
 			continue
@@ -126,14 +139,14 @@ func build_layers(graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon], bui
 		for t in range(0, idx.size(), 3):
 			under.add(pts[idx[t]], pts[idx[t + 1]], pts[idx[t + 2]], PARKING)
 	for b in buildings:
-		var pts := _to_pixels_2d(b.roof_vertices)
+		var pts := _to_pixels_2d(frame, b.roof_vertices)
 		for t in range(0, b.roof_triangles.size(), 3):
 			under.add(pts[b.roof_triangles[t]], pts[b.roof_triangles[t + 1]], pts[b.roof_triangles[t + 2]], BUILDING)
 	var wet := Triangles.new()
 	for w in water:
 		var pts := PackedVector2Array()
 		for v in w.vertices:
-			pts.append(world_to_pixel(v.x, v.y))
+			pts.append(_px(frame, v.x, v.y))
 		for t in range(0, w.triangles.size(), 3):
 			wet.add(pts[w.triangles[t]], pts[w.triangles[t + 1]], pts[w.triangles[t + 2]], WATER)
 	var roads := {}  # "width|colour" -> {"width", "color", "segments": PackedVector2Array}
@@ -146,24 +159,40 @@ func build_layers(graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon], bui
 			roads[key] = {"width": width, "color": color, "segments": PackedVector2Array()}
 		var seg: PackedVector2Array = roads[key]["segments"]
 		for i in range(e.polyline.size() - 1):
-			seg.append(world_to_pixel(e.polyline[i].x, e.polyline[i].z))
-			seg.append(world_to_pixel(e.polyline[i + 1].x, e.polyline[i + 1].z))
+			seg.append(_px(frame, e.polyline[i].x, e.polyline[i].z))
+			seg.append(_px(frame, e.polyline[i + 1].x, e.polyline[i + 1].z))
 		roads[key]["segments"] = seg
 	var road_list: Array = roads.values()
 	road_list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["width"] < b["width"])  # wide roads on top
 	return {"under": under, "garages": garages, "water": wet, "roads": road_list, "ms": Time.get_ticks_msec() - t0}
 
 
-func _to_pixels_2d(vertices: PackedVector2Array) -> PackedVector2Array:
+## Waits for every map shape job still running (called when the scene that started them leaves).
+static func drain() -> void:
+	for task in _pending:
+		WorkerThreadPool.wait_for_task_completion(task)
+	_pending.clear()
+
+
+## The worker task: a static callable (a lambda would keep this renderer's instance bound, and
+## the engine crashed on exit when a test dropped the renderer while the task ran).
+static func _build_into(out: Dictionary, frame: Vector3, graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon], buildings: Array[BuildingBuilder.Building], lots: Array, green: Array) -> void:
+	out.merge(build_layers(frame, graph, water, buildings, lots, green))
+
+
+static func _to_pixels_2d(frame: Vector3, vertices: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(vertices.size())
 	for i in vertices.size():
-		out[i] = world_to_pixel(vertices[i].x, vertices[i].y)
+		out[i] = _px(frame, vertices[i].x, vertices[i].y)
 	return out
 
 
+static func _px(frame: Vector3, x: float, z: float) -> Vector2:
+	return Vector2((x - frame.x) / frame.z, (z - frame.y) / frame.z)
+
+
 var last_layers_ms: int = 0  # how long the worker took to work out the shapes (for the log)
-var _viewport: SubViewport  # holds the drawn map; freed with its host
 
 
 ## Filled triangles collected for one draw call, skipping slivers and non-finite corners. The

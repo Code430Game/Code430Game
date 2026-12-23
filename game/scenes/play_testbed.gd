@@ -1691,6 +1691,7 @@ func _sample_play_log() -> void:
 
 func _exit_tree() -> void:
 	PlayerSight.remote_source = Callable()  # the co-op replicas go with this scene
+	MapRenderer.drain()  # a map still being worked out on a worker is collected, not left running
 	if _day_night != null:
 		PlayLog.end()
 
