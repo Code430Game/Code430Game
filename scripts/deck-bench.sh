@@ -184,7 +184,15 @@ bench_once() {
   fi
   local waited=0 limit=$((SECONDS_LEN + 240))
   sleep "$POLL"
+  local done_at=-1
   while [ "$(remote "systemctl --user is-active $unit" 2>/dev/null || true)" = "active" ]; do
+    # A run that printed its summary but hangs on quit (a known bug) still counts: stop it.
+    if [ $done_at -lt 0 ] && remote "grep -q 'benchmark: streamer cost' $log" 2>/dev/null; then done_at=$waited; fi
+    if [ $done_at -ge 0 ] && [ $((waited - done_at)) -ge 30 ]; then
+      echo "deck-bench: run $2 printed its results but didn't quit; stopped it" >&2
+      remote "systemctl --user stop $unit" || true
+      break
+    fi
     [ $waited -lt $limit ] || { remote "systemctl --user stop $unit" || true; die "run $2 still going after ${limit}s; stopped it"; }
     sleep "$POLL"
     waited=$((waited + POLL + 1))
