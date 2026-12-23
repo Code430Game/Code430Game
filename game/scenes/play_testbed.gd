@@ -115,6 +115,10 @@ var _bench_cpu: PackedFloat32Array = PackedFloat32Array()
 var _bench_gpu: PackedFloat32Array = PackedFloat32Array()
 var _bench_physics: PackedFloat32Array = PackedFloat32Array()  # each second's slowest physics process ms, after warm-up
 var _bench_physics_next_s := 0.0  # bench time of the next physics reading
+var _bench_clock := BenchClock.new()  # wall-clock frame times, slow motion, helicopter flight
+var _bench_heli: FlyableHelicopter = null
+var _max_fps: int = -1  # --max-fps=N: cap the frame rate (pacing experiments); -1 keeps the preset's
+var _fly_reverse_at: float = -1.0  # --fly-reverse-at=S: flip the held stick S seconds into the benchmark
 var _autodrive: bool = false
 var _screenshot_path: String = ""
 var _open_creator_at_start: bool = false  # --creator: open the character creator once loaded (screenshots)
@@ -186,6 +190,9 @@ var _go_to_pick: String = ""  # --go-to=kind[,n]: the legend's "Go to" on place 
 
 
 func _ready() -> void:
+	# Physics interpolation is on for the moving bodies only (they turn it on themselves): props,
+	# pickups and markers placed by script would otherwise slide in from their old spot for a frame.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if SingleInstance.rejected:
 		return  # another copy is running; this one is quitting, so load nothing
 	# The testbed itself keeps running while the overview map pauses the game, so the
@@ -372,6 +379,7 @@ func _load_and_start(dir: String) -> void:
 	_spawn_transform = spawn
 	_car.recover_callback = _recover_car
 	_car.global_transform = spawn
+	_car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	if _start_damage > 0.0:
 		_damage_around(_car, _start_damage)
 	_car.set_spawn(spawn)
@@ -473,6 +481,8 @@ func _load_and_start(dir: String) -> void:
 	if _bench_seconds > 0.0:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	if _max_fps >= 0:
+		Engine.max_fps = _max_fps
 	_end_loading()
 	map_loaded = true
 	map_ready.emit()
@@ -578,6 +588,9 @@ func _start_flying() -> void:
 		_player.vehicle = null
 	_player.enter_vehicle(heli)
 	heli.test_input = _fly_input
+	_bench_heli = heli
+	_bench_clock.watch_helicopter(heli)
+	print("fly: in the helicopter at (%.0f, %.0f, %.0f), input %s" % [heli.global_position.x, heli.global_position.y, heli.global_position.z, _fly_input])
 
 
 ## Guest: the host gave them its helicopter (add-flyable-helicopter): theirs, from where it stood.
@@ -602,6 +615,7 @@ func _on_take_granted(t: Transform3D, color: Color, vehicle_id: String, station:
 	car.set("radio_station", station)  # the host's pick, so the car plays the same on every peer
 	add_child(car)
 	car.global_transform = t.translated_local(Vector3(0.0, 0.1, 0.0))
+	car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	car.set_spawn(car.global_transform)
 	_report_theft(car.global_position)
 	if not _player.is_driving():
@@ -755,6 +769,7 @@ func _start_holdout() -> void:
 	add_child(holdout)
 	var stand := holdout.build(at, _player._yaw)
 	_player.global_position = stand + Vector3.UP * 0.2
+	_player.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_player.velocity = Vector3.ZERO
 	_shooter.weapons.slot = 2
 	_shooter.weapons.refill()
@@ -919,6 +934,7 @@ func _place_player(at: Vector3, heading: float = NAN) -> void:
 	else:
 		_player.global_rotation.y = heading
 		_player.reset_facing(0.0)
+	_player.reset_physics_interpolation()  # placed and turned, not moved: no slide or swing from the old pose
 
 
 ## Where the player stands at the start: on the shoulder beside the start car, not in it.
@@ -1605,11 +1621,13 @@ func _on_joined(_info: Dictionary) -> void:
 			break
 	var t := _spawn_transform.translated_local(Vector3(0.0, 0.0, 8.0 * slot))
 	_car.global_transform = t
+	_car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_car.linear_velocity = Vector3.ZERO
 	_car.set_spawn(t)
 	if not _player.is_driving():
 		_player.global_position = t.origin + t.basis.x * ON_FOOT_OFFSET_M + Vector3.UP * 0.2
 		_player.reset_facing()
+		_player.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_refresh_session_status()
 
 
@@ -1675,6 +1693,7 @@ func _sample_play_log() -> void:
 
 func _exit_tree() -> void:
 	PlayerSight.remote_source = Callable()  # the co-op replicas go with this scene
+	MapRenderer.drain()  # a map still being worked out on a worker is collected, not left running
 	if _day_night != null:
 		PlayLog.end()
 
@@ -1762,7 +1781,7 @@ func _setup_maps() -> void:
 	_map_renderer.edge = _pack.map_extent().edges()
 	var t0 := Time.get_ticks_msec()
 	await _map_renderer.render(self, _pack.graph, _pack.water_polygons, _pack.buildings, _pack.parking_lots, _pack.green_areas, _pack.turfs)
-	print("map texture %s rendered in %d ms" % [_map_renderer.size_px, Time.get_ticks_msec() - t0])
+	print("map texture %s rendered in %d ms (shapes on a worker in %d ms)" % [_map_renderer.size_px, Time.get_ticks_msec() - t0, _map_renderer.last_layers_ms])
 	if _open_map_on_start or _map_pick != "":
 		_overview.open()
 	if _map_pick != "":
@@ -1828,6 +1847,7 @@ func _recover_car(car: VehicleBody3D) -> void:
 		car.reset_to_spawn()
 		return
 	car.global_transform = _spawn_on_edge(hit)
+	car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	car.linear_velocity = Vector3.ZERO
 	car.angular_velocity = Vector3.ZERO
 
@@ -1905,6 +1925,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			var fi := arg.get_slice("=", 1).split(",")
 			if fi.size() == 4:
 				_fly_input = {"move": Vector2(float(fi[0]), float(fi[1])), "climb": float(fi[2]), "yaw": float(fi[3])}
+		elif arg.begins_with("--fly-reverse-at="):
+			_fly_reverse_at = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--fly-at="):
 			var f := arg.get_slice("=", 1).split(",")
 			if f.size() == 3:
@@ -1967,6 +1989,10 @@ func _parse_args(args: PackedStringArray) -> void:
 			_peds_cap = int(arg.get_slice("=", 1))
 		elif arg.begins_with("--knockdown-every="):
 			_knockdown_every = float(arg.get_slice("=", 1))
+		elif arg == "--no-facades":
+			FacadeTiler.disabled = true
+		elif arg.begins_with("--max-fps="):
+			_max_fps = int(arg.get_slice("=", 1))
 		elif arg == "--mute":
 			_mute = true
 		elif arg.begins_with("--time="):
@@ -2347,6 +2373,16 @@ func _process(delta: float) -> void:
 	if _bench_seconds > 0.0:
 		_bench_elapsed += delta
 		if _bench_elapsed > BENCH_WARMUP_S:
+			if map_loaded and not get_tree().paused:
+				_bench_clock.frame(delta)  # in play only: the loading screen's own stalls aren't play
+			else:
+				_bench_clock.skip()  # loading or paused: not play, and not one long frame on resume
+			if _fly_reverse_at > 0.0 and _bench_elapsed >= _fly_reverse_at and _bench_heli != null and not _fly_input.is_empty():
+				_fly_reverse_at = -1.0
+				_fly_input = {"move": -(_fly_input["move"] as Vector2), "climb": _fly_input["climb"], "yaw": _fly_input["yaw"]}
+				_bench_heli.test_input = _fly_input
+				var m: Vector2 = _fly_input["move"]
+				_bench_clock.reversed(Basis(Vector3.UP, _bench_heli.heading) * Vector3(m.x, 0.0, m.y))
 			_bench_frames.append(delta * 1000.0)
 			var rid := get_viewport().get_viewport_rid()
 			_bench_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
@@ -2399,6 +2435,8 @@ func _print_benchmark() -> void:
 		RenderingServer.get_video_adapter_name(),
 	])
 	print("benchmark: %s" % render_note)
+	for line in _bench_clock.summary():
+		print(line)
 	if _parked != null:
 		print("benchmark: parked cars %d, bodies %s" % [_parked.cars.size(), _parked.body_pool_line()])
 	if _traffic != null:

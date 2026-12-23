@@ -97,6 +97,9 @@ func test_four_directions_and_unknown_with_camera_off_and_audio_muted() -> void:
 
 func test_rapid_hits_cap_kick_and_reticle_stays_on_the_logical_shot_ray() -> void:
 	var shooter: Shooter = _bed.get("_shooter")
+	# The kick's geometry, not its smoothing: interpolated, the drawn camera catches up a physics
+	# step later, and no physics step runs inside this test.
+	_player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_player.activate_camera()
 	var before: Array = shooter._aim_ray(60.0, 0.0)
 	for i in range(3):

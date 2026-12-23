@@ -70,6 +70,7 @@ const SHELL_COLOR := Color(0.07, 0.06, 0.055)  # a burnt-out wreck
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # drawn smoothly between physics steps; the rest of the world isn't (fix/startup-freezes)
 	_spawn = global_transform
 	contact_monitor = true
 	max_contacts_reported = 4
@@ -356,6 +357,7 @@ func set_spawn(t: Transform3D) -> void:
 ## Puts the car back at the spawn transform with no velocity.
 func reset_to_spawn() -> void:
 	global_transform = _spawn
+	reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 

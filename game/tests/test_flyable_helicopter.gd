@@ -80,6 +80,22 @@ func test_letting_go_brakes_to_a_hover() -> void:
 	assert_float(w.length()).is_equal_approx(42.0, 0.01)
 
 
+func test_a_reversal_at_full_speed_answers_within_two_seconds() -> void:
+	# Was 4.8 s (it only accelerated toward the new direction at 9 m/s²): read as locked controls.
+	var v := Vector3(0, 0, -42.0)
+	var t := 0.0
+	while v.z <= 1.0 and t < 10.0:
+		v = FlyableHelicopter.step_horizontal(v, Vector3(0, 0, 42.0), 9.0, 12.0, 1.0 / 60.0, 24.0)
+		t += 1.0 / 60.0
+	assert_float(t).is_less(2.0)
+	# A right-angle turn sheds the old direction just as fast and builds the new one.
+	var w := Vector3(42.0, 0, 0)
+	for i in range(120):
+		w = FlyableHelicopter.step_horizontal(w, Vector3(0, 0, -42.0), 9.0, 12.0, 1.0 / 60.0, 24.0)
+	assert_float(absf(w.x)).is_less(0.01)
+	assert_float(w.z).is_less(-15.0)
+
+
 func test_nothing_pressed_holds_the_height_and_the_ceiling_stops_a_climb() -> void:
 	var cfg := {"climb_mps": 10.0, "descend_mps": 8.0, "lift_spool": 0.8, "ceiling_m": 180.0, "ceiling_push_mps": 4.0}
 	assert_float(FlyableHelicopter.desired_vertical(0.0, 50.0, 1.0, cfg)).is_equal(0.0)

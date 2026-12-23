@@ -372,6 +372,7 @@ func _attach(c: Parked) -> void:
 			b.set_box(VehicleMesh.box_size(entry), float(entry.get("mass_kg", 1400.0)))
 			b.process_mode = Node.PROCESS_MODE_INHERIT
 			b.global_transform = c.transform()
+			b.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 			b.refreeze()
 			return
 
@@ -413,6 +414,7 @@ func take(body: Node) -> VehicleBody3D:
 	var holder: Node = get_parent() if get_parent() != null else self
 	holder.add_child(car)
 	car.global_transform = t.translated_local(Vector3(0.0, 0.1, 0.0))
+	car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	if car.has_method("set_spawn"):
 		car.set_spawn(car.global_transform)
 	taken[c.key] = true

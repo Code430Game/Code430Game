@@ -43,21 +43,34 @@ func mode_name() -> String:
 	return "chase"
 
 
+func _ready() -> void:
+	# Moved every drawn frame from the target's smoothed pose: the engine mustn't interpolate the
+	# camera itself as well (physics interpolation, fix/startup-freezes).
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
+## The target's pose as drawn this frame: between its last two physics steps when physics
+## interpolation is on, so the view doesn't jump in uneven physics-step sized hops.
+func _target_xform() -> Transform3D:
+	return target.get_global_transform_interpolated() if target.is_inside_tree() else target.global_transform
+
+
 func _process(delta: float) -> void:
 	if target == null:
 		return
+	var tx := _target_xform()
 	if mode != Mode.CHASE:
 		var h := TOPDOWN_HEIGHT_M if mode == Mode.TOPDOWN else HIGH_HEIGHT_M
 		if height_override > 0.0:
 			h = height_override
-		var desired_top := target.global_position + Vector3(0.0, h, 0.0)
+		var desired_top := tx.origin + Vector3(0.0, h, 0.0)
 		global_position = global_position.lerp(desired_top, clampf(position_smoothing * delta, 0.0, 1.0))
 		# Look straight down with the car's heading up the screen (nudged so look_at has a direction).
-		var forward := -target.global_basis.z
+		var forward := -tx.basis.z
 		forward.y = 0.0
 		if forward.length_squared() < 1e-6:
 			forward = Vector3.FORWARD
-		look_at(target.global_position, forward.normalized())
+		look_at(tx.origin, forward.normalized())
 		return
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if absf(look.x) > 0.0:
@@ -66,7 +79,7 @@ func _process(delta: float) -> void:
 		_orbit = move_toward(_orbit, 0.0, orbit_return_speed * delta)
 	var snap := look_behind != _was_behind  # a glance back is a cut, not a slow swing
 	_was_behind = look_behind
-	var back := target.global_basis.z.rotated(Vector3.UP, PI if look_behind else _orbit)
+	var back := tx.basis.z.rotated(Vector3.UP, PI if look_behind else _orbit)
 	back.y = 0.0
 	back = back.normalized()
 	# Long vehicles (vans, trucks, buses) get pulled back so they stay in frame. An aircraft sets
@@ -77,10 +90,10 @@ func _process(delta: float) -> void:
 	if target.get("chase_distance_m") != null:
 		dist = float(target.get("chase_distance_m"))
 		up = float(target.get("chase_height_m"))
-	var desired := target.global_position + back * dist + Vector3.UP * up
+	var desired := tx.origin + back * dist + Vector3.UP * up
 	var smoothing := float(target.get("chase_smoothing")) if target.get("chase_smoothing") != null else position_smoothing
 	global_position = desired if snap else global_position.lerp(desired, clampf(smoothing * delta, 0.0, 1.0))
-	var focus := target.global_position + Vector3.UP * look_height_m
+	var focus := tx.origin + Vector3.UP * look_height_m
 	global_position = _clear_of_world(focus, global_position)
 	look_at(focus, Vector3.UP)
 
