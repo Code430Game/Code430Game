@@ -769,6 +769,7 @@ func _start_holdout() -> void:
 	add_child(holdout)
 	var stand := holdout.build(at, _player._yaw)
 	_player.global_position = stand + Vector3.UP * 0.2
+	_player.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_player.velocity = Vector3.ZERO
 	_shooter.weapons.slot = 2
 	_shooter.weapons.refill()
@@ -927,13 +928,13 @@ func _place_player(at: Vector3, heading: float = NAN) -> void:
 	_streamer.anchors = PackedVector3Array([at])
 	_streamer.build_now(at)
 	_player.global_position = at + Vector3.UP * 1.0
-	_player.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_player.velocity = Vector3.ZERO
 	if is_nan(heading):
 		_player.reset_facing()
 	else:
 		_player.global_rotation.y = heading
 		_player.reset_facing(0.0)
+	_player.reset_physics_interpolation()  # placed and turned, not moved: no slide or swing from the old pose
 
 
 ## Where the player stands at the start: on the shoulder beside the start car, not in it.
@@ -1626,6 +1627,7 @@ func _on_joined(_info: Dictionary) -> void:
 	if not _player.is_driving():
 		_player.global_position = t.origin + t.basis.x * ON_FOOT_OFFSET_M + Vector3.UP * 0.2
 		_player.reset_facing()
+		_player.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_refresh_session_status()
 
 
@@ -2371,8 +2373,10 @@ func _process(delta: float) -> void:
 	if _bench_seconds > 0.0:
 		_bench_elapsed += delta
 		if _bench_elapsed > BENCH_WARMUP_S:
-			if map_loaded:
+			if map_loaded and not get_tree().paused:
 				_bench_clock.frame(delta)  # in play only: the loading screen's own stalls aren't play
+			else:
+				_bench_clock.skip()  # loading or paused: not play, and not one long frame on resume
 			if _fly_reverse_at > 0.0 and _bench_elapsed >= _fly_reverse_at and _bench_heli != null and not _fly_input.is_empty():
 				_fly_reverse_at = -1.0
 				_fly_input = {"move": -(_fly_input["move"] as Vector2), "climb": _fly_input["climb"], "yaw": _fly_input["yaw"]}

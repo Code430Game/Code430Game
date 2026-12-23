@@ -87,7 +87,7 @@ func render(host: Node, graph: RoadGraph, water: Array[WaterBuilder.WaterPolygon
 	var frame := Vector3(min_x, min_z, metres_per_pixel)
 	var task := WorkerThreadPool.add_task(MapRenderer._build_into.bind(layers, frame, graph, water, buildings, lots, green), false, "map texture layers")
 	_pending.append(task)
-	while not WorkerThreadPool.is_task_completed(task):
+	while _pending.has(task) and not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
 	if not _pending.has(task):
 		return  # drain() already collected it: the scene closed

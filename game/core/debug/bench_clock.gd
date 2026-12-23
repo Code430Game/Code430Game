@@ -41,7 +41,9 @@ func frame(delta: float) -> void:
 	_wall_ms.append(wall * 1000.0)
 	_wall_s += wall
 	_game_s += delta
-	_lost_s += maxf(wall - delta, 0.0)
+	# Lost time is the running gap between real and game time, not a sum of per-frame deficits:
+	# late sampling makes frames alternate long and short, and those even out.
+	_lost_s = maxf(_wall_s - _game_s, 0.0)
 	if wall * 1000.0 > HITCH_MS:
 		_hitches += 1
 		if wall * 1000.0 > PRINT_HITCH_MS:
@@ -55,6 +57,11 @@ func frame(delta: float) -> void:
 			_worst.resize(WORST_KEPT)
 	if _heli != null and is_instance_valid(_heli):
 		_track_heli()
+
+
+## A frame that isn't play (loading, paused): not counted, and the next frame starts fresh.
+func skip() -> void:
+	_last_usec = 0
 
 
 ## Follow `heli` (a FlyableHelicopter) for distance, speed and the reversal.

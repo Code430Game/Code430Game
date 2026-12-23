@@ -656,6 +656,7 @@ func try_exit_vehicle(through_door: bool = false) -> bool:
 	if door == null:
 		global_position = spot
 		exit_vehicle()
+		reset_physics_interpolation()  # beside the car at once, not slid out of the seat
 		return true
 	# Out through the door: released at once (nobody drives it now), then the move plays from the
 	# seat to beside the door; the car is held while its door is open.
