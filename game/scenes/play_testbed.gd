@@ -115,6 +115,9 @@ var _bench_cpu: PackedFloat32Array = PackedFloat32Array()
 var _bench_gpu: PackedFloat32Array = PackedFloat32Array()
 var _bench_physics: PackedFloat32Array = PackedFloat32Array()  # each second's slowest physics process ms, after warm-up
 var _bench_physics_next_s := 0.0  # bench time of the next physics reading
+var _bench_clock := BenchClock.new()  # wall-clock frame times, slow motion, helicopter flight
+var _bench_heli: FlyableHelicopter = null
+var _fly_reverse_at: float = -1.0  # --fly-reverse-at=S: flip the held stick S seconds into the benchmark
 var _autodrive: bool = false
 var _screenshot_path: String = ""
 var _open_creator_at_start: bool = false  # --creator: open the character creator once loaded (screenshots)
@@ -578,6 +581,9 @@ func _start_flying() -> void:
 		_player.vehicle = null
 	_player.enter_vehicle(heli)
 	heli.test_input = _fly_input
+	_bench_heli = heli
+	_bench_clock.watch_helicopter(heli)
+	print("fly: in the helicopter at (%.0f, %.0f, %.0f), input %s" % [heli.global_position.x, heli.global_position.y, heli.global_position.z, _fly_input])
 
 
 ## Guest: the host gave them its helicopter (add-flyable-helicopter): theirs, from where it stood.
@@ -1905,6 +1911,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			var fi := arg.get_slice("=", 1).split(",")
 			if fi.size() == 4:
 				_fly_input = {"move": Vector2(float(fi[0]), float(fi[1])), "climb": float(fi[2]), "yaw": float(fi[3])}
+		elif arg.begins_with("--fly-reverse-at="):
+			_fly_reverse_at = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--fly-at="):
 			var f := arg.get_slice("=", 1).split(",")
 			if f.size() == 3:
@@ -2347,6 +2355,13 @@ func _process(delta: float) -> void:
 	if _bench_seconds > 0.0:
 		_bench_elapsed += delta
 		if _bench_elapsed > BENCH_WARMUP_S:
+			_bench_clock.frame(delta)
+			if _fly_reverse_at > 0.0 and _bench_elapsed >= _fly_reverse_at and _bench_heli != null and not _fly_input.is_empty():
+				_fly_reverse_at = -1.0
+				_fly_input = {"move": -(_fly_input["move"] as Vector2), "climb": _fly_input["climb"], "yaw": _fly_input["yaw"]}
+				_bench_heli.test_input = _fly_input
+				var m: Vector2 = _fly_input["move"]
+				_bench_clock.reversed(Basis(Vector3.UP, _bench_heli.heading) * Vector3(m.x, 0.0, m.y))
 			_bench_frames.append(delta * 1000.0)
 			var rid := get_viewport().get_viewport_rid()
 			_bench_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
@@ -2399,6 +2414,8 @@ func _print_benchmark() -> void:
 		RenderingServer.get_video_adapter_name(),
 	])
 	print("benchmark: %s" % render_note)
+	for line in _bench_clock.summary():
+		print(line)
 	if _parked != null:
 		print("benchmark: parked cars %d, bodies %s" % [_parked.cars.size(), _parked.body_pool_line()])
 	if _traffic != null:
