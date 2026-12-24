@@ -119,3 +119,17 @@ func test_the_nearer_car_is_entered_not_the_one_just_left() -> void:
 	assert_object(player.car_to_enter(left, null)).is_same(left)
 	assert_object(player.car_to_enter(null, parked)).is_same(parked)
 	assert_object(player.car_to_enter(null, null)).is_null()
+
+
+func test_a_replacement_is_never_placed_below_the_stall_floor() -> void:
+	var lot := _lot()
+	var c := ParkedCars.Parked.new()
+	c.lot = lot
+	c.stall = lot.stalls[0]
+	var floor_y := c.ground_y()
+	c.moved = Transform3D(Basis(), Vector3(c.stall.centre.x + 3.0, floor_y - 0.1, c.stall.centre.y))  # knocked aside, at rest on its box
+	c.moved_set = true
+	assert_float(c.take_pose().origin.y).is_equal_approx(floor_y, 0.001)  # not the saved, sunk pose
+	assert_float(c.take_pose().origin.x).is_equal_approx(c.stall.centre.x + 3.0, 0.001)  # where it was pushed to
+	c.moved.origin.y = floor_y + 0.6  # resting on something higher (a kerb, another car's wreck)
+	assert_float(c.take_pose().origin.y).is_equal_approx(floor_y + 0.6, 0.001)

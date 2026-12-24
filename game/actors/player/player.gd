@@ -555,6 +555,8 @@ func nearest_traffic_car() -> Node3D:
 	for node in get_tree().get_nodes_in_group("traffic"):
 		if not (node is Node3D) or node.get("agent") == null:
 			continue
+		if Session.is_client() and node.agent.retired and not node.has_meta("parked_key"):
+			continue  # a crashed traffic car: the host won't let a guest take it (release_near), so a car they can enter wins
 		var d := (node as Node3D).global_position.distance_to(global_position)
 		if d < best_d:
 			best_d = d

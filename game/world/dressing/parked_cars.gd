@@ -45,6 +45,18 @@ class Parked:
 			return Vector2(moved.origin.x, moved.origin.z)
 		return stall.centre
 
+	## The stall's own floor height (asphalt or garage deck), wherever the car has been pushed.
+	func ground_y() -> float:
+		return stall.y if not is_nan(stall.y) else lot.ground_y
+
+	## Where a drivable car replacing this one goes: the body's pose (or the saved one), never below
+	## the stall's floor. A woken body rests on its box, 0.1 m above its origin, so its origin sits
+	## below the ground; a car placed there started with its wheels in the road (#445).
+	func take_pose() -> Transform3D:
+		var t := body.global_transform if body != null and is_instance_valid(body) else transform()
+		t.origin.y = maxf(t.origin.y, ground_y())
+		return t
+
 	## The asphalt or garage floor transform, or where a physics body left the car.
 	func transform() -> Transform3D:
 		if moved_set:
@@ -407,11 +419,7 @@ func take(body: Node) -> VehicleBody3D:
 	var c := car_for(body)
 	if c == null:
 		return null
-	var t := c.body.global_transform if c.body != null else c.transform()
-	# A woken body rests on its box, which sits 0.1 m above the body's origin: the origin is then
-	# below the ground, and a drivable car placed there started with its wheels in the road and was
-	# thrown out at 8 m/s (#445, #376). Never below the stall's own ground.
-	t.origin.y = maxf(t.origin.y, c.transform().origin.y)
+	var t := c.take_pose()
 	_release(c)  # the parked body leaves before the drivable car takes its place
 	var car: VehicleBody3D = TrafficManager.DRIVABLE_CAR_SCENE.instantiate()
 	car.set("body_color", c.color)
@@ -444,7 +452,7 @@ func release_key(key: String) -> Dictionary:
 	var c: Parked = _by_key.get(key)
 	if c == null:
 		return {}
-	var out := {"transform": c.body.global_transform if c.body != null else c.transform(), "color": c.color, "vehicle": c.vehicle_id, "station": Radio.pick_for_car(hash(c.key))}
+	var out := {"transform": c.take_pose(), "color": c.color, "vehicle": c.vehicle_id, "station": Radio.pick_for_car(hash(c.key))}
 	mark_taken(key)
 	stall_taken.emit(key)
 	return out
