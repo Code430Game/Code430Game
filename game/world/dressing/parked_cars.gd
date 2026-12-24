@@ -45,6 +45,18 @@ class Parked:
 			return Vector2(moved.origin.x, moved.origin.z)
 		return stall.centre
 
+	## The stall's own floor height (asphalt or garage deck), wherever the car has been pushed.
+	func ground_y() -> float:
+		return stall.y if not is_nan(stall.y) else lot.ground_y
+
+	## Where a drivable car replacing this one goes: the body's pose (or the saved one), never below
+	## the stall's floor. A woken body rests on its box, 0.1 m above its origin, so its origin sits
+	## below the ground; a car placed there started with its wheels in the road (#445).
+	func take_pose() -> Transform3D:
+		var t := body.global_transform if body != null and is_instance_valid(body) else transform()
+		t.origin.y = maxf(t.origin.y, ground_y())
+		return t
+
 	## The asphalt or garage floor transform, or where a physics body left the car.
 	func transform() -> Transform3D:
 		if moved_set:
@@ -336,7 +348,7 @@ func _update_bodies() -> void:
 			continue
 		if c.body.vehicle_near():
 			if c.body.freeze:
-				c.body.freeze = false  # dynamic before any contact: a car you hit moves with its mass
+				c.body.wake()  # dynamic before any contact: a car you hit moves with its mass
 				c.body.speed_cap = float(config.get("separation_cap_mps", 25.0))
 		elif not c.body.freeze and c.body.linear_velocity.length() < 0.2 and c.body.angular_velocity.length() < 0.2:
 			c.moved = c.body.global_transform  # where it came to rest: it stays there
@@ -356,7 +368,7 @@ func body_pool_line() -> String:
 
 func _attach(c: Parked) -> void:
 	for b in _bodies:
-		if b.agent == null:
+		if b.agent == null and b.reusable():
 			var a := TrafficAgent.new()
 			a.vehicle_id = c.vehicle_id
 			a.color = c.color
@@ -389,6 +401,7 @@ func _release(c: Parked) -> void:
 	c.body.remove_meta("parked_key")
 	c.body.process_mode = Node.PROCESS_MODE_DISABLED
 	c.body.global_position = Vector3(0, -1000, 0)
+	c.body.mark_released()
 	c.body = null
 	c.agent = null
 
@@ -406,7 +419,8 @@ func take(body: Node) -> VehicleBody3D:
 	var c := car_for(body)
 	if c == null:
 		return null
-	var t := c.body.global_transform if c.body != null else c.transform()
+	var t := c.take_pose()
+	_release(c)  # the parked body leaves before the drivable car takes its place
 	var car: VehicleBody3D = TrafficManager.DRIVABLE_CAR_SCENE.instantiate()
 	car.set("body_color", c.color)
 	car.set("vehicle_id", c.vehicle_id)
@@ -418,7 +432,6 @@ func take(body: Node) -> VehicleBody3D:
 	if car.has_method("set_spawn"):
 		car.set_spawn(car.global_transform)
 	taken[c.key] = true
-	_release(c)
 	_forget(c)
 	render()
 	stall_taken.emit(c.key)
@@ -439,7 +452,7 @@ func release_key(key: String) -> Dictionary:
 	var c: Parked = _by_key.get(key)
 	if c == null:
 		return {}
-	var out := {"transform": c.body.global_transform if c.body != null else c.transform(), "color": c.color, "vehicle": c.vehicle_id, "station": Radio.pick_for_car(hash(c.key))}
+	var out := {"transform": c.take_pose(), "color": c.color, "vehicle": c.vehicle_id, "station": Radio.pick_for_car(hash(c.key))}
 	mark_taken(key)
 	stall_taken.emit(key)
 	return out
@@ -458,5 +471,6 @@ func mark_taken(key: String) -> void:
 func _forget(c: Parked) -> void:
 	cars.erase(c)
 	_by_key.erase(c.key)
+	_displaced.erase(c)  # a woken car (beside one just taken) is listed here too: left, it was drawn and solid again under the car that replaced it (#424)
 	var cell: Array = _grid.get(_cell_of(c.stall.centre), [])
 	cell.erase(c)

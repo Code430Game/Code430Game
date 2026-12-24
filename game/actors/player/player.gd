@@ -338,17 +338,13 @@ func _physics_process(delta: float) -> void:
 			_rig.play_clip(CROUCH_WALK_CLIP if ground_speed > CROUCH_WALK_MIN_MPS else CROUCH_IDLE_CLIP, "full", CROUCH_FADE_S)
 		_rig.advance(delta, ground_speed)
 	if not was_netted and stuck_s <= 0.0 and Input.is_action_just_pressed("interact") and peer_id == Players.LOCAL_PEER_ID:
-		var car := nearest_vehicle()
-		if car != null and car.get("take_by_request") == true:
-			take_vehicle_requested.emit(car)
-		elif car != null:
-			begin_enter(car)
+		var target := car_to_enter(nearest_vehicle(), nearest_traffic_car())
+		if target == null:
+			interact_requested.emit()
+		elif target is VehicleBody3D and target.get("take_by_request") != true:
+			begin_enter(target as VehicleBody3D)
 		else:
-			var traffic_body := nearest_traffic_car()
-			if traffic_body != null:
-				take_vehicle_requested.emit(traffic_body)
-			else:
-				interact_requested.emit()
+			take_vehicle_requested.emit(target)
 
 
 ## Running: sprint held, or the left stick pushed past `run_tilt` (update-stick-run). Keyboard
@@ -538,6 +534,20 @@ func nearest_vehicle() -> VehicleBody3D:
 	return best
 
 
+## Which car the interact button gets in: of a drivable car (`drivable`) and a parked or traffic
+## car (`world_car`), each already within its own reach, the one whose centre is nearer. Asking
+## for a drivable car first got the player back into the car they had just left whenever it was
+## still in reach, though they stood at another one, in another colour (#424).
+func car_to_enter(drivable: VehicleBody3D, world_car: Node3D) -> Node3D:
+	if drivable == null:
+		return world_car
+	if world_car == null:
+		return drivable
+	var d_drivable := Vector2(drivable.global_position.x - global_position.x, drivable.global_position.z - global_position.z).length()
+	var d_world := Vector2(world_car.global_position.x - global_position.x, world_car.global_position.z - global_position.z).length()
+	return world_car if d_world < d_drivable else drivable
+
+
 ## Closest traffic car body (group "traffic", with a live agent) within enter range, or null.
 func nearest_traffic_car() -> Node3D:
 	var best: Node3D = null
@@ -545,6 +555,8 @@ func nearest_traffic_car() -> Node3D:
 	for node in get_tree().get_nodes_in_group("traffic"):
 		if not (node is Node3D) or node.get("agent") == null:
 			continue
+		if Session.is_client() and node.agent.retired and not node.has_meta("parked_key"):
+			continue  # a crashed traffic car: the host won't let a guest take it (release_near), so a car they can enter wins
 		var d := (node as Node3D).global_position.distance_to(global_position)
 		if d < best_d:
 			best_d = d

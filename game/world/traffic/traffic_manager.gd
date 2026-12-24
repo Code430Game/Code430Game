@@ -1003,7 +1003,7 @@ func _assign_bodies() -> void:
 
 func _free_body() -> TrafficCar:
 	for b in _bodies:
-		if b.agent == null:
+		if b.agent == null and b.reusable():
 			return b
 	return null
 
@@ -1015,6 +1015,7 @@ func _release_body(a: TrafficAgent) -> void:
 	a.body.refreeze()
 	a.body.process_mode = Node.PROCESS_MODE_DISABLED
 	a.body.global_position = Vector3(0, -1000, 0)
+	a.body.mark_released()
 	a.body = null
 
 
@@ -1125,7 +1126,7 @@ func hit_near(position: Vector3, velocity: Vector3, reach: float = 4.0) -> bool:
 	best.hit_timer = float(config["hit_physics_s"])
 	_leave_junction(best)
 	if best.body != null:
-		best.body.freeze = false
+		best.body.wake()  # at rest first: no spin made up by a teleport
 		best.body.linear_velocity = velocity * 0.5
 	return true
 
@@ -1169,7 +1170,7 @@ func _on_body_hit(car: TrafficCar) -> void:
 	_leave_junction(a)
 	# Usually already dynamic (guarded); if not, it carries on at its own speed.
 	if car.freeze:
-		car.freeze = false
+		car.wake()  # at rest first: no spin made up by a teleport
 		car.linear_velocity = -a.transform.basis.z * a.speed
 	# Nothing involved may leave the contact faster than it came in, or than the cap.
 	var cap := float(config.get("separation_cap_mps", 25.0))
