@@ -50,18 +50,32 @@ func test_a_garage_without_a_ramp_keeps_the_old_arrival() -> void:
 	assert_array(BED.garage_arrival("garage:other", garages, none)).is_empty()
 
 
+func test_a_driveway_built_over_the_whole_way_back_gives_no_ramp_arrival() -> void:
+	var buildings: Array[BuildingBuilder.Building] = [_box(-20, -40, 20, 40)]  # covers 30 m of the way back
+	var garages: Array[GarageBuilder.Garage] = [_garage("garage:g1", Vector3(0, 60, 0), Vector2(0, 1))]
+	assert_array(BED.garage_arrival("garage:g1", garages, buildings)).is_empty()
+	var none: RoadGraph = null
+	assert_array(BED.garage_destination(Vector3.ZERO, "garage:g1", garages, buildings, none)).is_empty()
+
+
 func test_no_garage_in_centretown_lands_the_player_in_a_building() -> void:
 	var pack := SharedPacks.get_pack("code430.ottawa-centretown")
 	assert_object(pack).is_not_null()
 	if pack == null:
 		return
 	var places := Services.garage_places(pack.parking_lots, pack.graph)
-	var checked := 0
+	assert_int(places.size()).is_greater(5)
 	for p in places:
-		var got: Array = BED.garage_arrival(p.id, pack.garages, pack.buildings)
+		# The caller's path: the ramp top, or the nearest street when the ramp has no clear top.
+		var got: Array = BED.garage_destination(p.at, p.id, pack.garages, pack.buildings, pack.graph)
+		assert_array(got).override_failure_message("Go to %s ('%s') has no destination" % [p.id, p.name]).is_not_empty()
 		if got.is_empty():
 			continue
-		checked += 1
 		var at: Vector3 = got[0]
 		assert_bool(BED._in_a_building(Vector2(at.x, at.z), pack.buildings, 0.0)).override_failure_message("Go to %s ('%s') arrives inside a building at %s" % [p.id, p.name, at]).is_false()
-	assert_int(checked).is_greater(5)
+		# On the terrain, or on a road under it (City Hall P2's ramp starts on an underground driveway).
+		var road: Dictionary = pack.graph.nearest_edge(at, 5.0)
+		var off := absf(at.y - pack.ground_height(at.x, at.z))
+		if not road.is_empty():
+			off = minf(off, absf(at.y - (road["point"] as Vector3).y))
+		assert_float(off).override_failure_message("Go to %s ('%s') arrives %.1f m off the ground at %s" % [p.id, p.name, off, at]).is_less(3.0)

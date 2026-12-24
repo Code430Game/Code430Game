@@ -16,6 +16,7 @@ const ON_FOOT_OFFSET_M := 2.2
 const GO_TO_STEP_M := 4.0  # "Go to": how far from the place, toward its street, the player stands
 const GO_TO_CLEAR_M := 1.0  # and at least this far outside any building on the way
 const GO_TO_GARAGE_BACK_M := 30.0  # a garage: at most this far back up its driveway to stand clear of buildings
+const GO_TO_GARAGE_STREET_M := 120.0  # a garage with no clear ramp top: the nearest street within this
 const TURF_GO_TO_OUT_M := 10.0  # "Go to" a turf: this far outside one of its corners
 const FALL_BELOW_GROUND_M := 25.0  # on foot this far under the terrain: fell out of the world
 const FOOT_RESET_REACH_M := 150.0  # on-foot reset: the nearest street within this, else the start
@@ -900,14 +901,17 @@ func _go_to_place(place: Services.Place) -> void:
 				at = Vector3(corner.x, at.y, corner.y)
 				street_yaw = atan2(at.x - t.centre.x, at.z - t.centre.y)
 				node = null
+	var keep_height := place.kind.begins_with("survey_")
 	if place.kind == "garage":
 		# A garage's place is the middle of its outline, under the building above it: arriving there
-		# stood the player inside that building (#390). Arrive at the top of its ramp instead.
-		var top := garage_arrival(place.id, _pack.garages, _pack.buildings)
-		if not top.is_empty():
-			at = top[0]
-			street_yaw = top[1]
+		# stood the player inside that building (#390). Arrive at the top of its ramp, or on the
+		# nearest street, instead.
+		var dest := garage_destination(place.at, place.id, _pack.garages, _pack.buildings, _pack.graph)
+		if not dest.is_empty():
+			at = dest[0]
+			street_yaw = dest[1]
 			node = null
+			keep_height = true
 	if node != null:
 		toward = Vector3(node.position.x - at.x, 0.0, node.position.z - at.z)
 	if toward.length() > 1.0:
@@ -915,7 +919,7 @@ func _go_to_place(place: Services.Place) -> void:
 		street_yaw = atan2(-toward.x, -toward.z)
 	# A survey spot keeps its own height: the surface it was found on (a deck, a ramp), not the
 	# terrain under it.
-	if not place.kind.begins_with("survey_") and place.kind != "garage":
+	if not keep_height:
 		at.y = _pack.ground_height(at.x, at.z)
 	_overview.close()
 	if _player.is_driving():
@@ -984,14 +988,9 @@ func _step_foot_reset(held: bool, delta: float) -> float:
 	return 0.0
 
 
-## Where "Go to" puts the player for a place at `at` whose street is at `node`: GO_TO_STEP_M
-## toward the street (at most half way), and on from there, a metre at a time, until the spot is
-## outside every building footprint with a metre to spare. A shop's place is its OSM point,
-## usually inside the building, and a player put down inside a block's building could not get
-## out. Falls back to the street itself when the whole way is built over.
 ## Where "Go to" puts the player for the garage whose parking lot is `lot_id`: [position, yaw] at
 ## the top of its first ramp (the driveway's end, on the street), facing down it; [] when the
-## garage has no ramp. Stepped back up the driveway, at most GO_TO_GARAGE_BACK_M, until clear of
+## garage has no ramp, or when the driveway is built over the whole way back. Stepped back up the driveway, at most GO_TO_GARAGE_BACK_M, until clear of
 ## every building.
 static func garage_arrival(lot_id: String, garages: Array[GarageBuilder.Garage], buildings: Array[BuildingBuilder.Building]) -> Array:
 	for g in garages:
@@ -1006,10 +1005,31 @@ static func garage_arrival(lot_id: String, garages: Array[GarageBuilder.Garage],
 			if not _in_a_building(Vector2(at.x, at.z), buildings, GO_TO_CLEAR_M):
 				break
 			at -= down
+		if _in_a_building(Vector2(at.x, at.z), buildings, GO_TO_CLEAR_M):
+			return []  # built over the whole way back: no ramp arrival
 		return [at, atan2(-down.x, -down.z)]
 	return []
 
 
+## Where "Go to" puts the player for a garage: [position, yaw]. The top of its ramp
+## (garage_arrival), or else the nearest street point within GO_TO_GARAGE_STREET_M of the garage,
+## facing unset (NAN); [] when neither exists, for the caller's usual arrival.
+static func garage_destination(centre: Vector3, lot_id: String, garages: Array[GarageBuilder.Garage],
+		buildings: Array[BuildingBuilder.Building], graph: RoadGraph) -> Array:
+	var top := garage_arrival(lot_id, garages, buildings)
+	if not top.is_empty():
+		return top
+	var hit := graph.nearest_edge(centre, GO_TO_GARAGE_STREET_M) if graph != null else {}
+	if hit.is_empty():
+		return []
+	return [hit["point"], NAN]
+
+
+## Where "Go to" puts the player for a place at `at` whose street is at `node`: GO_TO_STEP_M
+## toward the street (at most half way), and on from there, a metre at a time, until the spot is
+## outside every building footprint with a metre to spare. A shop's place is its OSM point,
+## usually inside the building, and a player put down inside a block's building could not get
+## out. Falls back to the street itself when the whole way is built over.
 static func go_to_point(at: Vector3, node: Vector3, buildings: Array[BuildingBuilder.Building]) -> Vector3:
 	var toward := Vector3(node.x - at.x, 0.0, node.z - at.z)
 	var length := toward.length()
