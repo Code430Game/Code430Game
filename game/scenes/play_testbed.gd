@@ -19,7 +19,7 @@ const GO_TO_GARAGE_BACK_M := 30.0  # a garage: at most this far back up its driv
 const GO_TO_GARAGE_STREET_M := 120.0  # a garage with no clear ramp top: the nearest street within this
 const TURF_GO_TO_OUT_M := 10.0  # "Go to" a turf: this far outside one of its corners
 const FALL_BELOW_GROUND_M := 25.0  # this far under the terrain: fell out of the world
-const GROUND_GUARD_MAX_ALTITUDE_M := 30.0  # a helicopter higher than this needs no ground under it yet
+const GROUND_GUARD_MAX_ALTITUDE_M := 30.0  # a body (a helicopter) higher above the terrain needs no ground guard
 const FOOT_RESET_REACH_M := 150.0  # on-foot reset: the nearest street within this, else the start
 const FOOT_RESET_DY_M := 12.0  # prefer a street about level with the player (not a bridge overhead)
 const BENCH_WARMUP_S := 3.0
@@ -974,12 +974,34 @@ func _catch_fallen_player() -> void:
 	if car == null:
 		_place_player(at)
 		return
-	_streamer.anchors = PackedVector3Array([at])
-	_streamer.build_now(at)
-	car.global_transform = Transform3D(Basis(Vector3.UP, fallen_car_yaw(hit, car.global_basis)), at + Vector3.UP * 0.5)
-	car.linear_velocity = Vector3.ZERO
-	car.angular_velocity = Vector3.ZERO
-	car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
+	put_back_fallen_vehicle(car, at, hit, _streamer)
+
+
+## The bodies the ground guard follows: `positions` less any more than
+## GROUND_GUARD_MAX_ALTITUDE_M over the terrain (a helicopter in flight, local or remote). The
+## terrain height, not a ground ray: a ray finds nothing over a chunk that is not solid yet.
+static func ground_guard_bodies(positions: PackedVector3Array, pack: MapPack) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for p in positions:
+		var ground := pack.ground_height(p.x, p.z)
+		if is_nan(ground) or p.y - ground <= GROUND_GUARD_MAX_ALTITUDE_M:
+			out.append(p)
+	return out
+
+
+## Puts a fallen vehicle on the road at `at` (nearest_edge's `hit`), facing along it the way it
+## was heading, at rest, with the ground there built first.
+static func put_back_fallen_vehicle(vehicle: RigidBody3D, at: Vector3, hit: Dictionary, streamer: ChunkStreamer) -> void:
+	streamer.anchors = PackedVector3Array([at])
+	streamer.build_now(at)
+	var t := Transform3D(Basis(Vector3.UP, fallen_car_yaw(hit, vehicle.global_basis)), at + Vector3.UP * 0.5)
+	if vehicle is FlyableHelicopter:
+		(vehicle as FlyableHelicopter).place_at_rest(t)
+		return
+	vehicle.global_transform = t
+	vehicle.linear_velocity = Vector3.ZERO
+	vehicle.angular_velocity = Vector3.ZERO
+	vehicle.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 
 
 ## The yaw a fallen car is put back with: along the road at `hit` (nearest_edge's result), in
@@ -2314,12 +2336,11 @@ func _process(delta: float) -> void:
 			var heli := body as FlyableHelicopter
 			var reach := float((Settings.presets.get(Settings.current_preset_name, {}) as Dictionary).get("aircraft_lookahead_m", 300.0))
 			anchors.append(ChunkStreamer.look_ahead(heli.global_position, heli.linear_velocity, heli.altitude_m(), heli.tun("lookahead_s"), heli.tun("lookahead_per_height"), reach))
-		var bodies := PackedVector3Array()
-		if not (body is FlyableHelicopter and (body as FlyableHelicopter).altitude_m() > GROUND_GUARD_MAX_ALTITUDE_M):
-			bodies.append(body.global_position)
+		var bodies := PackedVector3Array([body.global_position])
 		if Session.is_host() and _player_sync != null:
 			anchors.append_array(_player_sync.remote_positions())
 			bodies.append_array(_player_sync.remote_positions())
+		bodies = ground_guard_bodies(bodies, _pack)
 		anchors.append_array(scenario_anchors)
 		if _streamer != null:
 			_streamer.anchors = anchors

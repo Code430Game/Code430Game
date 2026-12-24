@@ -37,8 +37,12 @@ var road_result: RoadMeshBuilder.Result
 ## Positions chunks are kept around (the players). Set each frame by the scene.
 var anchors: PackedVector3Array = PackedVector3Array()
 ## The players' bodies (no look-ahead points): the ground guard keeps the chunks under these
-## solid. Empty: the anchors.
-var ground_anchors: PackedVector3Array = PackedVector3Array()
+## solid. Once set, even empty (a lone helicopter high up), it is used as is; never set: the anchors.
+var ground_anchors: PackedVector3Array = PackedVector3Array():
+	set(value):
+		ground_anchors = value
+		_ground_anchors_set = true
+var _ground_anchors_set := false
 var use_glb: bool = false
 var stats: Dictionary = {"built": 0, "freed": 0, "downgraded": 0, "failed": 0, "ground_guard": 0}
 ## Worst and smoothed main-thread costs per frame, in ms: adding a chunk node and creating
@@ -157,7 +161,7 @@ func build_now(position: Vector3, radius: float = SPAWN_RING_M) -> int:
 ## Streaming usually gets there first; this fires only when it has fallen behind (a session's
 ## first minute, at speed) and costs one frame's hitch instead of a fall. Counted in stats.
 func _guard_ground() -> void:
-	for a in (ground_anchors if not ground_anchors.is_empty() else anchors):
+	for a in (ground_anchors if _ground_anchors_set else anchors):
 		for coord in coords_near(a, GROUND_GUARD_M):
 			if not _entries.has(coord) or _failed.has(coord):
 				continue

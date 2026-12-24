@@ -211,6 +211,20 @@ func forward_speed() -> float:
 
 
 ## Height above the ground below, metres (the HUD).
+## Puts the helicopter at `t` at rest, its stored heading taken from `t` (a fall recovery:
+## _integrate_forces rebuilds the pose from the heading and velocity it keeps).
+func place_at_rest(t: Transform3D) -> void:
+	var forward := -t.basis.z
+	heading = atan2(-forward.x, -forward.z)
+	global_transform = Transform3D(Basis(Vector3.UP, heading), t.origin)
+	reset_physics_interpolation()  # placed, not moved: no slide from the old spot
+	_velocity = Vector3.ZERO
+	_yaw_rate = 0.0
+	_tilt = Vector2.ZERO
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+
+
 func altitude_m() -> float:
 	return height_above_ground
 

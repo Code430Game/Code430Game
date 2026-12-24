@@ -259,3 +259,14 @@ func test_coords_near_takes_the_chunks_a_circle_reaches() -> void:
 	assert_array(ChunkStreamer.coords_near(Vector3(128.0, 0.0, 128.0), 48.0)).contains_exactly([Vector2i(0, 0)])
 	assert_array(ChunkStreamer.coords_near(Vector3(10.0, 0.0, 10.0), 48.0)).contains_exactly_in_any_order(
 		[Vector2i(-1, -1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 0)])
+
+
+## A ground-anchor list set empty (the only player is a helicopter high up) stays empty: the
+## look-ahead and scenario anchors get no synchronous builds.
+func test_an_empty_ground_anchor_list_guards_nothing() -> void:
+	var spawn := _pack.spawn_transform().origin
+	_streamer.anchors = PackedVector3Array([spawn])
+	_streamer.ground_anchors = PackedVector3Array()
+	_streamer._guard_ground()
+	assert_int(_streamer.tier_of(_coord_at(spawn))).is_equal(MapPack.Tier.NONE)
+	assert_int(int(_streamer.stats["ground_guard"])).is_equal(0)
