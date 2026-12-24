@@ -38,6 +38,10 @@ DIMS_OUT = os.path.join(REPO, "build", "vehicle_kit", "dims.json")
 RECIPES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "recipes.json")
 
 WHEEL_SIDES = 16
+# A `TailLights` face this high up the body (fraction of its height) is a roof beacon, not a
+# tail lamp: the kit police car's red bar shares its tail lights' material, and the game's brake
+# lights brighten every `TailLights` face (#364).
+BEACON_MIN_HEIGHT = 0.8
 ARCH_CLEAR_M = 0.09  # gap between tyre and arch
 CAB_CUT_WELD_M = 0.00001  # join coincident cut vertices across glTF material seams
 CAB_WINDOW_OFFSET_M = 0.004  # keep the glass clear of the painted cap
@@ -483,6 +487,25 @@ def make_wheel(name, centre, radius, width, M):
     return tyre
 
 
+def split_roof_beacons(body, red):
+    """Move `TailLights` faces near the roof onto `red` (the RedLights material)."""
+    tail = body.data.materials.find("TailLights")
+    if tail < 0:
+        return 0
+    zs = [v.co.z for v in body.data.vertices]
+    low, high = min(zs), max(zs)
+    cut = low + (high - low) * BEACON_MIN_HEIGHT
+    beacons = [p for p in body.data.polygons if p.material_index == tail and p.center.z >= cut]
+    if not beacons:
+        return 0
+    if body.data.materials.find(red.name) < 0:
+        body.data.materials.append(red)
+    red_index = body.data.materials.find(red.name)
+    for poly in beacons:
+        poly.material_index = red_index
+    return len(beacons)
+
+
 def build(r):
     reset()
     body, wheels = load(os.path.join(SRC, r["source"]))
@@ -504,6 +527,9 @@ def build(r):
         ("TailLights", (0.64, 0.07, 0.06)),
     ):
         M[n] = bpy.data.materials.get(n) or material(n, rgb)
+    beacons = split_roof_beacons(body, M["RedLights"])
+    if beacons:
+        print(f"{r['id']}: {beacons} roof beacon faces moved off TailLights")
     derive = r.get("derive")
     if derive == "box":
         derive_box(body, wheels, r, M)
