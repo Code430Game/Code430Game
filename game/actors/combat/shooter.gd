@@ -149,14 +149,52 @@ func _physics_process(delta: float) -> void:
 		if held.aiming and held.has_weapon():
 			var ray := _aim_ray(float(w.get("range_m", DEFAULT_GUN_RANGE_M)), 0.0)
 			held.aim_target = _aim_contact(ray).get("position", ray[1])
+	var firing := fire_held()
 	if w.is_empty():
-		step_fists(delta, Input.is_action_pressed("fire"))
+		step_fists(delta, firing)
 	else:
 		if Input.is_action_just_pressed("reload"):
 			start_reload()
-		if Input.is_action_pressed("fire"):
+		if firing:
 			pull_trigger()
 	_update_hud()
+
+
+## Whether the fire trigger is held: the `fire` action, and an input bound to it held right now.
+## A lost release left the action pressed with nothing held, firing until restart (#454); such
+## a stuck action is released here and logged.
+func fire_held() -> bool:
+	if not Input.is_action_pressed("fire"):
+		return false
+	if bound_input_down("fire"):
+		return true
+	Input.action_release("fire")
+	PlayLog.event("fire_stuck", {})
+	return false
+
+
+## True when a key, mouse button, pad button or pad axis bound to `action` is held now.
+static func bound_input_down(action: StringName) -> bool:
+	var deadzone := InputMap.action_get_deadzone(action)
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			var k := e as InputEventKey
+			if (k.physical_keycode != KEY_NONE and Input.is_physical_key_pressed(k.physical_keycode)) \
+					or (k.keycode != KEY_NONE and Input.is_key_pressed(k.keycode)):
+				return true
+		elif e is InputEventMouseButton:
+			if Input.is_mouse_button_pressed((e as InputEventMouseButton).button_index):
+				return true
+		elif e is InputEventJoypadButton:
+			for device in Input.get_connected_joypads():
+				if Input.is_joy_button_pressed(device, (e as InputEventJoypadButton).button_index):
+					return true
+		elif e is InputEventJoypadMotion:
+			var m := e as InputEventJoypadMotion
+			for device in Input.get_connected_joypads():
+				if Input.get_joy_axis(device, m.axis) * signf(m.axis_value) > deadzone:
+					return true
+	return false
 
 
 ## LB / Tab, one physics step: released before the wheel's `hold_s` it steps to the next slot;
