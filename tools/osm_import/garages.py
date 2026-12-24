@@ -223,7 +223,9 @@ def _route(
         )
         if distance <= cfg["facade_reach_m"]:
             e.facade = bid
-            return
+            blocked = {i: d for i, d in blocked.items() if building_ids[i] != bid}
+            if not blocked:
+                return
         clear = max(0.0, min(blocked.values()))
         length = clear - cfg["door_setback_m"]
         if clear < cfg["door_min_clear_m"]:
