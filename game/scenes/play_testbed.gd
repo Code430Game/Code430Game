@@ -18,7 +18,8 @@ const GO_TO_CLEAR_M := 1.0  # and at least this far outside any building on the 
 const GO_TO_GARAGE_BACK_M := 30.0  # a garage: at most this far back up its driveway to stand clear of buildings
 const GO_TO_GARAGE_STREET_M := 120.0  # a garage with no clear ramp top: the nearest street within this
 const TURF_GO_TO_OUT_M := 10.0  # "Go to" a turf: this far outside one of its corners
-const FALL_BELOW_GROUND_M := 25.0  # on foot this far under the terrain: fell out of the world
+const FALL_BELOW_GROUND_M := 25.0  # this far under the terrain: fell out of the world
+const GROUND_GUARD_MAX_ALTITUDE_M := 30.0  # a helicopter higher than this needs no ground under it yet
 const FOOT_RESET_REACH_M := 150.0  # on-foot reset: the nearest street within this, else the start
 const FOOT_RESET_DY_M := 12.0  # prefer a street about level with the player (not a bridge overhead)
 const BENCH_WARMUP_S := 3.0
@@ -955,19 +956,47 @@ func _on_foot_start(spawn: Transform3D) -> Vector3:
 	return spawn.origin + spawn.basis.x * ON_FOOT_OFFSET_M + Vector3.UP * 0.2
 
 
-## Safety net: a player on foot more than FALL_BELOW_GROUND_M under the terrain (deeper than any
-## garage or tunnel) has fallen out of the world; they go back to the nearest road.
+## Safety net: a player (on foot, or in the car they drive) more than FALL_BELOW_GROUND_M under
+## the terrain (deeper than any garage or tunnel) has fallen out of the world; they go back to the
+## nearest road, a car facing along it at rest.
 func _catch_fallen_player() -> void:
-	if _player == null or _player.is_driving() or (_interior_loader != null and _interior_loader.is_inside()):
+	if _player == null or (_interior_loader != null and _interior_loader.is_inside()):
 		return
-	var p := _player.global_position
+	var car := _player.vehicle as RigidBody3D if _player.is_driving() and is_instance_valid(_player.vehicle) else null
+	var p := car.global_position if car != null else _player.global_position
 	var ground := _pack.ground_height(p.x, p.z)
 	if is_nan(ground) or p.y > ground - FALL_BELOW_GROUND_M:
 		return
 	var hit := _pack.graph.nearest_edge(p, 120.0)
 	var at: Vector3 = hit["point"] if not hit.is_empty() else Vector3(p.x, ground, p.z)
+	PlayLog.event("fell_out", {"driving": car != null}, p)
 	print("player fell out of the world at %s; back to %s" % [p.round(), at.round()])
-	_place_player(at)
+	if car == null:
+		_place_player(at)
+		return
+	_streamer.anchors = PackedVector3Array([at])
+	_streamer.build_now(at)
+	car.global_transform = Transform3D(Basis(Vector3.UP, fallen_car_yaw(hit, car.global_basis)), at + Vector3.UP * 0.5)
+	car.linear_velocity = Vector3.ZERO
+	car.angular_velocity = Vector3.ZERO
+	car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
+
+
+## The yaw a fallen car is put back with: along the road at `hit` (nearest_edge's result), in
+## the direction closer to the car's own heading; with no road, the car's own heading.
+static func fallen_car_yaw(hit: Dictionary, car_basis: Basis) -> float:
+	var forward := -car_basis.z
+	var own := atan2(-forward.x, -forward.z)
+	if hit.is_empty():
+		return own
+	var pl: PackedVector3Array = (hit["edge"] as RoadGraph.RoadEdge).polyline
+	var i := clampi(int(hit.get("segment", 0)), 0, pl.size() - 2)
+	var along := Vector3(pl[i + 1].x - pl[i].x, 0.0, pl[i + 1].z - pl[i].z)
+	if along.length() < 0.01:
+		return own
+	if along.dot(Vector3(forward.x, 0.0, forward.z)) < 0.0:
+		along = -along
+	return atan2(-along.x, -along.z)
 
 
 ## On foot, holding reset (R3 / R, like a stuck car) for the hold time puts the player on the
@@ -2285,11 +2314,16 @@ func _process(delta: float) -> void:
 			var heli := body as FlyableHelicopter
 			var reach := float((Settings.presets.get(Settings.current_preset_name, {}) as Dictionary).get("aircraft_lookahead_m", 300.0))
 			anchors.append(ChunkStreamer.look_ahead(heli.global_position, heli.linear_velocity, heli.altitude_m(), heli.tun("lookahead_s"), heli.tun("lookahead_per_height"), reach))
+		var bodies := PackedVector3Array()
+		if not (body is FlyableHelicopter and (body as FlyableHelicopter).altitude_m() > GROUND_GUARD_MAX_ALTITUDE_M):
+			bodies.append(body.global_position)
 		if Session.is_host() and _player_sync != null:
 			anchors.append_array(_player_sync.remote_positions())
+			bodies.append_array(_player_sync.remote_positions())
 		anchors.append_array(scenario_anchors)
 		if _streamer != null:
 			_streamer.anchors = anchors
+			_streamer.ground_anchors = bodies
 		if _weather != null:
 			_weather.mirror = Session.is_online() and not Session.is_host()  # guests follow the host's sky
 		if _traffic != null:

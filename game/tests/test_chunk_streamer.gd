@@ -199,3 +199,63 @@ func test_queued_pieces_of_a_freed_chunk_are_skipped() -> void:
 	assert_bool(_streamer._shape_queue.is_empty()).is_true()
 	assert_bool(_streamer._box_queue.is_empty()).is_true()
 	assert_bool(is_instance_valid(child)).override_failure_message("the orphaned mesh was left alive").is_false()
+
+
+## The ground guard (#443, #440, #362, #330): a chunk under a player whose collision is still
+## queued behind other chunks' meshes gets it now, not after the mesh queue drains.
+func test_ground_guard_installs_collision_ahead_of_queued_meshes() -> void:
+	var spawn := _pack.spawn_transform().origin
+	var here := _coord_at(spawn)
+	var parts := _streamer._build_parts(here, MapPack.Tier.NEAR)
+	_streamer._add_parts(here, parts)  # streamed: its meshes and shapes wait in the queues
+	var body: StaticBody3D = (parts["node"] as Node3D).get_node("collision")
+	assert_int(_streamer._mesh_queue.size()).is_greater(0)
+	assert_int(body.get_child_count()).is_equal(0)
+	_streamer.anchors = PackedVector3Array([spawn])
+	_streamer.update()
+	assert_int(body.get_child_count()).override_failure_message(
+		"no collision under the player while %d meshes are queued" % _streamer._mesh_queue.size()).is_greater(0)
+	assert_int(int(_streamer.stats["ground_guard"])).is_greater_equal(1)
+	_streamer.flush()
+
+
+## A player in a chunk nothing has built yet stands on ground after one update.
+func test_ground_guard_builds_the_chunk_under_a_player_at_once() -> void:
+	var spawn := _pack.spawn_transform().origin
+	_streamer.anchors = PackedVector3Array([spawn])
+	_streamer.update()
+	var here := _coord_at(spawn)
+	assert_int(_streamer.tier_of(here)).is_equal(MapPack.Tier.NEAR)
+	var node: Node3D = _world.get_node("chunk_%d_%d" % [here.x, here.y])
+	assert_int(node.get_node("collision").get_child_count()).is_greater(0)
+	_streamer.flush()
+
+
+## Ground anchors keep the guard to the players' bodies: a look-ahead anchor alone builds nothing now.
+func test_ground_guard_follows_the_bodies_not_the_look_ahead() -> void:
+	var spawn := _pack.spawn_transform().origin
+	_streamer.anchors = PackedVector3Array([spawn])
+	_streamer.ground_anchors = PackedVector3Array([Vector3(1.0e6, 0.0, 1.0e6)])  # off the map
+	_streamer._guard_ground()
+	assert_int(_streamer.tier_of(_coord_at(spawn))).is_equal(MapPack.Tier.NONE)
+	assert_int(int(_streamer.stats["ground_guard"])).is_equal(0)
+
+
+## Builds finish in any order; the nearest waiting chunk lands first.
+func test_ready_chunks_land_nearest_first() -> void:
+	var spawn := _pack.spawn_transform().origin
+	var here := _coord_at(spawn)
+	var far := here + Vector2i(2, 0)
+	_streamer.anchors = PackedVector3Array([spawn])
+	_streamer._ready[far] = _streamer._build_parts(far, MapPack.Tier.NEAR)
+	_streamer._ready[here] = _streamer._build_parts(here, MapPack.Tier.NEAR)
+	_streamer._add_ready()
+	assert_int(_streamer.tier_of(here)).is_equal(MapPack.Tier.NEAR)
+	assert_int(_streamer.tier_of(far)).is_equal(MapPack.Tier.NONE)
+	_streamer.flush()
+
+
+func test_coords_near_takes_the_chunks_a_circle_reaches() -> void:
+	assert_array(ChunkStreamer.coords_near(Vector3(128.0, 0.0, 128.0), 48.0)).contains_exactly([Vector2i(0, 0)])
+	assert_array(ChunkStreamer.coords_near(Vector3(10.0, 0.0, 10.0), 48.0)).contains_exactly_in_any_order(
+		[Vector2i(-1, -1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 0)])

@@ -9,6 +9,9 @@ extends Node
 ## or physics calls), then added on the main thread a few per frame, where collision is
 ## created. A NEAR chunk the players leave is downgraded in place; a chunk beyond the far
 ## radius is freed. build_now builds a ring synchronously so a spawn has ground under it.
+## Ground guard: every chunk within GROUND_GUARD_M of a player's body gets its NEAR build and its
+## collision at once, ahead of the queues, so a player never drives onto a drawn chunk that is not
+## yet solid (the falls of #443, #440, #362, #330, all in a session's first minute at speed).
 ## The chunk worker builds the permanent facade mesh from its cached layout. Relief uses a
 ## worker slot after a near chunk lands and attaches under its own distance and upload budget.
 
@@ -17,6 +20,9 @@ const NEAR_RELEASE_M := 900.0  # hysteresis: downgrade only past this
 const FAR_RADIUS_M := 6500.0
 const FAR_RELEASE_M := 7000.0
 const SPAWN_RING_M := 300.0
+## A chunk this close to a player's body is finished now (build and collision) if streaming has
+## not got to it: about two seconds at highway speed, so it rarely fires twice for one chunk.
+const GROUND_GUARD_M := 48.0
 const BUILDS_IN_FLIGHT := 3
 const ADDS_PER_FRAME := 1
 ## A streamed chunk lands in pieces: its node arrives empty, then its mesh instances a few
@@ -30,8 +36,11 @@ var world: Node3D
 var road_result: RoadMeshBuilder.Result
 ## Positions chunks are kept around (the players). Set each frame by the scene.
 var anchors: PackedVector3Array = PackedVector3Array()
+## The players' bodies (no look-ahead points): the ground guard keeps the chunks under these
+## solid. Empty: the anchors.
+var ground_anchors: PackedVector3Array = PackedVector3Array()
 var use_glb: bool = false
-var stats: Dictionary = {"built": 0, "freed": 0, "downgraded": 0, "failed": 0}
+var stats: Dictionary = {"built": 0, "freed": 0, "downgraded": 0, "failed": 0, "ground_guard": 0}
 ## Worst and smoothed main-thread costs per frame, in ms: adding a chunk node and creating
 ## collision shapes. Printed by the benchmark to tell streaming hitches from the rest.
 var profile: Dictionary = {"add_max_ms": 0.0, "add_ema_ms": 0.0, "shape_max_ms": 0.0, "shape_ema_ms": 0.0, "slow_frames": 0}
@@ -143,6 +152,46 @@ func build_now(position: Vector3, radius: float = SPAWN_RING_M) -> int:
 	return built
 
 
+## Finishes every chunk within GROUND_GUARD_M of a player's body that is not yet solid: its
+## queued collision now, or, if it has no NEAR build yet, a build now (a ready one if waiting).
+## Streaming usually gets there first; this fires only when it has fallen behind (a session's
+## first minute, at speed) and costs one frame's hitch instead of a fall. Counted in stats.
+func _guard_ground() -> void:
+	for a in (ground_anchors if not ground_anchors.is_empty() else anchors):
+		for coord in coords_near(a, GROUND_GUARD_M):
+			if not _entries.has(coord) or _failed.has(coord):
+				continue
+			var current: Dictionary = _chunks.get(coord, {})
+			if not current.is_empty() and int(current["tier"]) >= MapPack.Tier.NEAR:
+				if _finish_chunk_collision(current["node"]) > 0:
+					stats["ground_guard"] += 1
+				continue
+			var parts: Dictionary = _ready.get(coord, {})
+			_ready.erase(coord)
+			if parts.is_empty() or int(parts["tier"]) < MapPack.Tier.NEAR:
+				if not parts.is_empty():
+					parts["node"].free()
+				parts = _build_parts(coord, MapPack.Tier.NEAR)
+			if parts.is_empty():
+				_failed[coord] = true
+				continue
+			parts["immediate"] = true
+			_add_parts(coord, parts)
+			stats["ground_guard"] += 1
+
+
+## Chunks whose square comes within `radius` of `p` (xz).
+static func coords_near(p: Vector3, radius: float) -> Array[Vector2i]:
+	var s := RoadGeometry.CHUNK_SIZE_M
+	var out: Array[Vector2i] = []
+	for cx in range(floori((p.x - radius) / s), floori((p.x + radius) / s) + 1):
+		for cz in range(floori((p.z - radius) / s), floori((p.z + radius) / s) + 1):
+			var nearest := Vector2(clampf(p.x, cx * s, (cx + 1) * s), clampf(p.z, cz * s, (cz + 1) * s))
+			if nearest.distance_to(Vector2(p.x, p.z)) <= radius:
+				out.append(Vector2i(cx, cz))
+	return out
+
+
 func _process(_delta: float) -> void:
 	update()
 
@@ -153,6 +202,7 @@ func update() -> void:
 		return
 	_collect_finished()
 	var t0 := Time.get_ticks_usec()
+	_guard_ground()
 	_add_ready()
 	var t1 := Time.get_ticks_usec()
 	_create_queued_shapes()
@@ -428,7 +478,11 @@ func _collect_finished() -> void:
 
 func _add_ready() -> void:
 	var added := 0
-	for coord in _ready.keys():
+	# Nearest first: builds finish in any order, and a far backlog must not hold up the chunk a
+	# player is driving into.
+	var order: Array = _ready.keys()
+	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _distance_to_anchors(a) < _distance_to_anchors(b))
+	for coord: Vector2i in order:
 		if added >= ADDS_PER_FRAME:
 			break
 		var parts: Dictionary = _ready[coord]
@@ -504,10 +558,12 @@ func _queue_collision(parts: Dictionary) -> void:
 
 
 ## Finishes collision for a placement target without draining unrelated streaming work.
-func _finish_chunk_collision(node: Node3D) -> void:
+## Returns the number of queued pieces it attached.
+func _finish_chunk_collision(node: Node3D) -> int:
 	var body := node.get_node_or_null("collision") as StaticBody3D
 	if body == null:
-		return
+		return 0
+	var attached := 0
 	for queue: Array in [_shape_queue, _box_queue]:
 		for index: int in range(queue.size() - 1, -1, -1):
 			var item: Array = queue[index]
@@ -515,6 +571,8 @@ func _finish_chunk_collision(node: Node3D) -> void:
 				continue
 			queue.remove_at(index)
 			_attach_shape(body, item[1])
+			attached += 1
+	return attached
 
 
 static func _attach_shape(body: StaticBody3D, data: Variant) -> void:
