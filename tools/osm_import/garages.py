@@ -216,6 +216,14 @@ def _route(
                 e.ramp = _ramp(e, heading, end_y, length)
                 return
     if door:
+        # A wall at the entrance is the door's own building: keep the ramp and open the
+        # wall, like a garage facade. Only a wall further along shortens or drops it.
+        distance, bid = min(
+            (blockers.geometries[i].boundary.distance(node), building_ids[i]) for i in blocked
+        )
+        if distance <= cfg["facade_reach_m"]:
+            e.facade = bid
+            return
         clear = max(0.0, min(blocked.values()))
         length = clear - cfg["door_setback_m"]
         if clear < cfg["door_min_clear_m"]:
