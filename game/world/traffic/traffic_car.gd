@@ -81,7 +81,10 @@ func vehicle_near() -> bool:
 ## an unstoppable pusher again. `cap` bounds its speed whatever happens.
 func follow(target: Transform3D, delta: float, steer_speed: float, cap: float) -> void:
 	if freeze:
-		freeze = false
+		# Keep a real driving speed, but never one made up by a teleport (see wake()).
+		var was := linear_velocity.limit_length(steer_speed)
+		wake()
+		linear_velocity = was
 		guarded = true
 	speed_cap = cap
 	var to := target.origin - global_position
@@ -93,6 +96,33 @@ func follow(target: Transform3D, delta: float, steer_speed: float, cap: float) -
 		angle -= TAU
 	var want_spin := q.get_axis().normalized() * angle / maxf(delta, 0.001) if absf(angle) > 0.0001 else Vector3.ZERO
 	angular_velocity = angular_velocity.lerp(want_spin.limit_length(2.0), 0.25)
+
+
+## Physics steps a released body waits before it is reused: let out of the physics world and
+## straight back in at another spot in the same step, it was swept from where the server last had
+## it, through the drivable car that had just replaced it, and threw that car (#445, #376).
+const REUSE_AFTER_STEPS := 2
+var _released_at := -REUSE_AFTER_STEPS
+
+
+## Marks the body released now (it goes back to the pool).
+func mark_released() -> void:
+	_released_at = Engine.get_physics_frames()
+
+
+## True once a released body may be placed again.
+func reusable() -> bool:
+	return Engine.get_physics_frames() - _released_at >= REUSE_AFTER_STEPS
+
+
+## Frozen to dynamic, at rest. A frozen (kinematic) body's velocity is worked out from how far it
+## was moved last step, so a body just brought up from the pool at -1000 m woke at ~60 000 m/s and
+## was flung: parked cars beside a car the player took flew, and threw the car taken next (#445,
+## #376, #424).
+func wake() -> void:
+	freeze = false
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
 
 
 ## Back to frozen kinematic following (the manager snaps it to the agent next).

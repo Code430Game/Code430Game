@@ -194,6 +194,7 @@ func test_a_patrol_car_cannot_strand_the_body_pool_after_respawn() -> void:
 		return
 	assert_int(pooled.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
 	assert_bool(pooled.global_transform.is_equal_approx(stall)).is_true()
+	await get_tree().physics_frame  # a frozen body's move reaches the physics server on the next step
 	var chest := Vector3.UP * 0.8
 	var ray := PhysicsRayQueryParameters3D.create(player.global_position + chest, stall.origin + chest)
 	ray.exclude = [player.get_rid()]
@@ -251,6 +252,8 @@ func test_a_pushed_car_keeps_its_body_while_the_player_is_beside_it() -> void:
 	p.anchors = PackedVector3Array([stall.origin + Vector3(0, 0, 300)])
 	p._update_bodies()
 	assert_object(car.body).is_null()
+	for i in range(TrafficCar.REUSE_AFTER_STEPS):  # a released body rests before reuse (#445)
+		await get_tree().physics_frame
 	var rest := car.transform()
 	p.anchors = PackedVector3Array([rest.origin + rest.basis.x * 2.5])
 	p._update_bodies()
