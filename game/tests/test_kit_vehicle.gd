@@ -99,3 +99,13 @@ func test_headlights_are_at_the_front_and_tail_lights_at_the_back() -> void:
 		var mesh := KitVehicle.build(_cat.entry(id))
 		assert_float(_aabb(mesh, [2]).get_center().z).override_failure_message("%s headlights" % id).is_less(0.0)
 		assert_float(_aabb(mesh, [3]).get_center().z).override_failure_message("%s tail lights" % id).is_greater(0.0)
+
+
+func test_tail_lights_stay_below_the_roof() -> void:
+	# Braking brightens surface 3; the police car's red roof bar shared its tail lights' material
+	# and lit up with the brakes (#364).
+	for id in _kit_ids():
+		var mesh := KitVehicle.build(_cat.entry(id), false)
+		var body := _aabb(mesh, [0])
+		var tail := _aabb(mesh, [3])
+		assert_float(tail.end.y).override_failure_message("%s: tail lights reach %.2f m of a %.2f m body" % [id, tail.end.y, body.end.y]).is_less(body.end.y * 0.8)
