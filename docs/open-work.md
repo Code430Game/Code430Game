@@ -5,7 +5,7 @@ Every change below is ready to pick up: an OpenSpec change in `openspec/changes/
 `CONTRIBUTING.md` first, then the change's folder. Claim a change before starting
 (`CONTRIBUTING.md`, Claiming work).
 
-Updated 2026-10-21.
+Updated 2026-12-24.
 
 ## Ready to build
 
@@ -84,6 +84,22 @@ still checks appearance, feel and routes that the log does not capture.
 Ideas the maintainer wants on the list, with no OpenSpec change yet:
 - **Game website:** `Code430Game/Code430Game.github.io` on GitHub Pages; later a pack directory
   from the `code430-*` topics in `Code430Packs`.
+- **Real traffic lights** (maintainer, 2026-12-24): today's are a plain pole and one coloured
+  head per approach (`signal_heads.gd`). Wanted: mast arms over the roadway with separate red,
+  amber and green lenses; on larger roads one head per lane; pedestrian signals. Placed from
+  the ~1,100 junctions mapped as `traffic_signals`.
+- **Highway signs** (maintainer, 2026-12-24): overhead and roadside guide signs on the 417 and
+  its ramps (exit numbers, destinations) from OSM `destination`/`junction:ref` tags, generic
+  names only, with gantries.
+- **Street furniture** (2026-12-24): street lights every ~30 m that glow at night, post boxes,
+  fire hydrants, benches and bins. Few are mapped in OSM, so use mapped ones where they exist and
+  place the rest by a seeded rule. Kit models with LODs, inside the Deck budget.
+- **Street trees and the street surface** (maintainer, 2026-12-24): Bank Street's trees are real
+  (mapped from the city inventory) but sized like park trees. Ash is "columnar" at 10-18 m (it
+  reads as birches out of the sidewalk); lilac and crabapple aren't in the species list and
+  become 7-14 m broadleaf trees. Wanted: per-species sizes with small ornamentals, a height and
+  crown cap tied to the sidewalk's width, and a tree grate or pit at the base. Manhole covers and
+  drains in the road with the same pass. Needs a pack re-export.
 
 ## Small fixes (no proposal needed, open a `fix/` PR)
 
