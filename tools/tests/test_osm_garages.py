@@ -10,7 +10,7 @@ from osm_import.cluster import cluster_junctions
 from osm_import.config import load_config
 from osm_import.elevation import FlatSource, apply_elevation
 from osm_import.filter import filter_ways
-from osm_import.garages import Garage, _direction_in, build_garages
+from osm_import.garages import DEFAULTS, Garage, _direction_in, build_garages
 from osm_import.graph import build_graph
 from osm_import.projection import Projector
 from tests.osm_helpers import BBOX, make_data
@@ -198,9 +198,55 @@ def test_blocked_door_ramp_stops_before_the_wall(distance: float, length: float,
     assert corridor.distance(Polygon(wall.rings[0])) == pytest.approx(0.5, abs=0.01)
 
 
-def test_door_ramp_is_dropped_when_the_wall_is_too_close(caplog: pytest.LogCaptureFixture):
-    garages, _ = _blocked_door(2.0)
-    assert garages == []
+def test_door_ramp_opens_the_wall_of_the_building_at_its_entrance():
+    garages, wall = _blocked_door(2.0)
+    ramp = garages[0].entrances[0]
+    a, b = ramp.ramp
+    assert ramp.facade == wall.id
+    assert math.dist(a[::2], b[::2]) == pytest.approx(DEFAULTS["door_ramp_m"], abs=0.01)
+    assert a[1] - b[1] == pytest.approx(DEFAULTS["door_drop_m"], abs=0.01)
+
+
+def test_door_ramp_opening_its_wall_still_stops_before_a_building_behind():
+    entrance = _ids(make_data([STREET, DRIVE_A]))[2]
+    tags = {entrance: {"amenity": "parking_entrance", "access": "private"}}
+    data, g, proj = _setup([STREET, DRIVE_A], tags)
+    nid = next(nid for nid, n in g.nodes.items() if entrance in n.osm_node_ids)
+    x, _, z = g.nodes[nid].position
+    heading = _direction_in(g, nid)
+    assert heading is not None
+    ux, uz = heading
+
+    def slab(osm: str, near: float, far: float) -> Building:
+        # Wide enough across the drive that every permitted turn meets it.
+        b = _building(osm, osm, -50, near, 50, far)
+        b.rings = [
+            [
+                (x + ux * along - uz * across, z + uz * along + ux * across)
+                for across, along in [(-60, near), (60, near), (60, far), (-60, far)]
+            ]
+        ]
+        return b
+
+    wall = slab("w9.0", 1.0, 4.0)  # the door's own building, 1 m in
+    behind = slab("w10.0", 6.0, 20.0)  # another building across the ramp 6 m in
+    garages = build_garages(data, g, proj, BuildingsResult([wall, behind]), [], Flat())
+    ramp = garages[0].entrances[0]
+    a, b = ramp.ramp
+    assert ramp.facade == wall.id
+    assert math.dist(a[::2], b[::2]) == pytest.approx(5.5, abs=0.01)
+
+
+def test_door_ramp_is_dropped_when_its_entrance_is_deep_inside_a_building(
+    caplog: pytest.LogCaptureFixture,
+):
+    entrance = _ids(make_data([STREET, DRIVE_A]))[2]
+    tags = {entrance: {"amenity": "parking_entrance", "access": "private"}}
+    data, g, proj = _setup([STREET, DRIVE_A], tags)
+    nid = next(nid for nid, n in g.nodes.items() if entrance in n.osm_node_ids)
+    x, _, z = g.nodes[nid].position
+    hall = _building("w9.0", "Hall", x - 20, z - 20, x + 20, z + 20)
+    assert build_garages(data, g, proj, BuildingsResult([hall]), [], Flat()) == []
     assert "dropped door ramp" in caplog.text
 
 
