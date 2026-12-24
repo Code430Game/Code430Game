@@ -255,6 +255,15 @@ func _exercise_map_and_catches(at: Vector3) -> void:
 	overview.legend.go_to()  # refused while wanted
 	police.busted.emit()
 	overview.legend.go_to()  # accepted after clearing the chase
+	# A fall out of the world (the safety net puts the player back), and a fire action left
+	# pressed with no button held (released and logged).
+	var under := player.global_position
+	var ground := (_bed.get("_pack") as MapPack).ground_height(under.x, under.z)
+	player.global_position = Vector3(under.x, ground - 40.0, under.z)
+	_bed.call("_catch_fallen_player")
+	assert_float(player.global_position.y).is_greater(ground - 5.0)
+	Input.action_press("fire")
+	assert_bool((_bed.get("_shooter") as Shooter).fire_held()).is_false()
 	_exercise_net_events(player, police)
 	player.health = player.max_health * player.config.low_health_fraction
 	var attacker: Vector3 = player.global_position - player.aim_transform().basis.z * 5.0

@@ -30,6 +30,8 @@
   "radio_station": {"fields": {"station": "id", "vehicle": "id"}},
   "legend_place_picked": {"fields": {"kind": "id", "id": "id"}},
   "go_to": {"fields": {"kind": "id", "id": "id"}},
+  "fell_out": {"fields": {"driving": "bool"}},
+  "fire_stuck": {"fields": {}},
   "pack_toggled": {"fields": {"id": "id", "kind": "id", "enabled": "bool"}},
   "tester_weather_picked": {"fields": {"kind": "id"}},
   "tester_hour_picked": {"fields": {"hour": "number", "auto": "bool"}},
