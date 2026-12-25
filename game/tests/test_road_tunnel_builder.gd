@@ -114,3 +114,62 @@ func test_a_bend_inside_a_cut_leaves_no_terrain_in_the_passage() -> void:
 	# Every tunnel hole is near-only: the far terrain LODs keep the ground.
 	for h: Dictionary in holes:
 		assert_bool(h.get("near_only", false)).is_true()
+
+
+## update-tunnel-looks: full headroom gives an arch, highest over the road's centre, that
+## still clears a vehicle over every lane.
+func test_a_deep_tunnel_has_an_arched_ceiling() -> void:
+	var faces := _faces({"t": _deep()})
+	var crown := _hit(faces, Vector3(0, 50.1, -20), Vector3(0, 70, -20))
+	assert_float(crown).is_equal_approx(RoadTunnelBuilder.HEADROOM_M - 0.1, 0.01)
+	var x := -3.5
+	while x <= 3.5:
+		var up := _hit(faces, Vector3(x, 50.1, -20), Vector3(x, 70, -20))
+		assert_float(up).is_greater_equal(RoadTunnelBuilder.SPRING_M - 0.1)
+		assert_float(up).is_less_equal(crown + 0.001)
+		x += 0.5
+	# Near the wall the arch is lower than the crown: across at 4.5 m up, it is hit before the wall.
+	assert_float(_hit(faces, Vector3(0, 54.5, -20), Vector3(20, 54.5, -20))).is_less(3.5 + RoadTunnelBuilder.WALL_IN_M - 0.5)
+
+
+func test_a_shallow_stretch_keeps_a_flat_ceiling() -> void:
+	var faces := _faces({"t": _edge([53.5, 53.5, 53.5])})
+	assert_float(_hit(faces, Vector3(0, 50.1, -20), Vector3(0, 70, -20))).is_equal_approx(3.4, 0.01)
+	assert_float(_hit(faces, Vector3(3.0, 50.1, -20), Vector3(3.0, 70, -20))).is_equal_approx(3.4, 0.01)
+
+
+func test_no_gap_where_an_arch_meets_a_flat_ceiling() -> void:
+	# Arched from z 0 to -20, flat from -20 (full headroom) to -40 (cover 3.5 m).
+	var e := _edge([62.0, 62.0, 53.5])
+	e.cut = [false, false]
+	var faces := _faces({"t": e})
+	assert_bool(RoadTunnelBuilder.is_arched(e, 0)).is_true()
+	assert_bool(RoadTunnelBuilder.is_arched(e, 1)).is_false()
+	# Under the flat ceiling near the joint, above the arch's haunch: the fill closes it.
+	assert_float(_hit(faces, Vector3(3.0, 54.3, -25), Vector3(3.0, 54.3, -10))).is_equal_approx(5.0, 0.01)
+
+
+func test_a_portal_has_a_trim_ring_and_wing_walls() -> void:
+	var faces := _faces({"t": _deep()})
+	# The trim stands proud of the portal face, beside the opening.
+	var beside := 3.5 + RoadTunnelBuilder.WALL_IN_M + RoadTunnelBuilder.TRIM_W * 0.5
+	assert_float(_hit(faces, Vector3(beside, 52, 5), Vector3(beside, 52, -5))).is_equal_approx(5.0 - RoadTunnelBuilder.TRIM_PROUD, 0.01)
+	# A wing wall flares out from the outer face: at 3 m out of the portal it is tan(flare) * 3 further out.
+	var outer := 3.5 + RoadTunnelBuilder.HOLE_HALF_M
+	var at := outer + tan(deg_to_rad(RoadTunnelBuilder.WING_FLARE_DEG)) * 3.0
+	assert_float(_hit(faces, Vector3(0, 51, 3), Vector3(20, 51, 3))).is_equal_approx(at, 0.01)
+	assert_float(_hit(faces, Vector3(0, 51, 3), Vector3(-20, 51, 3))).is_equal_approx(at, 0.01)
+	# The road in stays clear.
+	assert_float(_hit(faces, Vector3(0, 51, 10), Vector3(0, 51, -50))).is_equal(INF)
+
+
+func test_lights_run_along_the_ceiling() -> void:
+	var lights := RoadTunnelBuilder.lights_by_chunk({"t": _deep()})
+	var verts := PackedVector3Array()
+	for tri: RoadMeshBuilder.ChunkTriangles in lights.values():
+		verts.append_array(tri.vertices)
+	# One panel every LIGHT_EVERY_M along 40 m (from half a spacing in): 7, of 4 triangles each.
+	assert_int(verts.size()).is_equal(7 * 12)
+	for v in verts:
+		assert_float(v.y).is_equal_approx(50.0 + RoadTunnelBuilder.HEADROOM_M - RoadTunnelBuilder.LIGHT_DROP_M, 0.001)
+		assert_float(absf(v.x)).is_less_equal(RoadTunnelBuilder.LIGHT_HALF_W + 0.001)
