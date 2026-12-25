@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 const PACK_ID := "code430.ottawa-centretown"
 const TUNNEL := "w39674788.0"
 const PAST_PORTAL_M := 6.0
+const VOID_DEPTH_M := 20.0  # a first hit this far under the road is a hole, not the hillside
 
 
 func _faces(pack: MapPack, coords: Dictionary) -> PackedVector3Array:
@@ -58,3 +59,45 @@ func test_the_wellington_service_tunnel_is_a_clear_passage() -> void:
 	var sky := Vector3(pl[mid].x, e.top[mid] + 30.0, pl[mid].z)
 	var first := sky.y - _hit(faces, sky, Vector3(pl[mid].x, pl[mid].y - 1.0, pl[mid].z))
 	assert_float(first).is_greater(RoadTunnelBuilder.ceiling(pl[mid].y, e.top[mid]) + 0.1)
+
+
+## Deck, 2026-12-25: on foot beside the south portal the player fell out of the world. The
+## tunnel's terrain holes took whole 4 m cells, up to half a cell past the cut strip, and past a
+## portal nothing covered that. Around both portals, straight down, there is always something to
+## land on.
+func test_there_is_something_under_every_spot_around_the_portals() -> void:
+	var pack := SharedPacks.get_pack(PACK_ID)
+	var e: RoadGraph.RoadEdge = pack.graph.edges.get(TUNNEL)
+	var pl := e.polyline
+	var ends := [pl[0], pl[pl.size() - 1]]
+	var coords := {}
+	for p: Vector3 in ends:
+		for dx: float in [-30.0, 0.0, 30.0]:
+			for dz: float in [-30.0, 0.0, 30.0]:
+				coords[RoadGeometry.chunk_of(p + Vector3(dx, 0.0, dz))] = true
+	var root: Node3D = auto_free(Node3D.new())
+	add_child(root)
+	for entry: Dictionary in pack.terrain_index["chunks"]:
+		var coord := Vector2i(entry["cx"], entry["cz"])
+		if coords.has(coord):
+			var parts := pack.build_chunk_meshes(coord, pack.terrain_heights(entry), pack.road_meshes, MapPack.Tier.NEAR)
+			MapPack.attach_collision(parts)
+			root.add_child(parts["node"])
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := root.get_world_3d().direct_space_state
+	var holes: Array = []
+	for c: Vector3 in ends:
+		var x := -20.0
+		while x <= 20.0:
+			var z := -20.0
+			while z <= 20.0:
+				var q := PhysicsRayQueryParameters3D.create(Vector3(c.x + x, c.y + 60.0, c.z + z), Vector3(c.x + x, c.y - 60.0, c.z + z))
+				var hit := space.intersect_ray(q)
+				# Something to land on within reach (a fall to nothing is how the player was lost; the
+				# hillside does fall away below the road toward the river, which is ground, not a hole).
+				if hit.is_empty() or (hit["position"] as Vector3).y < c.y - VOID_DEPTH_M:
+					holes.append(Vector2(c.x + x, c.z + z))
+				z += 0.5
+			x += 0.5
+	assert_array(holes).override_failure_message("%d spots have nothing under them, e.g. %s" % [holes.size(), holes.slice(0, 5)]).is_empty()
