@@ -33,6 +33,7 @@ const DEFAULTS := {
 	"shadow_fade_to_m": 160.0,
 	"shadow_night_off": 0.5,
 	"shadow_ray_m": 300.0,
+	"beam_stop_slack_m": 1.5,  # the beam meets something solid at least this far short of its aim: stopped there (#387)
 }
 
 var target: Node3D
@@ -240,17 +241,26 @@ func _clear_line(t: Vector3) -> bool:
 
 
 func _update_light() -> void:
-	_light.visible = night > 0.3 and state in [State.CHASE, State.SEARCH] and target != null
-	_beam.visible = _light.visible
-	if _lamp_material.emission_enabled != _light.visible:
-		_lamp_material.emission_enabled = _light.visible
-	if _light.visible:
+	var active := night > 0.3 and state in [State.CHASE, State.SEARCH] and target != null
+	_beam.visible = active
+	if _lamp_material.emission_enabled != active:
+		_lamp_material.emission_enabled = active
+	_light.visible = false
+	if active:
 		# On them while it has them; sweeping the ground where they were while it searches.
 		var t := target.global_position if _sees else last_seen + Vector3(sin(_strobe_t * 0.7) * 25.0, 0.0, cos(_strobe_t * 0.9) * 25.0)
+		# The beam stops at the first solid thing on its way (a tunnel or garage roof, a deck):
+		# it lit the road under a tunnel's roof through the roof (#387).
+		var stop := beam_stop(_searchlight.global_position, t)
+		var blocked := stop.distance_to(t) > tun("beam_stop_slack_m")
+		t = stop
 		_searchlight.look_at(t, Vector3.UP)
+		# Without shadows (the deck preset) the spotlight would light what lies past the roof too:
+		# then only the beam shows, ending on the roof.
+		_light.visible = not blocked or _light.shadow_enabled
 		# A faint cone down to the player: no fog on the deck preset to show the beam itself.
 		var from := _light.global_position
-		var length := from.distance_to(t)
+		var length := maxf(from.distance_to(t), 0.1)
 		var up := (from - t).normalized()  # the cylinder's narrow top sits at the lamp
 		var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
 		_beam.global_transform = Transform3D(Basis(side, up, side.cross(up)), (from + t) * 0.5)
@@ -260,6 +270,31 @@ func _update_light() -> void:
 	var on := fmod(_strobe_t * 2.0, 1.0) < 0.15
 	for i in range(_strobes.size()):
 		_strobes[i].visible = on if i < 2 else true
+
+
+## Where a beam from `from` towards `to` first meets something solid (a static body: ground,
+## roof, deck, building), or `to` when nothing is in the way. Cars and people are passed through.
+func beam_stop(from: Vector3, to: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return to
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	var exclude: Array[RID] = []
+	for i in range(4):
+		q.exclude = exclude
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return to
+		if hit["collider"] is StaticBody3D:
+			return hit["position"]
+		exclude.append(hit["rid"])
+	return to
+
+
+## The searchlight casts shadows where the preset allows it (`searchlight_shadows`).
+func _on_preset_applied(preset_name: String, _preset: Dictionary) -> void:
+	var preset: Dictionary = Settings.presets.get(preset_name, {})
+	_light.shadow_enabled = bool(preset.get("searchlight_shadows", false))
 
 
 func _build() -> void:
@@ -343,6 +378,8 @@ func _build() -> void:
 	_light.light_color = Color(1.0, 0.98, 0.9)
 	_light.visible = false
 	_searchlight.add_child(_light)
+	_on_preset_applied(Settings.current_preset_name, {})
+	Settings.preset_applied.connect(_on_preset_applied)
 
 	## The housing and lens turn with the spotlight, with the beam starting at the lens.
 	var housing := _searchlight_disk(0.36, 0.22, 0.15)
