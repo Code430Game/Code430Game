@@ -11,6 +11,6 @@
 - [x] 2.4 gdUnit: the builder on a synthetic edge (headroom, walls, headwall, collision); on the real Centretown pack the service tunnel `w39674788` has a clear driving line through it (geometry survey) and no terrain over the road
 
 ## 3. Data and checks
-- [ ] 3.1 Re-export Centretown, Glebe, Hintonburg with the October OSM cache; release and lock
-- [ ] 3.2 `scripts/ci-local.sh` passes
+- [x] 3.1 Re-export Centretown, Glebe, Hintonburg with the October OSM cache; release and lock
+- [x] 3.2 `scripts/ci-local.sh` passes
 - [ ] 3.3 Deck: drive through the Wellington service tunnel; screenshots in the PR
