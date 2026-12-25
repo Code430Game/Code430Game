@@ -660,11 +660,13 @@ func try_exit_vehicle(through_door: bool = false) -> bool:
 			return false
 	elif vehicle.linear_velocity.length() > config.exit_max_speed_mps:
 		return false
-	var spot := exit_position(vehicle)
-	if spot == Vector3.INF:
-		return false
+	var exit := exit_spot(vehicle)
+	if exit.is_empty():
+		return false  # a wall or a car hard against both sides: nowhere to stand
+	var spot: Vector3 = exit["at"]
 	var car := vehicle
-	var door := _driver_door(car) if through_door and upright_for_door(car.global_basis) else null
+	# The door move is the driver's door: out the other side, the player is simply beside the car.
+	var door := _driver_door(car) if through_door and bool(exit["driver_side"]) and upright_for_door(car.global_basis) else null
 	if door == null:
 		global_position = spot
 		exit_vehicle()
@@ -766,16 +768,50 @@ func exit_vehicle() -> void:
 	exited_vehicle.emit(car)
 
 
-## Ground position beside the driver's door (left side, -X in the car's frame), or INF when blocked.
+## Ground position to get out at beside `car`, or INF when there is none (exit_spot).
+func exit_position(car: Node3D) -> Vector3:
+	return exit_spot(car).get("at", Vector3.INF)
+
+
+## Where to get out of `car`: {"at": ground position, "driver_side": bool}, or empty when both
+## sides are shut. The driver's side (left, -X in the car's frame) first, the passenger's after.
 ## The side is taken level: on a car lying on its side the car's left points up or down, which put
 ## the spot under the car and dropped the player through it, so then the roof's side is used.
-func exit_position(car: Node3D) -> Vector3:
-	var side := car.global_position + exit_direction(car.global_basis) * config.exit_side_offset_m
-	var from := side + Vector3.UP * config.exit_probe_up_m
-	var to := side - Vector3.UP * config.exit_probe_down_m
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = [car.get_rid(), get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+## A side counts only with no wall between the seat and the spot and room to stand there: parked
+## hard against a building, the spot beside the door was inside it, and the player got out
+## through the wall (#360).
+func exit_spot(car: Node3D) -> Dictionary:
+	var out := exit_direction(car.global_basis)
+	for dir: Vector3 in [out, -out]:
+		var at := _exit_at(car, dir)
+		if at != Vector3.INF:
+			return {"at": at, "driver_side": dir == out}
+	return {}
+
+
+## The ground `exit_side_offset_m` out from `car` along level `dir`, or INF when a wall stands
+## between, there is no ground, or the body doesn't fit there.
+func _exit_at(car: Node3D, dir: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var exclude: Array[RID] = [car.get_rid(), get_rid()]
+	var lift := Vector3.UP * config.exit_clear_height_m
+	var side := car.global_position + dir * config.exit_side_offset_m
+	var across := PhysicsRayQueryParameters3D.create(car.global_position + lift, side + lift, collision_mask)
+	across.exclude = exclude
+	if not space.intersect_ray(across).is_empty():
+		return Vector3.INF
+	var query := PhysicsRayQueryParameters3D.create(side + Vector3.UP * config.exit_probe_up_m, side - Vector3.UP * config.exit_probe_down_m)
+	query.exclude = exclude
+	var hit := space.intersect_ray(query)
 	if hit.is_empty():
 		return Vector3.INF
-	return hit["position"] + Vector3.UP * 0.05
+	var at: Vector3 = hit["position"] + Vector3.UP * 0.05
+	if _shape != null and _shape.shape != null:
+		var room := PhysicsShapeQueryParameters3D.new()
+		room.shape = _shape.shape
+		room.transform = Transform3D(Basis(), at + Vector3.UP * config.exit_room_lift_m + _shape.position)
+		room.collision_mask = collision_mask
+		room.exclude = exclude
+		if not space.intersect_shape(room, 1).is_empty():
+			return Vector3.INF
+	return at
