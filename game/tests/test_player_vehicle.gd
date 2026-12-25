@@ -370,3 +370,53 @@ func test_a_respawn_stands_a_tilted_player_upright() -> void:
 	player.reset_facing()
 	assert_float(player.global_basis.y.angle_to(Vector3.UP)).is_less(0.001)
 	assert_float(player.global_rotation.y).is_equal_approx(heading, 0.001)
+
+
+func _wall(x: float) -> void:
+	var wall: StaticBody3D = auto_free(StaticBody3D.new())
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.4, 4.0, 12.0)
+	cs.shape = box
+	wall.add_child(cs)
+	add_child(wall)
+	wall.global_position = Vector3(x, 2.0, 0.0)
+
+
+## #360: parked hard against a building on the driver's side, the player got out through its
+## wall (the spot beside the door was inside the building). Now they get out the other side.
+func test_a_wall_on_the_drivers_side_sends_the_player_out_the_other_side() -> void:
+	_floor(Vector3(60, 1, 60))
+	_wall(-1.3)
+	var car := _car("sedan", Vector3(0, 0.6, 0))
+	car.freeze = true
+	var player: Player = auto_free(preload("res://actors/player/player.tscn").instantiate())
+	add_child(player)
+	player.global_position = Vector3(4.0, 0.05, 0.0)
+	for k in range(10):
+		await get_tree().physics_frame
+	player.enter_vehicle(car)
+	var spot := player.exit_spot(car)
+	assert_bool(spot.is_empty()).is_false()
+	assert_bool(spot["driver_side"]).is_false()
+	assert_bool(player.try_exit_vehicle(true)).is_true()
+	assert_bool(player.in_car_move()).override_failure_message("no driver's door move out the passenger side").is_false()
+	assert_float(player.global_position.x).override_failure_message("out at x %.2f, beyond the wall at -1.3" % player.global_position.x).is_greater(1.0)
+
+
+## Walled in on both sides (or a wall too close to stand by): the player stays in the car.
+func test_walls_on_both_sides_keep_the_player_in_the_car() -> void:
+	_floor(Vector3(60, 1, 60))
+	_wall(-1.3)
+	_wall(1.3)
+	var car := _car("sedan", Vector3(0, 0.6, 0))
+	car.freeze = true
+	var player: Player = auto_free(preload("res://actors/player/player.tscn").instantiate())
+	add_child(player)
+	player.global_position = Vector3(0.0, 0.05, 6.0)
+	for k in range(10):
+		await get_tree().physics_frame
+	player.enter_vehicle(car)
+	assert_bool(player.exit_spot(car).is_empty()).is_true()
+	assert_bool(player.try_exit_vehicle(true)).is_false()
+	assert_bool(player.is_driving()).is_true()

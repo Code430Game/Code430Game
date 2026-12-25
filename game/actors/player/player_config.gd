@@ -50,6 +50,11 @@ extends Resource
 @export var exit_side_offset_m: float = 1.6
 @export var exit_probe_up_m: float = 1.0
 @export var exit_probe_down_m: float = 4.0
+## The line from the seat out to an exit spot runs this far over the car's origin: a wall on it
+## means that side is shut (#360).
+@export var exit_clear_height_m: float = 0.5
+## The standing body is tried at an exit spot lifted this far off the ground.
+@export var exit_room_lift_m: float = 0.1
 
 
 ## Upward velocity that reaches jump_height_m under the given gravity.
