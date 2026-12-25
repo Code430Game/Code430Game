@@ -302,6 +302,9 @@ func test_all_map_ui_is_one_column_on_the_right() -> void:
 	assert_bool(screen.grow(-15.0).encloses(col_rect)).override_failure_message("column %s outside %s" % [col_rect, screen]).is_true()
 	assert_float(col_rect.position.x).is_greater(screen.size.x * 0.5)  # on the right
 	assert_bool(map.has_node("View/Header")).is_false()  # no strip across the top any more
+	# The forecast is in the title bar, not floating in the map's corner (#305).
+	assert_object(map.strip.get_parent()).is_same(map.get_node("View/Column/TitleBar"))
+	assert_bool(col_rect.encloses(map.strip.get_global_rect())).is_true()
 	assert_object(map.legend.get_parent()).is_same(column)
 	var legend_rect := map.legend.get_global_rect()
 	assert_float(legend_rect.end.y).is_less_equal(footer.get_global_rect().position.y)
