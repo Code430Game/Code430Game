@@ -225,9 +225,12 @@ static func holes_by_chunk(edges: Dictionary, out: Dictionary = {}) -> Dictionar
 	return out
 
 
-## Adds a near-only hole strip a-b, `half` either side, to every chunk it touches.
+## Adds a near-only hole strip a-b, `half` either side, clipped exactly, to every chunk it touches.
 static func _add_hole(out: Dictionary, a: Vector2, b: Vector2, half: float) -> void:
-	var hole := {"a": a, "b": b, "half": half, "near_only": true}
+	# Clipped to the strip exactly: a whole-cell hole took every 4 m cell whose centre was inside,
+	# up to half a cell past the strip's ends, where nothing covers the gap (past a portal, past
+	# the end of a cut stretch), and a player fell through.
+	var hole := {"a": a, "b": b, "half": half, "near_only": true, "clip": true}
 	var lo := RoadGeometry.chunk_of(Vector3(minf(a.x, b.x) - half, 0.0, minf(a.y, b.y) - half))
 	var hi := RoadGeometry.chunk_of(Vector3(maxf(a.x, b.x) + half, 0.0, maxf(a.y, b.y) + half))
 	for cx in range(lo.x, hi.x + 1):
