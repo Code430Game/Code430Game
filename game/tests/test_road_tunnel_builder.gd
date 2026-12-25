@@ -173,3 +173,32 @@ func test_lights_run_along_the_ceiling() -> void:
 	for v in verts:
 		assert_float(v.y).is_equal_approx(50.0 + RoadTunnelBuilder.HEADROOM_M - RoadTunnelBuilder.LIGHT_DROP_M, 0.001)
 		assert_float(absf(v.x)).is_less_equal(RoadTunnelBuilder.LIGHT_HALF_W + 0.001)
+
+
+func _light_verts(e: RoadGraph.RoadEdge) -> PackedVector3Array:
+	var verts := PackedVector3Array()
+	for tri: RoadMeshBuilder.ChunkTriangles in RoadTunnelBuilder.lights_by_chunk({"t": e}).values():
+		verts.append_array(tri.vertices)
+	return verts
+
+
+func test_lights_stay_inside_a_short_tunnel() -> void:
+	# 15 m: panels at 3 and 9 m; one at 15 m would hang out of the portal.
+	var e := _edge([62.0, 62.0])
+	e.polyline = PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -15)])
+	var verts := _light_verts(e)
+	assert_int(verts.size()).is_equal(2 * 12)
+	for v in verts:
+		assert_float(v.z).is_between(-15.0, 0.0)
+
+
+func test_lights_follow_a_graded_ceiling() -> void:
+	# 10% grade: every panel corner stays under the ceiling there.
+	var e := _edge([62.0, 60.0, 58.0])
+	e.polyline = PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 48, -20), Vector3(0, 46, -40)])
+	var verts := _light_verts(e)
+	assert_int(verts.size()).is_greater(0)
+	for v in verts:
+		var road_y := 50.0 + v.z * 0.1
+		assert_float(v.y).is_less(RoadTunnelBuilder.ceiling(road_y, 99.0))
+		assert_float(v.y).is_greater(RoadTunnelBuilder.ceiling(road_y, 99.0) - 2.0 * RoadTunnelBuilder.LIGHT_DROP_M)

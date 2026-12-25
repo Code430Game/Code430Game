@@ -119,36 +119,45 @@ static func build(edges: Dictionary, buckets: Dictionary = {}) -> Dictionary:
 
 
 ## chunk -> RoadMeshBuilder.ChunkTriangles: lit panels along the ceiling of every tunnel road
-## edge, one every LIGHT_EVERY_M (no collision; drawn with the garage lights' material).
+## edge, one every LIGHT_EVERY_M, each wholly inside the edge and tilted with the ceiling
+## (no collision; drawn with the garage lights' material).
 static func lights_by_chunk(edges: Dictionary, out: Dictionary = {}) -> Dictionary:
 	for e: RoadGraph.RoadEdge in _tunnels(edges):
-		var pl := e.polyline
-		var along := 0.0
-		var next := LIGHT_EVERY_M * 0.5
-		for i in range(pl.size() - 1):
-			var a := pl[i]
-			var b := pl[i + 1]
-			var d := Vector3(b.x - a.x, 0.0, b.z - a.z)
-			var seg := d.length()
-			if seg < 0.001:
-				continue
-			var dir := d / seg
-			var across := Vector3(-dir.z, 0.0, dir.x)
-			var ca := ceiling(a.y, e.top[i]) - LIGHT_DROP_M
-			var cb := ceiling(b.y, e.top[i + 1]) - LIGHT_DROP_M
-			while next <= along + seg:
-				var t := (next - along) / seg
-				var at := a.lerp(b, t)
-				at.y = lerpf(ca, cb, t)
-				var half := dir * LIGHT_LEN_M * 0.5
-				var w := across * LIGHT_HALF_W
-				var chunk := RoadGeometry.chunk_of(at)
-				if not out.has(chunk):
-					out[chunk] = RoadMeshBuilder.ChunkTriangles.new()
-				UnderpassBuilder._both(out[chunk], at - half - w, at - half + w, at + half - w, at + half + w, Color.WHITE)
-				next += LIGHT_EVERY_M
-			along += seg
+		var total := 0.0
+		for i in range(e.polyline.size() - 1):
+			total += _flat(e.polyline[i + 1] - e.polyline[i]).length()
+		var half := LIGHT_LEN_M * 0.5
+		var d := LIGHT_EVERY_M * 0.5
+		while d + half <= total:
+			var a := _under_ceiling(e, d - half)
+			var b := _under_ceiling(e, d + half)
+			var across := _flat(b - a).normalized().cross(Vector3.UP) * LIGHT_HALF_W
+			var chunk := RoadGeometry.chunk_of(a.lerp(b, 0.5))
+			if not out.has(chunk):
+				out[chunk] = RoadMeshBuilder.ChunkTriangles.new()
+			UnderpassBuilder._both(out[chunk], a - across, a + across, b - across, b + across, Color.WHITE)
+			d += LIGHT_EVERY_M
 	return out
+
+
+## The point over the road's centre `dist` metres along tunnel edge `e` (measured flat),
+## LIGHT_DROP_M under its ceiling.
+static func _under_ceiling(e: RoadGraph.RoadEdge, dist: float) -> Vector3:
+	var pl := e.polyline
+	var along := 0.0
+	for i in range(pl.size() - 1):
+		var seg := _flat(pl[i + 1] - pl[i]).length()
+		if dist <= along + seg or i == pl.size() - 2:
+			var t := clampf((dist - along) / maxf(seg, 0.001), 0.0, 1.0)
+			var at := pl[i].lerp(pl[i + 1], t)
+			at.y = lerpf(ceiling(pl[i].y, e.top[i]), ceiling(pl[i + 1].y, e.top[i + 1]), t) - LIGHT_DROP_M
+			return at
+		along += seg
+	return pl[pl.size() - 1]
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
 
 
 ## Whether segment `i` of tunnel edge `e` has full headroom over both ends, so its ceiling is

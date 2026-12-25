@@ -107,6 +107,32 @@ func test_glb_round_trip_keeps_meshes() -> void:
 	DirAccess.remove_absolute(path)
 
 
+## update-tunnel-looks: a chunk with a road tunnel keeps its passage (with collision and the
+## underpass material) and its lights (with the light material) through the cache.
+func test_glb_round_trip_keeps_tunnels() -> void:
+	assert_bool(_pack.tunnel_light_chunks.is_empty()).is_false()
+	var coord: Vector2i = _pack.tunnel_light_chunks.keys()[0]
+	var entry: Dictionary = {}
+	for e in _pack.terrain_index["chunks"]:
+		if int(e["cx"]) == coord.x and int(e["cz"]) == coord.y:
+			entry = e
+	assert_bool(entry.is_empty()).is_false()
+	var road_result := RoadMeshBuilder.build(_pack.graph, _pack.junctions)
+	var chunk: Node3D = auto_free(_pack.build_chunk(coord, _pack.terrain_heights(entry), road_result, false))
+	var path := ProjectSettings.globalize_path("user://test_tunnel_chunk_%d.glb" % Time.get_ticks_usec())
+	assert_int(GlbChunks.export_chunk(chunk, path)).is_equal(OK)
+	var parts := GlbChunks.import_chunk_parts(path, _pack.materials(), MapPack.Tier.NEAR)
+	var back: Node3D = auto_free(parts["node"])
+	var lights: MeshInstance3D = back.get_node_or_null("tunnel_lights")
+	assert_object(lights).is_not_null()
+	assert_object(lights.material_override).is_same(_pack.garage_light_material)
+	var passage: MeshInstance3D = back.get_node_or_null("underpasses_lod0")
+	assert_object(passage).is_not_null()
+	assert_object(passage.material_override).is_same(_pack.underpass_material)
+	assert_bool((parts["collision_meshes"] as Array).has(passage.mesh)).is_true()
+	DirAccess.remove_absolute(path)
+
+
 static func _triangles(m: Mesh) -> int:
 	var n: int = m.surface_get_array_index_len(0)
 	return (n if n > 0 else m.surface_get_array_len(0)) / 3

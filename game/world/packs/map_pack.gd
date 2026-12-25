@@ -1428,6 +1428,7 @@ func materials() -> Dictionary:
 		"road": road_material, "terrain": terrain_material, "water": water_material,
 		"marking": marking_material, "building": building_material, "sidewalk": sidewalk_material,
 		"barrier": barrier_material, "garage": garage_material, "garage_light": garage_light_material,
+		"underpass": underpass_material,
 	}
 
 

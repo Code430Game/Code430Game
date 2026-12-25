@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 29  # house cut caps at the real eave, porch rear posts, hedge gap at the frontage
+const GENERATOR_VERSION := 30  # arched road tunnels, portal facades and tunnel lights
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts
@@ -141,14 +141,16 @@ static func import_chunk_parts(path: String, materials: Dictionary, tier: int) -
 				mi.material_override = materials.get("sidewalk") if materials.get("sidewalk") != null else SidewalkBuilder.material()
 			elif role == "garages_lod0":
 				mi.material_override = materials.get("garage") if materials.get("garage") != null else GarageBuilder.material()
-			elif role == "garage_lights":
+			elif role == "garage_lights" or role == "tunnel_lights":
 				mi.material_override = materials.get("garage_light") if materials.get("garage_light") != null else GarageBuilder.light_material()
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif role == "underpasses_lod0":
+				mi.material_override = materials.get("underpass") if materials.get("underpass") != null else UnderpassBuilder.material()
 			elif role == "barriers_lod0" or role.begins_with("yards"):
 				mi.material_override = materials.get("barrier") if materials.get("barrier") != null else BarrierBuilder.material()
 			else:
 				mi.material_override = materials.get("terrain") if role.begins_with("terrain") else materials.get("road")
-			if near and role in ["roads_lod0", "junctions_lod0", "terrain_lod0", "buildings_lod0", "sidewalks_lod0", "barriers_lod0", "yards_props_lod0", "garages_lod0"]:  # LOD0 terrain: see MapPack.build_chunk_meshes (#27)
+			if near and role in ["roads_lod0", "junctions_lod0", "terrain_lod0", "buildings_lod0", "sidewalks_lod0", "barriers_lod0", "yards_props_lod0", "garages_lod0", "underpasses_lod0"]:  # LOD0 terrain: see MapPack.build_chunk_meshes (#27)
 				if role == "terrain_lod0":
 					collision_meshes.append_array(MapPack.split_for_collision(mi.mesh, 4))
 				else:
@@ -183,7 +185,7 @@ static func _ranges_for(role: String) -> Vector2:
 			return Vector2(0.0, MapPack.TERRAIN_LOD2_END_M)
 		"markings_lod0":
 			return Vector2(0.0, 350.0)
-		"sidewalks_lod0":
+		"sidewalks_lod0", "underpasses_lod0", "tunnel_lights":
 			return Vector2(0.0, SidewalkBuilder.VISIBLE_TO_M)
 		"barriers_lod0":
 			return Vector2(0.0, MapPack.ROAD_LOD0_END_M)
