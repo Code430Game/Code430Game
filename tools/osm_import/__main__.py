@@ -20,7 +20,7 @@ from osm_import.bridges import bridges_query, build_bridges
 from osm_import.buildings import build_buildings, buildings_query
 from osm_import.elevation import FlatSource, SyntheticSource, hrdem_source
 from osm_import.entrances import build_entrances, entrances_query, mapped_doors
-from osm_import.export import pedestrian_to_list
+from osm_import.export import edges_to_list, pedestrian_to_list
 from osm_import.facades import build_facades
 from osm_import.fetch import DEFAULT_CACHE_DIR, fetch_bbox, fetch_query
 from osm_import.garages import build_garages
@@ -315,6 +315,7 @@ def _import(args: argparse.Namespace) -> int:
         result.report.summary["bridges"] = bridges.counts()
         # The terrain stage sets pedestrian heights and cuts paths under bridges: re-export them.
         result.graph_dict["pedestrian_ways"] = pedestrian_to_list(result.graph)
+        result.graph_dict["edges"] = edges_to_list(result.graph)  # road tunnels (add-road-tunnels)
         # Barriers use final pedestrian heights (curbs), so they come after the terrain.
         # With a border, roads end on its lines: those ends get the roadblocks, tagged by side.
         barriers = build_barriers(

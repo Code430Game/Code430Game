@@ -15,6 +15,7 @@ import json
 import math
 import warnings
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +32,7 @@ from osm_import.elevation import (
     split_pedestrian_under_bridges,
 )
 from osm_import.export import OSM_ATTRIBUTION, dump_json
-from osm_import.graph import RoadGraph
+from osm_import.graph import RoadEdge, RoadGraph
 from osm_import.junctions import JunctionSurface
 from osm_import.junctions import build_all as build_junctions
 from osm_import.osm_data import BBox
@@ -40,7 +41,12 @@ from osm_import.png import encode_heights, write_rgb8
 from osm_import.projection import LocalFrame
 from osm_import.services import ServicesResult
 from osm_import.storefronts import StorefrontsResult
-from osm_import.underpasses import MAX_WALK_GRADE, dig_underpasses
+from osm_import.underpasses import (
+    MAX_WALK_GRADE,
+    TUNNEL_MARGIN_M,
+    dig_road_tunnels,
+    dig_underpasses,
+)
 from osm_import.vegetation import VegetationResult
 from osm_import.water import WaterResult
 from osm_import.yards import YardsResult
@@ -119,6 +125,7 @@ class ChunkSampler:
 
 
 PEDESTRIAN = "ped"  # marks a pedestrian way's ground segment (its 10th field)
+SQUARE = "square"  # marks a segment flattened with square ends, no caps (its 10th field)
 COVER_MARGIN_M = 0.5  # a surface covers the cells this close to its ribbon
 
 
@@ -149,12 +156,68 @@ def _road_footprints(
         e = graph.edges[eid]
         hw = e.width_m / 2.0
         target = bridges if e.bridge else ground
-        if e.tunnel:
+        if e.tunnel and e.profile != "tunnel" and not e.opened:
+            continue  # unprofiled (under a building): the hillside or the garage is the ground
+        # A dug tunnel's cut segments (portals, thin cover) are at the bed with no blend: the
+        # game cuts that strip out and its walls hide the edge; over its buried segments the hill
+        # or the street stays as it is (add-road-tunnels). A shallow one is flattened like any road.
+        margin, shoulder = (
+            (TUNNEL_MARGIN_M, 0.0) if e.profile == "tunnel" else (FLAT_MARGIN_M, None)
+        )
+        if e.profile == "tunnel":
+            target.extend(_tunnel_cut_strips(e, hw))
             continue
         for i in range(len(e.polyline) - 1):
             a, b = e.polyline[i], e.polyline[i + 1]
-            target.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, FLAT_MARGIN_M))
+            if shoulder is None:
+                target.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, margin))
+            else:
+                target.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, margin, shoulder))
     return ground, bridges
+
+
+def _tunnel_cut_strips(e: RoadEdge, hw: float) -> list[tuple]:
+    """The footprint segments of a dug tunnel's cut stretches: square-ended strips at the bed
+    with no blend (the game's terrain hole is square-ended too). Where a cut stretch meets a
+    buried one the strip stops TERRAIN_RES_M short, so the terrain grid's one-cell ramp up to
+    the untouched ground lies inside the hole, behind the headwall, not over the road."""
+    n = len(e.polyline) - 1
+    cut = e.cut if len(e.cut) == n else [True] * n
+    out: list[tuple] = []
+    i = 0
+    while i < n:
+        if not cut[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < n and cut[j + 1]:
+            j += 1
+        run = _trim(
+            e.polyline[i : j + 2],
+            TERRAIN_RES_M if i > 0 else 0.0,
+            TERRAIN_RES_M if j < n - 1 else 0.0,
+        )
+        for a, b in pairwise(run):
+            out.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, TUNNEL_MARGIN_M, 0.0, SQUARE))
+        i = j + 1
+    return out
+
+
+def _trim(pl: list, start_m: float, end_m: float) -> list:
+    """`pl` with `start_m` cut off its start and `end_m` off its end (empty if too short)."""
+
+    def cut_front(pts: list, m: float) -> list:
+        while m > 0.0 and len(pts) >= 2:
+            a, b = pts[0], pts[1]
+            d = math.dist((a[0], a[2]), (b[0], b[2]))
+            if d > m:
+                f = m / d
+                return [tuple(a[k] + (b[k] - a[k]) * f for k in range(3))] + pts[1:]
+            pts, m = pts[1:], m - d
+        return pts if len(pts) >= 2 else []
+
+    out = cut_front(list(pl), start_m)
+    return cut_front(out[::-1], end_m)[::-1]
 
 
 def ground_junctions(graph: RoadGraph) -> list[JunctionSurface]:
@@ -374,8 +437,11 @@ def _distance_field(
         l2 = dx * dx + dz * dz
         if l2 < 1e-9:
             continue
-        t = np.clip(((gx - ax) * dx + (gz - az) * dz) / l2, 0.0, 1.0)
+        raw = ((gx - ax) * dx + (gz - az) * dz) / l2
+        t = np.clip(raw, 0.0, 1.0)
         d = np.hypot(gx - (ax + t * dx), gz - (az + t * dz))
+        if len(seg) > 9 and seg[9] == SQUARE:
+            d = np.where((raw < 0.0) | (raw > 1.0), np.inf, d)
         y_here = ay + (by - ay) * t
         closer = d < dist
         dist = np.where(closer, d, dist)
@@ -707,6 +773,15 @@ def build_terrain(
         stats["underpasses"] = dig_underpasses(
             graph, sampler.sample, float(cfg.pedestrian.get("max_surface_grade", MAX_WALK_GRADE))
         )
+    # Road tunnels read the ground before the roads flatten it (add-road-tunnels).
+    from shapely.geometry import Polygon
+
+    footprints = [
+        Polygon(b.rings[0], b.rings[1:])
+        for b in (buildings.buildings if buildings else [])
+        if len(b.rings[0]) >= 3
+    ]
+    stats.update(dig_road_tunnels(graph, ChunkSampler(chunks).sample, footprints))
     ground, _bridges = _road_footprints(graph)
     junctions = ground_junctions(graph)
     stats["junctions_flattened"] = len(junctions)
@@ -770,8 +845,11 @@ def _lowest_bed(chunk: ChunkTerrain, segments: list[tuple], beyond: float = 0.0)
         l2 = dx * dx + dz * dz
         if l2 < 1e-9:
             continue
-        t = np.clip(((gx - ax) * dx + (gz - az) * dz) / l2, 0.0, 1.0)
+        raw = ((gx - ax) * dx + (gz - az) * dz) / l2
+        t = np.clip(raw, 0.0, 1.0)
         d = np.hypot(gx - (ax + t * dx), gz - (az + t * dz))
+        if len(seg) > 9 and seg[9] == SQUARE:
+            d = np.where((raw < 0.0) | (raw > 1.0), np.inf, d)
         low = np.where(d <= hw + margin + beyond, np.minimum(low, ay + (by - ay) * t), low)
     return low
 

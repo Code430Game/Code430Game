@@ -1,0 +1,103 @@
+extends GdUnitTestSuite
+## add-road-tunnels: a road edge with the tunnel profile is built as a passage: walls beside the
+## road, a ceiling HEADROOM_M over it (the cover where lower), a headwall over each portal up
+## to the cover, a roof over the cut, and a terrain strip cut out of the ground.
+
+
+func _edge(top: Array) -> RoadGraph.RoadEdge:
+	var e := RoadGraph.RoadEdge.new()
+	e.id = "t"
+	e.width_m = 7.0
+	e.profile = "tunnel"
+	e.tunnel = true
+	e.polyline = PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -20), Vector3(0, 50, -40)])
+	for t: float in top:
+		e.top.append(t)
+	return e
+
+
+func _faces(edges: Dictionary) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for tri: RoadMeshBuilder.ChunkTriangles in RoadTunnelBuilder.build(edges).values():
+		out.append_array(tri.vertices)
+	return out
+
+
+## The nearest hit along from -> to, as a distance from `from` (INF: none).
+func _hit(faces: PackedVector3Array, from: Vector3, to: Vector3) -> float:
+	var best := INF
+	for i in range(0, faces.size(), 3):
+		var p: Variant = Geometry3D.segment_intersects_triangle(from, to, faces[i], faces[i + 1], faces[i + 2])
+		if p != null:
+			best = minf(best, from.distance_to(p))
+	return best
+
+
+func test_a_tunnel_has_headroom_walls_and_a_roof_under_its_cover() -> void:
+	var faces := _faces({"t": _edge([62.0, 62.0, 62.0])})
+	assert_int(faces.size()).is_greater(0)
+	# Up from the road: the ceiling at HEADROOM_M, under the 12 m of cover.
+	assert_float(_hit(faces, Vector3(0, 50.5, -20), Vector3(0, 70, -20))).is_equal_approx(RoadTunnelBuilder.HEADROOM_M - 0.5, 0.01)
+	# Down from the sky: the roof top at the cover, not the ceiling.
+	assert_float(_hit(faces, Vector3(0, 80, -20), Vector3(0, 40, -20))).is_equal_approx(18.0, 0.01)
+	# Across: the wall just outside the road edge, both sides.
+	var edge := 3.5 + RoadTunnelBuilder.WALL_IN_M
+	assert_float(_hit(faces, Vector3(0, 52, -20), Vector3(20, 52, -20))).is_equal_approx(edge, 0.01)
+	assert_float(_hit(faces, Vector3(0, 52, -20), Vector3(-20, 52, -20))).is_equal_approx(edge, 0.01)
+	# The mouth is open: a car drives in along the road below the ceiling.
+	assert_float(_hit(faces, Vector3(0, 51, 10), Vector3(0, 51, -50))).is_equal(INF)
+	# Above the mouth the headwall closes the passage up to the cover.
+	assert_float(_hit(faces, Vector3(0, 58, 10), Vector3(0, 58, -20))).is_equal_approx(10.0, 0.01)
+
+
+func test_the_ceiling_comes_down_to_a_shallow_cover() -> void:
+	assert_float(RoadTunnelBuilder.ceiling(50.0, 62.0)).is_equal_approx(50.0 + RoadTunnelBuilder.HEADROOM_M, 0.001)
+	assert_float(RoadTunnelBuilder.ceiling(50.0, 53.0)).is_equal_approx(53.0, 0.001)
+
+
+func test_the_terrain_strip_is_cut_wider_than_the_road() -> void:
+	var holes := RoadTunnelBuilder.holes_by_chunk({"t": _edge([62.0, 62.0, 62.0])})
+	assert_int(holes.size()).is_greater(0)
+	for list: Array in holes.values():
+		for h: Dictionary in list:
+			assert_float(h["half"]).is_equal_approx(3.5 + RoadTunnelBuilder.HOLE_HALF_M, 0.001)
+
+
+func test_only_profiled_edges_with_a_top_per_point_are_built() -> void:
+	var plain := _edge([62.0, 62.0, 62.0])
+	plain.profile = ""
+	var short_top := _edge([62.0])
+	assert_int(RoadTunnelBuilder.build({"a": plain, "b": short_top}).size()).is_equal(0)
+	assert_int(RoadTunnelBuilder.holes_by_chunk({"a": plain}).size()).is_equal(0)
+
+
+## A deep tunnel: cut at its two portal segments, buried in between (z -10..-30).
+func _deep() -> RoadGraph.RoadEdge:
+	var e := _edge([62.0, 62.0, 62.0, 62.0, 62.0])
+	e.polyline = PackedVector3Array([Vector3(0, 50, 0), Vector3(0, 50, -10), Vector3(0, 50, -20), Vector3(0, 50, -30), Vector3(0, 50, -40)])
+	e.cut = [true, false, false, true]
+	return e
+
+
+func test_a_buried_stretch_leaves_the_ground_alone() -> void:
+	var e := _deep()
+	var faces := _faces({"t": e})
+	# Over the buried middle nothing shows above the ground: from the sky the ceiling is the first hit.
+	assert_float(_hit(faces, Vector3(0, 80, -20), Vector3(0, 40, -20))).is_equal_approx(80.0 - 50.0 - RoadTunnelBuilder.HEADROOM_M, 0.01)
+	# Nor beside it, where the cut's thick walls and roof stand over the portals.
+	assert_float(_hit(faces, Vector3(6, 80, -20), Vector3(6, 40, -20))).is_equal(INF)
+	# The walls still stand beside the road inside.
+	assert_float(_hit(faces, Vector3(0, 52, -20), Vector3(20, 52, -20))).is_equal_approx(3.5 + RoadTunnelBuilder.WALL_IN_M, 0.01)
+	# A headwall where the cut meets the ground, from the ceiling up to the cover.
+	assert_float(_hit(faces, Vector3(0, 58, -5), Vector3(0, 58, -20))).is_equal_approx(5.0, 0.01)
+	# The road runs through clear.
+	assert_float(_hit(faces, Vector3(0, 51, 10), Vector3(0, 51, -50))).is_equal(INF)
+	# Only the portal segments cut the terrain.
+	var strips := {}  # a strip is listed in every chunk it touches
+	for list: Array in RoadTunnelBuilder.holes_by_chunk({"t": e}).values():
+		for h: Dictionary in list:
+			strips[[h["a"], h["b"]]] = (h["a"] as Vector2).distance_to(h["b"])
+	var cut_len := 0.0
+	for d: float in strips.values():
+		cut_len += d
+	assert_float(cut_len).is_equal_approx(20.0, 0.01)

@@ -196,8 +196,7 @@ func load(dir: String) -> bool:
 	sidewalk_material = SidewalkBuilder.material()
 	if not part:
 		sidewalk_chunks = SidewalkBuilder.build(graph.pedestrian, _sidewalk_bank_edges)
-		underpass_chunks = UnderpassBuilder.build(graph.pedestrian)
-		terrain_holes = UnderpassBuilder.holes_by_chunk(graph.pedestrian)
+		_build_passages()
 	_step(0.75, "curbs, bridges and lots")
 	barrier_material = BarrierBuilder.material()
 	# Retaining walls ride along as barriers of kind "wall" (add-retaining-walls); a pack
@@ -411,8 +410,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 	_sidewalk_bank_edges.clear()
 	_step(0.85, "joined buildings and sidewalks")
 	sidewalk_chunks = SidewalkBuilder.build(graph.pedestrian, _sidewalk_bank_edges)
-	underpass_chunks = UnderpassBuilder.build(graph.pedestrian)
-	terrain_holes = UnderpassBuilder.holes_by_chunk(graph.pedestrian)
+	_build_passages()
 	barriers = []
 	for k in range(parts.size()):
 		for bar in parts[k].barriers:
@@ -1580,3 +1578,10 @@ func spawn_transform() -> Transform3D:
 	var basis := Basis.looking_at(forward, Vector3.UP)
 	# The outer (right-hand) lane, beside the shoulder: the player starts on foot on the shoulder.
 	return Transform3D(basis, p + right * (divider + (float(best.lanes_forward) - 0.5) * lane_w) + Vector3(0.0, 1.0, 0.0))
+
+
+## The dug passages and the terrain strips they cut: pedestrian underpasses and road tunnels
+## (add-road-tunnels) share the passage material and mesh.
+func _build_passages() -> void:
+	underpass_chunks = RoadTunnelBuilder.build(graph.edges, UnderpassBuilder.build(graph.pedestrian))
+	terrain_holes = RoadTunnelBuilder.holes_by_chunk(graph.edges, UnderpassBuilder.holes_by_chunk(graph.pedestrian))

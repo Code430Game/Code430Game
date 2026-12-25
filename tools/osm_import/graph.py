@@ -70,6 +70,14 @@ class RoadEdge:
         0.0  # paved shoulder left of the lanes (direction of travel), inside width_m
     )
     shoulder_right_m: float = 0.0  # and right of them
+    profile: str = ""  # "tunnel": a dug road passage (add-road-tunnels) | ""
+    top: list[float] = field(default_factory=list)  # tunnel cover (wall top) height per point
+    cut: list[bool] = field(
+        default_factory=list
+    )  # per segment: the terrain is cut open (portals, thin cover)
+    opened: bool = (
+        False  # a tunnel with too little cover: flattened like an open road (not exported)
+    )
 
     @property
     def is_link(self) -> bool:
