@@ -104,6 +104,7 @@ class PedestrianWay:
     )
     layer: int = 0  # OSM layer (bridge=yes without one is 1); sidewalks follow roads on it
     building_passage: bool = False
+    underpass_ramp: bool = False  # ramps down to a dug passage: its ground is always cut away
 
 
 @dataclass

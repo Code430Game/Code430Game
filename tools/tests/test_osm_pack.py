@@ -323,8 +323,14 @@ def test_the_ground_is_cut_along_a_path_buried_deep_but_never_under_a_road():
     assert chunk.heights[row + 3, 10] == pytest.approx(55.0)  # 12 m away: untouched
 
 
-@pytest.mark.parametrize("building_passage", [True, False], ids=["building", "approach"])
-def test_terrain_cut_clears_a_trench_between_already_clear_portals(building_passage):
+@pytest.mark.parametrize(
+    ("building_passage", "underpass_ramp"),
+    [(True, False), (False, False), (False, True)],
+    ids=["building", "approach", "underpass-ramp"],
+)
+def test_terrain_cut_clears_a_trench_between_already_clear_portals(
+    building_passage, underpass_ramp
+):
     from osm_import.graph import PedestrianWay, RoadGraph
     from osm_import.pack import ROAD_SURFACE_DROP_M, ChunkSampler, cut_under_deep_paths
 
@@ -340,9 +346,10 @@ def test_terrain_cut_clears_a_trench_between_already_clear_portals(building_pass
         profile="trench",
         layer=-1 if building_passage else 0,
         building_passage=building_passage,
+        underpass_ramp=underpass_ramp,
     )
     graph = RoadGraph(nodes={}, edges={}, pedestrian=[passage])
-    if not building_passage:
+    if not building_passage and not underpass_ramp:
         graph.approach_walk_contacts.add(passage.polyline[-1])
     sampler = ChunkSampler([chunk])
     assert sampler.sample(8.0, 42.0) == sampler.sample(40.0, 42.0) == 50.0
@@ -351,6 +358,91 @@ def test_terrain_cut_clears_a_trench_between_already_clear_portals(building_pass
     assert cut_under_deep_paths([chunk], graph, sampler.sample) > 0
     assert sampler.sample(24.0, 42.0) == pytest.approx(50.0 - ROAD_SURFACE_DROP_M, abs=1e-3)
     assert sampler.sample(24.0, 50.0) == 55.0
+
+
+def test_an_underpass_ramp_is_cut_only_where_buried_and_only_narrowly():
+    """A ramp along a bank: its clear stretch leaves the bank alone, its buried stretch is cut
+    within RAMP_CUT_MARGIN_M of its ribbon, not the wide excavation of a building passage, and
+    never under a higher walk crossing over it (steps climbing out of it do not count)."""
+    from osm_import.graph import PedestrianWay, RoadGraph
+    from osm_import.pack import (
+        RAMP_CUT_MARGIN_M,
+        ROAD_SURFACE_DROP_M,
+        ChunkSampler,
+        cut_under_deep_paths,
+    )
+
+    chunk = sample_chunk(FlatSource(50.0), 0, 0)
+    chunk.heights[:, 16:] = 55.0  # a bank from x = 64 m east
+    chunk.heights[11:, :] = 55.0  # and along the ramp's south side from z = 44 m
+    ramp = PedestrianWay(
+        "p1",
+        [(8.0, 50.0, 40.0), (56.0, 50.0, 40.0), (100.0, 50.0, 40.0)],
+        "footway",
+        1,
+        None,
+        "footway",
+        width_m=2.0,
+        profile="trench",
+        underpass_ramp=True,
+    )
+    # A walk on the bank crosses over the buried stretch at x = 88 m (the street over a portal).
+    over = PedestrianWay(
+        "p2", [(88.0, 55.0, 20.0), (88.0, 55.0, 60.0)], "footway", 2, None, "sidewalk", width_m=2.0
+    )
+    # Steps climb out of the buried stretch at x = 72 m, starting just above the walk.
+    steps = PedestrianWay(
+        "p3", [(72.0, 50.6, 40.0), (72.0, 52.0, 30.0)], "footway", 3, None, "steps", width_m=2.0
+    )
+    graph = RoadGraph(nodes={}, edges={}, pedestrian=[ramp, over, steps])
+    sampler = ChunkSampler([chunk])
+    assert cut_under_deep_paths([chunk], graph, sampler.sample) > 0
+    assert sampler.sample(88.0, 40.0) == 55.0  # not undermined
+    assert sampler.sample(72.0, 40.0) == pytest.approx(50.0 - ROAD_SURFACE_DROP_M, abs=1e-3)
+    # The buried stretch is cut down to the walk.
+    assert sampler.sample(80.0, 40.0) == pytest.approx(50.0 - ROAD_SURFACE_DROP_M, abs=1e-3)
+    # The clear stretch leaves the bank beside it alone (4 m off the walk).
+    assert sampler.sample(32.0, 44.0) == 55.0
+    # Beside the buried stretch, beyond the narrow margin, the bank stays.
+    assert 1.0 + RAMP_CUT_MARGIN_M < 4.0
+    assert sampler.sample(80.0, 44.0) == 55.0
+
+
+def test_an_underpass_ramp_near_a_streets_level_keeps_clear_of_its_edge():
+    """Beside a street, a ramp a little below it is not cut toward the street's edge (a wheel
+    trap); one well below it is, in a cutting."""
+    from osm_import.graph import PedestrianWay, RoadEdge, RoadGraph, RoadNode
+    from osm_import.pack import ROAD_SURFACE_DROP_M, ChunkSampler, cut_under_deep_paths
+
+    chunk = sample_chunk(FlatSource(51.0), 0, 0)
+    street = RoadEdge(
+        "s", "w", "e", [(0.0, 51.0, 60.0), (240.0, 51.0, 60.0)],
+        "residential", 1, 1, False, 40, 7.0, 0, False, False, "s", 1, [],
+    )  # fmt: skip
+    nodes = {
+        "w": RoadNode("w", (0.0, 51.0, 60.0), [1]),
+        "e": RoadNode("e", (240.0, 51.0, 60.0), [1]),
+    }
+
+    def ramp(rid, x0, x1, y):
+        return PedestrianWay(
+            rid, [(x0, y, 48.0), (x1, y, 48.0)], "footway", 1, None, "footway",
+            width_m=4.0, profile="trench", underpass_ramp=True,
+        )  # fmt: skip
+
+    graph = RoadGraph(
+        nodes=nodes,
+        edges={"s": street},
+        pedestrian=[ramp("a", 8, 56, 50.0), ramp("b", 120, 168, 48.0)],
+    )
+    sampler = ChunkSampler([chunk])
+    assert cut_under_deep_paths([chunk], graph, sampler.sample) > 0
+    # Both walks are cleared.
+    assert sampler.sample(32.0, 48.0) == pytest.approx(50.0 - ROAD_SURFACE_DROP_M, abs=1e-3)
+    assert sampler.sample(144.0, 48.0) == pytest.approx(48.0 - ROAD_SURFACE_DROP_M, abs=1e-3)
+    # 4 m toward the street: left alone beside the near-level ramp, cut beside the deep one.
+    assert sampler.sample(32.0, 52.0) == 51.0
+    assert sampler.sample(144.0, 52.0) == pytest.approx(48.0 - ROAD_SURFACE_DROP_M, abs=1e-3)
 
 
 def _bridge_graph():

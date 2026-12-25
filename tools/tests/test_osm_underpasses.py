@@ -79,6 +79,8 @@ def test_covered_way_under_a_road_becomes_a_tunnel_with_ramps():
     assert tunnel.top == [70.0 - CEILING_SLAB_M] * 2
     # The long approach meets the floor, tops out after rise / grade, and keeps its far end.
     assert west.profile == "trench"
+    assert west.underpass_ramp and east.underpass_ramp  # the ground along both is cut away
+    assert not tunnel.underpass_ramp
     assert west.polyline[-1][1] == floor
     assert len(west.polyline) == 3
     top_out = west.polyline[1]
