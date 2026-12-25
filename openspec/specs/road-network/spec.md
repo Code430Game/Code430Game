@@ -2,7 +2,9 @@
 
 ## Purpose
 The city's roads as data and as geometry: the OSM import into a validated road graph with classes, lanes, one-way streets, bridges, tunnels and layers, junctions that meet cleanly, road surfaces with their detail texture, and the validation report that finds the import's mistakes.
+
 ## Requirements
+
 ### Requirement: OSM Road Import
 The import tool SHALL produce a road graph from OpenStreetMap data for a given bounding box, preserving connectivity, one-way direction, road class, lanes, bridges, tunnels, and layers, and SHALL keep `service=parking_aisle` and `service=driveway` ways as edges of class `parking` connected to the streets they meet.
 
@@ -209,3 +211,36 @@ Carriageways of one bridge whose ribbons touch SHALL share one surface height ac
 - **WHEN** the player drives across from one carriageway of the Mackenzie King Bridge to the other
 - **THEN** there is no step or visible side face between them
 
+### Requirement: Road Tunnels
+A road edge tagged as a tunnel with enough cover over it SHALL be built as a passage cars drive through: side walls and a ceiling with headroom over the road under the untouched ground wherever the cover is deep enough; the terrain cut away, with a roof over the cut and a headwall up to the cover, only at the portals and where the cover is too thin; all with collision. A tunnel edge with too little cover SHALL be drawn as an open road with the terrain flattened to it. A tunnel edge under a building, or a tunnel parking aisle, SHALL be left to the garage builder.
+
+#### Scenario: Driving through a tunnel under a hill
+- **WHEN** a car drives along a tunnel road under a hillside and a street above it
+- **THEN** it enters at the portal without striking the terrain, drives under a ceiling at least 4.5 m above the road, and leaves at the other portal, and nothing above shows the road
+
+#### Scenario: Deep cover is left alone
+- **WHEN** the cover over a stretch of tunnel is deep enough to stay over its ceiling
+- **THEN** the ground over that stretch is not cut, flattened or roofed, and only the portals show from above
+
+#### Scenario: Shallow tunnel
+- **WHEN** a tunnel edge has less than the minimum cover over most of its length
+- **THEN** it is drawn as an open road in a cutting and no passage is built
+
+#### Scenario: Older packs
+- **WHEN** a pack's road edges carry no tunnel profile
+- **THEN** the game loads it and draws its roads as before
+
+### Requirement: Tunnel Looks
+A road tunnel SHALL take the shape of its depth: where the cover leaves full headroom the ceiling SHALL be an arch rising to the headroom over the road's centre, and where it does not, a flat ceiling. Each portal SHALL have a facade following the opening, with wing walls beside it, and the ceiling SHALL carry a row of lights. None of this SHALL need a pack change or lower the headroom over the road's centre.
+
+#### Scenario: Deep tunnel
+- **WHEN** a player drives through a tunnel under a hill with full headroom
+- **THEN** the ceiling is arched, highest over the road's centre, with lights along it, and a car still clears it over every lane
+
+#### Scenario: Shallow stretch
+- **WHEN** the cover over a stretch is less than the full headroom
+- **THEN** that stretch keeps a flat ceiling under the cover, and no gap opens where it meets an arched stretch
+
+#### Scenario: Portal
+- **WHEN** a player looks at a tunnel portal from the road outside
+- **THEN** they see a facade around the arched opening with wing walls either side, and the road into the tunnel is clear

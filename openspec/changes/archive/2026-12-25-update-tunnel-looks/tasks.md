@@ -7,4 +7,4 @@
 ## 2. Checks
 - [x] 2.1 Renders of the Wellington service tunnel, inside and at the portal
 - [x] 2.2 `scripts/ci-local.sh` passes
-- [ ] 2.3 Deck: drive through; frame time unchanged
+- [x] 2.3 Deck: drive through; frame time unchanged (2026-12-25, build 0a784d51: play log samples 37–40 fps; the slowest physics frames were near a garage, not the tunnel)
