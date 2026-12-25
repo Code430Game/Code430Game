@@ -360,24 +360,21 @@ def test_terrain_cut_clears_a_trench_between_already_clear_portals(
     assert sampler.sample(24.0, 50.0) == 55.0
 
 
-def test_an_underpass_ramp_is_cut_only_where_buried_and_only_narrowly():
-    """A ramp along a bank: its clear stretch leaves the bank alone, its buried stretch is cut
-    within RAMP_CUT_MARGIN_M of its ribbon, not the wide excavation of a building passage, and
-    never under a higher walk crossing over it (steps climbing out of it do not count)."""
+def test_an_underpass_ramp_is_cleared_across_its_ribbon_only_where_buried():
+    """A ramp off the grid lines along a bank: its buried stretch is cleared at its edges too
+    (every cell it crosses), the bank beyond those cells stays, its clear stretch is left
+    alone, and a higher walk crossing it between grid columns is not undermined (steps
+    climbing out of it do not count)."""
     from osm_import.graph import PedestrianWay, RoadGraph
-    from osm_import.pack import (
-        RAMP_CUT_MARGIN_M,
-        ROAD_SURFACE_DROP_M,
-        ChunkSampler,
-        cut_under_deep_paths,
-    )
+    from osm_import.pack import ROAD_SURFACE_DROP_M, ChunkSampler, cut_under_deep_paths
 
+    floor = 50.0 - ROAD_SURFACE_DROP_M
     chunk = sample_chunk(FlatSource(50.0), 0, 0)
     chunk.heights[:, 16:] = 55.0  # a bank from x = 64 m east
-    chunk.heights[11:, :] = 55.0  # and along the ramp's south side from z = 44 m
+    chunk.heights[12:, :] = 55.0  # and along the ramp's south side from z = 48 m
     ramp = PedestrianWay(
         "p1",
-        [(8.0, 50.0, 40.0), (56.0, 50.0, 40.0), (100.0, 50.0, 40.0)],
+        [(8.0, 50.0, 40.25), (56.0, 50.0, 40.25), (100.0, 50.0, 40.25)],
         "footway",
         1,
         None,
@@ -386,26 +383,24 @@ def test_an_underpass_ramp_is_cut_only_where_buried_and_only_narrowly():
         profile="trench",
         underpass_ramp=True,
     )
-    # A walk on the bank crosses over the buried stretch at x = 88 m (the street over a portal).
-    over = PedestrianWay(
-        "p2", [(88.0, 55.0, 20.0), (88.0, 55.0, 60.0)], "footway", 2, None, "sidewalk", width_m=2.0
+    over = PedestrianWay(  # between the x = 84 and 88 grid columns
+        "p2", [(86.0, 55.0, 20.0), (86.0, 55.0, 60.0)], "footway", 2, None, "sidewalk", width_m=2.0
     )
-    # Steps climb out of the buried stretch at x = 72 m, starting just above the walk.
-    steps = PedestrianWay(
-        "p3", [(72.0, 50.6, 40.0), (72.0, 52.0, 30.0)], "footway", 3, None, "steps", width_m=2.0
+    steps = PedestrianWay(  # climbing out of the ramp, starting just above it
+        "p3", [(72.0, 50.6, 40.25), (72.0, 51.2, 30.0)], "footway", 3, None, "steps", width_m=2.0
     )
     graph = RoadGraph(nodes={}, edges={}, pedestrian=[ramp, over, steps])
     sampler = ChunkSampler([chunk])
     assert cut_under_deep_paths([chunk], graph, sampler.sample) > 0
-    assert sampler.sample(88.0, 40.0) == 55.0  # not undermined
-    assert sampler.sample(72.0, 40.0) == pytest.approx(50.0 - ROAD_SURFACE_DROP_M, abs=1e-3)
-    # The buried stretch is cut down to the walk.
-    assert sampler.sample(80.0, 40.0) == pytest.approx(50.0 - ROAD_SURFACE_DROP_M, abs=1e-3)
-    # The clear stretch leaves the bank beside it alone (4 m off the walk).
-    assert sampler.sample(32.0, 44.0) == 55.0
-    # Beside the buried stretch, beyond the narrow margin, the bank stays.
-    assert 1.0 + RAMP_CUT_MARGIN_M < 4.0
-    assert sampler.sample(80.0, 44.0) == 55.0
+    # The buried stretch is clear on its centreline and at both edges.
+    for z in (39.25, 40.25, 41.25):
+        assert sampler.sample(76.0, z) == pytest.approx(floor, abs=1e-3)
+    assert sampler.sample(72.0, 40.25) == pytest.approx(floor, abs=1e-3)  # under the steps
+    # Beyond the cells it crosses, and beside its clear stretch, the bank stays.
+    assert sampler.sample(76.0, 48.0) == 55.0
+    assert sampler.sample(32.0, 48.0) == 55.0
+    # The higher walk keeps its ground.
+    assert sampler.sample(86.0, 40.25) == pytest.approx(55.0)
 
 
 def test_an_underpass_ramp_near_a_streets_level_keeps_clear_of_its_edge():
