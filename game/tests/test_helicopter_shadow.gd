@@ -115,3 +115,27 @@ func test_the_searchlight_stops_at_a_roof_over_the_player() -> void:
 	h._light.shadow_enabled = false
 	h._update_light()
 	assert_bool(h._light.visible).is_true()
+
+
+## #261: seen from inside, the beam cone was a dome over the road around the player, and from
+## 150 m away a 120 m spotlight left no pool on the ground. The cone fades out near the camera,
+## and the light reaches past its aim at any distance.
+func test_the_beam_fades_near_the_camera_and_the_light_reaches_its_aim() -> void:
+	var h := _helicopter()
+	var target: Node3D = auto_free(Node3D.new())
+	add_child(target)
+	h.global_position = Vector3(140, 60, 0)
+	h.target = target
+	h.last_seen = target.position
+	h.state = PoliceHelicopter.State.CHASE
+	h._sees = true
+	h.night = 1.0
+	await get_tree().physics_frame
+	h._update_light()
+	var bm := h._beam.material_override as StandardMaterial3D
+	assert_int(bm.distance_fade_mode).is_equal(BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA)
+	assert_float(bm.distance_fade_min_distance).is_greater(0.0)
+	assert_float(bm.distance_fade_max_distance).is_greater(bm.distance_fade_min_distance)
+	var reach := h._light.global_position.distance_to(target.global_position)
+	assert_float(reach).is_greater(120.0)
+	assert_float(h._light.spot_range).is_greater(reach)
