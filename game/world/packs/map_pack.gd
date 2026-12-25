@@ -20,7 +20,7 @@ const LOD_FADE_M := 40.0
 ## (terrain LOD1/LOD2, roads LOD1, buildings LOD1, water); NEAR adds LOD0 detail and collision.
 enum Tier { NONE = 0, FAR = 1, NEAR = 2 }
 ## Child names that only exist at the NEAR tier (dropped on a downgrade).
-const NEAR_ROLES := ["roads_lod0", "junctions_lod0", "markings_lod0", "barriers_lod0", "bridges_lod0", "garages_lod0", "garage_lights", "sidewalks_lod0", "underpasses_lod0", "buildings_lod0", "terrain_lod0", "collision", "water_floor", "parking_markings_lod0", "parking_props_lod0", "parking_signs", "yards_lod0", "yards_props_lod0", "yards_shrubs_lod0"]
+const NEAR_ROLES := ["roads_lod0", "junctions_lod0", "markings_lod0", "barriers_lod0", "bridges_lod0", "garages_lod0", "garage_lights", "tunnel_lights", "sidewalks_lod0", "underpasses_lod0", "buildings_lod0", "terrain_lod0", "collision", "water_floor", "parking_markings_lod0", "parking_props_lod0", "parking_signs", "yards_lod0", "yards_props_lod0", "yards_shrubs_lod0"]
 const SPAWN_MIN_EDGE_M := 150.0  # spawn edges shorter than this are usually bbox stubs
 const WATER_LAYER_BIT := 2  # physics layer 2: wading floors; only people carry it in their mask
 const WADE_DEPTH_M := 1.0  # how far below the surface a person stands in water
@@ -96,6 +96,8 @@ var bridge_material: Material
 var garages: Array[GarageBuilder.Garage] = []
 var garage_chunks: Dictionary = {}  # chunk -> ChunkTriangles (ramps, doors, garage boxes)
 var garage_light_chunks: Dictionary = {}
+## chunk -> ChunkTriangles: the lights along road tunnel ceilings (update-tunnel-looks).
+var tunnel_light_chunks: Dictionary = {}
 var garage_material: Material
 var garage_light_material: Material
 var vegetation_chunks: Dictionary = {}  # chunk -> {"trees", "bushes"} rows, priority order
@@ -1220,6 +1222,10 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
 		var mu: ArrayMesh = underpass_chunks[coord].to_mesh()
 		chunk.add_child(_mesh_instance("underpasses_lod0", mu, underpass_material, 0.0, SidewalkBuilder.VISIBLE_TO_M))
 		collision_meshes.append(mu)
+	if near and tunnel_light_chunks.has(coord):
+		var mtl := _mesh_instance("tunnel_lights", tunnel_light_chunks[coord].to_mesh(), garage_light_material, 0.0, SidewalkBuilder.VISIBLE_TO_M)
+		mtl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		chunk.add_child(mtl)
 	var use_facade := runtime_facades and facade_bounds.has(coord)
 	if near and building_chunks["lod0"].has(coord):
 		var mb0 := BuildingBuilder.to_mesh(building_chunks["lod0"][coord])
@@ -1422,6 +1428,7 @@ func materials() -> Dictionary:
 		"road": road_material, "terrain": terrain_material, "water": water_material,
 		"marking": marking_material, "building": building_material, "sidewalk": sidewalk_material,
 		"barrier": barrier_material, "garage": garage_material, "garage_light": garage_light_material,
+		"underpass": underpass_material,
 	}
 
 
@@ -1585,3 +1592,4 @@ func spawn_transform() -> Transform3D:
 func _build_passages() -> void:
 	underpass_chunks = RoadTunnelBuilder.build(graph.edges, UnderpassBuilder.build(graph.pedestrian))
 	terrain_holes = RoadTunnelBuilder.holes_by_chunk(graph.edges, UnderpassBuilder.holes_by_chunk(graph.pedestrian))
+	tunnel_light_chunks = RoadTunnelBuilder.lights_by_chunk(graph.edges)
