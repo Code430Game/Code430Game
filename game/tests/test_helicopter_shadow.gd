@@ -76,3 +76,42 @@ func test_the_police_helicopter_is_heard_from_the_ground() -> void:
 	var h := _helicopter()
 	assert_object(h.voice).is_not_null()
 	assert_float(h.voice.level).is_equal(1.0)
+
+
+## #387: under a tunnel or garage roof, the searchlight lit the road through the roof. The beam
+## stops on the roof; without shadows (deck) the spotlight goes out, with them (high) it stays.
+func test_the_searchlight_stops_at_a_roof_over_the_player() -> void:
+	var roof: StaticBody3D = auto_free(StaticBody3D.new())
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60, 1, 60)
+	shape.shape = box
+	roof.add_child(shape)
+	add_child(roof)
+	roof.global_position = Vector3(0, 7.5, 0)  # top at y 8, the player under it at y 0
+	var h := _helicopter()
+	var target: Node3D = auto_free(Node3D.new())
+	add_child(target)
+	h.global_position = Vector3(10, 55, 0)
+	h.target = target
+	h.last_seen = target.position
+	h.state = PoliceHelicopter.State.CHASE
+	h._sees = true
+	h.night = 1.0
+	await get_tree().physics_frame
+	h._light.shadow_enabled = false
+	h._update_light()
+	assert_bool(h._beam.visible).is_true()
+	var cone := h._beam.mesh as CylinderMesh
+	var lowest := h._beam.global_position.y - cone.height * 0.5 * h._beam.global_basis.y.normalized().y
+	assert_float(lowest).override_failure_message("the beam reaches y %.2f, under the roof" % lowest).is_greater(7.5)
+	assert_bool(h._light.visible).override_failure_message("lit past the roof with no shadows").is_false()
+	h._light.shadow_enabled = true
+	h._update_light()
+	assert_bool(h._light.visible).is_true()
+	# In the open the light is on either way.
+	roof.global_position.y = -50.0
+	await get_tree().physics_frame
+	h._light.shadow_enabled = false
+	h._update_light()
+	assert_bool(h._light.visible).is_true()
