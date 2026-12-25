@@ -15,6 +15,8 @@ signal landed
 
 enum State { TAKEOFF, CHASE, SEARCH, RETURN }
 
+const MIN_LIGHT_RANGE_M := 20.0  # the spotlight never reaches less than this
+
 ## Used when police_config.json leaves a key out.
 const DEFAULTS := {
 	"cruise_m": 55.0,
@@ -33,6 +35,9 @@ const DEFAULTS := {
 	"shadow_fade_to_m": 160.0,
 	"shadow_night_off": 0.5,
 	"shadow_ray_m": 300.0,
+	"beam_fade_near_m": 6.0,  # the beam cone is invisible this close to the camera (#261: seen from inside, it was a dome over the road)
+	"beam_fade_full_m": 30.0,  # and fully drawn from this far
+	"light_reach_scale": 1.5,  # the spotlight reaches this many times the lamp's distance to its aim (#261: a fixed 120 m left no pool from 150 m away)
 	"beam_stop_slack_m": 1.5,  # the beam meets something solid at least this far short of its aim: stopped there (#387)
 }
 
@@ -258,6 +263,7 @@ func _update_light() -> void:
 		# Without shadows (the deck preset) the spotlight would light what lies past the roof too:
 		# then only the beam shows, ending on the roof.
 		_light.visible = not blocked or _light.shadow_enabled
+		_light.spot_range = maxf(_searchlight.global_position.distance_to(t) * tun("light_reach_scale"), MIN_LIGHT_RANGE_M)
 		# A faint cone down to the player: no fog on the deck preset to show the beam itself.
 		var from := _light.global_position
 		var length := maxf(from.distance_to(t), 0.1)
@@ -334,6 +340,9 @@ func _build() -> void:
 	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bm.albedo_color = Color(1.0, 0.95, 0.75, 0.04)
+	bm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	bm.distance_fade_min_distance = tun("beam_fade_near_m")
+	bm.distance_fade_max_distance = tun("beam_fade_full_m")
 	_beam.material_override = bm
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam.top_level = true
