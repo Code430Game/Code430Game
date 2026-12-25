@@ -11,7 +11,7 @@ const PAST_PORTAL_M := 6.0
 
 func _faces(pack: MapPack, coords: Dictionary) -> PackedVector3Array:
 	var faces := PackedVector3Array()
-	var roads := RoadMeshBuilder.Result.new()
+	var roads := pack.road_meshes  # road and junction collision too
 	for entry: Dictionary in pack.terrain_index["chunks"]:
 		var coord := Vector2i(entry["cx"], entry["cz"])
 		if not coords.has(coord):

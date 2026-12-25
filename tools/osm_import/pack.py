@@ -126,6 +126,9 @@ class ChunkSampler:
 
 PEDESTRIAN = "ped"  # marks a pedestrian way's ground segment (its 10th field)
 SQUARE = "square"  # marks a segment flattened with square ends, no caps (its 10th field)
+SQUARE_A = "square_a"  # square at its start only (round at the end: a bend inside a cut run)
+SQUARE_B = "square_b"  # square at its end only
+ROUND = "round"  # round at both ends (the middle of a bending cut run)
 COVER_MARGIN_M = 0.5  # a surface covers the cells this close to its ribbon
 
 
@@ -178,7 +181,8 @@ def _road_footprints(
 
 def _tunnel_cut_strips(e: RoadEdge, hw: float) -> list[tuple]:
     """The footprint segments of a dug tunnel's cut stretches: square-ended strips at the bed
-    with no blend (the game's terrain hole is square-ended too). Where a cut stretch meets a
+    with no blend, square at the stretch's ends (the game's terrain hole is square-ended too)
+    and round at the joints inside it (the outside of a bend). Where a cut stretch meets a
     buried one the strip stops TERRAIN_RES_M short, so the terrain grid's one-cell ramp up to
     the untouched ground lies inside the hole, behind the headwall, not over the road."""
     n = len(e.polyline) - 1
@@ -197,8 +201,13 @@ def _tunnel_cut_strips(e: RoadEdge, hw: float) -> list[tuple]:
             TERRAIN_RES_M if i > 0 else 0.0,
             TERRAIN_RES_M if j < n - 1 else 0.0,
         )
-        for a, b in pairwise(run):
-            out.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, TUNNEL_MARGIN_M, 0.0, SQUARE))
+        last = len(run) - 2
+        for k, (a, b) in enumerate(pairwise(run)):
+            # Square at the run's ends; round at the joints inside it, so the outside of a bend
+            # is flattened too (the passage is mitered there).
+            ends = {(True, True): SQUARE, (True, False): SQUARE_A, (False, True): SQUARE_B}
+            shape = ends.get((k == 0, k == last), ROUND)
+            out.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, TUNNEL_MARGIN_M, 0.0, shape))
         i = j + 1
     return out
 
@@ -440,8 +449,10 @@ def _distance_field(
         raw = ((gx - ax) * dx + (gz - az) * dz) / l2
         t = np.clip(raw, 0.0, 1.0)
         d = np.hypot(gx - (ax + t * dx), gz - (az + t * dz))
-        if len(seg) > 9 and seg[9] == SQUARE:
-            d = np.where((raw < 0.0) | (raw > 1.0), np.inf, d)
+        if len(seg) > 9 and seg[9] in (SQUARE, SQUARE_A):
+            d = np.where(raw < 0.0, np.inf, d)
+        if len(seg) > 9 and seg[9] in (SQUARE, SQUARE_B):
+            d = np.where(raw > 1.0, np.inf, d)
         y_here = ay + (by - ay) * t
         closer = d < dist
         dist = np.where(closer, d, dist)
@@ -848,8 +859,10 @@ def _lowest_bed(chunk: ChunkTerrain, segments: list[tuple], beyond: float = 0.0)
         raw = ((gx - ax) * dx + (gz - az) * dz) / l2
         t = np.clip(raw, 0.0, 1.0)
         d = np.hypot(gx - (ax + t * dx), gz - (az + t * dz))
-        if len(seg) > 9 and seg[9] == SQUARE:
-            d = np.where((raw < 0.0) | (raw > 1.0), np.inf, d)
+        if len(seg) > 9 and seg[9] in (SQUARE, SQUARE_A):
+            d = np.where(raw < 0.0, np.inf, d)
+        if len(seg) > 9 and seg[9] in (SQUARE, SQUARE_B):
+            d = np.where(raw > 1.0, np.inf, d)
         low = np.where(d <= hw + margin + beyond, np.minimum(low, ay + (by - ay) * t), low)
     return low
 

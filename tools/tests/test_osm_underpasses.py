@@ -1,3 +1,5 @@
+import math
+
 import pytest
 from shapely.geometry import Polygon
 
@@ -5,7 +7,10 @@ from osm_import.graph import PedestrianWay, Point, RoadEdge, RoadGraph, RoadNode
 from osm_import.junctions import JunctionSurface
 from osm_import.pack import (
     FLAT_MARGIN_M,
+    ROUND,
     SQUARE,
+    SQUARE_A,
+    SQUARE_B,
     TERRAIN_RES_M,
     _road_footprints,
     lift_buried_paths,
@@ -398,7 +403,8 @@ def test_a_deep_road_tunnel_is_cut_only_at_its_portals():
     # grid's ramp up to the untouched ground stays inside the cut.
     ground, _ = _road_footprints(g, include_pedestrian=False)
     assert ground
-    assert all(seg[7] == TUNNEL_MARGIN_M and seg[8] == 0.0 and seg[9] == SQUARE for seg in ground)
+    assert all(seg[7] == TUNNEL_MARGIN_M and seg[8] == 0.0 for seg in ground)
+    assert {seg[9] for seg in ground} <= {SQUARE, SQUARE_A, SQUARE_B, ROUND}
     first_buried = tunnel.polyline[cut.index(False)][0]
     last_buried = tunnel.polyline[len(cut) - cut[::-1].index(False)][0]
     for seg in ground:
@@ -428,3 +434,40 @@ def test_a_parking_aisle_tunnel_is_left_to_the_garage_builder():
     stats = dig_road_tunnels(g, _hill(62.0))
     assert aisle.profile == "" and not aisle.opened
     assert stats["road_tunnels_parking"] == 1
+
+
+def test_overlapping_buildings_count_once_over_a_tunnel():
+    tunnel = _tunnel_road("t", [(-50, 50, 0), (50, 50, 0)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+    # Two copies of one footprint over 30 m of the 100 m tunnel: 30 %, not 60 %.
+    box = Polygon([(-15, -10), (15, -10), (15, 10), (-15, 10)])
+    stats = dig_road_tunnels(g, _hill(62.0), [box, box])
+    assert stats["road_tunnels_under_buildings"] == 0
+    assert tunnel.profile == "tunnel"
+
+
+def test_a_bend_inside_a_cut_flattens_its_outside_corner():
+    """A width-7 tunnel bending 90 degrees, all of it cut (thin cover): the terrain at the
+    outside of the bend, inside the mitered passage, is at the bed too."""
+    tunnel = _tunnel_road("t", [(20, 50, 20), (40, 50, 20), (40, 50, 40)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+    dig_road_tunnels(g, lambda x, z: 55.5)
+    assert all(tunnel.cut)
+    ground, _ = _road_footprints(g, include_pedestrian=False)
+    # The outside corner of the bend, inside the passage: some strip reaches it.
+    corner = (42.0, 18.0)
+
+    def reaches(seg):
+        ax, az, bx, bz, _ay, _by, hw, margin = seg[:8]
+        dx, dz = bx - ax, bz - az
+        t = max(
+            0.0, min(1.0, ((corner[0] - ax) * dx + (corner[1] - az) * dz) / (dx * dx + dz * dz))
+        )
+        square_a = seg[9] in (SQUARE, SQUARE_A)
+        square_b = seg[9] in (SQUARE, SQUARE_B)
+        raw = ((corner[0] - ax) * dx + (corner[1] - az) * dz) / (dx * dx + dz * dz)
+        if (raw < 0 and square_a) or (raw > 1 and square_b):
+            return False
+        return math.hypot(corner[0] - (ax + t * dx), corner[1] - (az + t * dz)) <= hw + margin
+
+    assert any(reaches(seg) for seg in ground)

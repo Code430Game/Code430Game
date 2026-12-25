@@ -211,6 +211,7 @@ static func _concat(edges: Dictionary, ea: Dictionary, eb: Dictionary, na: Strin
 		pl.append(rest[i])
 	var joined: Dictionary = first.duplicate(true)
 	joined["polyline"] = pl
+	_join_tunnel_profile(joined, first, second)
 	joined["to"] = second["to"]
 	joined["control_to"] = second.get("control_to", "none")
 	joined["length_m"] = float(first.get("length_m", 0.0)) + float(second.get("length_m", 0.0))
@@ -281,3 +282,31 @@ static func _owned_point(strip: Dictionary, part: int, rects: Array[Rect2i]) -> 
 		return part == 0
 	var p: Array = pts[0]
 	return owner_of(chunk_of(float(p[0]), float(p[p.size() - 1])), rects) == part
+
+
+## A tunnel cut by the district border keeps its passage (add-road-tunnels): `top` (one per
+## point; the shared point once) and `cut` (one per segment) follow the joined polyline. When
+## only one piece carries them, the joined edge drops them and is drawn as an open road.
+static func _join_tunnel_profile(joined: Dictionary, first: Dictionary, second: Dictionary) -> void:
+	var a_top: Array = first.get("top", [])
+	var b_top: Array = second.get("top", [])
+	if a_top.is_empty() and b_top.is_empty():
+		return
+	var a_pl: Array = first["polyline"]
+	var b_pl: Array = second["polyline"]
+	if a_top.size() != a_pl.size() or b_top.size() != b_pl.size():
+		joined.erase("profile")
+		joined.erase("top")
+		joined.erase("cut")
+		return
+	var top: Array = a_top.duplicate()
+	top.append_array(b_top.slice(1))
+	joined["top"] = top
+	var a_cut: Array = first.get("cut", [])
+	var b_cut: Array = second.get("cut", [])
+	var cut: Array = a_cut if a_cut.size() == a_pl.size() - 1 else []
+	var rest: Array = b_cut if b_cut.size() == b_pl.size() - 1 else []
+	if cut.is_empty() or rest.is_empty():
+		joined.erase("cut")  # no flags: every segment is cut, as the first exports had
+	else:
+		joined["cut"] = cut + rest

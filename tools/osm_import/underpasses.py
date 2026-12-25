@@ -453,14 +453,15 @@ def _densify(pl: list, step: float) -> list:
 
 
 def _share_under(pl: list, tree: shapely.STRtree, footprints: list[Polygon]) -> float:
-    """Share of the polyline's length inside any footprint."""
+    """Share of the polyline's length inside any footprint (overlapping footprints count once)."""
     line = shapely.LineString([(p[0], p[2]) for p in pl])
     if line.length <= 0.0:
         return 0.0
-    inside = 0.0
-    for index in tree.query(line, predicate="intersects"):
-        inside += line.intersection(footprints[index]).length
-    return min(1.0, inside / line.length)
+    hits = tree.query(line, predicate="intersects")
+    if len(hits) == 0:
+        return 0.0
+    covered = shapely.union_all([footprints[i] for i in hits])
+    return min(1.0, line.intersection(covered).length / line.length)
 
 
 def _cut_segments(dense: list, half: float, roads: list[tuple], sample: Sampler) -> list[bool]:

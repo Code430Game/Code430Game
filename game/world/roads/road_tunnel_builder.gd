@@ -19,6 +19,8 @@ const FLOOR_DROP_M := 0.05  # the floor across the passage sits this far under t
 const WALL_IN_M := UnderpassBuilder.WALL_IN_M  # osm_import.underpasses.ROAD_WALL_IN_M
 const HOLE_HALF_M := UnderpassBuilder.HOLE_HALF_M
 const ROOF_HALF_M := UnderpassBuilder.ROOF_HALF_M
+const BEND_DOT := 0.9998  # cos of about 1 degree: a sharper joint inside a cut gets a bend hole
+const MAX_MITER := 2.0  # the bend hole reaches at most this many half-widths out (a miter cap)
 
 
 ## chunk -> RoadMeshBuilder.ChunkTriangles for every tunnel road edge, added to `buckets`.
@@ -98,16 +100,34 @@ static func holes_by_chunk(edges: Dictionary, out: Dictionary = {}) -> Dictionar
 				continue
 			var a := e.polyline[i]
 			var b := e.polyline[i + 1]
-			var hole := {"a": Vector2(a.x, a.z), "b": Vector2(b.x, b.z), "half": half}
-			var lo := RoadGeometry.chunk_of(Vector3(minf(a.x, b.x) - half, 0.0, minf(a.z, b.z) - half))
-			var hi := RoadGeometry.chunk_of(Vector3(maxf(a.x, b.x) + half, 0.0, maxf(a.z, b.z) + half))
-			for cx in range(lo.x, hi.x + 1):
-				for cz in range(lo.y, hi.y + 1):
-					var key := Vector2i(cx, cz)
-					if not out.has(key):
-						out[key] = []
-					(out[key] as Array).append(hole)
+			_add_hole(out, Vector2(a.x, a.z), Vector2(b.x, b.z), half)
+			# A bend inside the cut: the two strips leave the outside corner, so a strip along the
+			# bend's bisector, as wide as the mitered passage, covers it.
+			if i + 2 < e.polyline.size() and is_cut(e, i + 1):
+				var d0 := Vector2(b.x - a.x, b.z - a.z).normalized()
+				var c := e.polyline[i + 2]
+				var d1 := Vector2(c.x - b.x, c.z - b.z).normalized()
+				var bisector := d0 + d1
+				if d0.dot(d1) < BEND_DOT and bisector.length() > 0.01:
+					bisector = bisector.normalized()
+					var reach := minf(half / maxf(bisector.dot(d0), 0.01), half * MAX_MITER)
+					var v := Vector2(b.x, b.z)
+					# The strip runs across the bisector's normal: `half` is its width along the road.
+					_add_hole(out, v - bisector * half, v + bisector * half, reach)
 	return out
+
+
+## Adds a near-only hole strip a-b, `half` either side, to every chunk it touches.
+static func _add_hole(out: Dictionary, a: Vector2, b: Vector2, half: float) -> void:
+	var hole := {"a": a, "b": b, "half": half, "near_only": true}
+	var lo := RoadGeometry.chunk_of(Vector3(minf(a.x, b.x) - half, 0.0, minf(a.y, b.y) - half))
+	var hi := RoadGeometry.chunk_of(Vector3(maxf(a.x, b.x) + half, 0.0, maxf(a.y, b.y) + half))
+	for cx in range(lo.x, hi.x + 1):
+		for cz in range(lo.y, hi.y + 1):
+			var key := Vector2i(cx, cz)
+			if not out.has(key):
+				out[key] = []
+			(out[key] as Array).append(hole)
 
 
 ## The edges built as passages: the tunnel profile with a top per point (sorted by id, so the

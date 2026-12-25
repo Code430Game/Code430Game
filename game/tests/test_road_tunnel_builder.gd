@@ -101,3 +101,16 @@ func test_a_buried_stretch_leaves_the_ground_alone() -> void:
 	for d: float in strips.values():
 		cut_len += d
 	assert_float(cut_len).is_equal_approx(20.0, 0.01)
+
+
+func test_a_bend_inside_a_cut_leaves_no_terrain_in_the_passage() -> void:
+	# 90 degrees at (40, 20): the outside corner (42, 18) is inside the mitered passage.
+	var e := _edge([55.5, 55.5, 55.5])
+	e.polyline = PackedVector3Array([Vector3(20, 50, 20), Vector3(40, 50, 20), Vector3(40, 50, 40)])
+	var holes: Array = []
+	for list: Array in RoadTunnelBuilder.holes_by_chunk({"t": e}).values():
+		holes.append_array(list)
+	assert_bool(TerrainBuilder.in_hole_strip(Vector3(42, 0, 18), holes)).is_true()
+	# Every tunnel hole is near-only: the far terrain LODs keep the ground.
+	for h: Dictionary in holes:
+		assert_bool(h.get("near_only", false)).is_true()
