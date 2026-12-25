@@ -1,16 +1,32 @@
+import math
+
 import pytest
+from shapely.geometry import Polygon
 
 from osm_import.graph import PedestrianWay, Point, RoadEdge, RoadGraph, RoadNode
 from osm_import.junctions import JunctionSurface
-from osm_import.pack import FLAT_MARGIN_M, _road_footprints, lift_buried_paths
+from osm_import.pack import (
+    FLAT_MARGIN_M,
+    ROUND,
+    SQUARE,
+    SQUARE_A,
+    SQUARE_B,
+    TERRAIN_RES_M,
+    _road_footprints,
+    lift_buried_paths,
+)
 from osm_import.underpasses import (
     CEILING_SLAB_M,
     CLEARANCE_M,
     FOOTPRINT_PAD_M,
     RAMP_GRADE,
+    ROAD_HEADROOM_M,
+    ROAD_MIN_COVER_M,
+    ROAD_TOP_STEP_M,
     ROOF_GAP_M,
     TERRAIN_MARGIN_M,
     TUNNEL_MARGIN_M,
+    dig_road_tunnels,
     dig_underpasses,
 )
 
@@ -292,3 +308,166 @@ def test_lowered_approach_meets_its_walk_at_both_grades(run, kind):
     assert lift_buried_paths(graph, lambda x, z: 65.2) == 1
     assert walk.polyline[0][1] > 65.0
     assert approach.polyline[0] == walk.polyline[-1]
+
+
+# ---------------------------------------------------------------------------- road tunnels
+
+
+def _tunnel_road(eid, pts, tunnel, width=7.0, a="a", b="b"):
+    return RoadEdge(
+        eid,
+        a,
+        b,
+        list(pts),
+        "service",
+        1,
+        1,
+        False,
+        30,
+        width,
+        -1 if tunnel else 0,
+        False,
+        tunnel,
+        None,
+        1,
+        [],
+    )
+
+
+def _hill(top_y):
+    """A ridge: top_y over |x| < 30, falling to 50 at |x| = 60."""
+
+    def sample(x, z):
+        return 50.0 + (top_y - 50.0) * max(0.0, min(1.0, (60.0 - abs(x)) / 30.0))
+
+    return sample
+
+
+def test_a_road_tunnel_under_a_hill_gets_the_tunnel_profile_and_tops():
+    tunnel = _tunnel_road("t", [(-40, 50, 0), (40, 50, 0)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+    stats = dig_road_tunnels(g, _hill(62.0))
+    assert stats["road_tunnels"] == 1
+    assert tunnel.profile == "tunnel"
+    # A vertex every ROAD_TOP_STEP_M at least, the road's own height kept.
+    assert len(tunnel.polyline) >= 80 / ROAD_TOP_STEP_M + 1
+    assert all(p[1] == pytest.approx(50.0) for p in tunnel.polyline)
+    assert len(tunnel.top) == len(tunnel.polyline)
+    mid = tunnel.top[len(tunnel.top) // 2]
+    assert mid == pytest.approx(62.0 - ROOF_GAP_M)
+    # At the portals the roof stands at least the headroom and slab over the road.
+    assert min(tunnel.top) >= 50.0 + ROAD_HEADROOM_M + CEILING_SLAB_M - 1e-6
+
+
+def test_a_road_tunnel_under_a_street_takes_the_street_as_its_cover():
+    tunnel = _tunnel_road("t", [(-20, 50, 0), (20, 50, 0)], tunnel=True)
+    street = _tunnel_road("s", [(0, 58, -40), (0, 58, 40)], tunnel=False, width=10.0, a="c", b="d")
+    g = RoadGraph({}, {"t": tunnel, "s": street}, [])
+    dig_road_tunnels(g, _hill(65.0))
+    assert tunnel.profile == "tunnel"
+    under = min(range(len(tunnel.polyline)), key=lambda i: abs(tunnel.polyline[i][0]))
+    assert tunnel.top[under] == pytest.approx(58.0 - ROOF_GAP_M)
+
+
+def test_a_shallow_road_tunnel_is_opened():
+    tunnel = _tunnel_road("t", [(-40, 50, 0), (40, 50, 0)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+    stats = dig_road_tunnels(g, _hill(50.0 + ROAD_MIN_COVER_M - 0.5))
+    assert stats["road_tunnels_opened"] == 1
+    assert tunnel.profile == "" and tunnel.top == [] and tunnel.opened
+    ground, _ = _road_footprints(g, include_pedestrian=False)
+    assert ground and all(seg[7] == FLAT_MARGIN_M for seg in ground)
+
+
+def test_a_road_tunnel_under_a_building_is_left_to_the_garage():
+    tunnel = _tunnel_road("t", [(-10, 50, 0), (10, 50, 0)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+    footprint = Polygon([(-15, -10), (15, -10), (15, 10), (-15, 10)])
+    stats = dig_road_tunnels(g, _hill(62.0), [footprint])
+    assert stats["road_tunnels_under_buildings"] == 1
+    assert tunnel.profile == "" and not tunnel.opened
+    ground, _ = _road_footprints(g, include_pedestrian=False)
+    assert ground == []
+
+
+def test_a_deep_road_tunnel_is_cut_only_at_its_portals():
+    tunnel = _tunnel_road("t", [(-40, 50, 0), (40, 50, 0)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+    dig_road_tunnels(g, _hill(62.0))
+    cut = tunnel.cut
+    assert len(cut) == len(tunnel.polyline) - 1
+    assert cut[0] and cut[-1]  # the portals
+    assert not cut[len(cut) // 2]  # 12 m under the hill: the ground stays over it
+    # Only the cut segments flatten the ground, at the bed with no blend.
+    # The strips are square-ended and stop a terrain cell short of the buried stretch, so the
+    # grid's ramp up to the untouched ground stays inside the cut.
+    ground, _ = _road_footprints(g, include_pedestrian=False)
+    assert ground
+    assert all(seg[7] == TUNNEL_MARGIN_M and seg[8] == 0.0 for seg in ground)
+    assert {seg[9] for seg in ground} <= {SQUARE, SQUARE_A, SQUARE_B, ROUND}
+    first_buried = tunnel.polyline[cut.index(False)][0]
+    last_buried = tunnel.polyline[len(cut) - cut[::-1].index(False)][0]
+    for seg in ground:
+        for x in (seg[0], seg[2]):
+            assert (
+                x <= first_buried - TERRAIN_RES_M + 1e-6 or x >= last_buried + TERRAIN_RES_M - 1e-6
+            )
+
+
+def test_a_thin_stretch_of_cover_is_cut_open():
+    tunnel = _tunnel_road("t", [(-40, 50, 0), (40, 50, 0)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+
+    def dip(x, z):  # a ridge with a hollow over the middle, thinner than the ceiling and slab
+        return 50.0 + ROAD_HEADROOM_M + 0.5 if abs(x) < 6.0 else _hill(62.0)(x, z)
+
+    dig_road_tunnels(g, dip)
+    mid = min(range(len(tunnel.cut)), key=lambda i: abs(tunnel.polyline[i][0] + 2.0))
+    assert tunnel.cut[mid]
+    assert not all(tunnel.cut)
+
+
+def test_a_parking_aisle_tunnel_is_left_to_the_garage_builder():
+    aisle = _tunnel_road("t", [(-40, 50, 0), (40, 50, 0)], tunnel=True)
+    aisle.road_class = "parking"
+    g = RoadGraph({}, {"t": aisle}, [])
+    stats = dig_road_tunnels(g, _hill(62.0))
+    assert aisle.profile == "" and not aisle.opened
+    assert stats["road_tunnels_parking"] == 1
+
+
+def test_overlapping_buildings_count_once_over_a_tunnel():
+    tunnel = _tunnel_road("t", [(-50, 50, 0), (50, 50, 0)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+    # Two copies of one footprint over 30 m of the 100 m tunnel: 30 %, not 60 %.
+    box = Polygon([(-15, -10), (15, -10), (15, 10), (-15, 10)])
+    stats = dig_road_tunnels(g, _hill(62.0), [box, box])
+    assert stats["road_tunnels_under_buildings"] == 0
+    assert tunnel.profile == "tunnel"
+
+
+def test_a_bend_inside_a_cut_flattens_its_outside_corner():
+    """A width-7 tunnel bending 90 degrees, all of it cut (thin cover): the terrain at the
+    outside of the bend, inside the mitered passage, is at the bed too."""
+    tunnel = _tunnel_road("t", [(20, 50, 20), (40, 50, 20), (40, 50, 40)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+    dig_road_tunnels(g, lambda x, z: 55.5)
+    assert all(tunnel.cut)
+    ground, _ = _road_footprints(g, include_pedestrian=False)
+    # The outside corner of the bend, inside the passage: some strip reaches it.
+    corner = (42.0, 18.0)
+
+    def reaches(seg):
+        ax, az, bx, bz, _ay, _by, hw, margin = seg[:8]
+        dx, dz = bx - ax, bz - az
+        t = max(
+            0.0, min(1.0, ((corner[0] - ax) * dx + (corner[1] - az) * dz) / (dx * dx + dz * dz))
+        )
+        square_a = seg[9] in (SQUARE, SQUARE_A)
+        square_b = seg[9] in (SQUARE, SQUARE_B)
+        raw = ((corner[0] - ax) * dx + (corner[1] - az) * dz) / (dx * dx + dz * dz)
+        if (raw < 0 and square_a) or (raw > 1 and square_b):
+            return False
+        return math.hypot(corner[0] - (ax + t * dx), corner[1] - (az + t * dz)) <= hw + margin
+
+    assert any(reaches(seg) for seg in ground)

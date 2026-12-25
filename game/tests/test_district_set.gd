@@ -159,3 +159,18 @@ func test_a_district_loading_into_a_set_builds_no_meshes_of_its_own() -> void:
 	assert_bool(part.sidewalk_chunks.is_empty()).is_true()
 	assert_bool(part.barrier_chunks.is_empty()).is_true()
 	assert_bool(part._graph_dict.is_empty()).is_false()  # kept for the join
+
+
+func test_a_tunnel_cut_by_the_border_keeps_its_profile() -> void:
+	# add-road-tunnels: the two pieces of a tunnel join with one top per point and one cut per segment.
+	var a := {"id": "w1.0b0", "from": "n0", "to": "nb_a", "polyline": [[0, 50, 0], [0, 50, -4], [0, 50, -8]],
+		"length_m": 8.0, "profile": "tunnel", "top": [52.0, 58.0, 60.0], "cut": [true, false]}
+	var b := {"id": "w1.0b1", "from": "nb_b", "to": "n9", "polyline": [[0, 50, -8], [0, 50, -12]],
+		"length_m": 4.0, "profile": "tunnel", "top": [60.0, 52.0], "cut": [true]}
+	var edges := {"w1.0b0": a, "w1.0b1": b}
+	assert_bool(DistrictSet._concat(edges, a, b, "nb_a", "nb_b")).is_true()
+	var joined: Dictionary = edges["w1.0"]
+	assert_int((joined["polyline"] as Array).size()).is_equal(4)
+	assert_array(joined["top"]).is_equal([52.0, 58.0, 60.0, 52.0])
+	assert_array(joined["cut"]).is_equal([true, false, true])
+	assert_str(joined["profile"]).is_equal("tunnel")

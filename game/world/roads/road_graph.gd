@@ -30,6 +30,9 @@ class RoadEdge:
 	var bus_lane: int = -1
 	var bridge: bool
 	var tunnel: bool
+	var profile: String = ""  # "tunnel": a dug road passage (RoadTunnelBuilder, add-road-tunnels)
+	var top: PackedFloat32Array = PackedFloat32Array()  # with profile tunnel: the cover height per point
+	var cut: Array[bool] = []  # with profile tunnel, per segment: cut open (portals, thin cover); else buried
 	var control_to: String = "none"  # stop | signals | none for traffic arriving at to_node
 	var control_from: String = "none"
 	var name: String
@@ -124,6 +127,11 @@ static func from_dict(data: Dictionary) -> RoadGraph:
 		edge.layer = int(e["layer"])
 		edge.bridge = bool(e["bridge"])
 		edge.tunnel = bool(e["tunnel"])
+		edge.profile = str(e.get("profile", ""))
+		for t: Variant in e.get("top", []):
+			edge.top.append(float(t))
+		for c: Variant in e.get("cut", []):
+			edge.cut.append(bool(c))
 		edge.control_to = str(e.get("control_to", "none"))
 		edge.control_from = str(e.get("control_from", "none"))
 		edge.name = str(e["name"]) if e["name"] != null else ""

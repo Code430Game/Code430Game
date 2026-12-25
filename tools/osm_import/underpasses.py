@@ -40,6 +40,16 @@ ROOF_GAP_M = 0.10  # below the covering surface, including export rounding and m
 FOOTPRINT_PAD_M = 0.05  # allow for XZ rounding and float32 mesh vertices
 MITER_LIMIT = 2.0  # RoadGeometry.miter_normals
 KINDS = ("footway", "path", "cycleway", "pedestrian")
+# Road tunnels (add-road-tunnels)
+ROAD_MIN_COVER_M = 2.0  # cover over the road bed below this: an open cutting, not a tunnel
+ROAD_COVERED_SHARE = 0.5  # of the edge's length that must have that cover
+ROAD_HEADROOM_M = 4.8  # road to ceiling underside (the game's RoadTunnelBuilder.HEADROOM_M)
+ROAD_TOP_STEP_M = 4.0  # a tunnel edge gets a vertex this often, so its roof follows the hill
+GARAGE_AISLE_CLASS = "parking"  # a tunnel parking aisle is part of an underground garage
+UNDER_BUILDING_SHARE = 0.5  # of the edge's length inside footprints: a garage ramp, skipped
+ROAD_PORTAL_M = 8.0  # the first and last metres of a tunnel are cut open: the portal
+ROAD_BURIED_SKIN_M = 1.0  # cover this far over the ceiling slab leaves the ground uncut above
+ROAD_WALL_IN_M = 0.3  # the inner wall stands this far outside the road edge (RoadTunnelBuilder)
 
 Sampler = Callable[[float, float], float]
 Approach = tuple[PedestrianWay, int, Point]
@@ -355,3 +365,126 @@ def _dist(a: tuple, b: tuple) -> float:
 
 def _length(pl: list) -> float:
     return sum(_dist(pl[i], pl[i + 1]) for i in range(len(pl) - 1))
+
+
+def dig_road_tunnels(
+    graph: RoadGraph, sample: Sampler, footprints: list[Polygon] | None = None
+) -> dict[str, int]:
+    """Give tunnel road edges with enough cover the `tunnel` profile (add-road-tunnels).
+
+    Approach: an edge's cover at each point is the ground road over it when there is one,
+    else the terrain (sampled before the roads flatten it). An edge with ROAD_MIN_COVER_M of
+    cover over at least ROAD_COVERED_SHARE of its length gets a vertex every ROAD_TOP_STEP_M
+    (heights interpolated, so its road is unchanged) and a `top` per vertex: the cover less
+    ROOF_GAP_M, never lower than the road plus ROAD_HEADROOM_M and the ceiling slab, where
+    the passage's roof rises out of the ground at a portal, and a `cut` flag per segment: the
+    portals and wherever the cover across the passage is too thin for the ground to stay over
+    it are cut open (the terrain flattened to the bed, a roof slab built); elsewhere the hill
+    or the street above is the roof and the ground is left alone. An edge mostly under building
+    footprints is a ramp into a garage and is left alone, and so is a parking aisle (the
+    underground garages' ramps and aisles are the garage builder's); a shallow one is opened (the
+    terrain is flattened to it like any road). Returns counts."""
+    roads = _ground_road_segments(graph)
+    tree = shapely.STRtree(footprints) if footprints else None
+    stats = {
+        "road_tunnels": 0,
+        "road_tunnels_opened": 0,
+        "road_tunnels_under_buildings": 0,
+        "road_tunnels_parking": 0,
+    }
+    for eid in sorted(graph.edges):
+        e = graph.edges[eid]
+        if not e.tunnel or e.bridge or len(e.polyline) < 2:
+            continue
+        length = _length(e.polyline)
+        if length <= 0.0:
+            continue
+        if e.road_class == GARAGE_AISLE_CLASS:
+            stats["road_tunnels_parking"] += 1
+            continue
+        if tree is not None and _share_under(e.polyline, tree, footprints) >= UNDER_BUILDING_SHARE:
+            stats["road_tunnels_under_buildings"] += 1
+            continue
+        dense = _densify(e.polyline, ROAD_TOP_STEP_M)
+        cover = []
+        for p in dense:
+            road = _road_cover(p, roads)
+            cover.append(road if road > -math.inf else sample(p[0], p[2]))
+        covered = sum(
+            _dist(a, b)
+            for a, b, ca, cb in zip(dense, dense[1:], cover, cover[1:], strict=False)
+            if min(ca - a[1], cb - b[1]) >= ROAD_MIN_COVER_M
+        )
+        if covered < ROAD_COVERED_SHARE * length:
+            e.profile = ""
+            e.top = []
+            e.opened = True
+            stats["road_tunnels_opened"] += 1
+            continue
+        e.polyline = dense
+        e.profile = "tunnel"
+        e.top = [
+            max(c - ROOF_GAP_M, p[1] + ROAD_HEADROOM_M + CEILING_SLAB_M)
+            for p, c in zip(dense, cover, strict=True)
+        ]
+        e.cut = _cut_segments(dense, e.width_m / 2.0 + ROAD_WALL_IN_M, roads, sample)
+        stats["road_tunnels"] += 1
+    log.info(
+        "road tunnels: %d dug, %d opened, %d under buildings, %d garage aisles",
+        stats["road_tunnels"],
+        stats["road_tunnels_opened"],
+        stats["road_tunnels_under_buildings"],
+        stats["road_tunnels_parking"],
+    )
+    return stats
+
+
+def _densify(pl: list, step: float) -> list:
+    """`pl` with a vertex at least every `step` metres, heights interpolated."""
+    out = [pl[0]]
+    for a, b in pairwise(pl):
+        n = max(1, math.ceil(_dist(a, b) / step))
+        for k in range(1, n + 1):
+            t = k / n
+            out.append(
+                (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+            )
+    return out
+
+
+def _share_under(pl: list, tree: shapely.STRtree, footprints: list[Polygon]) -> float:
+    """Share of the polyline's length inside any footprint (overlapping footprints count once)."""
+    line = shapely.LineString([(p[0], p[2]) for p in pl])
+    if line.length <= 0.0:
+        return 0.0
+    hits = tree.query(line, predicate="intersects")
+    if len(hits) == 0:
+        return 0.0
+    covered = shapely.union_all([footprints[i] for i in hits])
+    return min(1.0, line.intersection(covered).length / line.length)
+
+
+def _cut_segments(dense: list, half: float, roads: list[tuple], sample: Sampler) -> list[bool]:
+    """Per segment of a dug road tunnel: cut open (True) or buried under untouched ground.
+    A segment is buried when the cover at its ends and middle, on the centre line and at both
+    inner walls (`half` out), clears the higher of its ceilings by the slab and
+    ROAD_BURIED_SKIN_M; the first and last ROAD_PORTAL_M are always cut (the portals)."""
+    length = _length(dense)
+    out = []
+    s = 0.0
+    for a, b in pairwise(dense):
+        seg = _dist(a, b)
+        dx, dz = (b[0] - a[0]) / max(seg, 1e-9), (b[2] - a[2]) / max(seg, 1e-9)
+        lowest = math.inf
+        for t in (0.0, 0.5, 1.0):
+            x, z = a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t
+            for off in (-half, 0.0, half):
+                p = (x - dz * off, 0.0, z + dx * off)
+                road = _road_cover(p, roads)
+                lowest = min(lowest, road if road > -math.inf else sample(p[0], p[2]))
+        ceiling = max(a[1], b[1]) + ROAD_HEADROOM_M
+        buried = lowest - ROOF_GAP_M >= ceiling + CEILING_SLAB_M + ROAD_BURIED_SKIN_M
+        portal = s < ROAD_PORTAL_M or s + seg > length - ROAD_PORTAL_M
+        out.append(portal or not buried)
+        s += seg
+    return out
