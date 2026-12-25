@@ -136,6 +136,10 @@ func test_the_beam_fades_near_the_camera_and_the_light_reaches_its_aim() -> void
 	assert_int(bm.distance_fade_mode).is_equal(BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA)
 	assert_float(bm.distance_fade_min_distance).is_greater(0.0)
 	assert_float(bm.distance_fade_max_distance).is_greater(bm.distance_fade_min_distance)
-	var reach := h._light.global_position.distance_to(target.global_position)
+	var reach := h._searchlight.global_position.distance_to(target.global_position)
 	assert_float(reach).is_greater(120.0)
-	assert_float(h._light.spot_range).is_greater(reach)
+	assert_float(h._light.spot_range).is_equal_approx(reach * h.tun("light_reach_scale"), 0.01)
+	# Close in, the light still reaches its minimum.
+	h.global_position = Vector3(2, 6, 0)
+	h._update_light()
+	assert_float(h._light.spot_range).is_equal_approx(PoliceHelicopter.MIN_LIGHT_RANGE_M, 0.01)
