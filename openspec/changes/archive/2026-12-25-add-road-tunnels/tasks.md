@@ -13,4 +13,4 @@
 ## 3. Data and checks
 - [x] 3.1 Re-export Centretown, Glebe, Hintonburg with the October OSM cache; release and lock
 - [x] 3.2 `scripts/ci-local.sh` passes
-- [ ] 3.3 Deck: drive through the Wellington service tunnel; screenshots in the PR
+- [x] 3.3 Deck: drive through the Wellington service tunnel; screenshots in the PR (2026-12-25, build 0a784d51: driven through on the Deck, "looks really good"; no screenshots taken)
