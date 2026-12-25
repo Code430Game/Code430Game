@@ -39,7 +39,7 @@ var graph: RoadGraph
 var player: Node3D
 ## Same as Minimap.heading_source: the arrow follows the camera on foot, the car when driving.
 var heading_source: Callable = Callable()
-## The forecast strip in the map's corner (WeatherStrip); the scene sets its `weather`.
+## The forecast strip in the map's title bar (WeatherStrip); the scene sets its `weather`.
 var strip: WeatherStrip
 var zoom: float = 0.6:
 	set(value):
@@ -77,11 +77,13 @@ var credits: Label  # the pack's attribution lines, bottom left (MapCredits)
 
 func _ready() -> void:
 	visible = false
+	# The forecast sits in the title bar, at its right end, so it reads as part of the map's
+	# column rather than a leftover of the HUD in the corner (#305).
 	strip = WeatherStrip.new()
 	strip.name = "WeatherStrip"
-	strip.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	strip.position = Vector2(16.0, 16.0)
-	add_child(strip)
+	strip.size_flags_horizontal = Control.SIZE_SHRINK_END
+	strip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title_bar.add_child(strip)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_view.draw.connect(_draw_view)
 	_view.theme = MenuTheme.theme()

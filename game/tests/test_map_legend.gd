@@ -302,6 +302,21 @@ func test_all_map_ui_is_one_column_on_the_right() -> void:
 	assert_bool(screen.grow(-15.0).encloses(col_rect)).override_failure_message("column %s outside %s" % [col_rect, screen]).is_true()
 	assert_float(col_rect.position.x).is_greater(screen.size.x * 0.5)  # on the right
 	assert_bool(map.has_node("View/Header")).is_false()  # no strip across the top any more
+	# The forecast is in the title bar, at its right end, not floating in the map's corner (#305).
+	var weather: WeatherController = auto_free(WeatherController.new())
+	add_child(weather)
+	weather.set_process(false)
+	weather.setup(7, "overcast", false)
+	map.strip.weather = weather
+	map.strip.refresh()
+	await get_tree().process_frame
+	assert_bool(map.strip.visible).is_true()
+	var bar: Control = map.get_node("View/Column/TitleBar")
+	assert_object(map.strip.get_parent()).is_same(bar)
+	var strip_rect := map.strip.get_global_rect()
+	var bar_rect := bar.get_global_rect()
+	assert_bool(bar_rect.encloses(strip_rect)).override_failure_message("strip %s outside the title bar %s" % [strip_rect, bar_rect]).is_true()
+	assert_float(bar_rect.end.x - strip_rect.end.x).override_failure_message("the strip is not at the bar's right end").is_less_equal(32.0)
 	assert_object(map.legend.get_parent()).is_same(column)
 	var legend_rect := map.legend.get_global_rect()
 	assert_float(legend_rect.end.y).is_less_equal(footer.get_global_rect().position.y)
