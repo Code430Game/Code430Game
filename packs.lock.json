@@ -5,11 +5,11 @@
       "id": "code430.ottawa-centretown",
       "folder": "ottawa-centretown",
       "repo": "Code430Packs/Location-OttawaOnCa",
-      "tag": "centretown-v0.12.1",
-      "commit": "490f52b7f2ad4540e4e3c278e36199642dc7e1da",
-      "asset": "centretown-v0.12.1.zip",
-      "sha256": "71a10ca1d643f957bdc11a3f239282a479723aeaa8c3218b9bbc04279440e50c",
-      "tree_sha256": "4f437003a99f11c12391776534f68177864beece766353089ba9dead04ebfd7a"
+      "tag": "centretown-v0.12.2",
+      "commit": "985e752eb8d67aa93547efb7c51366746d872ed0",
+      "asset": "centretown-v0.12.2.zip",
+      "sha256": "f87958fc67a69401d639d886e80f680345d0f699c2d98588072461b876046279",
+      "tree_sha256": "c043932d60f23bb24a2f1c6e43d52f4800f0f13eefc7bac3a007099f8a2c0d67"
     },
     {
       "id": "code430.ottawa-glebe",
