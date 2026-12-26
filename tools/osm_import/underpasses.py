@@ -316,6 +316,7 @@ def _ramp(way: PedestrianWay, end_idx: int, floor: float) -> None:
         out.reverse()
     way.polyline = out
     way.profile = way.profile or "trench"
+    way.underpass_ramp = True
     way.margin_m = TERRAIN_MARGIN_M
 
 

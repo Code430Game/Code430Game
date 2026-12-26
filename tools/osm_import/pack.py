@@ -900,10 +900,31 @@ LIFT_ABOVE_M = 0.02
 
 
 LIFT_MAX_M = 0.5  # buried deeper than this, the ground is someone else's: cut it, don't climb it
+RIBBON_SAMPLE_M = 0.5  # how densely a ribbon is sampled to find the cells it crosses
+FOOTPRINT_PAD_M = 0.05  # allow for rounding at a ribbon's edge
+RAMP_CUTTING_M = 1.5  # a ramp this far below the road beside it is in a cutting
+# Outside a road's edge, kept for a ramp near the road's level: the drop samples (1 m) and a cell.
+RAMP_ROAD_CLEAR_M = 1.0 + TERRAIN_RES_M
+# A ramp is checked for burial this often (the grid can bury it between points).
+RAMP_PROBE_STEP_M = 1.0
 
 
 def _liftable(w) -> bool:
     return not (w.covered or w.profile in ("tunnel", "trench") or w.kind == "steps")
+
+
+def _along(a: tuple, b: tuple, step: float) -> list[tuple]:
+    """Points from a to b (both included) no further apart than step."""
+    n = max(1, math.ceil(math.dist((a[0], a[2]), (b[0], b[2])) / step))
+    return [tuple(a[k] + (b[k] - a[k]) * i / n for k in range(3)) for i in range(n + 1)]
+
+
+def _ramp_buried(sample, p: tuple, a: tuple, b: tuple, hw: float) -> bool:
+    """Whether the ground stands over a ramp at p, on its centreline or either edge."""
+    dx, dz = b[0] - a[0], b[2] - a[2]
+    n = math.hypot(dx, dz) or 1.0
+    ox, oz = -dz / n * hw, dx / n * hw
+    return any(sample(p[0] + ox * k, p[2] + oz * k) - p[1] > LIFT_MAX_M for k in (-1.0, 0.0, 1.0))
 
 
 def lift_buried_paths(graph: RoadGraph, sample) -> int:
@@ -937,8 +958,11 @@ def cut_under_deep_paths(
 ) -> int:
     """Lowers the ground along path segments buried more than LIFT_MAX_M to the path, within
     its ribbon plus COVER_MARGIN_M, never under a road's ribbon or a junction. Only lowers.
-    Graded building passages and reconnected ramps clear their entire floors. Returns cells changed."""
-    segs = []
+    Graded building passages and reconnected ramps clear their entire floors; an underpass
+    ramp's buried stretches are cut too, but never under a higher road or path beside it (the
+    street over the portal). Returns cells changed."""
+    segs: list[tuple] = []
+    ramp_segs: list[tuple] = []
     for w in graph.pedestrian:
         excavated = w.profile == "trench" and (
             w.building_passage
@@ -951,7 +975,11 @@ def cut_under_deep_paths(
                 )
             )
         )
-        if not (_liftable(w) or excavated):
+        # A ramp down to an underpass: a road's ground beside it can bury it (Mackenzie
+        # Avenue's underpass under Rideau Street, #466). Only its buried stretches are cut,
+        # and narrowly, so a ramp along a bank does not carve the bank away.
+        ramp = w.profile == "trench" and getattr(w, "underpass_ramp", False) and not excavated
+        if not (_liftable(w) or excavated or ramp):
             continue
         hw = w.width_m / 2.0
         if excavated:
@@ -959,27 +987,155 @@ def cut_under_deep_paths(
             # from the surrounding grid cells between them.
             hw += FLAT_MARGIN_M
         for a, b in zip(w.polyline, w.polyline[1:]):
-            if excavated or any(sample(p[0], p[2]) - p[1] > LIFT_MAX_M for p in (a, b)):
+            if ramp:
+                # Only the buried pieces: where the ramp meets a street at grade, nothing is cut.
+                pts = _along(a, b, RAMP_PROBE_STEP_M)
+                buried = [_ramp_buried(sample, p, a, b, hw) for p in pts]
+                for i in range(len(pts) - 1):
+                    if buried[i] or buried[i + 1]:
+                        p, q = pts[i], pts[i + 1]
+                        ramp_segs.append((p[0], p[2], q[0], q[2], p[1], q[1], hw, COVER_MARGIN_M))
+            elif excavated or any(sample(p[0], p[2]) - p[1] > LIFT_MAX_M for p in (a, b)):
                 segs.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, COVER_MARGIN_M))
-    if not segs:
+    if not segs and not ramp_segs:
         return 0
     roads, _bridges = _road_footprints(graph, include_pedestrian=False)
     junctions = ground_junctions(graph)
+    surfaces = _open_surfaces(graph) if ramp_segs else []
     changed = 0
     for chunk in chunks:
-        if not _segments_near(segs, chunk.min_x, chunk.min_z, CHUNK_SIZE_M, COVER_MARGIN_M):
-            continue
-        d_p, y_p, half_p, _s = _distance_field(chunk, segs, COVER_MARGIN_M)
-        d_r, _yr, half_r, _sr = _distance_field(chunk, roads, COVER_MARGIN_M)
-        road_ribbon = d_r <= half_r - FLAT_MARGIN_M + COVER_MARGIN_M
-        d_j, _yj = _junction_field(chunk, junctions, COVER_MARGIN_M)
-        road_ribbon |= d_j <= COVER_MARGIN_M
-        target = y_p - ROAD_SURFACE_DROP_M
-        cut = (d_p <= half_p) & ~road_ribbon & (chunk.heights > target)
-        if cut.any():
-            chunk.heights = np.where(cut, target, chunk.heights).astype(np.float32)
-            changed += int(cut.sum())
+        for these, above in ((segs, None), (ramp_segs, surfaces)):
+            if these and _segments_near(
+                these, chunk.min_x, chunk.min_z, CHUNK_SIZE_M, COVER_MARGIN_M
+            ):
+                changed += _cut_along(chunk, these, roads, junctions, above)
     return changed
+
+
+def _open_surfaces(graph: RoadGraph) -> list[tuple]:
+    """Ribbons (no margin) of every ground road and open path: what an underpass ramp's cut
+    must not undermine."""
+    out: list[tuple] = []
+    for w in graph.pedestrian:
+        if w.covered or w.profile in ("tunnel", "trench"):
+            continue
+        for a, b in zip(w.polyline, w.polyline[1:]):
+            out.append((a[0], a[2], b[0], b[2], a[1], b[1], w.width_m / 2.0, 0.0))
+    for eid in sorted(graph.edges):
+        e = graph.edges[eid]
+        if e.bridge or e.tunnel:
+            continue
+        for a, b in zip(e.polyline, e.polyline[1:]):
+            out.append((a[0], a[2], b[0], b[2], a[1], b[1], e.width_m / 2.0, 0.0))
+    return out
+
+
+def _near_level_edges(chunk: ChunkTerrain, roads: list[tuple], walk_y: np.ndarray) -> np.ndarray:
+    """Cells within RAMP_ROAD_CLEAR_M of the edge of any road standing less than RAMP_CUTTING_M
+    above the walk there, each road judged by its own height."""
+    s = SAMPLES_PER_CHUNK
+    gx, gz = np.meshgrid(
+        chunk.min_x + np.arange(s) * TERRAIN_RES_M, chunk.min_z + np.arange(s) * TERRAIN_RES_M
+    )
+    out = np.zeros((s, s), dtype=bool)
+    for ax, az, bx, bz, ay, by, hw, *_rest in _segments_near(
+        roads, chunk.min_x, chunk.min_z, CHUNK_SIZE_M, RAMP_ROAD_CLEAR_M
+    ):
+        dx, dz = bx - ax, bz - az
+        l2 = dx * dx + dz * dz
+        if l2 < 1e-9:
+            continue
+        t = np.clip(((gx - ax) * dx + (gz - az) * dz) / l2, 0.0, 1.0)
+        d = np.hypot(gx - (ax + t * dx), gz - (az + t * dz))
+        out |= (d <= hw + RAMP_ROAD_CLEAR_M) & (ay + (by - ay) * t - walk_y < RAMP_CUTTING_M)
+    return out
+
+
+def _ribbon_cells(
+    chunk: ChunkTerrain, segs: list[tuple], pad: float
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Grid vertices at the corners of every terrain cell a ribbon (half width plus pad)
+    touches, with the lowest and the highest ribbon height there. The terrain is bilinear over each cell, so
+    clearing a ribbon means all four corners of each cell it crosses, not only the vertices
+    near its centreline."""
+    s = SAMPLES_PER_CHUNK
+    ys = np.full((s, s), np.inf, dtype=np.float64)
+    top = np.full((s, s), -np.inf, dtype=np.float64)
+    step = RIBBON_SAMPLE_M
+    for ax, az, bx, bz, ay, by, hw, *_rest in _segments_near(
+        segs, chunk.min_x, chunk.min_z, CHUNK_SIZE_M, pad
+    ):
+        length = math.hypot(bx - ax, bz - az)
+        if length < 1e-9:
+            continue
+        ux, uz = (bx - ax) / length, (bz - az) / length
+        half = hw + pad
+        t = np.linspace(0.0, 1.0, max(2, math.ceil(length / step) + 1))
+        o = np.linspace(-half, half, max(2, math.ceil(2 * half / step) + 1))
+        tt, oo = np.meshgrid(t, o)
+        px = ax + (bx - ax) * tt - uz * oo
+        pz = az + (bz - az) * tt + ux * oo
+        py = (ay + (by - ay) * tt).ravel()
+        ci = np.floor((px - chunk.min_x) / TERRAIN_RES_M).astype(int).ravel()
+        cj = np.floor((pz - chunk.min_z) / TERRAIN_RES_M).astype(int).ravel()
+        for dj in (0, 1):
+            for di in (0, 1):
+                i, j = ci + di, cj + dj
+                ok = (i >= 0) & (i < s) & (j >= 0) & (j < s)
+                np.minimum.at(ys, (j[ok], i[ok]), py[ok])
+                np.maximum.at(top, (j[ok], i[ok]), py[ok])
+    return np.isfinite(ys), ys, top
+
+
+def _under_higher(chunk: ChunkTerrain, surfaces: list[tuple], floor: np.ndarray) -> np.ndarray:
+    """Grid vertices holding up any surface standing above `floor`: within its half width plus
+    half a cell, so a walk between two grid lines keeps the line on either side."""
+    s = SAMPLES_PER_CHUNK
+    gx, gz = np.meshgrid(
+        chunk.min_x + np.arange(s) * TERRAIN_RES_M, chunk.min_z + np.arange(s) * TERRAIN_RES_M
+    )
+    reach = TERRAIN_RES_M / 2.0
+    out = np.zeros((s, s), dtype=bool)
+    for ax, az, bx, bz, ay, by, hw, *_rest in _segments_near(
+        surfaces, chunk.min_x, chunk.min_z, CHUNK_SIZE_M, reach
+    ):
+        dx, dz = bx - ax, bz - az
+        l2 = dx * dx + dz * dz
+        if l2 < 1e-9:
+            continue
+        t = np.clip(((gx - ax) * dx + (gz - az) * dz) / l2, 0.0, 1.0)
+        d = np.hypot(gx - (ax + t * dx), gz - (az + t * dz))
+        out |= (d <= hw + reach) & (ay + (by - ay) * t > floor)
+    return out
+
+
+def _cut_along(chunk: ChunkTerrain, segs, roads, junctions, above) -> int:
+    """Lowers the chunk's cells along segs to their walks (see cut_under_deep_paths). With
+    `above` (underpass ramps): every cell each ramp crosses is cleared, but not under any of
+    those surfaces standing RAMP_CUTTING_M over it, nor near a road the ramp nears the level of."""
+    d_r, _yr, half_r, _sr = _distance_field(chunk, roads, COVER_MARGIN_M)
+    keep = d_r <= half_r - FLAT_MARGIN_M + COVER_MARGIN_M
+    d_j, _yj = _junction_field(chunk, junctions, COVER_MARGIN_M)
+    keep |= d_j <= COVER_MARGIN_M
+    if above is None:
+        d_p, y_p, half_p, _s = _distance_field(chunk, segs, COVER_MARGIN_M)
+        along = d_p <= half_p
+    else:
+        along, y_p, y_top = _ribbon_cells(chunk, segs, FOOTPRINT_PAD_M)
+        y_p = np.where(along, y_p, 0.0)
+        y_top = np.where(along, y_top, 0.0)
+        # Where a ramp comes up near a road's level (it meets the street), its cut stays clear
+        # of the road's edge: a lowered cell there tips the ground just past the edge into a
+        # wheel trap (EdgeDropReport). A ramp well below the road runs in a cutting beside it.
+        keep |= _near_level_edges(chunk, roads, y_top)
+        # A walk well above it (the street over a portal); not the steps climbing out of it.
+        keep |= _under_higher(chunk, above, y_p + RAMP_CUTTING_M)
+    target = y_p - ROAD_SURFACE_DROP_M
+    cut = along & ~keep & (chunk.heights > target)
+    if not cut.any():
+        return 0
+    chunk.heights = np.where(cut, target, chunk.heights).astype(np.float32)
+    return int(cut.sum())
 
 
 def write_pack(
