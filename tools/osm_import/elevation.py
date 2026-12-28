@@ -54,6 +54,7 @@ HRDEM_LICENSE = "Open Government Licence - Canada"
 HRDEM_ATTRIBUTION = "Elevation: High Resolution Digital Elevation Model (HRDEM), Natural Resources Canada, Open Government Licence - Canada"
 DEFAULT_GRID_RES_M = 2.0
 DEFAULT_MARGIN_M = 300.0
+RAIL_CLEARANCE_M = 6.5  # road deck over the track, room for a train
 SMOOTHING_PASSES = 50
 SMOOTHING_EPSILON = 0.001
 
@@ -496,6 +497,30 @@ def _crossing_need(
     return need
 
 
+def _rail_need(
+    graph: RoadGraph,
+    eids: list[str],
+    vertex_keys: dict[str, list[str]],
+    positions: dict[str, tuple[float, float]],
+    heights: dict[str, float],
+    ground: dict[str, float],
+) -> float:
+    """Largest clearance violation of a bridge chain over the surface railways it crosses; the
+    track is taken to lie at the ground height beside the deck."""
+    need = 0.0
+    for eid in eids if graph.railways else ():
+        keys = vertex_keys[eid]
+        for ka, kb in pairwise(keys):
+            for line in graph.railways:
+                for c, d in pairwise(line):
+                    hit = _seg_intersect(positions[ka], positions[kb], c, d)
+                    if hit is not None:
+                        deck = heights[ka] + (heights[kb] - heights[ka]) * hit[0]
+                        track = ground[ka] + (ground[kb] - ground[ka]) * hit[0]
+                        need = max(need, track + RAIL_CLEARANCE_M - deck)
+    return need
+
+
 def _all_index(
     graph: RoadGraph, vertex_keys: dict[str, list[str]], positions: dict[str, tuple[float, float]]
 ) -> _SegmentIndex:
@@ -713,6 +738,8 @@ def _span_heights(
             need = _crossing_need(
                 graph, eids, vertex_keys, positions, heights, y, all_idx, clearance, sg
             )
+            if sg > 0:
+                need = max(need, _rail_need(graph, eids, vertex_keys, positions, heights, ground))
             if sg < 0 and need <= 0:
                 need = (
                     clearance  # a tunnel with nothing crossing above still runs below the terrain

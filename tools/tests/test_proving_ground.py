@@ -1,11 +1,11 @@
 """The Double Cross proving ground generator: deterministic, one of every feature in the
-emitted data, the four ways on and off the loop, and ways that cross at grade share a node."""
+emitted data, the approved road plan, and ways that cross at grade share a node."""
 
 from __future__ import annotations
 
 import json
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from itertools import pairwise
 from pathlib import Path
 
@@ -87,16 +87,104 @@ def test_emitted_data_has_one_of_everything():
     counts = emit.feature_counts(build())
     missing = [f for f in EMITTED_FEATURES if counts.get(f, 0) < 1]
     assert missing == [], f"features absent from the generated district: {missing}"
-    assert counts["access_points"] == 4, "four ways on and off the loop, one per quarter"
+    assert counts["access_points"] == 4, "roundabout, trumpet, cloverleaf and city exits"
     assert counts["turf_corners"] == 4
 
 
-def test_motorway_links_come_in_pairs_per_quarter():
+def _link(d, name: str):
+    """The end points of a ramp, joined up when it is drawn in parts."""
+    parts = [w for w in d.ways if w.tags.get("name") == name]
+    starts, ends = {w.points[0] for w in parts}, {w.points[-1] for w in parts}
+    assert parts and len(starts - ends) == len(ends - starts) == 1, name
+    return (starts - ends).pop(), (ends - starts).pop()
+
+
+def _carriageways(d) -> list[set]:
+    """The points of the motorway's two directions (one-way chains)."""
+    ways = [w for w in d.ways if w.tags.get("highway") == "motorway"]
+    assert all(w.tags.get("oneway") == "yes" for w in ways)
+    chains = [set(w.points) for w in ways]
+    links = {w.points[0]: w.points[-1] for w in ways}
+    groups: list[set] = []
+    for w, points in zip(ways, chains, strict=True):
+        joined = [g for g in groups if g & {w.points[0], w.points[-1]}]
+        for g in joined:
+            points |= g
+            groups.remove(g)
+        groups.append(points)
+    assert links
+    return groups
+
+
+def test_every_interchange_serves_both_directions():
+    """Each interchange leaves and joins the highway in both directions of travel: ramps off it
+    and ramps on to it stand on both sides of the median."""
     d = build()
-    names = sorted(w.tags["name"] for w in d.ways if w.tags.get("highway") == "motorway_link")
-    assert names == sorted(
-        ["City Entrance", "City Exit", "East Entrance", "East Exit", "West Entrance", "West Exit"]
-    )
+    on_highway = {p for w in d.ways if w.tags.get("highway") == "motorway" for p in w.points}
+    for name, exits, entrances in (
+        ("city", ["City Exit", "River Exit"], ["City Entrance", "River Entrance"]),
+        ("trumpet", ["West Exit", "Trumpet Loop"], ["West Entrance", "Trumpet Bell"]),
+    ):
+        for link in exits:
+            start, end = _link(d, link)
+            assert start in on_highway and end not in on_highway, (name, link)
+        for link in entrances:
+            start, end = _link(d, link)
+            assert start not in on_highway and end in on_highway, (name, link)
+    clover = [
+        _link(d, f"{kind} {q}") for kind in ("Loop", "Outer") for q in ("NW", "NE", "SW", "SE")
+    ]
+    assert sum(start in on_highway for start, _ in clover) == 4
+    assert sum(end in on_highway for _, end in clover) == 4
+
+
+def test_streets_match_the_road_plan():
+    """Every road of `roads.json` is built with its tags; the generator only adds vertices."""
+    d = build()
+    built = Counter(w.tags.get("name") for w in d.ways)
+    for name, count in Counter(r["name"] for r in layout.plan()["roads"]).items():
+        assert built[name] >= count, name
+    assert sum(1 for _, t in d.node_tags if t.get("highway") == "traffic_signals") == 11
+
+
+def test_the_park_ring_runs_counterclockwise_with_give_ways():
+    """Seen from above (z south) every side runs counterclockwise, so entrances never cross the
+    flow; the streets meeting it give way, and each side has a marked crossing."""
+    d = build()
+    x0, z0, x1, z1 = layout.PARK
+    ring = [w for w in d.ways if w.tags.get("highway") == "tertiary" and layout._on_ring(w)]
+    assert {w.tags["name"] for w in ring} == {"2 Lane", "Park Road", "1 Lane", "Mid Road"}
+    cx, cz = (x0 + x1) / 2.0, (z0 + z1) / 2.0
+    for w in ring:
+        assert w.tags["lanes"] == "2"
+        for a, b in pairwise(w.points):
+            turn = (a[0] - cx) * (b[1] - cz) - (a[1] - cz) * (b[0] - cx)
+            assert turn < 0.0, w.tags["name"]
+    gives = [at for at, t in d.node_tags if t.get("highway") == "give_way"]
+    near = [p for p in gives if x0 - 9 <= p[0] <= x1 + 9 and z0 - 9 <= p[1] <= z1 + 9]
+    assert len(near) >= 4
+    on_ring = {p for w in ring for p in w.points}
+    walks = [w for w in d.ways if w.tags.get("footway") == "crossing" and set(w.points) & on_ring]
+    assert len(walks) == 4
+
+
+def test_the_rail_strip_and_jump_line_are_clear():
+    """No building stands in the railway's strip, and nothing spans the roundabout's jump line."""
+    d = build()
+    half = layout.plan()["rail"]["corridor_half_m"]
+    track = [seg for w in d.rail for seg in pairwise(w.points)]
+    for a in d.buildings:
+        for p in a.ring:
+            assert min(dressing._seg_dist(p, *seg) for seg in track) >= half, a.tags
+    jump = layout.plan()["jump"]
+    (x, za), (_, zb) = jump["line"]
+    for w in d.ways:
+        if w.tags.get("bridge") == "yes" and "highway" in w.tags:
+            assert not any(
+                abs(p[0] - x) < jump["half_width_m"] and zb <= p[1] <= za for p in w.points
+            ), w.tags
+    stations = {t["name"] for _, t in d.node_tags if t.get("railway") == "station"}
+    assert stations == {"Double Cross Station", "Parade West Station", "Parade East Station"}
 
 
 def test_ways_that_cross_at_grade_share_a_node():
@@ -157,13 +245,13 @@ def test_committed_inputs_match_the_generator(tmp_path: Path):
 
 # Minimum counts the dressed district must reach, by the generator's own tags.
 DRESSING_MINIMUMS = {
-    "house": 550,
+    "house": 700,
     "semidetached_house": 350,
-    "terrace": 550,
-    "retail": 150,
-    "apartments": 80,
-    "office": 200,
-    "warehouse": 8,
+    "terrace": 700,
+    "retail": 350,
+    "apartments": 350,
+    "office": 60,
+    "warehouse": 20,
 }
 
 
@@ -189,7 +277,7 @@ def test_dressing_puts_buildings_on_every_grid():
             continue
         cx = sum(p[0] for p in a.ring) / len(a.ring)
         cz = sum(p[1] for p in a.ring) / len(a.ring)
-        if math.dist((cx, cz), roundabout) < dressing.TOWER_RADIUS_M + 20.0:
+        if math.dist((cx, cz), roundabout) < dressing.TOWER_RADIUS_M + 40.0:
             towers.append(a)
     assert 3 <= len(towers) <= dressing.TOWER_COUNT, "a few towers near the roundabout"
     yard = [t for t in d.trees if t.tags.get("denotation") == "garden"]
@@ -215,8 +303,7 @@ def test_dressing_keeps_off_roads_banks_greenbelt_park_and_turf():
     ]
     assert len(placed) > 1500
     for a in placed:
-        x0, z0, x1, z1 = dressing._bbox(a.ring)
-        assert not ex.rejects(dressing.Lot(x0, z0, x1, z1), None), a.tags
+        assert not ex.rejects(a.ring), a.tags
 
 
 def test_town_name_is_a_parameter():
@@ -231,79 +318,55 @@ def test_town_name_is_a_parameter():
 # ------------------------------------------------ density (fix/proving-ground-density)
 
 
-def _gaps(values) -> list[float]:
-    ordered = sorted(values)
-    return [b - a for a, b in pairwise(ordered)]
-
-
-def test_blocks_are_town_sized():
-    """Streets and avenues in every grid are at most about 100 m apart, except where a service,
-    the park or the turf keeps its larger block (the human: "a lot of open space in the grid")."""
-    main_x = [*layout.MAIN_STREETS, *layout.MAIN_MINOR_STREETS, layout.A_WEST, 0.0]
-    main_z = [layout.BANK_Z, *layout.MAIN_AVENUES, *layout.MAIN_MINOR_AVENUES, layout.A_NORTH]
-    city_x = [*layout.CITY_STREETS, *layout.CITY_MINOR_STREETS]
-    city_z = [*layout.CITY_AVENUES, *layout.CITY_MINOR_AVENUES]
-    south_x = [*layout.SOUTH_STREETS, *layout.SOUTH_MINOR_STREETS, layout.VIADUCT_LANE_X]
-    south_z = [*layout.SOUTH_AVENUES, *layout.SOUTH_MINOR_AVENUES, *layout.VIADUCT_FRONTAGE_Z]
-    for name, values, limit in (
-        ("main streets", main_x, 160.0),  # the police and garage block stays 150 m wide
-        ("main avenues", main_z, 120.0),  # the hospital and garage strip
-        ("city streets", city_x, 110.0),
-        ("city avenues", city_z, 110.0),
-        ("south lanes", south_x, 130.0),  # the turf's east side
-        ("south roads", south_z, 110.0),
-    ):
-        assert max(_gaps(values)) <= limit, (name, _gaps(values))
-
-
-def test_frontage_roads_run_beside_the_motorway():
-    """A road each side of the viaduct's south straight, a lane east of its vertical straight,
-    and River Lane along the bank road's south side, all joined to the grid; the West Entrance
-    climbs from the south frontage road."""
+def test_streets_are_built_up():
+    """The human: "a lot of open space in the grid". Share of each area's street frontage with a
+    building within 25 m of the kerb, where the plan puts buildings at all."""
     d = build()
-    names = {w.tags.get("name") for w in d.ways}
-    for name in ("Viaduct Road North", "Viaduct Road South", "Viaduct Lane", "River Lane"):
-        assert name in names, name
-    entrance = next(w for w in d.ways if w.tags.get("name") == "West Entrance")
-    south = next(w for w in d.ways if w.tags.get("name") == "Viaduct Road South")
-    assert entrance.points[0] in south.points
-    viaduct = [w for w in d.ways if w.tags.get("highway") == "motorway" and w.tags.get("bridge")]
-    deck_z = [p[1] for w in viaduct for p in w.points if 200.0 < p[0] < 700.0 and p[1] > 600.0]
+    centres = defaultdict(list)
+    for a in d.buildings:
+        for i, p in enumerate(a.ring):
+            q = a.ring[(i + 1) % len(a.ring)]
+            for t in (0.0, 0.5):
+                c = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+                centres[(int(c[0] // 25), int(c[1] // 25))].append(c)
+    built, total = Counter(), Counter()
     for w in d.ways:
-        if w.tags.get("name", "").startswith("Viaduct Road"):
-            for p in w.points:
-                assert min(abs(p[1] - z) for z in deck_z) >= 20.0, "clear of the deck's edge"
+        cls = w.tags.get("highway")
+        if cls not in dressing.FRONT_M or w.tags.get("bridge") or w.tags.get("tunnel"):
+            continue
+        walk = dressing._Walk(w.points)
+        for k in range(int(walk.length // 10)):
+            at, u = walk.frame(5.0 + 10.0 * k, 4.0)
+            for side in (1.0, -1.0):
+                n = (-u[1] * side, u[0] * side)
+                if dressing.frontage(w.tags.get("name", ""), cls, at, n) == "none":
+                    continue
+                p = (at[0] + n[0] * 16.0, at[1] + n[1] * 16.0)
+                cx, cz = int(p[0] // 25), int(p[1] // 25)
+                near = (
+                    c
+                    for x in (cx - 1, cx, cx + 1)
+                    for z in (cz - 1, cz, cz + 1)
+                    for c in centres[(x, z)]
+                )
+                zone = dressing.zone_of(at)
+                total[zone] += 1
+                built[zone] += any(math.dist(c, p) < 14.0 for c in near)
+    shares = {zone: built[zone] / total[zone] for zone in total}
+    assert set(shares) == {"main", "west", "city", "south"}
+    assert min(shares.values()) >= 0.55, shares
 
 
-def test_minor_streets_keep_out_of_services_park_and_turf():
+def test_streets_keep_out_of_services_park_and_turf():
     d = build()
-    minor = [
-        w
-        for w in d.ways
-        if w.tags.get("name", "").split(" ")[0]
-        in (
-            "Alder",
-            "Birch",
-            "Cedar",
-            "Hollow",
-            "Kiln",
-            "Foundry",
-            "Quay",
-            "Depot",
-            "Elm",
-            "Oak",
-            "Ash",
-        )
-        or (w.tags.get("name", "").endswith(" Lane") and w.tags.get("name", "")[0].isdigit())
-    ]
-    assert len(minor) >= 20
-    turf = dressing._bbox(d.turf)
-    park = next(a for a in d.vegetation_areas if a.tags.get("leisure") == "park")
-    keep_out = [turf, dressing._bbox(park.ring)] + [
+    park = next(a for a in d.vegetation_areas if a.tags.get("name") == "Cross Park")
+    keep_out = [dressing._bbox(d.turf), dressing._bbox(park.ring)] + [
         dressing._bbox(a.ring) for a in d.service_areas + d.parking
     ]
-    for w in minor:
-        for a, b in zip(w.points, w.points[1:], strict=False):
+    for w in d.ways:
+        if w.tags.get("highway") not in dressing.FRONT_M or w.tags.get("tunnel"):
+            continue
+        for a, b in pairwise(w.points):
             mid = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)
             for box in keep_out:
                 assert not (box[0] < mid[0] < box[2] and box[1] < mid[1] < box[3]), (

@@ -2,17 +2,18 @@
  "components": [
   {
    "classes": {
-    "motorway": 12,
-    "motorway_link": 6,
-    "parking": 254,
-    "residential": 516,
-    "secondary": 17,
+    "motorway": 27,
+    "motorway_link": 18,
+    "parking": 328,
+    "residential": 704,
+    "secondary": 43,
     "service": 8,
-    "tertiary": 84
+    "tertiary": 175,
+    "tertiary_link": 2
    },
-   "edges": 897,
+   "edges": 1305,
    "likely_cause": "main network",
-   "nodes": 719,
+   "nodes": 1035,
    "sample_names": [
     "1 Lane",
     "10 Lane",
@@ -37,1430 +38,61 @@
   }
  ],
  "dead_ends": {
-  "bbox_edge": [
-   {
-    "category": "bbox_edge",
-    "edge_id": "w1034.0",
-    "name": "Edge Road",
-    "node_id": "n100574",
-    "osm_node_id": 100574,
-    "osm_way_id": 1034,
-    "road_class": "residential"
-   }
-  ],
+  "bbox_edge": [],
   "declared_noexit": [],
   "likely_real": [],
   "parking": [
    {
     "category": "parking",
-    "edge_id": "w1073.0",
-    "name": null,
-    "node_id": "n101192",
-    "osm_node_id": 101192,
-    "osm_way_id": 1073,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1080.0",
-    "name": "Police Drive",
-    "node_id": "n101222",
-    "osm_node_id": 101222,
-    "osm_way_id": 1080,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1081.0",
-    "name": "Hospital Drive",
-    "node_id": "n101223",
-    "osm_node_id": 101223,
-    "osm_way_id": 1081,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1082.0",
-    "name": "Fire Hall Drive",
-    "node_id": "n101224",
-    "osm_node_id": 101224,
-    "osm_way_id": 1082,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1084.0",
-    "name": null,
-    "node_id": "n101226",
-    "osm_node_id": 101226,
-    "osm_way_id": 1084,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1085.0",
-    "name": "Garage Ramp",
-    "node_id": "n101227",
-    "osm_node_id": 101227,
-    "osm_way_id": 1085,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1121.0",
-    "name": null,
-    "node_id": "n101441",
-    "osm_node_id": 101441,
-    "osm_way_id": 1121,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1122.0",
-    "name": null,
-    "node_id": "n101442",
-    "osm_node_id": 101442,
-    "osm_way_id": 1122,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1123.0",
-    "name": null,
-    "node_id": "n101443",
-    "osm_node_id": 101443,
-    "osm_way_id": 1123,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1124.0",
-    "name": null,
-    "node_id": "n101444",
-    "osm_node_id": 101444,
-    "osm_way_id": 1124,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1125.0",
-    "name": null,
-    "node_id": "n101445",
-    "osm_node_id": 101445,
-    "osm_way_id": 1125,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1126.0",
-    "name": null,
-    "node_id": "n101446",
-    "osm_node_id": 101446,
-    "osm_way_id": 1126,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1127.0",
-    "name": null,
-    "node_id": "n101447",
-    "osm_node_id": 101447,
-    "osm_way_id": 1127,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1128.0",
-    "name": null,
-    "node_id": "n101448",
-    "osm_node_id": 101448,
-    "osm_way_id": 1128,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1129.0",
-    "name": null,
-    "node_id": "n101449",
-    "osm_node_id": 101449,
-    "osm_way_id": 1129,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1130.0",
-    "name": null,
-    "node_id": "n101450",
-    "osm_node_id": 101450,
-    "osm_way_id": 1130,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1131.0",
-    "name": null,
-    "node_id": "n101451",
-    "osm_node_id": 101451,
-    "osm_way_id": 1131,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1132.0",
-    "name": null,
-    "node_id": "n101452",
-    "osm_node_id": 101452,
-    "osm_way_id": 1132,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1133.0",
-    "name": null,
-    "node_id": "n101453",
-    "osm_node_id": 101453,
-    "osm_way_id": 1133,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1134.0",
-    "name": null,
-    "node_id": "n101454",
-    "osm_node_id": 101454,
-    "osm_way_id": 1134,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1135.0",
-    "name": null,
-    "node_id": "n101455",
-    "osm_node_id": 101455,
-    "osm_way_id": 1135,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1136.0",
-    "name": null,
-    "node_id": "n101456",
-    "osm_node_id": 101456,
-    "osm_way_id": 1136,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1137.0",
-    "name": null,
-    "node_id": "n101457",
-    "osm_node_id": 101457,
-    "osm_way_id": 1137,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1138.0",
-    "name": null,
-    "node_id": "n101458",
-    "osm_node_id": 101458,
-    "osm_way_id": 1138,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1139.0",
-    "name": null,
-    "node_id": "n101459",
-    "osm_node_id": 101459,
-    "osm_way_id": 1139,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1140.0",
-    "name": null,
-    "node_id": "n101460",
-    "osm_node_id": 101460,
-    "osm_way_id": 1140,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1141.0",
-    "name": null,
-    "node_id": "n101461",
-    "osm_node_id": 101461,
-    "osm_way_id": 1141,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1142.0",
-    "name": null,
-    "node_id": "n101462",
-    "osm_node_id": 101462,
-    "osm_way_id": 1142,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1143.0",
-    "name": null,
-    "node_id": "n101463",
-    "osm_node_id": 101463,
-    "osm_way_id": 1143,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1144.0",
-    "name": null,
-    "node_id": "n101464",
-    "osm_node_id": 101464,
-    "osm_way_id": 1144,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1145.0",
-    "name": null,
-    "node_id": "n101465",
-    "osm_node_id": 101465,
-    "osm_way_id": 1145,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1146.0",
-    "name": null,
-    "node_id": "n101466",
-    "osm_node_id": 101466,
-    "osm_way_id": 1146,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1147.0",
-    "name": null,
-    "node_id": "n101467",
-    "osm_node_id": 101467,
-    "osm_way_id": 1147,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1148.0",
-    "name": null,
-    "node_id": "n101468",
-    "osm_node_id": 101468,
-    "osm_way_id": 1148,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1149.0",
-    "name": null,
-    "node_id": "n101469",
-    "osm_node_id": 101469,
-    "osm_way_id": 1149,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1150.0",
-    "name": null,
-    "node_id": "n101470",
-    "osm_node_id": 101470,
-    "osm_way_id": 1150,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1151.0",
-    "name": null,
-    "node_id": "n101471",
-    "osm_node_id": 101471,
-    "osm_way_id": 1151,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1152.0",
-    "name": null,
-    "node_id": "n101472",
-    "osm_node_id": 101472,
-    "osm_way_id": 1152,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1153.0",
-    "name": null,
-    "node_id": "n101473",
-    "osm_node_id": 101473,
-    "osm_way_id": 1153,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1154.0",
-    "name": null,
-    "node_id": "n101474",
-    "osm_node_id": 101474,
-    "osm_way_id": 1154,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1155.0",
-    "name": null,
-    "node_id": "n101475",
-    "osm_node_id": 101475,
-    "osm_way_id": 1155,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1156.0",
-    "name": null,
-    "node_id": "n101476",
-    "osm_node_id": 101476,
-    "osm_way_id": 1156,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1157.0",
-    "name": null,
-    "node_id": "n101477",
-    "osm_node_id": 101477,
-    "osm_way_id": 1157,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1158.0",
-    "name": null,
-    "node_id": "n101478",
-    "osm_node_id": 101478,
-    "osm_way_id": 1158,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1159.0",
-    "name": null,
-    "node_id": "n101479",
-    "osm_node_id": 101479,
-    "osm_way_id": 1159,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1160.0",
-    "name": null,
-    "node_id": "n101480",
-    "osm_node_id": 101480,
-    "osm_way_id": 1160,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1161.0",
-    "name": null,
-    "node_id": "n101481",
-    "osm_node_id": 101481,
-    "osm_way_id": 1161,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1162.0",
-    "name": null,
-    "node_id": "n101482",
-    "osm_node_id": 101482,
-    "osm_way_id": 1162,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1163.0",
-    "name": null,
-    "node_id": "n101483",
-    "osm_node_id": 101483,
-    "osm_way_id": 1163,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1164.0",
-    "name": null,
-    "node_id": "n101484",
-    "osm_node_id": 101484,
-    "osm_way_id": 1164,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1165.0",
-    "name": null,
-    "node_id": "n101485",
-    "osm_node_id": 101485,
-    "osm_way_id": 1165,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1166.0",
-    "name": null,
-    "node_id": "n101486",
-    "osm_node_id": 101486,
-    "osm_way_id": 1166,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1167.0",
-    "name": null,
-    "node_id": "n101487",
-    "osm_node_id": 101487,
-    "osm_way_id": 1167,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1168.0",
-    "name": null,
-    "node_id": "n101488",
-    "osm_node_id": 101488,
-    "osm_way_id": 1168,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1169.0",
-    "name": null,
-    "node_id": "n101489",
-    "osm_node_id": 101489,
-    "osm_way_id": 1169,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1170.0",
-    "name": null,
-    "node_id": "n101490",
-    "osm_node_id": 101490,
-    "osm_way_id": 1170,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1171.0",
-    "name": null,
-    "node_id": "n101491",
-    "osm_node_id": 101491,
-    "osm_way_id": 1171,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1172.0",
-    "name": null,
-    "node_id": "n101492",
-    "osm_node_id": 101492,
-    "osm_way_id": 1172,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1173.0",
-    "name": null,
-    "node_id": "n101493",
-    "osm_node_id": 101493,
-    "osm_way_id": 1173,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1174.0",
-    "name": null,
-    "node_id": "n101494",
-    "osm_node_id": 101494,
-    "osm_way_id": 1174,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1175.0",
-    "name": null,
-    "node_id": "n101495",
-    "osm_node_id": 101495,
-    "osm_way_id": 1175,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1176.0",
-    "name": null,
-    "node_id": "n101496",
-    "osm_node_id": 101496,
-    "osm_way_id": 1176,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1177.0",
-    "name": null,
-    "node_id": "n101497",
-    "osm_node_id": 101497,
-    "osm_way_id": 1177,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1178.0",
-    "name": null,
-    "node_id": "n101498",
-    "osm_node_id": 101498,
-    "osm_way_id": 1178,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1179.0",
-    "name": null,
-    "node_id": "n101499",
-    "osm_node_id": 101499,
-    "osm_way_id": 1179,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1180.0",
-    "name": null,
-    "node_id": "n101500",
-    "osm_node_id": 101500,
-    "osm_way_id": 1180,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1181.0",
-    "name": null,
-    "node_id": "n101501",
-    "osm_node_id": 101501,
-    "osm_way_id": 1181,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1182.0",
-    "name": null,
-    "node_id": "n101502",
-    "osm_node_id": 101502,
-    "osm_way_id": 1182,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1183.0",
-    "name": null,
-    "node_id": "n101503",
-    "osm_node_id": 101503,
-    "osm_way_id": 1183,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1184.0",
-    "name": null,
-    "node_id": "n101504",
-    "osm_node_id": 101504,
-    "osm_way_id": 1184,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1185.0",
-    "name": null,
-    "node_id": "n101505",
-    "osm_node_id": 101505,
-    "osm_way_id": 1185,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1186.0",
-    "name": null,
-    "node_id": "n101506",
-    "osm_node_id": 101506,
-    "osm_way_id": 1186,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1187.0",
-    "name": null,
-    "node_id": "n101507",
-    "osm_node_id": 101507,
-    "osm_way_id": 1187,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1188.0",
-    "name": null,
-    "node_id": "n101508",
-    "osm_node_id": 101508,
-    "osm_way_id": 1188,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1189.0",
-    "name": null,
-    "node_id": "n101509",
-    "osm_node_id": 101509,
-    "osm_way_id": 1189,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1190.0",
-    "name": null,
-    "node_id": "n101510",
-    "osm_node_id": 101510,
-    "osm_way_id": 1190,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1191.0",
-    "name": null,
-    "node_id": "n101511",
-    "osm_node_id": 101511,
-    "osm_way_id": 1191,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1192.0",
-    "name": null,
-    "node_id": "n101512",
-    "osm_node_id": 101512,
-    "osm_way_id": 1192,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1193.0",
-    "name": null,
-    "node_id": "n101513",
-    "osm_node_id": 101513,
-    "osm_way_id": 1193,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1194.0",
-    "name": null,
-    "node_id": "n101514",
-    "osm_node_id": 101514,
-    "osm_way_id": 1194,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1195.0",
-    "name": null,
-    "node_id": "n101515",
-    "osm_node_id": 101515,
-    "osm_way_id": 1195,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1196.0",
-    "name": null,
-    "node_id": "n101516",
-    "osm_node_id": 101516,
-    "osm_way_id": 1196,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1197.0",
-    "name": null,
-    "node_id": "n101517",
-    "osm_node_id": 101517,
-    "osm_way_id": 1197,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1198.0",
-    "name": null,
-    "node_id": "n101518",
-    "osm_node_id": 101518,
-    "osm_way_id": 1198,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1199.0",
-    "name": null,
-    "node_id": "n101519",
-    "osm_node_id": 101519,
-    "osm_way_id": 1199,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1200.0",
-    "name": null,
-    "node_id": "n101520",
-    "osm_node_id": 101520,
-    "osm_way_id": 1200,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1201.0",
-    "name": null,
-    "node_id": "n101521",
-    "osm_node_id": 101521,
-    "osm_way_id": 1201,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1202.0",
-    "name": null,
-    "node_id": "n101522",
-    "osm_node_id": 101522,
-    "osm_way_id": 1202,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1203.0",
-    "name": null,
-    "node_id": "n101523",
-    "osm_node_id": 101523,
-    "osm_way_id": 1203,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1204.0",
-    "name": null,
-    "node_id": "n101524",
-    "osm_node_id": 101524,
-    "osm_way_id": 1204,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1205.0",
-    "name": null,
-    "node_id": "n101525",
-    "osm_node_id": 101525,
-    "osm_way_id": 1205,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1206.0",
-    "name": null,
-    "node_id": "n101526",
-    "osm_node_id": 101526,
-    "osm_way_id": 1206,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1207.0",
-    "name": null,
-    "node_id": "n101527",
-    "osm_node_id": 101527,
-    "osm_way_id": 1207,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1208.0",
-    "name": null,
-    "node_id": "n101528",
-    "osm_node_id": 101528,
-    "osm_way_id": 1208,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1209.0",
-    "name": null,
-    "node_id": "n101529",
-    "osm_node_id": 101529,
-    "osm_way_id": 1209,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1210.0",
-    "name": null,
-    "node_id": "n101530",
-    "osm_node_id": 101530,
-    "osm_way_id": 1210,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1211.0",
-    "name": null,
-    "node_id": "n101531",
-    "osm_node_id": 101531,
-    "osm_way_id": 1211,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1212.0",
-    "name": null,
-    "node_id": "n101532",
-    "osm_node_id": 101532,
-    "osm_way_id": 1212,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1213.0",
-    "name": null,
-    "node_id": "n101533",
-    "osm_node_id": 101533,
-    "osm_way_id": 1213,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1214.0",
-    "name": null,
-    "node_id": "n101534",
-    "osm_node_id": 101534,
-    "osm_way_id": 1214,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1215.0",
-    "name": null,
-    "node_id": "n101535",
-    "osm_node_id": 101535,
-    "osm_way_id": 1215,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1216.0",
-    "name": null,
-    "node_id": "n101536",
-    "osm_node_id": 101536,
-    "osm_way_id": 1216,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1217.0",
-    "name": null,
-    "node_id": "n101537",
-    "osm_node_id": 101537,
-    "osm_way_id": 1217,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1218.0",
-    "name": null,
-    "node_id": "n101538",
-    "osm_node_id": 101538,
-    "osm_way_id": 1218,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1219.0",
-    "name": null,
-    "node_id": "n101539",
-    "osm_node_id": 101539,
-    "osm_way_id": 1219,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1220.0",
-    "name": null,
-    "node_id": "n101540",
-    "osm_node_id": 101540,
-    "osm_way_id": 1220,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1221.0",
-    "name": null,
-    "node_id": "n101541",
-    "osm_node_id": 101541,
-    "osm_way_id": 1221,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1222.0",
-    "name": null,
-    "node_id": "n101542",
-    "osm_node_id": 101542,
-    "osm_way_id": 1222,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1223.0",
-    "name": null,
-    "node_id": "n101543",
-    "osm_node_id": 101543,
-    "osm_way_id": 1223,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1224.0",
-    "name": null,
-    "node_id": "n101544",
-    "osm_node_id": 101544,
-    "osm_way_id": 1224,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1225.0",
-    "name": null,
-    "node_id": "n101545",
-    "osm_node_id": 101545,
-    "osm_way_id": 1225,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1226.0",
-    "name": null,
-    "node_id": "n101546",
-    "osm_node_id": 101546,
-    "osm_way_id": 1226,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1227.0",
-    "name": null,
-    "node_id": "n101547",
-    "osm_node_id": 101547,
-    "osm_way_id": 1227,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1228.0",
-    "name": null,
-    "node_id": "n101548",
-    "osm_node_id": 101548,
-    "osm_way_id": 1228,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1229.0",
-    "name": null,
-    "node_id": "n101549",
-    "osm_node_id": 101549,
-    "osm_way_id": 1229,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1230.0",
-    "name": null,
-    "node_id": "n101550",
-    "osm_node_id": 101550,
-    "osm_way_id": 1230,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1231.0",
-    "name": null,
-    "node_id": "n101551",
-    "osm_node_id": 101551,
-    "osm_way_id": 1231,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1232.0",
-    "name": null,
-    "node_id": "n101552",
-    "osm_node_id": 101552,
-    "osm_way_id": 1232,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1233.0",
-    "name": null,
-    "node_id": "n101553",
-    "osm_node_id": 101553,
-    "osm_way_id": 1233,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1234.0",
-    "name": null,
-    "node_id": "n101554",
-    "osm_node_id": 101554,
-    "osm_way_id": 1234,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1235.0",
-    "name": null,
-    "node_id": "n101555",
-    "osm_node_id": 101555,
-    "osm_way_id": 1235,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1236.0",
-    "name": null,
-    "node_id": "n101556",
-    "osm_node_id": 101556,
-    "osm_way_id": 1236,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1237.0",
-    "name": null,
-    "node_id": "n101557",
-    "osm_node_id": 101557,
-    "osm_way_id": 1237,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1238.0",
-    "name": null,
-    "node_id": "n101558",
-    "osm_node_id": 101558,
-    "osm_way_id": 1238,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1239.0",
-    "name": null,
-    "node_id": "n101559",
-    "osm_node_id": 101559,
-    "osm_way_id": 1239,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1240.0",
-    "name": null,
-    "node_id": "n101560",
-    "osm_node_id": 101560,
-    "osm_way_id": 1240,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1241.0",
-    "name": null,
-    "node_id": "n101561",
-    "osm_node_id": 101561,
-    "osm_way_id": 1241,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1242.0",
-    "name": null,
-    "node_id": "n101562",
-    "osm_node_id": 101562,
-    "osm_way_id": 1242,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1243.0",
-    "name": null,
-    "node_id": "n101563",
-    "osm_node_id": 101563,
-    "osm_way_id": 1243,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1244.0",
-    "name": null,
-    "node_id": "n101564",
-    "osm_node_id": 101564,
-    "osm_way_id": 1244,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1245.0",
-    "name": null,
-    "node_id": "n101565",
-    "osm_node_id": 101565,
-    "osm_way_id": 1245,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1246.0",
-    "name": null,
-    "node_id": "n101566",
-    "osm_node_id": 101566,
-    "osm_way_id": 1246,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1247.0",
-    "name": null,
-    "node_id": "n101567",
-    "osm_node_id": 101567,
-    "osm_way_id": 1247,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1248.0",
-    "name": null,
-    "node_id": "n101568",
-    "osm_node_id": 101568,
-    "osm_way_id": 1248,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1249.0",
-    "name": null,
-    "node_id": "n101569",
-    "osm_node_id": 101569,
-    "osm_way_id": 1249,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1250.0",
-    "name": null,
-    "node_id": "n101570",
-    "osm_node_id": 101570,
-    "osm_way_id": 1250,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1251.0",
-    "name": null,
-    "node_id": "n101571",
-    "osm_node_id": 101571,
-    "osm_way_id": 1251,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1252.0",
-    "name": null,
-    "node_id": "n101572",
-    "osm_node_id": 101572,
-    "osm_way_id": 1252,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1253.0",
-    "name": null,
-    "node_id": "n101573",
-    "osm_node_id": 101573,
-    "osm_way_id": 1253,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1254.0",
-    "name": null,
-    "node_id": "n101574",
-    "osm_node_id": 101574,
-    "osm_way_id": 1254,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1255.0",
-    "name": null,
-    "node_id": "n101575",
-    "osm_node_id": 101575,
-    "osm_way_id": 1255,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1256.0",
-    "name": null,
-    "node_id": "n101576",
-    "osm_node_id": 101576,
-    "osm_way_id": 1256,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1257.0",
-    "name": null,
-    "node_id": "n101577",
-    "osm_node_id": 101577,
-    "osm_way_id": 1257,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1258.0",
-    "name": null,
-    "node_id": "n101578",
-    "osm_node_id": 101578,
-    "osm_way_id": 1258,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1259.0",
-    "name": null,
-    "node_id": "n101579",
-    "osm_node_id": 101579,
-    "osm_way_id": 1259,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1260.0",
-    "name": null,
-    "node_id": "n101580",
-    "osm_node_id": 101580,
-    "osm_way_id": 1260,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1261.0",
-    "name": null,
-    "node_id": "n101581",
-    "osm_node_id": 101581,
-    "osm_way_id": 1261,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1262.0",
-    "name": null,
-    "node_id": "n101582",
-    "osm_node_id": 101582,
-    "osm_way_id": 1262,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1263.0",
-    "name": null,
-    "node_id": "n101583",
-    "osm_node_id": 101583,
-    "osm_way_id": 1263,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1264.0",
-    "name": null,
-    "node_id": "n101584",
-    "osm_node_id": 101584,
-    "osm_way_id": 1264,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
     "edge_id": "w1265.0",
-    "name": null,
-    "node_id": "n101585",
-    "osm_node_id": 101585,
+    "name": "Police Drive",
+    "node_id": "n103048",
+    "osm_node_id": 103048,
     "osm_way_id": 1265,
     "road_class": "parking"
    },
    {
     "category": "parking",
     "edge_id": "w1266.0",
-    "name": null,
-    "node_id": "n101586",
-    "osm_node_id": 101586,
+    "name": "Hospital Drive",
+    "node_id": "n103049",
+    "osm_node_id": 103049,
     "osm_way_id": 1266,
     "road_class": "parking"
    },
    {
     "category": "parking",
     "edge_id": "w1267.0",
-    "name": null,
-    "node_id": "n101587",
-    "osm_node_id": 101587,
+    "name": "Fire Hall Drive",
+    "node_id": "n103050",
+    "osm_node_id": 103050,
     "osm_way_id": 1267,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1268.0",
-    "name": null,
-    "node_id": "n101588",
-    "osm_node_id": 101588,
-    "osm_way_id": 1268,
     "road_class": "parking"
    },
    {
     "category": "parking",
     "edge_id": "w1269.0",
     "name": null,
-    "node_id": "n101589",
-    "osm_node_id": 101589,
+    "node_id": "n103052",
+    "osm_node_id": 103052,
     "osm_way_id": 1269,
     "road_class": "parking"
    },
    {
     "category": "parking",
     "edge_id": "w1270.0",
-    "name": null,
-    "node_id": "n101590",
-    "osm_node_id": 101590,
+    "name": "Garage Ramp",
+    "node_id": "n103053",
+    "osm_node_id": 103053,
     "osm_way_id": 1270,
     "road_class": "parking"
    },
    {
     "category": "parking",
     "edge_id": "w1271.0",
-    "name": null,
-    "node_id": "n101591",
-    "osm_node_id": 101591,
+    "name": "Market Garage Ramp",
+    "node_id": "n103054",
+    "osm_node_id": 103054,
     "osm_way_id": 1271,
     "road_class": "parking"
    },
@@ -1468,8 +100,8 @@
     "category": "parking",
     "edge_id": "w1272.0",
     "name": null,
-    "node_id": "n101592",
-    "osm_node_id": 101592,
+    "node_id": "n103055",
+    "osm_node_id": 103055,
     "osm_way_id": 1272,
     "road_class": "parking"
    },
@@ -1477,215 +109,26 @@
     "category": "parking",
     "edge_id": "w1273.0",
     "name": null,
-    "node_id": "n101593",
-    "osm_node_id": 101593,
+    "node_id": "n103056",
+    "osm_node_id": 103056,
     "osm_way_id": 1273,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1274.0",
-    "name": null,
-    "node_id": "n101594",
-    "osm_node_id": 101594,
-    "osm_way_id": 1274,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1275.0",
-    "name": null,
-    "node_id": "n101595",
-    "osm_node_id": 101595,
-    "osm_way_id": 1275,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1276.0",
-    "name": null,
-    "node_id": "n101596",
-    "osm_node_id": 101596,
-    "osm_way_id": 1276,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1277.0",
-    "name": null,
-    "node_id": "n101597",
-    "osm_node_id": 101597,
-    "osm_way_id": 1277,
     "road_class": "parking"
    },
    {
     "category": "parking",
     "edge_id": "w1278.0",
     "name": null,
-    "node_id": "n101598",
-    "osm_node_id": 101598,
+    "node_id": "n103059",
+    "osm_node_id": 103059,
     "osm_way_id": 1278,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1279.0",
-    "name": null,
-    "node_id": "n101599",
-    "osm_node_id": 101599,
-    "osm_way_id": 1279,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1280.0",
-    "name": null,
-    "node_id": "n101600",
-    "osm_node_id": 101600,
-    "osm_way_id": 1280,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1281.0",
-    "name": null,
-    "node_id": "n101601",
-    "osm_node_id": 101601,
-    "osm_way_id": 1281,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1282.0",
-    "name": null,
-    "node_id": "n101602",
-    "osm_node_id": 101602,
-    "osm_way_id": 1282,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1283.0",
-    "name": null,
-    "node_id": "n101603",
-    "osm_node_id": 101603,
-    "osm_way_id": 1283,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1284.0",
-    "name": null,
-    "node_id": "n101604",
-    "osm_node_id": 101604,
-    "osm_way_id": 1284,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1285.0",
-    "name": null,
-    "node_id": "n101605",
-    "osm_node_id": 101605,
-    "osm_way_id": 1285,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1286.0",
-    "name": null,
-    "node_id": "n101606",
-    "osm_node_id": 101606,
-    "osm_way_id": 1286,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1287.0",
-    "name": null,
-    "node_id": "n101607",
-    "osm_node_id": 101607,
-    "osm_way_id": 1287,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1288.0",
-    "name": null,
-    "node_id": "n101608",
-    "osm_node_id": 101608,
-    "osm_way_id": 1288,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1289.0",
-    "name": null,
-    "node_id": "n101609",
-    "osm_node_id": 101609,
-    "osm_way_id": 1289,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1290.0",
-    "name": null,
-    "node_id": "n101610",
-    "osm_node_id": 101610,
-    "osm_way_id": 1290,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1291.0",
-    "name": null,
-    "node_id": "n101611",
-    "osm_node_id": 101611,
-    "osm_way_id": 1291,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1292.0",
-    "name": null,
-    "node_id": "n101612",
-    "osm_node_id": 101612,
-    "osm_way_id": 1292,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1293.0",
-    "name": null,
-    "node_id": "n101613",
-    "osm_node_id": 101613,
-    "osm_way_id": 1293,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1294.0",
-    "name": null,
-    "node_id": "n101614",
-    "osm_node_id": 101614,
-    "osm_way_id": 1294,
-    "road_class": "parking"
-   },
-   {
-    "category": "parking",
-    "edge_id": "w1295.0",
-    "name": null,
-    "node_id": "n101615",
-    "osm_node_id": 101615,
-    "osm_way_id": 1295,
     "road_class": "parking"
    },
    {
     "category": "parking",
     "edge_id": "w1296.0",
     "name": null,
-    "node_id": "n101616",
-    "osm_node_id": 101616,
+    "node_id": "n103132",
+    "osm_node_id": 103132,
     "osm_way_id": 1296,
     "road_class": "parking"
    },
@@ -1693,8 +136,8 @@
     "category": "parking",
     "edge_id": "w1297.0",
     "name": null,
-    "node_id": "n101617",
-    "osm_node_id": 101617,
+    "node_id": "n103133",
+    "osm_node_id": 103133,
     "osm_way_id": 1297,
     "road_class": "parking"
    },
@@ -1702,8 +145,8 @@
     "category": "parking",
     "edge_id": "w1298.0",
     "name": null,
-    "node_id": "n101618",
-    "osm_node_id": 101618,
+    "node_id": "n103134",
+    "osm_node_id": 103134,
     "osm_way_id": 1298,
     "road_class": "parking"
    },
@@ -1711,8 +154,8 @@
     "category": "parking",
     "edge_id": "w1299.0",
     "name": null,
-    "node_id": "n101619",
-    "osm_node_id": 101619,
+    "node_id": "n103135",
+    "osm_node_id": 103135,
     "osm_way_id": 1299,
     "road_class": "parking"
    },
@@ -1720,8 +163,8 @@
     "category": "parking",
     "edge_id": "w1300.0",
     "name": null,
-    "node_id": "n101620",
-    "osm_node_id": 101620,
+    "node_id": "n103136",
+    "osm_node_id": 103136,
     "osm_way_id": 1300,
     "road_class": "parking"
    },
@@ -1729,8 +172,8 @@
     "category": "parking",
     "edge_id": "w1301.0",
     "name": null,
-    "node_id": "n101621",
-    "osm_node_id": 101621,
+    "node_id": "n103137",
+    "osm_node_id": 103137,
     "osm_way_id": 1301,
     "road_class": "parking"
    },
@@ -1738,8 +181,8 @@
     "category": "parking",
     "edge_id": "w1302.0",
     "name": null,
-    "node_id": "n101622",
-    "osm_node_id": 101622,
+    "node_id": "n103138",
+    "osm_node_id": 103138,
     "osm_way_id": 1302,
     "road_class": "parking"
    },
@@ -1747,8 +190,8 @@
     "category": "parking",
     "edge_id": "w1303.0",
     "name": null,
-    "node_id": "n101623",
-    "osm_node_id": 101623,
+    "node_id": "n103139",
+    "osm_node_id": 103139,
     "osm_way_id": 1303,
     "road_class": "parking"
    },
@@ -1756,8 +199,8 @@
     "category": "parking",
     "edge_id": "w1304.0",
     "name": null,
-    "node_id": "n101624",
-    "osm_node_id": 101624,
+    "node_id": "n103140",
+    "osm_node_id": 103140,
     "osm_way_id": 1304,
     "road_class": "parking"
    },
@@ -1765,8 +208,8 @@
     "category": "parking",
     "edge_id": "w1305.0",
     "name": null,
-    "node_id": "n101625",
-    "osm_node_id": 101625,
+    "node_id": "n103141",
+    "osm_node_id": 103141,
     "osm_way_id": 1305,
     "road_class": "parking"
    },
@@ -1774,8 +217,8 @@
     "category": "parking",
     "edge_id": "w1306.0",
     "name": null,
-    "node_id": "n101626",
-    "osm_node_id": 101626,
+    "node_id": "n103142",
+    "osm_node_id": 103142,
     "osm_way_id": 1306,
     "road_class": "parking"
    },
@@ -1783,8 +226,8 @@
     "category": "parking",
     "edge_id": "w1307.0",
     "name": null,
-    "node_id": "n101627",
-    "osm_node_id": 101627,
+    "node_id": "n103143",
+    "osm_node_id": 103143,
     "osm_way_id": 1307,
     "road_class": "parking"
    },
@@ -1792,8 +235,8 @@
     "category": "parking",
     "edge_id": "w1308.0",
     "name": null,
-    "node_id": "n101628",
-    "osm_node_id": 101628,
+    "node_id": "n103144",
+    "osm_node_id": 103144,
     "osm_way_id": 1308,
     "road_class": "parking"
    },
@@ -1801,8 +244,8 @@
     "category": "parking",
     "edge_id": "w1309.0",
     "name": null,
-    "node_id": "n101629",
-    "osm_node_id": 101629,
+    "node_id": "n103145",
+    "osm_node_id": 103145,
     "osm_way_id": 1309,
     "road_class": "parking"
    },
@@ -1810,8 +253,8 @@
     "category": "parking",
     "edge_id": "w1310.0",
     "name": null,
-    "node_id": "n101630",
-    "osm_node_id": 101630,
+    "node_id": "n103146",
+    "osm_node_id": 103146,
     "osm_way_id": 1310,
     "road_class": "parking"
    },
@@ -1819,8 +262,8 @@
     "category": "parking",
     "edge_id": "w1311.0",
     "name": null,
-    "node_id": "n101631",
-    "osm_node_id": 101631,
+    "node_id": "n103147",
+    "osm_node_id": 103147,
     "osm_way_id": 1311,
     "road_class": "parking"
    },
@@ -1828,8 +271,8 @@
     "category": "parking",
     "edge_id": "w1312.0",
     "name": null,
-    "node_id": "n101632",
-    "osm_node_id": 101632,
+    "node_id": "n103148",
+    "osm_node_id": 103148,
     "osm_way_id": 1312,
     "road_class": "parking"
    },
@@ -1837,8 +280,8 @@
     "category": "parking",
     "edge_id": "w1313.0",
     "name": null,
-    "node_id": "n101633",
-    "osm_node_id": 101633,
+    "node_id": "n103149",
+    "osm_node_id": 103149,
     "osm_way_id": 1313,
     "road_class": "parking"
    },
@@ -1846,8 +289,8 @@
     "category": "parking",
     "edge_id": "w1314.0",
     "name": null,
-    "node_id": "n101634",
-    "osm_node_id": 101634,
+    "node_id": "n103150",
+    "osm_node_id": 103150,
     "osm_way_id": 1314,
     "road_class": "parking"
    },
@@ -1855,8 +298,8 @@
     "category": "parking",
     "edge_id": "w1315.0",
     "name": null,
-    "node_id": "n101635",
-    "osm_node_id": 101635,
+    "node_id": "n103151",
+    "osm_node_id": 103151,
     "osm_way_id": 1315,
     "road_class": "parking"
    },
@@ -1864,8 +307,8 @@
     "category": "parking",
     "edge_id": "w1316.0",
     "name": null,
-    "node_id": "n101636",
-    "osm_node_id": 101636,
+    "node_id": "n103152",
+    "osm_node_id": 103152,
     "osm_way_id": 1316,
     "road_class": "parking"
    },
@@ -1873,8 +316,8 @@
     "category": "parking",
     "edge_id": "w1317.0",
     "name": null,
-    "node_id": "n101637",
-    "osm_node_id": 101637,
+    "node_id": "n103153",
+    "osm_node_id": 103153,
     "osm_way_id": 1317,
     "road_class": "parking"
    },
@@ -1882,8 +325,8 @@
     "category": "parking",
     "edge_id": "w1318.0",
     "name": null,
-    "node_id": "n101638",
-    "osm_node_id": 101638,
+    "node_id": "n103154",
+    "osm_node_id": 103154,
     "osm_way_id": 1318,
     "road_class": "parking"
    },
@@ -1891,8 +334,8 @@
     "category": "parking",
     "edge_id": "w1319.0",
     "name": null,
-    "node_id": "n101639",
-    "osm_node_id": 101639,
+    "node_id": "n103155",
+    "osm_node_id": 103155,
     "osm_way_id": 1319,
     "road_class": "parking"
    },
@@ -1900,8 +343,8 @@
     "category": "parking",
     "edge_id": "w1320.0",
     "name": null,
-    "node_id": "n101640",
-    "osm_node_id": 101640,
+    "node_id": "n103156",
+    "osm_node_id": 103156,
     "osm_way_id": 1320,
     "road_class": "parking"
    },
@@ -1909,8 +352,8 @@
     "category": "parking",
     "edge_id": "w1321.0",
     "name": null,
-    "node_id": "n101641",
-    "osm_node_id": 101641,
+    "node_id": "n103157",
+    "osm_node_id": 103157,
     "osm_way_id": 1321,
     "road_class": "parking"
    },
@@ -1918,8 +361,8 @@
     "category": "parking",
     "edge_id": "w1322.0",
     "name": null,
-    "node_id": "n101642",
-    "osm_node_id": 101642,
+    "node_id": "n103158",
+    "osm_node_id": 103158,
     "osm_way_id": 1322,
     "road_class": "parking"
    },
@@ -1927,8 +370,8 @@
     "category": "parking",
     "edge_id": "w1323.0",
     "name": null,
-    "node_id": "n101643",
-    "osm_node_id": 101643,
+    "node_id": "n103159",
+    "osm_node_id": 103159,
     "osm_way_id": 1323,
     "road_class": "parking"
    },
@@ -1936,8 +379,8 @@
     "category": "parking",
     "edge_id": "w1324.0",
     "name": null,
-    "node_id": "n101644",
-    "osm_node_id": 101644,
+    "node_id": "n103160",
+    "osm_node_id": 103160,
     "osm_way_id": 1324,
     "road_class": "parking"
    },
@@ -1945,8 +388,8 @@
     "category": "parking",
     "edge_id": "w1325.0",
     "name": null,
-    "node_id": "n101645",
-    "osm_node_id": 101645,
+    "node_id": "n103161",
+    "osm_node_id": 103161,
     "osm_way_id": 1325,
     "road_class": "parking"
    },
@@ -1954,8 +397,8 @@
     "category": "parking",
     "edge_id": "w1326.0",
     "name": null,
-    "node_id": "n101646",
-    "osm_node_id": 101646,
+    "node_id": "n103162",
+    "osm_node_id": 103162,
     "osm_way_id": 1326,
     "road_class": "parking"
    },
@@ -1963,8 +406,8 @@
     "category": "parking",
     "edge_id": "w1327.0",
     "name": null,
-    "node_id": "n101647",
-    "osm_node_id": 101647,
+    "node_id": "n103163",
+    "osm_node_id": 103163,
     "osm_way_id": 1327,
     "road_class": "parking"
    },
@@ -1972,8 +415,8 @@
     "category": "parking",
     "edge_id": "w1328.0",
     "name": null,
-    "node_id": "n101648",
-    "osm_node_id": 101648,
+    "node_id": "n103164",
+    "osm_node_id": 103164,
     "osm_way_id": 1328,
     "road_class": "parking"
    },
@@ -1981,8 +424,8 @@
     "category": "parking",
     "edge_id": "w1329.0",
     "name": null,
-    "node_id": "n101649",
-    "osm_node_id": 101649,
+    "node_id": "n103165",
+    "osm_node_id": 103165,
     "osm_way_id": 1329,
     "road_class": "parking"
    },
@@ -1990,8 +433,8 @@
     "category": "parking",
     "edge_id": "w1330.0",
     "name": null,
-    "node_id": "n101650",
-    "osm_node_id": 101650,
+    "node_id": "n103166",
+    "osm_node_id": 103166,
     "osm_way_id": 1330,
     "road_class": "parking"
    },
@@ -1999,8 +442,8 @@
     "category": "parking",
     "edge_id": "w1331.0",
     "name": null,
-    "node_id": "n101651",
-    "osm_node_id": 101651,
+    "node_id": "n103167",
+    "osm_node_id": 103167,
     "osm_way_id": 1331,
     "road_class": "parking"
    },
@@ -2008,8 +451,8 @@
     "category": "parking",
     "edge_id": "w1332.0",
     "name": null,
-    "node_id": "n101652",
-    "osm_node_id": 101652,
+    "node_id": "n103168",
+    "osm_node_id": 103168,
     "osm_way_id": 1332,
     "road_class": "parking"
    },
@@ -2017,8 +460,8 @@
     "category": "parking",
     "edge_id": "w1333.0",
     "name": null,
-    "node_id": "n101653",
-    "osm_node_id": 101653,
+    "node_id": "n103169",
+    "osm_node_id": 103169,
     "osm_way_id": 1333,
     "road_class": "parking"
    },
@@ -2026,8 +469,8 @@
     "category": "parking",
     "edge_id": "w1334.0",
     "name": null,
-    "node_id": "n101654",
-    "osm_node_id": 101654,
+    "node_id": "n103170",
+    "osm_node_id": 103170,
     "osm_way_id": 1334,
     "road_class": "parking"
    },
@@ -2035,8 +478,8 @@
     "category": "parking",
     "edge_id": "w1335.0",
     "name": null,
-    "node_id": "n101655",
-    "osm_node_id": 101655,
+    "node_id": "n103171",
+    "osm_node_id": 103171,
     "osm_way_id": 1335,
     "road_class": "parking"
    },
@@ -2044,8 +487,8 @@
     "category": "parking",
     "edge_id": "w1336.0",
     "name": null,
-    "node_id": "n101656",
-    "osm_node_id": 101656,
+    "node_id": "n103172",
+    "osm_node_id": 103172,
     "osm_way_id": 1336,
     "road_class": "parking"
    },
@@ -2053,8 +496,8 @@
     "category": "parking",
     "edge_id": "w1337.0",
     "name": null,
-    "node_id": "n101657",
-    "osm_node_id": 101657,
+    "node_id": "n103173",
+    "osm_node_id": 103173,
     "osm_way_id": 1337,
     "road_class": "parking"
    },
@@ -2062,8 +505,8 @@
     "category": "parking",
     "edge_id": "w1338.0",
     "name": null,
-    "node_id": "n101658",
-    "osm_node_id": 101658,
+    "node_id": "n103174",
+    "osm_node_id": 103174,
     "osm_way_id": 1338,
     "road_class": "parking"
    },
@@ -2071,8 +514,8 @@
     "category": "parking",
     "edge_id": "w1339.0",
     "name": null,
-    "node_id": "n101659",
-    "osm_node_id": 101659,
+    "node_id": "n103175",
+    "osm_node_id": 103175,
     "osm_way_id": 1339,
     "road_class": "parking"
    },
@@ -2080,8 +523,8 @@
     "category": "parking",
     "edge_id": "w1340.0",
     "name": null,
-    "node_id": "n101660",
-    "osm_node_id": 101660,
+    "node_id": "n103176",
+    "osm_node_id": 103176,
     "osm_way_id": 1340,
     "road_class": "parking"
    },
@@ -2089,8 +532,8 @@
     "category": "parking",
     "edge_id": "w1341.0",
     "name": null,
-    "node_id": "n101661",
-    "osm_node_id": 101661,
+    "node_id": "n103177",
+    "osm_node_id": 103177,
     "osm_way_id": 1341,
     "road_class": "parking"
    },
@@ -2098,8 +541,8 @@
     "category": "parking",
     "edge_id": "w1342.0",
     "name": null,
-    "node_id": "n101662",
-    "osm_node_id": 101662,
+    "node_id": "n103178",
+    "osm_node_id": 103178,
     "osm_way_id": 1342,
     "road_class": "parking"
    },
@@ -2107,8 +550,8 @@
     "category": "parking",
     "edge_id": "w1343.0",
     "name": null,
-    "node_id": "n101663",
-    "osm_node_id": 101663,
+    "node_id": "n103179",
+    "osm_node_id": 103179,
     "osm_way_id": 1343,
     "road_class": "parking"
    },
@@ -2116,8 +559,8 @@
     "category": "parking",
     "edge_id": "w1344.0",
     "name": null,
-    "node_id": "n101664",
-    "osm_node_id": 101664,
+    "node_id": "n103180",
+    "osm_node_id": 103180,
     "osm_way_id": 1344,
     "road_class": "parking"
    },
@@ -2125,8 +568,8 @@
     "category": "parking",
     "edge_id": "w1345.0",
     "name": null,
-    "node_id": "n101665",
-    "osm_node_id": 101665,
+    "node_id": "n103181",
+    "osm_node_id": 103181,
     "osm_way_id": 1345,
     "road_class": "parking"
    },
@@ -2134,8 +577,8 @@
     "category": "parking",
     "edge_id": "w1346.0",
     "name": null,
-    "node_id": "n101666",
-    "osm_node_id": 101666,
+    "node_id": "n103182",
+    "osm_node_id": 103182,
     "osm_way_id": 1346,
     "road_class": "parking"
    },
@@ -2143,8 +586,8 @@
     "category": "parking",
     "edge_id": "w1347.0",
     "name": null,
-    "node_id": "n101667",
-    "osm_node_id": 101667,
+    "node_id": "n103183",
+    "osm_node_id": 103183,
     "osm_way_id": 1347,
     "road_class": "parking"
    },
@@ -2152,8 +595,8 @@
     "category": "parking",
     "edge_id": "w1348.0",
     "name": null,
-    "node_id": "n101668",
-    "osm_node_id": 101668,
+    "node_id": "n103184",
+    "osm_node_id": 103184,
     "osm_way_id": 1348,
     "road_class": "parking"
    },
@@ -2161,8 +604,8 @@
     "category": "parking",
     "edge_id": "w1349.0",
     "name": null,
-    "node_id": "n101669",
-    "osm_node_id": 101669,
+    "node_id": "n103185",
+    "osm_node_id": 103185,
     "osm_way_id": 1349,
     "road_class": "parking"
    },
@@ -2170,8 +613,8 @@
     "category": "parking",
     "edge_id": "w1350.0",
     "name": null,
-    "node_id": "n101670",
-    "osm_node_id": 101670,
+    "node_id": "n103186",
+    "osm_node_id": 103186,
     "osm_way_id": 1350,
     "road_class": "parking"
    },
@@ -2179,8 +622,8 @@
     "category": "parking",
     "edge_id": "w1351.0",
     "name": null,
-    "node_id": "n101671",
-    "osm_node_id": 101671,
+    "node_id": "n103187",
+    "osm_node_id": 103187,
     "osm_way_id": 1351,
     "road_class": "parking"
    },
@@ -2188,8 +631,8 @@
     "category": "parking",
     "edge_id": "w1352.0",
     "name": null,
-    "node_id": "n101672",
-    "osm_node_id": 101672,
+    "node_id": "n103188",
+    "osm_node_id": 103188,
     "osm_way_id": 1352,
     "road_class": "parking"
    },
@@ -2197,8 +640,8 @@
     "category": "parking",
     "edge_id": "w1353.0",
     "name": null,
-    "node_id": "n101673",
-    "osm_node_id": 101673,
+    "node_id": "n103189",
+    "osm_node_id": 103189,
     "osm_way_id": 1353,
     "road_class": "parking"
    },
@@ -2206,8 +649,8 @@
     "category": "parking",
     "edge_id": "w1354.0",
     "name": null,
-    "node_id": "n101674",
-    "osm_node_id": 101674,
+    "node_id": "n103190",
+    "osm_node_id": 103190,
     "osm_way_id": 1354,
     "road_class": "parking"
    },
@@ -2215,8 +658,8 @@
     "category": "parking",
     "edge_id": "w1355.0",
     "name": null,
-    "node_id": "n101675",
-    "osm_node_id": 101675,
+    "node_id": "n103191",
+    "osm_node_id": 103191,
     "osm_way_id": 1355,
     "road_class": "parking"
    },
@@ -2224,8 +667,8 @@
     "category": "parking",
     "edge_id": "w1356.0",
     "name": null,
-    "node_id": "n101676",
-    "osm_node_id": 101676,
+    "node_id": "n103192",
+    "osm_node_id": 103192,
     "osm_way_id": 1356,
     "road_class": "parking"
    },
@@ -2233,8 +676,8 @@
     "category": "parking",
     "edge_id": "w1357.0",
     "name": null,
-    "node_id": "n101677",
-    "osm_node_id": 101677,
+    "node_id": "n103193",
+    "osm_node_id": 103193,
     "osm_way_id": 1357,
     "road_class": "parking"
    },
@@ -2242,8 +685,8 @@
     "category": "parking",
     "edge_id": "w1358.0",
     "name": null,
-    "node_id": "n101678",
-    "osm_node_id": 101678,
+    "node_id": "n103194",
+    "osm_node_id": 103194,
     "osm_way_id": 1358,
     "road_class": "parking"
    },
@@ -2251,8 +694,8 @@
     "category": "parking",
     "edge_id": "w1359.0",
     "name": null,
-    "node_id": "n101679",
-    "osm_node_id": 101679,
+    "node_id": "n103195",
+    "osm_node_id": 103195,
     "osm_way_id": 1359,
     "road_class": "parking"
    },
@@ -2260,8 +703,8 @@
     "category": "parking",
     "edge_id": "w1360.0",
     "name": null,
-    "node_id": "n101680",
-    "osm_node_id": 101680,
+    "node_id": "n103196",
+    "osm_node_id": 103196,
     "osm_way_id": 1360,
     "road_class": "parking"
    },
@@ -2269,8 +712,8 @@
     "category": "parking",
     "edge_id": "w1361.0",
     "name": null,
-    "node_id": "n101681",
-    "osm_node_id": 101681,
+    "node_id": "n103197",
+    "osm_node_id": 103197,
     "osm_way_id": 1361,
     "road_class": "parking"
    },
@@ -2278,8 +721,8 @@
     "category": "parking",
     "edge_id": "w1362.0",
     "name": null,
-    "node_id": "n101682",
-    "osm_node_id": 101682,
+    "node_id": "n103198",
+    "osm_node_id": 103198,
     "osm_way_id": 1362,
     "road_class": "parking"
    },
@@ -2287,8 +730,8 @@
     "category": "parking",
     "edge_id": "w1363.0",
     "name": null,
-    "node_id": "n101683",
-    "osm_node_id": 101683,
+    "node_id": "n103199",
+    "osm_node_id": 103199,
     "osm_way_id": 1363,
     "road_class": "parking"
    },
@@ -2296,8 +739,8 @@
     "category": "parking",
     "edge_id": "w1364.0",
     "name": null,
-    "node_id": "n101684",
-    "osm_node_id": 101684,
+    "node_id": "n103200",
+    "osm_node_id": 103200,
     "osm_way_id": 1364,
     "road_class": "parking"
    },
@@ -2305,8 +748,8 @@
     "category": "parking",
     "edge_id": "w1365.0",
     "name": null,
-    "node_id": "n101685",
-    "osm_node_id": 101685,
+    "node_id": "n103201",
+    "osm_node_id": 103201,
     "osm_way_id": 1365,
     "road_class": "parking"
    },
@@ -2314,8 +757,8 @@
     "category": "parking",
     "edge_id": "w1366.0",
     "name": null,
-    "node_id": "n101686",
-    "osm_node_id": 101686,
+    "node_id": "n103202",
+    "osm_node_id": 103202,
     "osm_way_id": 1366,
     "road_class": "parking"
    },
@@ -2323,303 +766,2661 @@
     "category": "parking",
     "edge_id": "w1367.0",
     "name": null,
-    "node_id": "n101687",
-    "osm_node_id": 101687,
+    "node_id": "n103203",
+    "osm_node_id": 103203,
     "osm_way_id": 1367,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1368.0",
+    "name": null,
+    "node_id": "n103204",
+    "osm_node_id": 103204,
+    "osm_way_id": 1368,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1369.0",
+    "name": null,
+    "node_id": "n103205",
+    "osm_node_id": 103205,
+    "osm_way_id": 1369,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1370.0",
+    "name": null,
+    "node_id": "n103206",
+    "osm_node_id": 103206,
+    "osm_way_id": 1370,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1371.0",
+    "name": null,
+    "node_id": "n103207",
+    "osm_node_id": 103207,
+    "osm_way_id": 1371,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1372.0",
+    "name": null,
+    "node_id": "n103208",
+    "osm_node_id": 103208,
+    "osm_way_id": 1372,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1373.0",
+    "name": null,
+    "node_id": "n103209",
+    "osm_node_id": 103209,
+    "osm_way_id": 1373,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1374.0",
+    "name": null,
+    "node_id": "n103210",
+    "osm_node_id": 103210,
+    "osm_way_id": 1374,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1375.0",
+    "name": null,
+    "node_id": "n103211",
+    "osm_node_id": 103211,
+    "osm_way_id": 1375,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1376.0",
+    "name": null,
+    "node_id": "n103212",
+    "osm_node_id": 103212,
+    "osm_way_id": 1376,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1377.0",
+    "name": null,
+    "node_id": "n103213",
+    "osm_node_id": 103213,
+    "osm_way_id": 1377,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1378.0",
+    "name": null,
+    "node_id": "n103214",
+    "osm_node_id": 103214,
+    "osm_way_id": 1378,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1379.0",
+    "name": null,
+    "node_id": "n103215",
+    "osm_node_id": 103215,
+    "osm_way_id": 1379,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1380.0",
+    "name": null,
+    "node_id": "n103216",
+    "osm_node_id": 103216,
+    "osm_way_id": 1380,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1381.0",
+    "name": null,
+    "node_id": "n103217",
+    "osm_node_id": 103217,
+    "osm_way_id": 1381,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1382.0",
+    "name": null,
+    "node_id": "n103218",
+    "osm_node_id": 103218,
+    "osm_way_id": 1382,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1383.0",
+    "name": null,
+    "node_id": "n103219",
+    "osm_node_id": 103219,
+    "osm_way_id": 1383,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1384.0",
+    "name": null,
+    "node_id": "n103220",
+    "osm_node_id": 103220,
+    "osm_way_id": 1384,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1385.0",
+    "name": null,
+    "node_id": "n103221",
+    "osm_node_id": 103221,
+    "osm_way_id": 1385,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1386.0",
+    "name": null,
+    "node_id": "n103222",
+    "osm_node_id": 103222,
+    "osm_way_id": 1386,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1387.0",
+    "name": null,
+    "node_id": "n103223",
+    "osm_node_id": 103223,
+    "osm_way_id": 1387,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1388.0",
+    "name": null,
+    "node_id": "n103224",
+    "osm_node_id": 103224,
+    "osm_way_id": 1388,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1389.0",
+    "name": null,
+    "node_id": "n103225",
+    "osm_node_id": 103225,
+    "osm_way_id": 1389,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1390.0",
+    "name": null,
+    "node_id": "n103226",
+    "osm_node_id": 103226,
+    "osm_way_id": 1390,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1391.0",
+    "name": null,
+    "node_id": "n103227",
+    "osm_node_id": 103227,
+    "osm_way_id": 1391,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1392.0",
+    "name": null,
+    "node_id": "n103228",
+    "osm_node_id": 103228,
+    "osm_way_id": 1392,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1393.0",
+    "name": null,
+    "node_id": "n103229",
+    "osm_node_id": 103229,
+    "osm_way_id": 1393,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1394.0",
+    "name": null,
+    "node_id": "n103230",
+    "osm_node_id": 103230,
+    "osm_way_id": 1394,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1395.0",
+    "name": null,
+    "node_id": "n103231",
+    "osm_node_id": 103231,
+    "osm_way_id": 1395,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1396.0",
+    "name": null,
+    "node_id": "n103232",
+    "osm_node_id": 103232,
+    "osm_way_id": 1396,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1397.0",
+    "name": null,
+    "node_id": "n103233",
+    "osm_node_id": 103233,
+    "osm_way_id": 1397,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1398.0",
+    "name": null,
+    "node_id": "n103234",
+    "osm_node_id": 103234,
+    "osm_way_id": 1398,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1399.0",
+    "name": null,
+    "node_id": "n103235",
+    "osm_node_id": 103235,
+    "osm_way_id": 1399,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1400.0",
+    "name": null,
+    "node_id": "n103236",
+    "osm_node_id": 103236,
+    "osm_way_id": 1400,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1401.0",
+    "name": null,
+    "node_id": "n103237",
+    "osm_node_id": 103237,
+    "osm_way_id": 1401,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1402.0",
+    "name": null,
+    "node_id": "n103238",
+    "osm_node_id": 103238,
+    "osm_way_id": 1402,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1403.0",
+    "name": null,
+    "node_id": "n103239",
+    "osm_node_id": 103239,
+    "osm_way_id": 1403,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1404.0",
+    "name": null,
+    "node_id": "n103240",
+    "osm_node_id": 103240,
+    "osm_way_id": 1404,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1405.0",
+    "name": null,
+    "node_id": "n103241",
+    "osm_node_id": 103241,
+    "osm_way_id": 1405,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1406.0",
+    "name": null,
+    "node_id": "n103242",
+    "osm_node_id": 103242,
+    "osm_way_id": 1406,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1407.0",
+    "name": null,
+    "node_id": "n103243",
+    "osm_node_id": 103243,
+    "osm_way_id": 1407,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1408.0",
+    "name": null,
+    "node_id": "n103244",
+    "osm_node_id": 103244,
+    "osm_way_id": 1408,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1409.0",
+    "name": null,
+    "node_id": "n103245",
+    "osm_node_id": 103245,
+    "osm_way_id": 1409,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1410.0",
+    "name": null,
+    "node_id": "n103246",
+    "osm_node_id": 103246,
+    "osm_way_id": 1410,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1411.0",
+    "name": null,
+    "node_id": "n103247",
+    "osm_node_id": 103247,
+    "osm_way_id": 1411,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1412.0",
+    "name": null,
+    "node_id": "n103248",
+    "osm_node_id": 103248,
+    "osm_way_id": 1412,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1413.0",
+    "name": null,
+    "node_id": "n103249",
+    "osm_node_id": 103249,
+    "osm_way_id": 1413,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1414.0",
+    "name": null,
+    "node_id": "n103250",
+    "osm_node_id": 103250,
+    "osm_way_id": 1414,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1415.0",
+    "name": null,
+    "node_id": "n103251",
+    "osm_node_id": 103251,
+    "osm_way_id": 1415,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1416.0",
+    "name": null,
+    "node_id": "n103252",
+    "osm_node_id": 103252,
+    "osm_way_id": 1416,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1417.0",
+    "name": null,
+    "node_id": "n103253",
+    "osm_node_id": 103253,
+    "osm_way_id": 1417,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1418.0",
+    "name": null,
+    "node_id": "n103254",
+    "osm_node_id": 103254,
+    "osm_way_id": 1418,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1419.0",
+    "name": null,
+    "node_id": "n103255",
+    "osm_node_id": 103255,
+    "osm_way_id": 1419,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1420.0",
+    "name": null,
+    "node_id": "n103256",
+    "osm_node_id": 103256,
+    "osm_way_id": 1420,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1421.0",
+    "name": null,
+    "node_id": "n103257",
+    "osm_node_id": 103257,
+    "osm_way_id": 1421,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1422.0",
+    "name": null,
+    "node_id": "n103258",
+    "osm_node_id": 103258,
+    "osm_way_id": 1422,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1423.0",
+    "name": null,
+    "node_id": "n103259",
+    "osm_node_id": 103259,
+    "osm_way_id": 1423,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1424.0",
+    "name": null,
+    "node_id": "n103260",
+    "osm_node_id": 103260,
+    "osm_way_id": 1424,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1425.0",
+    "name": null,
+    "node_id": "n103261",
+    "osm_node_id": 103261,
+    "osm_way_id": 1425,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1426.0",
+    "name": null,
+    "node_id": "n103262",
+    "osm_node_id": 103262,
+    "osm_way_id": 1426,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1427.0",
+    "name": null,
+    "node_id": "n103263",
+    "osm_node_id": 103263,
+    "osm_way_id": 1427,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1428.0",
+    "name": null,
+    "node_id": "n103264",
+    "osm_node_id": 103264,
+    "osm_way_id": 1428,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1429.0",
+    "name": null,
+    "node_id": "n103265",
+    "osm_node_id": 103265,
+    "osm_way_id": 1429,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1430.0",
+    "name": null,
+    "node_id": "n103266",
+    "osm_node_id": 103266,
+    "osm_way_id": 1430,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1431.0",
+    "name": null,
+    "node_id": "n103267",
+    "osm_node_id": 103267,
+    "osm_way_id": 1431,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1432.0",
+    "name": null,
+    "node_id": "n103268",
+    "osm_node_id": 103268,
+    "osm_way_id": 1432,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1433.0",
+    "name": null,
+    "node_id": "n103269",
+    "osm_node_id": 103269,
+    "osm_way_id": 1433,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1434.0",
+    "name": null,
+    "node_id": "n103270",
+    "osm_node_id": 103270,
+    "osm_way_id": 1434,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1435.0",
+    "name": null,
+    "node_id": "n103271",
+    "osm_node_id": 103271,
+    "osm_way_id": 1435,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1436.0",
+    "name": null,
+    "node_id": "n103272",
+    "osm_node_id": 103272,
+    "osm_way_id": 1436,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1437.0",
+    "name": null,
+    "node_id": "n103273",
+    "osm_node_id": 103273,
+    "osm_way_id": 1437,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1438.0",
+    "name": null,
+    "node_id": "n103274",
+    "osm_node_id": 103274,
+    "osm_way_id": 1438,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1439.0",
+    "name": null,
+    "node_id": "n103275",
+    "osm_node_id": 103275,
+    "osm_way_id": 1439,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1440.0",
+    "name": null,
+    "node_id": "n103276",
+    "osm_node_id": 103276,
+    "osm_way_id": 1440,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1441.0",
+    "name": null,
+    "node_id": "n103277",
+    "osm_node_id": 103277,
+    "osm_way_id": 1441,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1442.0",
+    "name": null,
+    "node_id": "n103278",
+    "osm_node_id": 103278,
+    "osm_way_id": 1442,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1443.0",
+    "name": null,
+    "node_id": "n103279",
+    "osm_node_id": 103279,
+    "osm_way_id": 1443,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1444.0",
+    "name": null,
+    "node_id": "n103280",
+    "osm_node_id": 103280,
+    "osm_way_id": 1444,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1445.0",
+    "name": null,
+    "node_id": "n103281",
+    "osm_node_id": 103281,
+    "osm_way_id": 1445,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1446.0",
+    "name": null,
+    "node_id": "n103282",
+    "osm_node_id": 103282,
+    "osm_way_id": 1446,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1447.0",
+    "name": null,
+    "node_id": "n103283",
+    "osm_node_id": 103283,
+    "osm_way_id": 1447,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1448.0",
+    "name": null,
+    "node_id": "n103284",
+    "osm_node_id": 103284,
+    "osm_way_id": 1448,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1449.0",
+    "name": null,
+    "node_id": "n103285",
+    "osm_node_id": 103285,
+    "osm_way_id": 1449,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1450.0",
+    "name": null,
+    "node_id": "n103286",
+    "osm_node_id": 103286,
+    "osm_way_id": 1450,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1451.0",
+    "name": null,
+    "node_id": "n103287",
+    "osm_node_id": 103287,
+    "osm_way_id": 1451,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1452.0",
+    "name": null,
+    "node_id": "n103288",
+    "osm_node_id": 103288,
+    "osm_way_id": 1452,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1453.0",
+    "name": null,
+    "node_id": "n103289",
+    "osm_node_id": 103289,
+    "osm_way_id": 1453,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1454.0",
+    "name": null,
+    "node_id": "n103290",
+    "osm_node_id": 103290,
+    "osm_way_id": 1454,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1455.0",
+    "name": null,
+    "node_id": "n103291",
+    "osm_node_id": 103291,
+    "osm_way_id": 1455,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1456.0",
+    "name": null,
+    "node_id": "n103292",
+    "osm_node_id": 103292,
+    "osm_way_id": 1456,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1457.0",
+    "name": null,
+    "node_id": "n103293",
+    "osm_node_id": 103293,
+    "osm_way_id": 1457,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1458.0",
+    "name": null,
+    "node_id": "n103294",
+    "osm_node_id": 103294,
+    "osm_way_id": 1458,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1459.0",
+    "name": null,
+    "node_id": "n103295",
+    "osm_node_id": 103295,
+    "osm_way_id": 1459,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1460.0",
+    "name": null,
+    "node_id": "n103296",
+    "osm_node_id": 103296,
+    "osm_way_id": 1460,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1461.0",
+    "name": null,
+    "node_id": "n103297",
+    "osm_node_id": 103297,
+    "osm_way_id": 1461,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1462.0",
+    "name": null,
+    "node_id": "n103298",
+    "osm_node_id": 103298,
+    "osm_way_id": 1462,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1463.0",
+    "name": null,
+    "node_id": "n103299",
+    "osm_node_id": 103299,
+    "osm_way_id": 1463,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1464.0",
+    "name": null,
+    "node_id": "n103300",
+    "osm_node_id": 103300,
+    "osm_way_id": 1464,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1465.0",
+    "name": null,
+    "node_id": "n103301",
+    "osm_node_id": 103301,
+    "osm_way_id": 1465,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1466.0",
+    "name": null,
+    "node_id": "n103302",
+    "osm_node_id": 103302,
+    "osm_way_id": 1466,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1467.0",
+    "name": null,
+    "node_id": "n103303",
+    "osm_node_id": 103303,
+    "osm_way_id": 1467,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1468.0",
+    "name": null,
+    "node_id": "n103304",
+    "osm_node_id": 103304,
+    "osm_way_id": 1468,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1469.0",
+    "name": null,
+    "node_id": "n103305",
+    "osm_node_id": 103305,
+    "osm_way_id": 1469,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1470.0",
+    "name": null,
+    "node_id": "n103306",
+    "osm_node_id": 103306,
+    "osm_way_id": 1470,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1471.0",
+    "name": null,
+    "node_id": "n103307",
+    "osm_node_id": 103307,
+    "osm_way_id": 1471,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1472.0",
+    "name": null,
+    "node_id": "n103308",
+    "osm_node_id": 103308,
+    "osm_way_id": 1472,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1473.0",
+    "name": null,
+    "node_id": "n103309",
+    "osm_node_id": 103309,
+    "osm_way_id": 1473,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1474.0",
+    "name": null,
+    "node_id": "n103310",
+    "osm_node_id": 103310,
+    "osm_way_id": 1474,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1475.0",
+    "name": null,
+    "node_id": "n103311",
+    "osm_node_id": 103311,
+    "osm_way_id": 1475,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1476.0",
+    "name": null,
+    "node_id": "n103312",
+    "osm_node_id": 103312,
+    "osm_way_id": 1476,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1477.0",
+    "name": null,
+    "node_id": "n103313",
+    "osm_node_id": 103313,
+    "osm_way_id": 1477,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1478.0",
+    "name": null,
+    "node_id": "n103314",
+    "osm_node_id": 103314,
+    "osm_way_id": 1478,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1479.0",
+    "name": null,
+    "node_id": "n103315",
+    "osm_node_id": 103315,
+    "osm_way_id": 1479,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1480.0",
+    "name": null,
+    "node_id": "n103316",
+    "osm_node_id": 103316,
+    "osm_way_id": 1480,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1481.0",
+    "name": null,
+    "node_id": "n103317",
+    "osm_node_id": 103317,
+    "osm_way_id": 1481,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1482.0",
+    "name": null,
+    "node_id": "n103318",
+    "osm_node_id": 103318,
+    "osm_way_id": 1482,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1483.0",
+    "name": null,
+    "node_id": "n103319",
+    "osm_node_id": 103319,
+    "osm_way_id": 1483,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1484.0",
+    "name": null,
+    "node_id": "n103320",
+    "osm_node_id": 103320,
+    "osm_way_id": 1484,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1485.0",
+    "name": null,
+    "node_id": "n103321",
+    "osm_node_id": 103321,
+    "osm_way_id": 1485,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1486.0",
+    "name": null,
+    "node_id": "n103322",
+    "osm_node_id": 103322,
+    "osm_way_id": 1486,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1487.0",
+    "name": null,
+    "node_id": "n103323",
+    "osm_node_id": 103323,
+    "osm_way_id": 1487,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1488.0",
+    "name": null,
+    "node_id": "n103324",
+    "osm_node_id": 103324,
+    "osm_way_id": 1488,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1489.0",
+    "name": null,
+    "node_id": "n103325",
+    "osm_node_id": 103325,
+    "osm_way_id": 1489,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1490.0",
+    "name": null,
+    "node_id": "n103326",
+    "osm_node_id": 103326,
+    "osm_way_id": 1490,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1491.0",
+    "name": null,
+    "node_id": "n103327",
+    "osm_node_id": 103327,
+    "osm_way_id": 1491,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1492.0",
+    "name": null,
+    "node_id": "n103328",
+    "osm_node_id": 103328,
+    "osm_way_id": 1492,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1493.0",
+    "name": null,
+    "node_id": "n103329",
+    "osm_node_id": 103329,
+    "osm_way_id": 1493,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1494.0",
+    "name": null,
+    "node_id": "n103330",
+    "osm_node_id": 103330,
+    "osm_way_id": 1494,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1495.0",
+    "name": null,
+    "node_id": "n103331",
+    "osm_node_id": 103331,
+    "osm_way_id": 1495,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1496.0",
+    "name": null,
+    "node_id": "n103332",
+    "osm_node_id": 103332,
+    "osm_way_id": 1496,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1497.0",
+    "name": null,
+    "node_id": "n103333",
+    "osm_node_id": 103333,
+    "osm_way_id": 1497,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1498.0",
+    "name": null,
+    "node_id": "n103334",
+    "osm_node_id": 103334,
+    "osm_way_id": 1498,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1499.0",
+    "name": null,
+    "node_id": "n103335",
+    "osm_node_id": 103335,
+    "osm_way_id": 1499,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1500.0",
+    "name": null,
+    "node_id": "n103336",
+    "osm_node_id": 103336,
+    "osm_way_id": 1500,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1501.0",
+    "name": null,
+    "node_id": "n103337",
+    "osm_node_id": 103337,
+    "osm_way_id": 1501,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1502.0",
+    "name": null,
+    "node_id": "n103338",
+    "osm_node_id": 103338,
+    "osm_way_id": 1502,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1503.0",
+    "name": null,
+    "node_id": "n103339",
+    "osm_node_id": 103339,
+    "osm_way_id": 1503,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1504.0",
+    "name": null,
+    "node_id": "n103340",
+    "osm_node_id": 103340,
+    "osm_way_id": 1504,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1505.0",
+    "name": null,
+    "node_id": "n103341",
+    "osm_node_id": 103341,
+    "osm_way_id": 1505,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1506.0",
+    "name": null,
+    "node_id": "n103342",
+    "osm_node_id": 103342,
+    "osm_way_id": 1506,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1507.0",
+    "name": null,
+    "node_id": "n103343",
+    "osm_node_id": 103343,
+    "osm_way_id": 1507,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1508.0",
+    "name": null,
+    "node_id": "n103344",
+    "osm_node_id": 103344,
+    "osm_way_id": 1508,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1509.0",
+    "name": null,
+    "node_id": "n103345",
+    "osm_node_id": 103345,
+    "osm_way_id": 1509,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1510.0",
+    "name": null,
+    "node_id": "n103346",
+    "osm_node_id": 103346,
+    "osm_way_id": 1510,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1511.0",
+    "name": null,
+    "node_id": "n103347",
+    "osm_node_id": 103347,
+    "osm_way_id": 1511,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1512.0",
+    "name": null,
+    "node_id": "n103348",
+    "osm_node_id": 103348,
+    "osm_way_id": 1512,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1513.0",
+    "name": null,
+    "node_id": "n103349",
+    "osm_node_id": 103349,
+    "osm_way_id": 1513,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1514.0",
+    "name": null,
+    "node_id": "n103350",
+    "osm_node_id": 103350,
+    "osm_way_id": 1514,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1515.0",
+    "name": null,
+    "node_id": "n103351",
+    "osm_node_id": 103351,
+    "osm_way_id": 1515,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1516.0",
+    "name": null,
+    "node_id": "n103352",
+    "osm_node_id": 103352,
+    "osm_way_id": 1516,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1517.0",
+    "name": null,
+    "node_id": "n103353",
+    "osm_node_id": 103353,
+    "osm_way_id": 1517,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1518.0",
+    "name": null,
+    "node_id": "n103354",
+    "osm_node_id": 103354,
+    "osm_way_id": 1518,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1519.0",
+    "name": null,
+    "node_id": "n103355",
+    "osm_node_id": 103355,
+    "osm_way_id": 1519,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1520.0",
+    "name": null,
+    "node_id": "n103356",
+    "osm_node_id": 103356,
+    "osm_way_id": 1520,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1521.0",
+    "name": null,
+    "node_id": "n103357",
+    "osm_node_id": 103357,
+    "osm_way_id": 1521,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1522.0",
+    "name": null,
+    "node_id": "n103358",
+    "osm_node_id": 103358,
+    "osm_way_id": 1522,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1523.0",
+    "name": null,
+    "node_id": "n103359",
+    "osm_node_id": 103359,
+    "osm_way_id": 1523,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1524.0",
+    "name": null,
+    "node_id": "n103360",
+    "osm_node_id": 103360,
+    "osm_way_id": 1524,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1525.0",
+    "name": null,
+    "node_id": "n103361",
+    "osm_node_id": 103361,
+    "osm_way_id": 1525,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1526.0",
+    "name": null,
+    "node_id": "n103362",
+    "osm_node_id": 103362,
+    "osm_way_id": 1526,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1527.0",
+    "name": null,
+    "node_id": "n103363",
+    "osm_node_id": 103363,
+    "osm_way_id": 1527,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1528.0",
+    "name": null,
+    "node_id": "n103364",
+    "osm_node_id": 103364,
+    "osm_way_id": 1528,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1529.0",
+    "name": null,
+    "node_id": "n103365",
+    "osm_node_id": 103365,
+    "osm_way_id": 1529,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1530.0",
+    "name": null,
+    "node_id": "n103366",
+    "osm_node_id": 103366,
+    "osm_way_id": 1530,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1531.0",
+    "name": null,
+    "node_id": "n103367",
+    "osm_node_id": 103367,
+    "osm_way_id": 1531,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1532.0",
+    "name": null,
+    "node_id": "n103368",
+    "osm_node_id": 103368,
+    "osm_way_id": 1532,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1533.0",
+    "name": null,
+    "node_id": "n103369",
+    "osm_node_id": 103369,
+    "osm_way_id": 1533,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1534.0",
+    "name": null,
+    "node_id": "n103370",
+    "osm_node_id": 103370,
+    "osm_way_id": 1534,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1535.0",
+    "name": null,
+    "node_id": "n103371",
+    "osm_node_id": 103371,
+    "osm_way_id": 1535,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1536.0",
+    "name": null,
+    "node_id": "n103372",
+    "osm_node_id": 103372,
+    "osm_way_id": 1536,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1537.0",
+    "name": null,
+    "node_id": "n103373",
+    "osm_node_id": 103373,
+    "osm_way_id": 1537,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1538.0",
+    "name": null,
+    "node_id": "n103374",
+    "osm_node_id": 103374,
+    "osm_way_id": 1538,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1539.0",
+    "name": null,
+    "node_id": "n103375",
+    "osm_node_id": 103375,
+    "osm_way_id": 1539,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1540.0",
+    "name": null,
+    "node_id": "n103376",
+    "osm_node_id": 103376,
+    "osm_way_id": 1540,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1541.0",
+    "name": null,
+    "node_id": "n103377",
+    "osm_node_id": 103377,
+    "osm_way_id": 1541,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1542.0",
+    "name": null,
+    "node_id": "n103378",
+    "osm_node_id": 103378,
+    "osm_way_id": 1542,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1543.0",
+    "name": null,
+    "node_id": "n103379",
+    "osm_node_id": 103379,
+    "osm_way_id": 1543,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1544.0",
+    "name": null,
+    "node_id": "n103380",
+    "osm_node_id": 103380,
+    "osm_way_id": 1544,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1545.0",
+    "name": null,
+    "node_id": "n103381",
+    "osm_node_id": 103381,
+    "osm_way_id": 1545,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1546.0",
+    "name": null,
+    "node_id": "n103382",
+    "osm_node_id": 103382,
+    "osm_way_id": 1546,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1547.0",
+    "name": null,
+    "node_id": "n103383",
+    "osm_node_id": 103383,
+    "osm_way_id": 1547,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1548.0",
+    "name": null,
+    "node_id": "n103384",
+    "osm_node_id": 103384,
+    "osm_way_id": 1548,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1549.0",
+    "name": null,
+    "node_id": "n103385",
+    "osm_node_id": 103385,
+    "osm_way_id": 1549,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1550.0",
+    "name": null,
+    "node_id": "n103386",
+    "osm_node_id": 103386,
+    "osm_way_id": 1550,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1551.0",
+    "name": null,
+    "node_id": "n103387",
+    "osm_node_id": 103387,
+    "osm_way_id": 1551,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1552.0",
+    "name": null,
+    "node_id": "n103388",
+    "osm_node_id": 103388,
+    "osm_way_id": 1552,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1553.0",
+    "name": null,
+    "node_id": "n103389",
+    "osm_node_id": 103389,
+    "osm_way_id": 1553,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1554.0",
+    "name": null,
+    "node_id": "n103390",
+    "osm_node_id": 103390,
+    "osm_way_id": 1554,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1555.0",
+    "name": null,
+    "node_id": "n103391",
+    "osm_node_id": 103391,
+    "osm_way_id": 1555,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1556.0",
+    "name": null,
+    "node_id": "n103392",
+    "osm_node_id": 103392,
+    "osm_way_id": 1556,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1557.0",
+    "name": null,
+    "node_id": "n103393",
+    "osm_node_id": 103393,
+    "osm_way_id": 1557,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1558.0",
+    "name": null,
+    "node_id": "n103394",
+    "osm_node_id": 103394,
+    "osm_way_id": 1558,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1559.0",
+    "name": null,
+    "node_id": "n103395",
+    "osm_node_id": 103395,
+    "osm_way_id": 1559,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1560.0",
+    "name": null,
+    "node_id": "n103396",
+    "osm_node_id": 103396,
+    "osm_way_id": 1560,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1561.0",
+    "name": null,
+    "node_id": "n103397",
+    "osm_node_id": 103397,
+    "osm_way_id": 1561,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1562.0",
+    "name": null,
+    "node_id": "n103398",
+    "osm_node_id": 103398,
+    "osm_way_id": 1562,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1563.0",
+    "name": null,
+    "node_id": "n103399",
+    "osm_node_id": 103399,
+    "osm_way_id": 1563,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1564.0",
+    "name": null,
+    "node_id": "n103400",
+    "osm_node_id": 103400,
+    "osm_way_id": 1564,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1565.0",
+    "name": null,
+    "node_id": "n103401",
+    "osm_node_id": 103401,
+    "osm_way_id": 1565,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1566.0",
+    "name": null,
+    "node_id": "n103402",
+    "osm_node_id": 103402,
+    "osm_way_id": 1566,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1567.0",
+    "name": null,
+    "node_id": "n103403",
+    "osm_node_id": 103403,
+    "osm_way_id": 1567,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1568.0",
+    "name": null,
+    "node_id": "n103404",
+    "osm_node_id": 103404,
+    "osm_way_id": 1568,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1569.0",
+    "name": null,
+    "node_id": "n103405",
+    "osm_node_id": 103405,
+    "osm_way_id": 1569,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1570.0",
+    "name": null,
+    "node_id": "n103406",
+    "osm_node_id": 103406,
+    "osm_way_id": 1570,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1571.0",
+    "name": null,
+    "node_id": "n103407",
+    "osm_node_id": 103407,
+    "osm_way_id": 1571,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1572.0",
+    "name": null,
+    "node_id": "n103408",
+    "osm_node_id": 103408,
+    "osm_way_id": 1572,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1573.0",
+    "name": null,
+    "node_id": "n103409",
+    "osm_node_id": 103409,
+    "osm_way_id": 1573,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1574.0",
+    "name": null,
+    "node_id": "n103410",
+    "osm_node_id": 103410,
+    "osm_way_id": 1574,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1575.0",
+    "name": null,
+    "node_id": "n103411",
+    "osm_node_id": 103411,
+    "osm_way_id": 1575,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1576.0",
+    "name": null,
+    "node_id": "n103412",
+    "osm_node_id": 103412,
+    "osm_way_id": 1576,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1577.0",
+    "name": null,
+    "node_id": "n103413",
+    "osm_node_id": 103413,
+    "osm_way_id": 1577,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1578.0",
+    "name": null,
+    "node_id": "n103414",
+    "osm_node_id": 103414,
+    "osm_way_id": 1578,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1579.0",
+    "name": null,
+    "node_id": "n103415",
+    "osm_node_id": 103415,
+    "osm_way_id": 1579,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1580.0",
+    "name": null,
+    "node_id": "n103416",
+    "osm_node_id": 103416,
+    "osm_way_id": 1580,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1581.0",
+    "name": null,
+    "node_id": "n103417",
+    "osm_node_id": 103417,
+    "osm_way_id": 1581,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1582.0",
+    "name": null,
+    "node_id": "n103418",
+    "osm_node_id": 103418,
+    "osm_way_id": 1582,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1583.0",
+    "name": null,
+    "node_id": "n103419",
+    "osm_node_id": 103419,
+    "osm_way_id": 1583,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1584.0",
+    "name": null,
+    "node_id": "n103420",
+    "osm_node_id": 103420,
+    "osm_way_id": 1584,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1585.0",
+    "name": null,
+    "node_id": "n103421",
+    "osm_node_id": 103421,
+    "osm_way_id": 1585,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1586.0",
+    "name": null,
+    "node_id": "n103422",
+    "osm_node_id": 103422,
+    "osm_way_id": 1586,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1587.0",
+    "name": null,
+    "node_id": "n103423",
+    "osm_node_id": 103423,
+    "osm_way_id": 1587,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1588.0",
+    "name": null,
+    "node_id": "n103424",
+    "osm_node_id": 103424,
+    "osm_way_id": 1588,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1589.0",
+    "name": null,
+    "node_id": "n103425",
+    "osm_node_id": 103425,
+    "osm_way_id": 1589,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1590.0",
+    "name": null,
+    "node_id": "n103426",
+    "osm_node_id": 103426,
+    "osm_way_id": 1590,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1591.0",
+    "name": null,
+    "node_id": "n103427",
+    "osm_node_id": 103427,
+    "osm_way_id": 1591,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1592.0",
+    "name": null,
+    "node_id": "n103428",
+    "osm_node_id": 103428,
+    "osm_way_id": 1592,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1593.0",
+    "name": null,
+    "node_id": "n103429",
+    "osm_node_id": 103429,
+    "osm_way_id": 1593,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1594.0",
+    "name": null,
+    "node_id": "n103430",
+    "osm_node_id": 103430,
+    "osm_way_id": 1594,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1595.0",
+    "name": null,
+    "node_id": "n103431",
+    "osm_node_id": 103431,
+    "osm_way_id": 1595,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1596.0",
+    "name": null,
+    "node_id": "n103432",
+    "osm_node_id": 103432,
+    "osm_way_id": 1596,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1597.0",
+    "name": null,
+    "node_id": "n103433",
+    "osm_node_id": 103433,
+    "osm_way_id": 1597,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1598.0",
+    "name": null,
+    "node_id": "n103434",
+    "osm_node_id": 103434,
+    "osm_way_id": 1598,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1599.0",
+    "name": null,
+    "node_id": "n103435",
+    "osm_node_id": 103435,
+    "osm_way_id": 1599,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1600.0",
+    "name": null,
+    "node_id": "n103436",
+    "osm_node_id": 103436,
+    "osm_way_id": 1600,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1601.0",
+    "name": null,
+    "node_id": "n103437",
+    "osm_node_id": 103437,
+    "osm_way_id": 1601,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1602.0",
+    "name": null,
+    "node_id": "n103438",
+    "osm_node_id": 103438,
+    "osm_way_id": 1602,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1603.0",
+    "name": null,
+    "node_id": "n103439",
+    "osm_node_id": 103439,
+    "osm_way_id": 1603,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1604.0",
+    "name": null,
+    "node_id": "n103440",
+    "osm_node_id": 103440,
+    "osm_way_id": 1604,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1605.0",
+    "name": null,
+    "node_id": "n103441",
+    "osm_node_id": 103441,
+    "osm_way_id": 1605,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1606.0",
+    "name": null,
+    "node_id": "n103442",
+    "osm_node_id": 103442,
+    "osm_way_id": 1606,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1607.0",
+    "name": null,
+    "node_id": "n103443",
+    "osm_node_id": 103443,
+    "osm_way_id": 1607,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1608.0",
+    "name": null,
+    "node_id": "n103444",
+    "osm_node_id": 103444,
+    "osm_way_id": 1608,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1609.0",
+    "name": null,
+    "node_id": "n103445",
+    "osm_node_id": 103445,
+    "osm_way_id": 1609,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1610.0",
+    "name": null,
+    "node_id": "n103446",
+    "osm_node_id": 103446,
+    "osm_way_id": 1610,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1611.0",
+    "name": null,
+    "node_id": "n103447",
+    "osm_node_id": 103447,
+    "osm_way_id": 1611,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1612.0",
+    "name": null,
+    "node_id": "n103448",
+    "osm_node_id": 103448,
+    "osm_way_id": 1612,
+    "road_class": "parking"
+   },
+   {
+    "category": "parking",
+    "edge_id": "w1613.0",
+    "name": null,
+    "node_id": "n103449",
+    "osm_node_id": 103449,
+    "osm_way_id": 1613,
     "road_class": "parking"
    }
   ],
   "suspicious": []
  },
  "elevation": {
-  "aligned_dropped": 1,
-  "aligned_vertices": 5,
+  "aligned_dropped": 21,
+  "aligned_vertices": 22,
   "anchorless_spans": 0,
   "bound_conflicts": 0,
   "clearance_raised": [],
   "clearance_short": [],
   "clearance_shortfalls": [],
-  "contaminated_vertices": 34,
+  "contaminated_vertices": 146,
   "edges_over_grade": [],
-  "fixed_vertices": 230,
-  "free_vertices": 1374,
+  "fixed_vertices": 419,
+  "free_vertices": 2461,
   "inferred_bridges": [],
   "max_residual_grade": 0.08,
-  "max_shared_step": 0.665,
-  "max_y": 70.083,
-  "min_y": 56.555,
-  "share_followers": 4,
+  "max_shared_step": 1.163,
+  "max_y": 70.958,
+  "min_y": 56.186,
+  "share_followers": 63,
   "share_rounds_exhausted": false,
-  "shared_deck_vertices": 225,
-  "shared_ground_vertices": 6,
-  "shared_groups": 112,
-  "shared_step_left": 0.269,
-  "tie_rounds": 2,
-  "vertices_clamped": 54
+  "shared_deck_vertices": 407,
+  "shared_ground_vertices": 62,
+  "shared_groups": 181,
+  "shared_step_left": 0.037,
+  "tie_rounds": 3,
+  "vertices_clamped": 264
  },
  "junction_clusters": [
   {
-   "max_arm_offset_m": 4.988,
-   "node_id": "c100666",
+   "max_arm_offset_m": 5.988,
+   "node_id": "c101881",
    "osm_node_ids": [
-    100666,
-    100865
+    101881,
+    101882
    ]
   },
   {
-   "max_arm_offset_m": 4.249,
-   "node_id": "c100766",
+   "max_arm_offset_m": 5.814,
+   "node_id": "c101828",
    "osm_node_ids": [
-    100766,
-    100767
+    101828,
+    101830
+   ]
+  },
+  {
+   "max_arm_offset_m": 5.343,
+   "node_id": "c101844",
+   "osm_node_ids": [
+    101844,
+    101846
+   ]
+  },
+  {
+   "max_arm_offset_m": 4.769,
+   "node_id": "c100378",
+   "osm_node_ids": [
+    100378,
+    100379
+   ]
+  },
+  {
+   "max_arm_offset_m": 4.742,
+   "node_id": "c101947",
+   "osm_node_ids": [
+    101947,
+    101949
+   ]
+  },
+  {
+   "max_arm_offset_m": 4.649,
+   "node_id": "c100521",
+   "osm_node_ids": [
+    100521,
+    100522
+   ]
+  },
+  {
+   "max_arm_offset_m": 4.603,
+   "node_id": "c102097",
+   "osm_node_ids": [
+    102097,
+    102098
+   ]
+  },
+  {
+   "max_arm_offset_m": 4.363,
+   "node_id": "c102099",
+   "osm_node_ids": [
+    102099,
+    102100
+   ]
+  },
+  {
+   "max_arm_offset_m": 4.201,
+   "node_id": "c100667",
+   "osm_node_ids": [
+    100667,
+    100668
+   ]
+  },
+  {
+   "max_arm_offset_m": 4.04,
+   "node_id": "c101916",
+   "osm_node_ids": [
+    101916,
+    101918
+   ]
+  },
+  {
+   "max_arm_offset_m": 3.662,
+   "node_id": "c101990",
+   "osm_node_ids": [
+    101990,
+    101992
+   ]
+  },
+  {
+   "max_arm_offset_m": 3.444,
+   "node_id": "c100688",
+   "osm_node_ids": [
+    100688,
+    100689
+   ]
+  },
+  {
+   "max_arm_offset_m": 3.176,
+   "node_id": "c100690",
+   "osm_node_ids": [
+    100690,
+    100691
+   ]
+  },
+  {
+   "max_arm_offset_m": 3.098,
+   "node_id": "c100701",
+   "osm_node_ids": [
+    100701,
+    100702
+   ]
+  },
+  {
+   "max_arm_offset_m": 2.988,
+   "node_id": "c100313",
+   "osm_node_ids": [
+    100313,
+    100473
+   ]
+  },
+  {
+   "max_arm_offset_m": 2.894,
+   "node_id": "c100474",
+   "osm_node_ids": [
+    100474,
+    100475
    ]
   },
   {
    "max_arm_offset_m": 2.744,
-   "node_id": "c100412",
+   "node_id": "c100117",
    "osm_node_ids": [
-    100412,
-    100460
+    100117,
+    100170
+   ]
+  },
+  {
+   "max_arm_offset_m": 2.731,
+   "node_id": "c100315",
+   "osm_node_ids": [
+    100315,
+    100316
+   ]
+  },
+  {
+   "max_arm_offset_m": 2.577,
+   "node_id": "c100471",
+   "osm_node_ids": [
+    100471,
+    100472
    ]
   },
   {
    "max_arm_offset_m": 2.394,
-   "node_id": "c100828",
+   "node_id": "c100260",
    "osm_node_ids": [
-    100828,
-    100829
+    100260,
+    100261
    ]
   },
   {
-   "max_arm_offset_m": 2.238,
-   "node_id": "c100903",
+   "max_arm_offset_m": 2.32,
+   "node_id": "c102062",
    "osm_node_ids": [
-    100903,
-    100904
+    102062,
+    102064
    ]
   },
   {
-   "max_arm_offset_m": 2.155,
-   "node_id": "c100587",
+   "max_arm_offset_m": 2.253,
+   "node_id": "c102039",
    "osm_node_ids": [
-    100587,
-    100588
+    102039,
+    102041
    ]
   },
   {
-   "max_arm_offset_m": 1.672,
-   "node_id": "c100589",
+   "max_arm_offset_m": 2.105,
+   "node_id": "c100373",
    "osm_node_ids": [
-    100589,
-    100590
+    100373,
+    100374
    ]
   },
   {
-   "max_arm_offset_m": 1.6,
-   "node_id": "c100720",
+   "max_arm_offset_m": 2.044,
+   "node_id": "c100463",
    "osm_node_ids": [
-    100720,
-    100721
+    100463,
+    100464
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100582",
+   "max_arm_offset_m": 1.961,
+   "node_id": "c100458",
    "osm_node_ids": [
-    100582,
-    100583
+    100458,
+    100459
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100679",
+   "max_arm_offset_m": 1.883,
+   "node_id": "c100489",
    "osm_node_ids": [
-    100679,
-    100680
+    100489,
+    100490
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100705",
+   "max_arm_offset_m": 1.844,
+   "node_id": "c100627",
    "osm_node_ids": [
-    100705,
-    100706
+    100627,
+    100628
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100710",
+   "max_arm_offset_m": 1.777,
+   "node_id": "c102083",
    "osm_node_ids": [
-    100710,
-    100826
+    102083,
+    102084
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100738",
+   "max_arm_offset_m": 1.742,
+   "node_id": "c100326",
    "osm_node_ids": [
-    100738,
-    100739
+    100326,
+    100327
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100745",
+   "max_arm_offset_m": 1.675,
+   "node_id": "c101524",
    "osm_node_ids": [
-    100745,
-    100746
+    101524,
+    101526
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100758",
+   "max_arm_offset_m": 1.561,
+   "node_id": "c100519",
    "osm_node_ids": [
-    100758,
-    100759
+    100519,
+    100520
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100760",
+   "max_arm_offset_m": 1.415,
+   "node_id": "c102115",
    "osm_node_ids": [
-    100760,
-    100762
+    102115,
+    102116
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100818",
+   "max_arm_offset_m": 1.289,
+   "node_id": "c100341",
    "osm_node_ids": [
-    100818,
-    100819
+    100341,
+    100342
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100821",
+   "max_arm_offset_m": 1.239,
+   "node_id": "c100272",
    "osm_node_ids": [
-    100821,
-    100822
+    100272,
+    100273
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100840",
+   "max_arm_offset_m": 1.028,
+   "node_id": "c100531",
    "osm_node_ids": [
-    100840,
-    100841
+    100531,
+    100653
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100844",
+   "max_arm_offset_m": 0.859,
+   "node_id": "c102295",
    "osm_node_ids": [
-    100844,
-    100845
+    102295,
+    102297
    ]
   },
   {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100853",
+   "max_arm_offset_m": 0.851,
+   "node_id": "c102289",
    "osm_node_ids": [
-    100853,
-    100854
-   ]
-  },
-  {
-   "max_arm_offset_m": 0.0,
-   "node_id": "c100883",
-   "osm_node_ids": [
-    100883,
-    100884
+    102289,
+    102291
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c100901",
+   "node_id": "c100298",
    "osm_node_ids": [
-    100901,
-    100902
+    100298,
+    100299
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c100910",
+   "node_id": "c100304",
    "osm_node_ids": [
-    100910,
-    100911
+    100304,
+    100305
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c100915",
+   "node_id": "c100306",
    "osm_node_ids": [
-    100915,
-    100916
+    100306,
+    100307
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c101260",
+   "node_id": "c100323",
    "osm_node_ids": [
-    101260,
-    101261
+    100323,
+    100324
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c101274",
+   "node_id": "c100350",
    "osm_node_ids": [
-    101274,
-    101275
+    100350,
+    100351
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c101332",
+   "node_id": "c100450",
    "osm_node_ids": [
-    101332,
-    101333
+    100450,
+    100451
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c101340",
+   "node_id": "c100480",
    "osm_node_ids": [
-    101340,
-    101341
+    100480,
+    100481
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c101348",
+   "node_id": "c101493",
    "osm_node_ids": [
-    101348,
-    101349
+    101493,
+    101494
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c101358",
+   "node_id": "c101577",
    "osm_node_ids": [
-    101358,
-    101359
+    101577,
+    101578
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c101362",
+   "node_id": "c101651",
    "osm_node_ids": [
-    101362,
-    101363
+    101651,
+    101652
    ]
   },
   {
    "max_arm_offset_m": 0.0,
-   "node_id": "c101377",
+   "node_id": "c101984",
    "osm_node_ids": [
-    101377,
-    101378
+    101984,
+    101985
+   ]
+  },
+  {
+   "max_arm_offset_m": 0.0,
+   "node_id": "c102049",
+   "osm_node_ids": [
+    102049,
+    102050
+   ]
+  },
+  {
+   "max_arm_offset_m": 0.0,
+   "node_id": "c102054",
+   "osm_node_ids": [
+    102054,
+    102055
+   ]
+  },
+  {
+   "max_arm_offset_m": 0.0,
+   "node_id": "c102091",
+   "osm_node_ids": [
+    102091,
+    102092
    ]
   }
  ],
@@ -2627,121 +3428,123 @@
  "ramps": [],
  "summary": {
   "barriers": {
-   "curb": 8,
-   "guardrail": 12,
-   "median": 4,
-   "parapet": 10,
-   "roadblock": 1,
-   "soundwall": 8
+   "curb": 22,
+   "guardrail": 28,
+   "median": 3,
+   "parapet": 37,
+   "soundwall": 11
   },
   "bridges": {
-   "abutments": 16,
-   "bridges": 3,
-   "infill_strips": 5,
+   "abutments": 40,
+   "bridges": 4,
+   "infill_strips": 21,
    "kinds": {
-    "over_water": 3
+    "over_ground": 1,
+    "over_road": 1,
+    "over_water": 2
    },
-   "piers": 162,
+   "piers": 192,
    "piers_skipped": 0,
    "walkways_lifted": 0,
    "walkways_on_decks": 0
   },
   "buildings": {
    "entrance_sources": {
-    "house_hint": 1869,
-    "osm": 104,
+    "house_hint": 2337,
+    "osm": 482,
     "override": 0,
-    "storefront": 210,
-    "street": 335
+    "storefront": 452,
+    "street": 123
    },
    "facade_sources": {
     "default": 0,
     "override": 0,
     "place": 1,
     "tag": 0,
-    "use": 2517
+    "use": 3393
    },
    "facade_styles": {
-    "apartment_block": 104,
-    "brick_row": 209,
-    "house": 1869,
-    "industrial": 15,
+    "apartment_block": 483,
+    "brick_row": 444,
+    "house": 2337,
+    "industrial": 28,
     "institutional": 3,
     "office_glass": 3,
-    "office_precast": 315,
+    "office_precast": 96,
     "stone_heritage": 0
    },
-   "footprints": 2518,
+   "footprints": 3394,
    "height_sources": {
     "default": 6,
-    "levels": 2497,
-    "tag": 15
+    "levels": 3382,
+    "tag": 6
    },
    "house_types": {
-    "detached": 642,
-    "semi": 471,
-    "terrace": 756
+    "detached": 773,
+    "semi": 444,
+    "terrace": 1120
    },
-   "reserved_conflicts": 210,
+   "reserved_conflicts": 452,
    "reserved_spans": {
-    "entrance": 2518,
-    "garage_portal": 0,
-    "storefront": 551
+    "entrance": 3394,
+    "garage_portal": 2,
+    "storefront": 1074
    },
    "skipped": [],
-   "with_entrance": 2518,
+   "with_entrance": 3394,
    "without_entrance": 0
   },
   "classes": {
-   "motorway": 12,
-   "motorway_link": 6,
-   "parking": 254,
-   "residential": 516,
-   "secondary": 17,
+   "motorway": 27,
+   "motorway_link": 18,
+   "parking": 328,
+   "residential": 704,
+   "secondary": 43,
    "service": 8,
-   "tertiary": 84
+   "tertiary": 175,
+   "tertiary_link": 2
   },
   "components": 1,
   "dead_ends": {
-   "bbox_edge": 1,
+   "bbox_edge": 0,
    "declared_noexit": 0,
    "likely_real": 0,
-   "parking": 253,
+   "parking": 327,
    "suspicious": 0
   },
   "defaulted_fields": {
-   "lanes": 267,
-   "speed_kph": 266,
-   "width": 897
+   "lanes": 336,
+   "speed_kph": 336,
+   "width": 1305
   },
-  "edges": 897,
-  "largest_component_nodes": 719,
-  "largest_scc_nodes": 719,
-  "nodes": 719,
+  "edges": 1305,
+  "largest_component_nodes": 1035,
+  "largest_scc_nodes": 1035,
+  "nodes": 1035,
   "one_way_traps": 0,
   "oneway_dead_ends": 0,
   "parking": {
-   "bays": 8,
-   "door_tier": 0,
-   "garage_tier": 1,
-   "garages": 1,
+   "bays": 7,
+   "door_tier": 1,
+   "garage_tier": 2,
+   "garages": 3,
    "kinds": {
     "multi-storey": 1,
-    "surface": 5
+    "surface": 7
    },
-   "lots": 6,
+   "lots": 8,
    "skipped": 0,
-   "with_aisles": 1,
+   "with_aisles": 2,
    "with_capacity": 3
   },
   "ramp_problems": 0,
   "retaining_walls": {
-   "metres": 0,
-   "stations": 47224,
-   "tallest_m": 0.0,
+   "metres": 200.4,
+   "stations": 60840,
+   "tallest_m": 6.09,
    "tops_lowered": 0,
-   "wall_stations": 0,
-   "walls": 0
+   "wall_stations": 117,
+   "walls": 4
   },
   "service_addresses": {
    "building": 0,
@@ -2757,39 +3560,43 @@
    "police": 1
   },
   "storefront_categories": {
-   "bakery": 45,
-   "books_gifts": 51,
-   "clothes": 45,
-   "convenience": 42,
-   "electronics": 41,
+   "bakery": 79,
+   "books_gifts": 64,
+   "cafe": 19,
+   "clothes": 62,
+   "convenience": 93,
+   "electronics": 74,
    "fast_food": 3,
-   "hair_beauty": 60,
-   "home": 53,
-   "shop": 1
+   "grocery": 1,
+   "hair_beauty": 100,
+   "home": 91,
+   "restaurant": 13,
+   "services": 1,
+   "shop": 22
   },
   "storefronts": {
-   "fallback_faces": 0,
-   "filler": 132,
+   "fallback_faces": 3,
+   "filler": 178,
    "inside": 0,
-   "mapped": 208,
+   "mapped": 422,
    "narrow_faces": 0,
    "unplaced": 0,
-   "vacant": 1
+   "vacant": 22
   },
   "terrain": {
-   "cells_carved": 6756,
-   "cells_cut_under_paths": 5,
-   "cells_flattened": 59574,
-   "cells_held_before_walls": 0,
-   "cells_lowered_for_water": 7789,
-   "cells_lowered_under_decks": 12710,
-   "cells_raised_behind_walls": 0,
-   "cells_restored_under_roads": 496,
-   "cells_under_buildings": 24878,
+   "cells_carved": 8534,
+   "cells_cut_under_paths": 9,
+   "cells_flattened": 75216,
+   "cells_held_before_walls": 72,
+   "cells_lowered_for_water": 10671,
+   "cells_lowered_under_decks": 21039,
+   "cells_raised_behind_walls": 16,
+   "cells_restored_under_roads": 514,
+   "cells_under_buildings": 33013,
    "chunks": 80,
-   "junctions_flattened": 436,
+   "junctions_flattened": 621,
    "path_points_lifted": 0,
-   "road_tunnels": 0,
+   "road_tunnels": 1,
    "road_tunnels_opened": 0,
    "road_tunnels_parking": 0,
    "road_tunnels_under_buildings": 0,
@@ -2798,24 +3605,24 @@
     "uncovered": 0
    }
   },
-  "total_length_km": 52.74,
+  "total_length_km": 67.882,
   "vegetation": {
-   "areas": 5,
-   "bushes": 12851,
-   "chunks_over_400_trees": 14,
-   "max_trees_in_a_chunk": 723,
+   "areas": 11,
+   "bushes": 19972,
+   "chunks_over_400_trees": 23,
+   "max_trees_in_a_chunk": 652,
    "skipped": {
-    "edge on a road, sidewalk, building or water": 2,
-    "frontage on a road, sidewalk, building or water": 4676,
-    "row on a road, sidewalk, building or water": 98,
-    "scatter on a road, sidewalk, building or water": 359,
-    "tagged on a road, sidewalk, building or water": 63
+    "edge on a road, sidewalk, building or water": 6,
+    "frontage on a road, sidewalk, building or water": 7231,
+    "row on a road, sidewalk, building or water": 8,
+    "scatter on a road, sidewalk, building or water": 354,
+    "tagged on a road, sidewalk, building or water": 140
    },
-   "trees": 13223,
+   "trees": 16867,
    "trees_by_source": {
-    "row": 2118,
-    "scatter": 10512,
-    "tagged": 593
+    "row": 2201,
+    "scatter": 13996,
+    "tagged": 670
    }
   },
   "water": {
@@ -2823,12 +3630,12 @@
    "skipped": []
   },
   "yards": {
-   "fence_km": 31.66,
-   "fences": 2819,
-   "with_back": 1833,
-   "with_front": 1865,
-   "with_path": 1768,
-   "yards": 1869
+   "fence_km": 39.91,
+   "fences": 3426,
+   "with_back": 2296,
+   "with_front": 2337,
+   "with_path": 2299,
+   "yards": 2337
   }
  }
 }

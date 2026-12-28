@@ -81,7 +81,10 @@ def test_pack_reserves_entrances_for_houses_and_storefronts() -> None:
         ends = {}
         for edge, lo, hi, _ in building["reserved"]:
             assert (
-                ends.get(edge, 0) <= lo < hi <= math.dist(ring[edge], ring[(edge + 1) % len(ring)])
+                ends.get(edge, 0)
+                <= lo
+                < hi
+                <= math.dist(ring[edge], ring[(edge + 1) % len(ring)]) + 1e-6
             )
             ends[edge] = hi
     assert all(buildings[bay["building"]]["entrance"] for bay in bays)
@@ -148,6 +151,7 @@ def test_pack_has_one_of_everything():
     kinds = {w["kind"] for w in graph["pedestrian_ways"]}
     assert {"sidewalk", "crossing", "cycleway", "steps", "footway"} <= kinds
     assert any(w.get("profile") == "tunnel" for w in graph["pedestrian_ways"]), "the underpass"
+    assert any(e.get("profile") == "tunnel" for e in edges), "the car tunnel"
     report = _load("validation_report.json")
     assert report["summary"]["components"] == 1
     assert report["summary"]["one_way_traps"] == 0
@@ -156,14 +160,15 @@ def test_pack_has_one_of_everything():
     assert report["elevation"]["clearance_shortfalls"] == []
     assert report["elevation"]["edges_over_grade"] == []
     dead = report["dead_ends"]
-    assert len(dead["bbox_edge"]) == 1 and dead["likely_real"] == [] and dead["suspicious"] == []
+    assert dead["bbox_edge"] == dead["likely_real"] == dead["suspicious"] == []
     bridges = _load("bridges.v0.json")["bridges"]
     assert {b["kind"] for b in bridges} >= {"over_water"}
-    assert max(b["span_m"] for b in bridges) > 1500.0, "the viaduct round the bottom lobe"
+    deck = sum(e["length_m"] for e in edges if e["bridge"] and e["class"] == "motorway")
+    assert deck > 5000.0, "the raised highway, both carriageways"
     parking = _load("parking.v0.json")
     assert {lot["kind"] for lot in parking["lots"]} >= {"surface", "multi-storey"}
     assert parking["bays"], "kerb parking bays"
-    assert parking["garages"], "an underground garage"
+    assert {g["tier"] for g in parking["garages"]} == {"garage", "door"}, "both garage kinds"
     assert any(lot["aisles"] for lot in parking["lots"])
     services = _load("services.v0.json")["places"]
     assert {p["kind"] for p in services} == {
@@ -182,7 +187,6 @@ def test_pack_has_one_of_everything():
     assert {b["kind"] for b in buildings} >= {"house", "apartments", "retail", "office", "hospital"}
     assert any(b["shopfront"] for b in buildings)
     barriers = _load("barriers.v0.json")["barriers"]
-    assert any(b["kind"] == "roadblock" for b in barriers), "the edge closure"
     assert any(b["kind"] == "parapet" for b in barriers)
     assert (PACK / "lap.v0.json").exists() and (PACK / "turf.v0.json").exists()
 
@@ -205,9 +209,9 @@ def test_spawn_and_start_line_are_on_the_loop():
 
     def near_loop(x: float, z: float, within: float) -> bool:
         for e in loop:
-            for p in e["polyline"]:
-                if math.dist((p[0], p[2]), (x, z)) <= within:
-                    return True
+            line = LineString([(p[0], p[2]) for p in e["polyline"]])
+            if line.distance(Point(x, z)) <= within:
+                return True
         return False
 
     assert near_loop(spawn["x"], spawn["z"], 25.0)
@@ -224,13 +228,13 @@ def test_pack_is_dressed_as_a_town():
         kinds[b["kind"]] = kinds.get(b["kind"], 0) + 1
     assert len(buildings) >= 2300, len(buildings)
     for kind, need in (
-        ("house", 550),
+        ("house", 700),
         ("semidetached_house", 350),
-        ("terrace", 550),
-        ("retail", 150),
-        ("apartments", 80),
-        ("office", 200),
-        ("warehouse", 8),
+        ("terrace", 700),
+        ("retail", 350),
+        ("apartments", 350),
+        ("office", 60),
+        ("warehouse", 20),
     ):
         assert kinds.get(kind, 0) >= need, (kind, kinds.get(kind, 0))
     assert sum(1 for b in buildings if b["height_m"] >= 30.0) >= 3, "towers"
@@ -248,8 +252,7 @@ def test_pack_is_dressed_as_a_town():
 
 
 def test_pack_has_the_minor_streets_and_frontage_roads():
-    """fix/proving-ground-density: town-sized blocks and roads beside the motorway, counted
-    on the committed pack."""
+    """update-playground: the plan's new streets, and town-sized blocks, on the committed pack."""
     graph = _load("road_graph.v0.json")
     edges = graph["edges"]
     residential = [e for e in edges if e["class"] == "residential"]
@@ -263,6 +266,11 @@ def test_pack_has_the_minor_streets_and_frontage_roads():
         "Elm Road",
         "Quay Avenue",
         "Hollow Avenue",
+        "Terrace Avenue",
+        "Harbour Street",
+        "South Parade",
+        "Railway Crescent",
+        "Under Street",
     ):
         assert name in names, name
     report = _load("validation_report.json")

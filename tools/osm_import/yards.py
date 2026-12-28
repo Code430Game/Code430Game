@@ -255,7 +255,7 @@ def build_yards(
         house = polys[i]
         lot = _polygonal(
             shapely.intersection(
-                _cells_union(by_house[i]),
+                _polygonal(_cells_union(by_house[i])),
                 house.buffer(LOT_REACH_M),
                 grid_size=GRID_M,
             )
