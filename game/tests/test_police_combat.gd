@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## add-police-combat: the player's weapons reach officers, officers react by tone from the mode
 ## data (knocked down in gritty and dystopia, tagged out in clean), fists follow the unarmed
 ## rules, hitting and downing an officer raise the wanted level, a downed officer stops seeing

@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## CharacterRagdoll on its own (no pedestrians): falls, flops, settles, holds, releases;
 ## impulses land on the bone nearest the hit. Plus the pedestrian pool built on it.
 

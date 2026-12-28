@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## add-ambulance-response 1.x: calls, dispatch from a base, tending by tone, holding the body.
 
 var _mode_before: String

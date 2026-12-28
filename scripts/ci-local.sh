@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the same checks as .github/workflows/ci.yml on this machine.
-# Usage: scripts/ci-local.sh [--export] [--quiet]
+# Usage: scripts/ci-local.sh [--export] [--quiet]   (CI_GAME_TEST_JOBS=1 runs the game tests in one process)
 #   --export  also export the Linux build (needs export templates for the pinned Godot version).
 #   --quiet   one line per step; each step's full output goes to build/ci/<step>.log. On a
 #             failure it prints what failed (failing tests with their messages), the log to
@@ -51,12 +51,14 @@ check_openspec() {
     echo "SKIPPED: openspec is not installed (npm install -g @fission-ai/openspec@$(cat "$ROOT/.openspec-version")); CI runs this step"
   fi
 }
-# gdUnit exits 0 on success, 101 when tests passed but left orphan nodes, and 100 or higher
-# otherwise for failures. Orphans fail the run: they once piled up to 2,197 unnoticed.
+# The suites run in several Godot processes at once (scripts/run-game-tests.py; CI_GAME_TEST_JOBS
+# sets how many). It exits 0 on success and 101 when tests passed but left orphan nodes. Orphans
+# fail the run: they once piled up to 2,197 unnoticed. gdunit.log joins the processes' logs.
 check_gdunit() {
   ( cd "$ROOT/game" && "$GODOT" --headless --path . --import --quit >/dev/null 2>&1 )
   local status=0
-  ( cd "$ROOT/game" && "$GODOT" "${GDUNIT_RUN[@]}" -a res://tests ) || status=$?
+  GODOT_BIN="$GODOT" python3 "$ROOT/scripts/run-game-tests.py" || status=$?
+  cat "$ROOT"/build/ci/gdunit-*.log
   case "$status" in
     0) ;;
     101) echo "gdUnit: tests passed but left orphan nodes; free them (auto_free) and rerun" ;;
@@ -72,18 +74,17 @@ explain_python() {
   echo "  rerun one test: (cd tools && uv run pytest -q <path>::<test>)"
 }
 explain_gdunit() {
-  local log=$1 report
-  report="$(ls -td "$ROOT"/game/reports/report_* 2>/dev/null | head -1)"
+  local log=$1
+  grep -E "^(shard|NO RESULT)" "$log" || true
   sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E " > test_[A-Za-z0-9_]+ FAILED" | sed -E 's/^ +//' | head -20 || true
-  if [ -n "$report" ] && [ -f "$report/results.xml" ]; then
-    python3 - "$report/results.xml" <<'PY'
-import sys, xml.etree.ElementTree as ET
-for case in ET.parse(sys.argv[1]).iter("testcase"):
-    for f in case.findall("failure"):
-        text = " ".join((f.text or f.get("message") or "").split())
-        print(f"  {case.get('classname', '')} > {case.get('name')}: {text[:300]}")
+  python3 - "$ROOT"/game/reports/shards/*/report_*/results.xml <<'PY'
+import os, sys, xml.etree.ElementTree as ET
+for path in filter(os.path.exists, sys.argv[1:]):
+    for case in ET.parse(path).iter("testcase"):
+        for f in case.findall("failure"):
+            text = " ".join((f.text or f.get("message") or "").split())
+            print(f"  {case.get('classname', '')} > {case.get('name')}: {text[:300]}")
 PY
-  fi
   grep -E "^SCRIPT ERROR|Parse Error" "$log" | sort | uniq -c | sort -rn | head -5 || true
   echo "  rerun one suite: (cd game && $GODOT ${GDUNIT_RUN[*]} -a res://tests/<file>.gd)"
   echo "  context in the log: grep -n -A12 '<test name> FAILED' $log"
@@ -144,7 +145,7 @@ for entry in "${STEPS[@]}"; do
     mkdir -p "$ROOT/build/ci"
     printf "%s\n" "$GD_OUT" > "$ROOT/build/ci/gdunit.log"
     printf "%s\n" "$GD_OUT" | grep -vE "remote port number|Remote Debugger|triangulation failed|renderer_canvas_cull" \
-      | grep -E "Overall Summary|FAILED|ERROR|Executed test|orphan nodes|gdUnit failed|crashed with signal|BACKTRACE" || true
+      | grep -E "^shard|^NO RESULT|suites in|Overall Summary|FAILED|ERROR|Executed test|orphan nodes|gdUnit failed|crashed with signal|BACKTRACE" || true
     [ "$GD_STATUS" -eq 0 ] || echo "full gdUnit output: build/ci/gdunit.log"
     [ "$GD_STATUS" -eq 0 ] || exit "$GD_STATUS"
   else
