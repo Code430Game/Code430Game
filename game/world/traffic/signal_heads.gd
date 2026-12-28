@@ -19,7 +19,7 @@ const DEFAULTS := {
 	"signal_lod0_m": 160.0,
 	"signal_far_m": 600.0,
 }
-const HEAD_DAY_ENERGY := 0.8
+const HEAD_DAY_ENERGY := 1.1  # a lit lens reads in daylight under its visor, without washing out to white
 const HEAD_NIGHT_ENERGY := 2.2
 # Lens ids in the head mesh (signal_head.gdshader).
 const LENS_RED := 1
@@ -28,6 +28,9 @@ const LENS_GREEN := 3
 const LENS_WALK := 4
 const LENS_HAND := 5
 const LENS_ANY := 7
+# Head styles, picked by the tone (`world.signal_style`).
+const STYLE_ROUND := "round"
+const STYLE_SQUARE := "square"
 const LIGHT_LENS := {
 	Signals.Light.GREEN: LENS_GREEN,
 	Signals.Light.AMBER: LENS_AMBER,
@@ -55,6 +58,7 @@ var _signs: MultiMeshInstance3D
 var _sign_count: int = 0
 var _since_refresh: float = 0.0
 var _cfg: Dictionary = {}
+var _style: String = STYLE_ROUND
 ## Where players are, for which chunks to refresh; when empty, the parent's anchors or the
 ## active camera.
 var anchors: PackedVector3Array = PackedVector3Array()
@@ -124,12 +128,30 @@ func _build_chunks(masts: Array[SignalPlacement.Mast], walks: Array[SignalPlacem
 		if not arms.is_empty():
 			_add(_multimesh(arm_mesh(), arms, false), 0.0, far)
 		if not heads.is_empty():
-			chunk.heads.append(_add(_multimesh(head_mesh(), heads, true), 0.0, lod0))
-			chunk.heads.append(_add(_multimesh(head_far_mesh(), heads, true), lod0, far))
+			chunk.heads.append(_add(_multimesh(head_mesh(_style), heads, true), 0.0, lod0))
+			chunk.heads.append(_add(_multimesh(head_far_mesh(_style), heads, true), lod0, far))
 		if not walk_t.is_empty():
-			chunk.walks.append(_add(_multimesh(walk_mesh(), walk_t, true), 0.0, lod0))
-			chunk.walks.append(_add(_multimesh(walk_far_mesh(), walk_t, true), lod0, far))
+			chunk.walks.append(_add(_multimesh(walk_mesh(_style), walk_t, true), 0.0, lod0))
+			chunk.walks.append(_add(_multimesh(walk_far_mesh(_style), walk_t, true), lod0, far))
 		_chunks.append(chunk)
+
+
+## Switches every head and walk signal to `style` (STYLE_ROUND or STYLE_SQUARE; anything else
+## is round), keeping what each shows. The tone picks it (`world.signal_style`).
+func set_style(style: String) -> void:
+	_style = STYLE_SQUARE if style == STYLE_SQUARE else STYLE_ROUND
+	for c in _chunks:
+		if c.heads.size() == 2:
+			c.heads[0].mesh = head_mesh(_style)
+			c.heads[1].mesh = head_far_mesh(_style)
+		if c.walks.size() == 2:
+			c.walks[0].mesh = walk_mesh(_style)
+			c.walks[1].mesh = walk_far_mesh(_style)
+
+
+## The heads' style now.
+func style() -> String:
+	return _style
 
 
 static func _chunk_of(p: Vector3) -> Vector2i:
@@ -242,7 +264,10 @@ func chunk_state(i: int) -> Array:
 		hs.append([LIGHT_LENS[_signals.light(src[0], src[1])], false])
 	var ws: Array = []
 	for src: Array in c.walk_src:
-		ws.append(walk_lens(_signals.light_for_phase(src[0], src[1])))
+		if int(src[1]) == SignalPlacement.NO_WALK:
+			ws.append([LENS_HAND, false])
+		else:
+			ws.append(walk_lens(_signals.light_for_phase(src[0], src[1])))
 	return [hs, ws]
 
 
@@ -283,7 +308,9 @@ func _refresh(all: bool) -> void:
 	if _signals == null:
 		return
 	var near := _near_points()
-	var reach := float(_cfg["signal_refresh_m"]) + CHUNK_M * 0.71
+	# Every chunk whose far heads can still be drawn: the far range, plus the chunk's half
+	# diagonal and an arm's reach (a head may hang off its pole's chunk).
+	var reach := maxf(float(_cfg["signal_refresh_m"]), float(_cfg["signal_far_m"])) + CHUNK_M * 0.71 + float(_cfg.get("signal_arm_max_m", 12.0))
 	for i in range(_chunks.size()):
 		var c := _chunks[i]
 		if not all and not _any_within(near, c.centre, reach):
@@ -328,6 +355,7 @@ static func _any_within(points: PackedVector3Array, at: Vector3, reach: float) -
 
 
 static var _head_material: ShaderMaterial = null
+static var _meshes: Dictionary = {}  # "<part>|<style>" -> ArrayMesh
 
 
 ## Shared head material: the lit lens glows in its own colour, brighter after dusk. DayNight
@@ -369,43 +397,74 @@ static func arm_mesh() -> ArrayMesh:
 	return PropMeshes.finish(st, metal_material())
 
 
-## A three-lens head facing +Z (toward the drivers): a housing, a backplate and red over amber
-## over green lenses with visors.
-static func head_mesh() -> ArrayMesh:
+## A three-lens head facing +Z (toward the drivers), in `style`: STYLE_ROUND is a dark housing
+## and backplate with round red over amber over green lenses under tunnel visors; STYLE_SQUARE
+## is a slim light housing with square LED lenses (the green an arrow) under flat shades.
+static func head_mesh(style: String = STYLE_ROUND) -> ArrayMesh:
+	var key := "head|" + style
+	if _meshes.has(key):
+		return _meshes[key]
 	var st := PropMeshes.begin()
-	PropMeshes.box(st, Vector3.ZERO, Vector3(0.34, 1.0, 0.26), 0)
-	PropMeshes.box(st, Vector3(0.0, 0.0, -0.15), Vector3(0.56, 1.22, 0.03), 0)  # backplate
 	var lenses := [LENS_RED, LENS_AMBER, LENS_GREEN]
-	for i in range(3):
-		var y := 0.32 - 0.32 * i
-		PropMeshes.box(st, Vector3(0.0, y, 0.135), Vector3(0.24, 0.24, 0.01), lenses[i], PackedStringArray(["+z"]))
-		PropMeshes.box(st, Vector3(0.0, y + 0.14, 0.21), Vector3(0.28, 0.02, 0.15), 0, PackedStringArray(["+y", "-y"]))  # visor
-	return PropMeshes.finish(st, head_material())
+	if style == STYLE_SQUARE:
+		PropMeshes.box(st, Vector3.ZERO, Vector3(0.32, 0.94, 0.12), 0, PackedStringArray(), 1.0)
+		for i in range(3):
+			var y := 0.3 - 0.3 * i
+			PropMeshes.box(st, Vector3(0.0, y, 0.065), Vector3(0.26, 0.26, 0.01), lenses[i], PackedStringArray(["+z"]), 1.0)
+			PropMeshes.box(st, Vector3(0.0, y + 0.145, 0.1), Vector3(0.3, 0.012, 0.08), 0, PackedStringArray(["+y", "-y"]), 1.0)  # shade
+	else:
+		PropMeshes.box(st, Vector3.ZERO, Vector3(0.36, 1.0, 0.24), 0)
+		PropMeshes.box(st, Vector3(0.0, 0.0, -0.14), Vector3(0.6, 1.22, 0.03), 0)  # backplate
+		for i in range(3):
+			var y := 0.32 - 0.32 * i
+			PropMeshes.disc(st, Vector3(0.0, y, 0.123), 0.125, lenses[i])
+			PropMeshes.hood(st, Vector3(0.0, y, 0.12), 0.14, 0.2, 0, -30.0, 210.0)  # tunnel visor
+	_meshes[key] = PropMeshes.finish(st, head_material())
+	return _meshes[key]
 
 
-## The far head: the housing, its front showing the lit colour.
-static func head_far_mesh() -> ArrayMesh:
+## The far head in `style`: the housing, its front showing the lit colour.
+static func head_far_mesh(style: String = STYLE_ROUND) -> ArrayMesh:
+	var key := "head_far|" + style
+	if _meshes.has(key):
+		return _meshes[key]
+	var size := Vector3(0.32, 0.94, 0.12) if style == STYLE_SQUARE else Vector3(0.36, 1.0, 0.24)
+	var flag := 1.0 if style == STYLE_SQUARE else 0.0
 	var st := PropMeshes.begin()
-	PropMeshes.box(st, Vector3.ZERO, Vector3(0.34, 1.0, 0.26), 0, PackedStringArray(["+x", "-x", "+y", "-y", "-z"]))
-	PropMeshes.box(st, Vector3.ZERO, Vector3(0.34, 1.0, 0.26), LENS_ANY, PackedStringArray(["+z"]))
-	return PropMeshes.finish(st, head_material())
+	PropMeshes.box(st, Vector3.ZERO, size, 0, PackedStringArray(["+x", "-x", "+y", "-y", "-z"]), flag)
+	PropMeshes.box(st, Vector3.ZERO, size, LENS_ANY, PackedStringArray(["+z"]), flag)
+	_meshes[key] = PropMeshes.finish(st, head_material())
+	return _meshes[key]
 
 
-## A walk signal facing +Z: a box with the hand over the walking figure.
-static func walk_mesh() -> ArrayMesh:
+## A walk signal facing +Z in `style`: a box with the hand over the walking figure (LED dots on
+## the modern style).
+static func walk_mesh(style: String = STYLE_ROUND) -> ArrayMesh:
+	var key := "walk|" + style
+	if _meshes.has(key):
+		return _meshes[key]
+	var flag := 1.0 if style == STYLE_SQUARE else 0.0
+	var depth := 0.12 if style == STYLE_SQUARE else 0.22
 	var st := PropMeshes.begin()
-	PropMeshes.box(st, Vector3.ZERO, Vector3(0.36, 0.6, 0.22), 0)
-	PropMeshes.box(st, Vector3(0.0, 0.13, 0.115), Vector3(0.26, 0.24, 0.01), LENS_HAND, PackedStringArray(["+z"]))
-	PropMeshes.box(st, Vector3(0.0, -0.14, 0.115), Vector3(0.26, 0.24, 0.01), LENS_WALK, PackedStringArray(["+z"]))
-	return PropMeshes.finish(st, head_material())
+	PropMeshes.box(st, Vector3.ZERO, Vector3(0.36, 0.6, depth), 0, PackedStringArray(), flag)
+	PropMeshes.box(st, Vector3(0.0, 0.13, depth * 0.5 + 0.005), Vector3(0.26, 0.24, 0.01), LENS_HAND, PackedStringArray(["+z"]), flag)
+	PropMeshes.box(st, Vector3(0.0, -0.14, depth * 0.5 + 0.005), Vector3(0.26, 0.24, 0.01), LENS_WALK, PackedStringArray(["+z"]), flag)
+	_meshes[key] = PropMeshes.finish(st, head_material())
+	return _meshes[key]
 
 
-## The far walk signal: the box, its front showing the lit colour.
-static func walk_far_mesh() -> ArrayMesh:
+## The far walk signal in `style`: the box, its front showing the lit colour.
+static func walk_far_mesh(style: String = STYLE_ROUND) -> ArrayMesh:
+	var key := "walk_far|" + style
+	if _meshes.has(key):
+		return _meshes[key]
+	var flag := 1.0 if style == STYLE_SQUARE else 0.0
+	var size := Vector3(0.36, 0.6, 0.12 if style == STYLE_SQUARE else 0.22)
 	var st := PropMeshes.begin()
-	PropMeshes.box(st, Vector3.ZERO, Vector3(0.36, 0.6, 0.22), 0, PackedStringArray(["+x", "-x", "+y", "-y", "-z"]))
-	PropMeshes.box(st, Vector3.ZERO, Vector3(0.36, 0.6, 0.22), LENS_ANY, PackedStringArray(["+z"]))
-	return PropMeshes.finish(st, head_material())
+	PropMeshes.box(st, Vector3.ZERO, size, 0, PackedStringArray(["+x", "-x", "+y", "-y", "-z"]), flag)
+	PropMeshes.box(st, Vector3.ZERO, size, LENS_ANY, PackedStringArray(["+z"]), flag)
+	_meshes[key] = PropMeshes.finish(st, head_material())
+	return _meshes[key]
 
 
 static func _sign_pole_mesh() -> Mesh:

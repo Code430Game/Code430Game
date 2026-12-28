@@ -19,6 +19,8 @@ const LAMP_SHADER := preload("res://world/dressing/street_light.gdshader")
 const POOL_SHADER := preload("res://world/dressing/street_light_pool.gdshader")
 const REAL_REFRESH_S := 0.5
 const NIGHT_MIN := 0.05
+const POOL_BOX_H_M := 5.0  # a pool's box: tall enough for a sidewalk, a slope and a car beside the lamp
+const POOL_BELOW_M := 2.0  # how far its box reaches below the lamp's foot
 
 ## One lamp: its base on the curb, its yaw (+Z toward the road), and its tone state.
 class Lamp:
@@ -71,15 +73,33 @@ func setup(graph: RoadGraph, junctions: Dictionary, obstacles: Billboards.Obstac
 	lamps = place(graph, junctions, obstacles, config)
 	apply_tone(shares)
 	_build_chunks()
-	for i in range(maxi(real_lights, 0)):
+	set_real_lights(real_lights)
+
+
+## Keeps `n` real lights for the nearest lit lamps (the preset's `street_light_real`), adding or
+## freeing lights without placing the lamps again; the graphics menu calls it on a preset change.
+func set_real_lights(n: int) -> void:
+	n = maxi(n, 0)
+	while _lights.size() > n:
+		var gone: OmniLight3D = _lights.pop_back()
+		remove_child(gone)
+		gone.free()
+	while _lights.size() < n:
 		var l := OmniLight3D.new()
-		l.name = "LampLight%d" % i
+		l.name = "LampLight%d" % _lights.size()
 		l.shadow_enabled = false
 		l.omni_range = float(config["lamp_real_range_m"])
 		l.light_color = Color(1.0, 0.86, 0.62)
 		l.visible = false
 		add_child(l)
 		_lights.append(l)
+	if is_inside_tree():
+		update_real_lights()
+
+
+## Number of real lights kept (lit or not).
+func real_light_count() -> int:
+	return _lights.size()
 
 
 ## The lamps along `graph`'s lit roads (see the file's approach).
@@ -235,7 +255,9 @@ func _build_chunks() -> void:
 		for l in c.lamps:
 			ts.append(Transform3D(Basis(Vector3.UP, l.yaw), l.base))
 			var h := l.head(height, arm)
-			pools.append(Transform3D(Basis().scaled(Vector3(radius * 2.0, 1.0, radius * 2.0)), Vector3(h.x, l.base.y - 0.1, h.z)))
+			# A box around the ground under the luminaire; the pool shader lights whatever
+			# surface the camera sees inside it (road, raised sidewalk, a slope).
+			pools.append(Transform3D(Basis().scaled(Vector3(radius * 2.0, POOL_BOX_H_M, radius * 2.0)), Vector3(h.x, l.base.y + POOL_BOX_H_M * 0.5 - POOL_BELOW_M, h.z)))
 		c.meshes.append(_add(near_mesh, ts, 0.0, float(config["lamp_lod0_m"]), true))
 		c.meshes.append(_add(far_mesh, ts, float(config["lamp_lod0_m"]), float(config["lamp_far_m"]), false))
 		c.meshes.append(_add(pool, pools, 0.0, float(config["lamp_pool_range_m"]), false))
@@ -302,8 +324,8 @@ func update_real_lights() -> void:
 		if Vector2(c.centre.x - from.x, c.centre.z - from.z).length() > pick + CHUNK_M * 0.71:
 			continue
 		for l in c.lamps:
-			if l.lamp_out:
-				continue
+			if l.lamp_out or l.flicker:
+				continue  # a flickering lamp's steady real light would light the street while it flickers
 			var d := l.base.distance_to(from)
 			if d <= pick:
 				near.append([d, l])
@@ -349,9 +371,19 @@ static func pool_material() -> ShaderMaterial:
 		_pool_material = ShaderMaterial.new()
 		_pool_material.shader = POOL_SHADER
 		_pool_material.set_shader_parameter("night", 0.0)
+		_pool_material.set_shader_parameter("below_m", POOL_BELOW_M)
 		var cfg := load_config()
 		_pool_material.set_shader_parameter("strength", float(cfg.get("lamp_pool_strength", 0.32)))
 	return _pool_material
+
+
+## Scales the lamps' glow and the pools' strength by the graphics preset's
+## `street_light_glow` and `street_light_pool` (1 when missing): the deck preset is softer,
+## because its upscaled glow pass blooms bright lamps into harsh blobs.
+static func apply_preset(preset: Dictionary) -> void:
+	var cfg := load_config()
+	lamp_material().set_shader_parameter("glow_energy", float(cfg.get("lamp_glow_energy", 7.0)) * float(preset.get("street_light_glow", 1.0)))
+	pool_material().set_shader_parameter("strength", float(cfg.get("lamp_pool_strength", 0.32)) * float(preset.get("street_light_pool", 1.0)))
 
 
 ## A lamp standing on its origin facing +Z: a pole `height_m` tall, an arm reaching `arm_m`
@@ -368,11 +400,11 @@ static func lamp_mesh(height_m: float, arm_m: float, far: bool) -> ArrayMesh:
 	return PropMeshes.finish(st, lamp_material())
 
 
-## A 1 m square lying flat on its origin, for the light pools.
+## A 1 m cube centred on its origin, for the light pools (scaled per lamp; see the pool shader).
 static func pool_mesh() -> ArrayMesh:
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(1.0, 1.0)
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, plane.get_mesh_arrays())
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cube.get_mesh_arrays())
 	mesh.surface_set_material(0, pool_material())
 	return mesh

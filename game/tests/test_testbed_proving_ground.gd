@@ -112,8 +112,16 @@ func test_proving_ground_has_street_lights_and_signal_heads() -> void:
 		return
 	assert_int(lights.lamps.size()).is_greater(20)
 	var traffic: TrafficManager = _bed.get("_traffic")
-	if traffic != null and traffic.heads != null and traffic.heads.count() > 0:
-		assert_int(traffic.heads.head_count()).is_greater_equal(traffic.heads.count())
+	assert_object(traffic).is_not_null()
+	if traffic == null:
+		return
+	assert_object(traffic.heads).is_not_null()
+	if traffic.heads == null:
+		return
+	assert_int(traffic.heads.count()).is_greater(0)  # the proving ground has signalised junctions
+	assert_int(traffic.heads.head_count()).is_greater_equal(traffic.heads.count())
+	# The tone picks the heads' style; gritty's is round.
+	assert_str(traffic.heads.style()).is_equal(String(ContentMode.mode().get("world", {}).get("signal_style", SignalHeads.STYLE_ROUND)))
 
 
 func test_lap_readout_shows_on_the_loop_starts_at_the_line_and_hides_off_it() -> void:

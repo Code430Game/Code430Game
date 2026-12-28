@@ -234,3 +234,141 @@ func test_real_lights_go_on_the_nearest_lamps_only_at_night() -> void:
 	lights.update_real_lights()
 	assert_int(lights.real_lights_on()).is_equal(2)
 	StreetLights.lamp_material().set_shader_parameter("night", 0.0)
+
+
+func test_a_skewed_crossing_keeps_the_hand_when_every_phase_crosses_it() -> void:
+	# Arms at 0, 40, 180 and 220 degrees all share phase 0; a crossing square to the 40 degree
+	# arm crosses traffic that its only parallel phase also releases.
+	var nodes := [{"id": "c", "position": [0, 0, 0], "ground_y": 0, "junction_type": "junction", "control": "signals"}]
+	var edges := []
+	for deg: float in [0.0, 40.0, 180.0, 220.0]:
+		var k := "a%d" % int(deg)
+		var p := Vector2(cos(deg_to_rad(deg)), sin(deg_to_rad(deg))) * 150.0
+		nodes.append({"id": k, "position": [p.x, 0, p.y], "ground_y": 0, "junction_type": "end", "control": "none"})
+		edges.append({
+			"id": k + ".0", "from": k, "to": "c", "polyline": [[p.x, 0, p.y], [0, 0, 0]], "class": "residential",
+			"lanes_forward": 1, "lanes_backward": 1, "oneway": false, "speed_kph": 50, "width_m": 8.0,
+			"layer": 0, "bridge": false, "tunnel": false, "name": k, "osm_way_id": 1, "defaulted_fields": [], "access": null, "length_m": 150.0,
+		})
+	var along := Vector2(cos(deg_to_rad(40.0)), sin(deg_to_rad(40.0)))
+	var mid := along * 12.0
+	var across := Vector2(-along.y, along.x) * 5.0
+	var crossing := {"id": "x1", "polyline": [[mid.x - across.x, 0, mid.y - across.y], [mid.x + across.x, 0, mid.y + across.y]], "class": "footway", "kind": "crossing", "width_m": 3.0}
+	var g := RoadGraph.from_dict({"meta": {}, "nodes": nodes, "edges": edges, "pedestrian_ways": [crossing]})
+	var sig := _signals(g)
+	var crossed := sig.phase_of("c", "a40.0")
+	var walks := SignalPlacement.walk_heads(g, JunctionBuilder.build_all(g), sig)
+	assert_int(walks.size()).is_equal(2)
+	for w in walks:
+		assert_bool(w.phase == crossed).is_false()
+		if w.phase == SignalPlacement.NO_WALK:
+			continue
+		# Any phase it does use releases no arm the crossing crosses.
+		for eid: String in ["a40.0", "a220.0"]:
+			assert_int(sig.phase_of("c", eid)).is_not_equal(w.phase)
+
+
+func test_poles_stand_beyond_every_incoming_lane() -> void:
+	# Three one-way lanes on 10.5 m into a narrow far road: the arm's pole must still clear the
+	# rightmost lane, and every head hangs over the arm.
+	var nodes := [
+		{"id": "c", "position": [0, 0, 0], "ground_y": 0, "junction_type": "junction", "control": "signals"},
+		{"id": "w", "position": [-150, 0, 0], "ground_y": 0, "junction_type": "end", "control": "none"},
+		{"id": "e", "position": [150, 0, 0], "ground_y": 0, "junction_type": "end", "control": "none"},
+		{"id": "n", "position": [0, 0, -150], "ground_y": 0, "junction_type": "end", "control": "none"},
+	]
+	var base := {"class": "secondary", "speed_kph": 50, "layer": 0, "bridge": false, "tunnel": false, "osm_way_id": 1, "defaulted_fields": [], "access": null, "length_m": 150.0}
+	var edges := []
+	for spec: Array in [["w.0", "w", "c", [[-150, 0, 0], [0, 0, 0]], 3, 0, true, 10.5], ["e.0", "c", "e", [[0, 0, 0], [150, 0, 0]], 1, 0, true, 4.0], ["n.0", "n", "c", [[0, 0, -150], [0, 0, 0]], 1, 1, false, 8.0]]:
+		var d := base.duplicate()
+		d.merge({"id": spec[0], "from": spec[1], "to": spec[2], "polyline": spec[3], "lanes_forward": spec[4], "lanes_backward": spec[5], "oneway": spec[6], "width_m": spec[7], "name": spec[0]})
+		edges.append(d)
+	var g := RoadGraph.from_dict({"meta": {}, "nodes": nodes, "edges": edges, "pedestrian_ways": []})
+	var masts := SignalPlacement.masts(g, JunctionBuilder.build_all(g), _signals(g))
+	var lanes := SignalPlacement.incoming_lane_offsets(g.edges["w.0"], "c")
+	for m: SignalPlacement.Mast in _masts_for(masts, "w.0"):
+		if m.arm_m <= 0.0:
+			continue
+		var right := Vector3(0, 0, 1)  # right of travel heading east
+		assert_float(m.base.dot(right)).is_greater(lanes[lanes.size() - 1])
+		for h in m.heads:
+			var span := (m.base - h).dot(right)
+			assert_float(span).is_greater(0.0)
+			assert_float(span).is_less_equal(m.arm_m)
+
+
+func test_the_tone_style_swaps_the_head_meshes_keeping_their_state() -> void:
+	var g := _cross(2, "secondary", 14.0)
+	var sig := _signals(g)
+	var heads: SignalHeads = auto_free(SignalHeads.new())
+	add_child(heads)
+	heads.setup(g, JunctionBuilder.build_all(g), sig)
+	sig.time = 5.0
+	heads._refresh(true)
+	var before := heads.head_custom(0, 0)
+	assert_str(heads.style()).is_equal(SignalHeads.STYLE_ROUND)
+	heads.set_style(SignalHeads.STYLE_SQUARE)
+	assert_str(heads.style()).is_equal(SignalHeads.STYLE_SQUARE)
+	assert_object(heads._chunks[0].heads[0].mesh).is_same(SignalHeads.head_mesh(SignalHeads.STYLE_SQUARE))
+	assert_object(heads._chunks[0].heads[1].mesh).is_same(SignalHeads.head_far_mesh(SignalHeads.STYLE_SQUARE))
+	assert_that(heads.head_custom(0, 0)).is_equal(before)
+	heads.set_style("anything else")
+	assert_str(heads.style()).is_equal(SignalHeads.STYLE_ROUND)
+	assert_object(heads._chunks[0].heads[0].mesh).is_same(SignalHeads.head_mesh(SignalHeads.STYLE_ROUND))
+
+
+func test_round_heads_have_round_lenses_and_square_heads_mark_symbol_lenses() -> void:
+	for style: String in [SignalHeads.STYLE_ROUND, SignalHeads.STYLE_SQUARE]:
+		var arrays := SignalHeads.head_mesh(style).surface_get_arrays(0)
+		var cols: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var red_lens := PackedVector3Array()
+		for i in range(cols.size()):
+			if roundi(cols[i].r * 10.0) == SignalHeads.LENS_RED:
+				red_lens.append(verts[i])
+				assert_float(cols[i].g).is_equal(1.0 if style == SignalHeads.STYLE_SQUARE else 0.0)
+		assert_int(red_lens.size()).is_greater(0)
+		# Round: a disc of many rim points; square: a quad's four corners.
+		var unique := {}
+		for v in red_lens:
+			unique[v.snappedf(0.001)] = true
+		if style == SignalHeads.STYLE_ROUND:
+			assert_int(unique.size()).is_greater_equal(16)
+		else:
+			assert_int(unique.size()).is_equal(4)
+
+
+func test_flickering_lamps_get_no_real_light_and_the_preset_resizes_the_real_lights() -> void:
+	var g := _cross(1, "residential", 8.0, false)
+	var lights: StreetLights = auto_free(StreetLights.new())
+	add_child(lights)
+	lights.setup(g, JunctionBuilder.build_all(g), null, 2)
+	for l in lights.lamps:
+		l.flicker = true
+	lights.anchors = PackedVector3Array([Vector3(-40, 0, 0)])
+	StreetLights.lamp_material().set_shader_parameter("night", 1.0)
+	lights.update_real_lights()
+	assert_int(lights.real_lights_on()).is_equal(0)
+	for l in lights.lamps:
+		l.flicker = false
+	lights.set_real_lights(5)
+	assert_int(lights.real_light_count()).is_equal(5)
+	lights.set_real_lights(0)
+	assert_int(lights.real_light_count()).is_equal(0)
+	assert_int(lights.real_lights_on()).is_equal(0)
+	StreetLights.lamp_material().set_shader_parameter("night", 0.0)
+
+
+func test_the_deck_preset_softens_the_lamps() -> void:
+	var presets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/settings/presets.json"))
+	var cfg := StreetLights.load_config()
+	StreetLights.apply_preset(presets["deck"])
+	var deck_glow := float(StreetLights.lamp_material().get_shader_parameter("glow_energy"))
+	var deck_pool := float(StreetLights.pool_material().get_shader_parameter("strength"))
+	StreetLights.apply_preset(presets["high"])
+	assert_float(float(StreetLights.lamp_material().get_shader_parameter("glow_energy"))).is_equal_approx(float(cfg["lamp_glow_energy"]), 0.001)
+	assert_float(deck_glow).is_less(float(cfg["lamp_glow_energy"]))
+	assert_float(deck_pool).is_less(float(cfg["lamp_pool_strength"]))
+	for tone: String in ["clean", "gritty", "dystopia"]:
+		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/content/modes/%s.json" % tone))
+		assert_str(String(m["world"].get("signal_style", "round"))).is_equal("square" if tone == "dystopia" else "round")

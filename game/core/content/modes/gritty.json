@@ -7,5 +7,5 @@
  "variant_key": "gritty",
  "outcomes": {"ambulance": "stretcher", "officer": "knock_down", "aircraft": "damage", "vehicle": "burn", "gang": "knock_down", "pursuit": "stop_short"},
  "hud": {"accent": "#d9a441"},
- "world": {"lamps_out_share": 0.05, "lamps_flicker_share": 0.03}
+ "world": {"lamps_out_share": 0.05, "lamps_flicker_share": 0.03, "signal_style": "round"}
 }

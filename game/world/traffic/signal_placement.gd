@@ -15,6 +15,8 @@ extends RefCounted
 ## crossing near a signalised node, facing across it.
 
 const CORNER_OUT_M := 1.0  # the pole stands this far beyond the ribbon's edge
+const CROSSED_DOT := 0.5  # an arm within ~60 degrees of square to a crossing is one it crosses
+const NO_WALK := -2  # a walk signal's phase when every phase releases traffic across it: a steady hand
 const MAST_CLASSES := ["motorway", "trunk", "primary", "secondary", "motorway_link", "trunk_link", "primary_link", "secondary_link"]
 const DEFAULTS := {
 	"signal_arm_height_m": 5.6,
@@ -43,7 +45,8 @@ class Mast:
 
 
 ## A walk signal at one end of a crossing: `at` (the head's centre), facing `yaw`, showing
-## the light of the traffic phase running alongside the crossing (`node_id`, `phase`).
+## the light of the traffic phase running alongside the crossing (`node_id`, `phase`; NO_WALK
+## when no phase leaves the crossing clear).
 class WalkHead:
 	extends RefCounted
 	var node_id: String
@@ -84,13 +87,18 @@ static func approach_masts(graph: RoadGraph, node: RoadGraph.RoadNode, j: Juncti
 	var far := _far_arm(graph, node, e, t2)
 	var along: float
 	var far_half: float
+	var far_lateral := 0.0
 	if far != null:
 		var far_trim: float = j.trims.get(far.id, 6.0) if j != null else 6.0
 		var far_end := graph.end_point(far, node.id)
 		var far_dir := graph.direction_from(far, node.id)
 		var far_mouth := Vector3(far_end.x, node.position.y, far_end.z) + Vector3(far_dir.x, 0.0, far_dir.y) * far_trim
 		along = (far_mouth - origin).dot(t)
-		far_half = far.width_m * 0.5
+		# The far road may sit off to one side and cross at an angle: its curbs, measured across
+		# the approach at that point, are its half-width stretched by the angle either side of
+		# where its centreline is.
+		far_lateral = (far_mouth - origin).dot(r)
+		far_half = far.width_m * 0.5 / maxf(absf(Vector2(far_dir.x, far_dir.y).dot(t2)), 0.5)
 	else:
 		# No road straight on (a T from its stem): the far curb of the road across.
 		var across_half := 0.0
@@ -102,8 +110,12 @@ static func approach_masts(graph: RoadGraph, node: RoadGraph.RoadNode, j: Juncti
 	along = maxf(along, 2.0)
 	var yaw := atan2(-t.x, -t.z)  # faces back down the approach (a node's -Z is its front)
 	var lanes := incoming_lane_offsets(e, node.id)
-	var right_s := far_half + CORNER_OUT_M
-	var left_s := -(far_half + CORNER_OUT_M)
+	var right_s := far_lateral + far_half + CORNER_OUT_M
+	var left_s := far_lateral - far_half - CORNER_OUT_M
+	if not lanes.is_empty():
+		# Never inside the outermost incoming lanes (lane offsets run left to right).
+		right_s = maxf(right_s, lanes[lanes.size() - 1] + CORNER_OUT_M)
+		left_s = minf(left_s, lanes[0] - CORNER_OUT_M)
 	var base_right := origin + t * along + r * right_s
 	var masts: Array[Mast] = []
 	var major := MAST_CLASSES.has(e.road_class)
@@ -217,17 +229,30 @@ static func walk_heads(graph: RoadGraph, junctions: Dictionary, signals: SignalC
 				best = nid
 		if best == "":
 			continue
-		# The traffic running alongside the crossing: the arm most nearly parallel to it.
+		# The traffic running alongside the crossing: the arm most nearly parallel to it, whose
+		# phase must not also release an arm the crossing crosses (on a skewed junction both
+		# can share a phase; then the crossing keeps the hand, phase NO_WALK).
+		var crossed := {}
+		for eid in graph.incident(best):
+			var ph := signals.phase_of(best, eid)
+			if ph >= 0 and absf(graph.direction_from(graph.edges[eid], best).dot(d2)) < CROSSED_DOT:
+				crossed[ph] = true
 		var phase := -1
 		var best_dot := 0.0
+		var any_phase := false
 		for eid in graph.incident(best):
 			var dd := absf(graph.direction_from(graph.edges[eid], best).dot(d2))
 			var ph := signals.phase_of(best, eid)
-			if ph >= 0 and dd > best_dot:
+			if ph < 0:
+				continue
+			any_phase = true
+			if dd >= CROSSED_DOT and not crossed.has(ph) and dd > best_dot:
 				best_dot = dd
 				phase = ph
-		if phase < 0:
+		if not any_phase:
 			continue
+		if phase < 0:
+			phase = NO_WALK
 		for end_pair: Array in [[a, b], [b, a]]:
 			var from: Vector3 = end_pair[0]
 			var to: Vector3 = end_pair[1]

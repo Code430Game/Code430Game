@@ -7,5 +7,5 @@
  "variant_key": "dystopia",
  "outcomes": {"ambulance": "drone", "officer": "knock_down", "aircraft": "damage", "vehicle": "spark", "gang": "knock_down", "pursuit": "run_down"},
  "hud": {"accent": "#3ff0ff"},
- "world": {"lamps_out_share": 0.22, "lamps_flicker_share": 0.12}
+ "world": {"lamps_out_share": 0.22, "lamps_flicker_share": 0.12, "signal_style": "square"}
 }

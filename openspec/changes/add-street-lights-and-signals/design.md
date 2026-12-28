@@ -31,7 +31,15 @@ lenses draw as dark tinted glass. So one MultiMesh per chunk draws every head wh
 state, and a state change is a custom data write.
 
 The walk signal is a box with two lit panels, the hand above the walking figure (Ontario's
-stacked layout): white for walk, orange for the hand. (Built: plain panels, no icon texture.)
+stacked layout): white for walk, orange for the hand, each drawn as its symbol from distance
+functions over the lens UVs (no texture).
+
+Head style (second pass, after the Deck drive): the tone's `world.signal_style` picks round
+(the default: round lenses under tunnel visors on a dark housing and backplate, the usual
+Ontario head) or square (dystopia: slim light housings with square LED lenses, drawn as a dot
+grid, the green an arrow). The vertex colour's green channel marks the square style; each style
+has its own cached meshes, and `SignalHeads.set_style` swaps the meshes of every chunk's
+MultiMeshes on a tone change, so the instance data (what each head shows) stays.
 
 ## Street light placement
 Per edge of class `residential` or larger (from the road classes already in the graph):
@@ -47,12 +55,17 @@ Lamps are grouped by chunk, like the signals.
 
 ## Night look and cost
 - Luminaire: an emissive face in a shader registered with DayNight (like the signal heads).
-- Light pool: one additive quad per lamp on the ground under it, in the lamp chunk's MultiMesh
-  using the traffic headlight pool's shader, faded by `night`. Cheap on the Deck (overdraw of one
-  soft quad per lamp; capped by visibility range `lamp_pool_range_m`).
+- Light pool: one additive box per lamp around the ground under it, in the lamp chunk's
+  MultiMesh, faded by `night`. Its shader reads the depth buffer and lights whatever surface is
+  seen inside the box with a soft round falloff (a projected decal), so the pool lies on the
+  raised sidewalk and slopes, not only at road height (a flat quad sank under the sidewalk).
+  Cheap on the Deck (one box's back faces per lamp; capped by `lamp_pool_range_m`).
+- Brightness per preset: `street_light_glow` and `street_light_pool` scale the glow and the pool
+  (deck 0.5 and 0.6, high 1): on the Deck the upscaled glow pass bloomed bright lamps harshly.
 - Real lights: a pool of `street_light_real` OmniLight3D (no shadows) moved to the nearest lit
-  lamps to the active camera twice a second. 0 on the Deck: the traffic headlights already use
-  the Deck's real-light budget.
+  lamps to the active camera twice a second; a flickering lamp gets none (its steady light would
+  not flicker). 0 on the Deck: the traffic headlights already use the Deck's real-light budget.
+  A preset change resizes the pool without placing the lamps again.
 
 ## Tone
 `lamps_out_share` and `lamps_flicker_share` live in each tone's definition. The choice per lamp

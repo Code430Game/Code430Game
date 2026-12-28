@@ -130,7 +130,7 @@
     },
     "world": {
       "type": "object",
-      "description": "How the world looks in this tone (add-street-lights-and-signals). Optional; missing values are 0.",
+      "description": "How the world looks in this tone (add-street-lights-and-signals). Optional; missing shares are 0 and a missing signal style is round.",
       "additionalProperties": false,
       "properties": {
         "lamps_out_share": {
@@ -138,6 +138,11 @@
           "minimum": 0,
           "maximum": 1,
           "description": "Share of street lights that are out."
+        },
+        "signal_style": {
+          "type": "string",
+          "enum": ["round", "square"],
+          "description": "Traffic signal heads: round lenses under tunnel visors, or modern square LED heads with symbol lenses. Missing means round."
         },
         "lamps_flicker_share": {
           "type": "number",

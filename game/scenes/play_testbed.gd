@@ -1607,11 +1607,19 @@ func _setup_street_lights() -> void:
 	_world.add_child(_street_lights)
 	var preset: Dictionary = Settings.presets.get(Settings.current_preset_name, {})
 	_street_lights.setup(_pack.graph, _pack.junctions, _world_obstacles(), int(preset.get("street_light_real", 0)), ContentMode.mode().get("world", {}))
+	StreetLights.apply_preset(preset)
+	if _traffic != null and _traffic.heads != null:
+		_traffic.heads.set_style(String(ContentMode.mode().get("world", {}).get("signal_style", SignalHeads.STYLE_ROUND)))
 	if _day_night != null:
 		_day_night.register_shader(StreetLights.lamp_material())
 		_day_night.register_shader(StreetLights.pool_material())
+	Settings.preset_applied.connect(func(_name: String, p: Dictionary) -> void:
+		StreetLights.apply_preset(p)
+		_street_lights.set_real_lights(int(p.get("street_light_real", 0))))
 	ContentMode.mode_changed.connect(func(_id: String) -> void:
-		_street_lights.apply_tone(ContentMode.mode().get("world", {})))
+		_street_lights.apply_tone(ContentMode.mode().get("world", {}))
+		if _traffic != null and _traffic.heads != null:
+			_traffic.heads.set_style(String(ContentMode.mode().get("world", {}).get("signal_style", SignalHeads.STYLE_ROUND))))
 	print("street lights: %d lamps in %d chunks in %d ms" % [_street_lights.lamps.size(), _street_lights.chunk_count(), Time.get_ticks_msec() - t0])
 
 
