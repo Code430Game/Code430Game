@@ -281,10 +281,13 @@ func test_the_player_gets_in_and_out_through_the_door() -> void:
 	assert_bool(player.try_exit_vehicle(true)).is_true()
 	assert_bool(player.is_driving()).is_false()
 	assert_bool(player.in_car_move()).is_true()
+	var opened_out := false
 	for k in range(90):
 		await get_tree().physics_frame
+		opened_out = opened_out or door.is_open()
 		if not player.in_car_move():
 			break
+	assert_bool(opened_out).override_failure_message("the door stayed shut on the way out").is_true()
 	assert_bool(player.in_car_move()).is_false()
 	var expected := car.global_position - car.global_basis.x * player.config.exit_side_offset_m
 	assert_float(Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(expected.x, expected.z))).is_less(0.3)
@@ -384,7 +387,8 @@ func _wall(x: float) -> void:
 
 
 ## #360: parked hard against a building on the driver's side, the player got out through its
-## wall (the spot beside the door was inside the building). Now they get out the other side.
+## wall (the spot beside the door was inside the building). Now they get out the other side,
+## through the passenger's door with the same move (the Deck, 2026-12-28: no move that way).
 func test_a_wall_on_the_drivers_side_sends_the_player_out_the_other_side() -> void:
 	_floor(Vector3(60, 1, 60))
 	_wall(-1.3)
@@ -400,7 +404,18 @@ func test_a_wall_on_the_drivers_side_sends_the_player_out_the_other_side() -> vo
 	assert_bool(spot.is_empty()).is_false()
 	assert_bool(spot["driver_side"]).is_false()
 	assert_bool(player.try_exit_vehicle(true)).is_true()
-	assert_bool(player.in_car_move()).override_failure_message("no driver's door move out the passenger side").is_false()
+	assert_bool(player.in_car_move()).override_failure_message("no move out the passenger side").is_true()
+	var passenger: CarDoor = car.call("door", 1.0)
+	var driver: CarDoor = car.call("door", -1.0)
+	var opened := false
+	for k in range(120):
+		await get_tree().physics_frame
+		opened = opened or passenger.is_open()
+		assert_bool(driver.is_open()).override_failure_message("the driver's door opened into the wall").is_false()
+		if not player.in_car_move():
+			break
+	assert_bool(opened).override_failure_message("the passenger's door never opened").is_true()
+	assert_bool(player.in_car_move()).is_false()
 	assert_float(player.global_position.x).override_failure_message("out at x %.2f, beyond the wall at -1.3" % player.global_position.x).is_greater(1.0)
 
 

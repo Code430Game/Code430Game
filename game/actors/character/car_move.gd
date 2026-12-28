@@ -23,6 +23,9 @@ var _fired: Dictionary = {}
 
 ## `facing_node` is given here, not set after: the first frame is applied at once, and without it
 ## that frame turned the mover itself to the car's basis (on a slope, a tilted player and camera).
+## That first frame fires no events: nothing is connected yet, and the get-out move's open_door
+## (at 0) was lost, so the door stayed shut as the body passed through it. The first `step`
+## fires them.
 func _init(move_kind: String, mover: Node3D, mover_rig: CharacterRig, in_car: Node3D, door_box: Dictionary, seat: Vector3, hips_m: float, facing_node: Node3D = null) -> void:
 	kind = move_kind
 	body = mover
@@ -31,7 +34,7 @@ func _init(move_kind: String, mover: Node3D, mover_rig: CharacterRig, in_car: No
 	car = in_car
 	_keys = CarMoves.timeline(kind)
 	_places = CarMoves.places(door_box, seat, hips_m)
-	_apply()
+	_apply(false)
 
 
 func duration() -> float:
@@ -102,9 +105,9 @@ func _bones(a: Dictionary, b: Dictionary) -> Array:
 	return names
 
 
-func _apply() -> void:
+func _apply(fire_events: bool = true) -> void:
 	for key: Dictionary in _keys:
-		if float(key["at"]) <= t:
+		if fire_events and float(key["at"]) <= t:
 			for name: String in key.get("events", []):
 				var id := "%s@%s" % [name, key["at"]]
 				if not _fired.has(id):

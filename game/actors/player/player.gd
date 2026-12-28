@@ -665,8 +665,9 @@ func try_exit_vehicle(through_door: bool = false) -> bool:
 		return false  # a wall or a car hard against both sides: nowhere to stand
 	var spot: Vector3 = exit["at"]
 	var car := vehicle
-	# The door move is the driver's door: out the other side, the player is simply beside the car.
-	var door := _driver_door(car) if through_door and bool(exit["driver_side"]) and upright_for_door(car.global_basis) else null
+	# Out through the door on the side they get out: the passenger's when the driver's is blocked
+	# (slid across the seats), so the move plays either way (the Deck, 2026-12-28).
+	var door := _car_door(car, -1.0 if bool(exit["driver_side"]) else 1.0) if through_door and upright_for_door(car.global_basis) else null
 	if door == null:
 		global_position = spot
 		exit_vehicle()
@@ -686,7 +687,7 @@ func try_exit_vehicle(through_door: bool = false) -> bool:
 func begin_enter(car: VehicleBody3D) -> bool:
 	if car.get("driver_peer_id") != null and car.driver_peer_id != 0 and car.driver_peer_id != peer_id:
 		return false
-	var door := _driver_door(car)
+	var door := _car_door(car, -1.0)
 	if door == null:
 		enter_vehicle(car)
 		return true
@@ -699,13 +700,15 @@ func in_car_move() -> bool:
 	return car_move != null
 
 
-func _driver_door(car: VehicleBody3D) -> CarDoor:
+## The door on `side` of `car` (-1 the driver's, +1 the passenger's), or null when the car has
+## none or this body can't play the move.
+func _car_door(car: VehicleBody3D, side: float) -> CarDoor:
 	if _rig == null or _rig.skeleton == null or not car.has_method("door"):
 		return null
 	var seat: Variant = car.get("driver_seat")
 	if not (seat is Vector3) or seat == Vector3.INF:
 		return null
-	return car.call("door", -1.0) as CarDoor
+	return car.call("door", side) as CarDoor
 
 
 func _start_move(kind: String, car: VehicleBody3D, door: CarDoor) -> void:
