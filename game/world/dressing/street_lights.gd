@@ -394,10 +394,11 @@ static func pool_material() -> ShaderMaterial:
 	if _pool_material == null:
 		_pool_material = ShaderMaterial.new()
 		_pool_material.shader = POOL_SHADER
+		_pool_material.render_priority = -1  # before the headlight beams, which it would blow out
 		_pool_material.set_shader_parameter("night", 0.0)
 		_pool_material.set_shader_parameter("below_m", POOL_BELOW_M)
 		var cfg := load_config()
-		_pool_material.set_shader_parameter("strength", float(cfg.get("lamp_pool_strength", 0.32)))
+		_pool_material.set_shader_parameter("strength", float(cfg.get("lamp_pool_strength", 45.0)))
 	return _pool_material
 
 
@@ -407,7 +408,7 @@ static func pool_material() -> ShaderMaterial:
 static func apply_preset(preset: Dictionary) -> void:
 	var cfg := load_config()
 	lamp_material().set_shader_parameter("glow_energy", float(cfg.get("lamp_glow_energy", 7.0)) * float(preset.get("street_light_glow", 1.0)))
-	pool_material().set_shader_parameter("strength", float(cfg.get("lamp_pool_strength", 0.32)) * float(preset.get("street_light_pool", 1.0)))
+	pool_material().set_shader_parameter("strength", float(cfg.get("lamp_pool_strength", 45.0)) * float(preset.get("street_light_pool", 1.0)))
 
 
 ## A lamp standing on its origin facing +Z: a pole `height_m` tall, an arm reaching `arm_m`

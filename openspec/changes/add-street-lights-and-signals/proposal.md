@@ -39,8 +39,8 @@ Both are simple shapes, so they are built in code like the vehicles and building
   - on the right-hand side of each edge, both sides on roads with four or more lanes (staggered);
   - at the back of the curb, kept clear of junction mouths, crossings, driveways and garage
     entrances, bridges' joints and tunnels (tunnels have their own lights);
-  - the luminaire glows after dusk with the day-night `night` value, and an additive light pool
-    on the ground below (the traffic headlight pools' shader) lights the road and sidewalk;
+  - the luminaire glows after dusk with the day-night `night` value, and a light pool
+    on the ground below lights the road and sidewalk;
   - the nearest `street_light_real` lamps (preset: 0 on the Deck, 8 on high) also carry a real
     omni light without shadows.
 - **Tone.** The share of lamps that are out, and of those left that flicker, comes from the

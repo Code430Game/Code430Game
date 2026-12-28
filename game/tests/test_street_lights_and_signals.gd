@@ -446,3 +446,11 @@ func test_the_keep_clear_grid_blocks_the_same_spots_as_measuring_everything() ->
 				fail("grid and full search disagree at %s" % p)
 				return
 	assert_int(blocked).is_greater(100)
+
+
+## A lamp brightens what is under it and never paints over it: a dark car keeps its colour.
+func test_pool_multiplies_the_surface_and_draws_before_headlights() -> void:
+	var mat := StreetLights.pool_material()
+	assert_str(mat.shader.code).contains("blend_mul")
+	assert_str(mat.shader.code).contains("ALBEDO = vec3(1.0) +")
+	assert_int(mat.render_priority).is_less(0)

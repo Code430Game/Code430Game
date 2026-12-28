@@ -14,7 +14,7 @@
   "lamp_far_m": 500.0,
   "lamp_pool_radius_m": 9.0,
   "lamp_pool_range_m": 220.0,
-  "lamp_pool_strength": 0.6,
+  "lamp_pool_strength": 45.0,
   "lamp_glow_energy": 7.0,
   "lamp_real_range_m": 16.0,
   "lamp_real_energy": 1.6,

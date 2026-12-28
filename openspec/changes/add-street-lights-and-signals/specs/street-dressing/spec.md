@@ -6,6 +6,10 @@ Roads from residential up SHALL have street lights at the back of the curb every
 - **WHEN** a player walks along a residential street at 22:00
 - **THEN** lamps stand along the curb about every 30 m, each glowing and lighting a pool of road and sidewalk below it, on the raised sidewalk and on slopes alike
 
+#### Scenario: Car under a lamp
+- **WHEN** a dark blue car stands under a lit street light at night
+- **THEN** it looks brighter and still blue, and its windows stay dark
+
 #### Scenario: Clear of a driveway
 - **WHEN** a lamp's spot falls on a driveway or a crossing
 - **THEN** no lamp is placed there

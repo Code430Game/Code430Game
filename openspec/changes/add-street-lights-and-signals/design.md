@@ -55,11 +55,13 @@ Lamps are grouped by chunk, like the signals.
 
 ## Night look and cost
 - Luminaire: an emissive face in a shader registered with DayNight (like the signal heads).
-- Light pool: one additive box per lamp around the ground under it, in the lamp chunk's
+- Light pool: one multiplying box per lamp around the ground under it, in the lamp chunk's
   MultiMesh, faded by `night`. Its shader reads the depth buffer and lights whatever surface is
   seen inside the box with a soft round falloff (a projected decal), so the pool lies on the
   raised sidewalk and slopes, not only at road height (a flat quad sank under the sidewalk).
   Cheap on the Deck (one box's back faces per lamp; capped by `lamp_pool_range_m`).
+- It multiplies the surface by up to `lamp_pool_strength` instead of adding the lamp's colour: added
+  light painted dark cars solid beige (human, 2026-12-28). It draws before the headlight beams.
 - Brightness per preset: `street_light_glow` and `street_light_pool` scale the glow and the pool
   (deck 0.5 and 0.6, high 1): on the Deck the upscaled glow pass bloomed bright lamps harshly.
 - Real lights: a pool of `street_light_real` OmniLight3D (no shadows) moved to the nearest lit
