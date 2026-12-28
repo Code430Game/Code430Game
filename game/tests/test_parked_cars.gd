@@ -207,6 +207,12 @@ func test_a_patrol_car_cannot_strand_the_body_pool_after_respawn() -> void:
 	player.take_vehicle_requested.connect(bed._on_take_vehicle_requested)
 	if candidate != null:
 		player.take_vehicle_requested.emit(candidate)
+	# In through the driver's door, as into any car (the Deck, 2026-12-28: taken cars skipped it).
+	assert_bool(player.in_car_move()).override_failure_message("a taken car is entered without the door move").is_true()
+	for k in range(120):
+		if player.is_driving():
+			break
+		await get_tree().physics_frame
 	var taken := player.vehicle
 	assert_object(taken).is_not_null()
 	if taken != null:
