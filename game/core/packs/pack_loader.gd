@@ -55,6 +55,10 @@ class City:
 	func on() -> Array[PackInfo]:
 		return maps.filter(func(m: PackInfo) -> bool: return m.enabled)
 
+	## What tells cities apart: two may share a name.
+	func key() -> String:
+		return maps[0].id
+
 	func has(id: String) -> bool:
 		return maps.any(func(m: PackInfo) -> bool: return m.id == id)
 
@@ -318,7 +322,7 @@ func cities() -> Array[City]:
 			continue
 		var city := City.new()
 		city.maps.append(info)
-		for other in district_ids(info.id, true):
+		for other in _neighbour_ids(info.id):
 			if not taken.has(other):
 				city.maps.append(packs[other])
 		city.maps.sort_custom(func(a: PackInfo, b: PackInfo) -> bool: return a.name.to_lower() < b.name.to_lower())
@@ -652,11 +656,23 @@ func resolve(ref: String) -> String:
 
 
 ## The folder of a discovered map pack by id, or "" (the scene loads the map from it).
-## The neighbouring districts played with map `id` (add-district-stitching): every other
-## valid map pack of the same city (same origin and projection, a border on its chunk grid)
-## whose border overlaps none already in the set, by id. Found, not listed: installing a
-## neighbouring district is enough. Districts the player turned off are left out unless `all`.
-func district_ids(id: String, all: bool = false) -> PackedStringArray:
+## The neighbouring districts played with map `id` (add-district-stitching): the other maps of
+## its city (cities()) that are turned on, by id. Found, not listed: installing a neighbouring
+## district is enough.
+func district_ids(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for city in cities():
+		if city.has(id):
+			for m in city.maps:
+				if m.id != id and m.enabled:
+					out.append(m.id)
+	out.sort()
+	return out
+
+
+## Every other valid map pack that fits beside map `id` (same origin and projection, a border on
+## its chunk grid) and whose border overlaps none already in the set, by id.
+func _neighbour_ids(id: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not packs.has(id) or not (packs[id] as PackInfo).is_map():
 		return out
@@ -667,7 +683,7 @@ func district_ids(id: String, all: bool = false) -> PackedStringArray:
 	others.sort()
 	for other: String in others:
 		var info: PackInfo = packs[other]
-		if other == id or not info.is_map() or not info.valid or not (info.enabled or all):
+		if other == id or not info.is_map() or not info.valid:
 			continue
 		var trial := set_manifests.duplicate()
 		trial.append(info.manifest)

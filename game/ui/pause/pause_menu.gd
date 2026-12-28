@@ -49,9 +49,9 @@ const TEST_DAY_MINUTES: PackedFloat32Array = [6.0, 12.0, 24.0, 48.0, 96.0]
 
 const DISTRICT_INDENT := 36
 const DISTRICT_ALPHA := 0.75
-## The city waiting for a second press before the game restarts on it ("" for none).
+## The city (its key) waiting for a second press before the game restarts on it ("" for none).
 var _map_confirm: String = ""
-var _open_city: String = ""  # the Packs row whose districts show; one at a time
+var _open_city: String = ""  # the key of the Packs row whose districts show; one at a time
 ## What the second press calls: a restart on the saved map (tests swap it).
 var restart_game: Callable = PauseMenu.restart_with_saved_map
 var overview_map: OverviewMap
@@ -684,7 +684,7 @@ func _rebuild_packs() -> void:
 	var cities := PackLoader.cities()
 	for city in cities:
 		buttons.append(_city_row(city))
-		if city.maps.size() > 1 and city.name == _open_city:
+		if city.maps.size() > 1 and city.key() == _open_city:
 			for info in city.maps:
 				buttons.append(_district_row(city, info))
 	for info: PackLoader.PackInfo in PackLoader.listed():
@@ -708,7 +708,7 @@ func _city_row(city: PackLoader.City) -> Button:
 	var playing := city.has(PackLoader.active_map)
 	var b := _row_button(city.name)
 	b.add_theme_font_size_override("font_size", int(MenuTheme.num(MenuTheme.theme().get_meta("data", {}), "fonts", "body", 18)))
-	b.set_meta("city", city.name)
+	b.set_meta("city", city.key())
 	b.set_meta("pack_id", city.start_map(PackLoader.active_map).id)
 	var state := "playing" if playing else "A to play"
 	if playing and _city_changed(city):
@@ -716,7 +716,7 @@ func _city_row(city: PackLoader.City) -> Button:
 	if city.maps.size() > 1:
 		var on := city.on().size()
 		var count := "%d districts" % on if on == city.maps.size() else "%d of %d districts" % [on, city.maps.size()]
-		_set_text(b, "%s   %s %s" % [city.name, count, "-" if city.name == _open_city else "+"])
+		_set_text(b, "%s   %s %s" % [city.name, count, "-" if city.key() == _open_city else "+"])
 		b.set_meta("step", func(dir: int) -> void: _show_districts(city, dir > 0))
 	_add_state(b, state)
 	b.pressed.connect(_choose_city.bind(city))
@@ -751,13 +751,13 @@ func _city_changed(city: PackLoader.City) -> bool:
 
 
 func _show_districts(city: PackLoader.City, on: bool) -> void:
-	if on == (_open_city == city.name):
+	if on == (_open_city == city.key()):
 		return
 	_map_confirm = ""
-	_open_city = city.name if on else ""
+	_open_city = city.key() if on else ""
 	_rebuild_packs()
 	for i in range(_rows[PACKS_TAB].size()):  # keep the city selected as rows come and go
-		if (_rows[PACKS_TAB][i] as Button).get_meta("city", "") == city.name:
+		if (_rows[PACKS_TAB][i] as Button).get_meta("city", "") == city.key():
 			_selected[PACKS_TAB] = i
 	_highlight()
 
@@ -837,8 +837,8 @@ func _choose_city(city: PackLoader.City) -> void:
 	elif Session.is_online():
 		_map_confirm = ""
 		_packs_note.text = "The map cannot change during a co-op session."
-	elif _map_confirm != city.name:
-		_map_confirm = city.name
+	elif _map_confirm != city.key():
+		_map_confirm = city.key()
 		_packs_note.text = "Press A again to %s: the game restarts." % ("load the changed districts" if playing else "play %s" % city.name)
 	else:
 		_map_confirm = ""

@@ -152,6 +152,30 @@ func test_a_district_turned_off_stays_out_of_the_city_and_the_last_one_stays_on(
 	PackLoader.reload()
 
 
+func test_an_overlapping_map_is_its_own_city_everywhere() -> void:
+	var saved_dirs := PackLoader.search_dirs
+	var saved_path := PackLoader.enabled_path
+	PackLoader.enabled_path = "user://tmp/overlap_%d.cfg" % Time.get_ticks_usec()
+	PackLoader.search_dirs = PackedStringArray([ProjectSettings.globalize_path("res://tests/fixtures/districts")])
+	PackLoader.reload()
+	var west: PackLoader.PackInfo = PackLoader.packs["test.district-west"]
+	var other := PackLoader.PackInfo.new()
+	other.id = "test.zed"
+	other.name = "Zed"
+	other.type = "map"
+	other.valid = true
+	other.manifest = west.manifest  # the same ground as west, beside east
+	PackLoader.packs[other.id] = other
+	assert_array(PackLoader.cities().map(func(c: PackLoader.City) -> int: return c.maps.size())).is_equal([2, 1])
+	assert_array(Array(PackLoader.district_ids("test.zed"))).is_empty()  # east belongs to west's city
+	assert_bool(PackLoader.set_district_enabled("test.district-west", false)).is_true()
+	assert_bool(PackLoader.set_district_enabled("test.district-east", false)).is_false()  # Zed doesn't count
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PackLoader.enabled_path))
+	PackLoader.search_dirs = saved_dirs
+	PackLoader.enabled_path = saved_path
+	PackLoader.reload()
+
+
 func test_a_city_is_named_by_the_words_its_districts_share() -> void:
 	assert_str(PackLoader.shared_name(PackedStringArray(["Ottawa Centretown", "Ottawa Glebe"]))).is_equal("Ottawa")
 	assert_str(PackLoader.shared_name(PackedStringArray(["Double Cross"]))).is_equal("Double Cross")
