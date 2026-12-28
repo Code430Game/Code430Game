@@ -1,9 +1,9 @@
-## 1. Highway and map size (first PR)
-- [ ] 1.1 Grow the map to the south and east; terrain, river and greenbelt follow; the committed pack regenerates byte-identical
-- [ ] 1.2 Both-way ramps at the city exits; the west exit as a diamond
-- [ ] 1.3 The trumpet with East Road; the cloverleaf with Cross Boulevard
-- [ ] 1.4 The rail corridor, its two station sites, level crossing and two bridges; the old rail stub removed
-- [ ] 1.5 Tests: every interchange can be left and joined from both carriageways; the lap's points and start line unchanged; nothing built in the corridor
+## 1. Highway and outer roads (first PR; split per interchange if it grows past one review)
+- [ ] 1.1 Map 200 m deeper; lap tapers and kink; wider roundabout with its clear strip; South Parade and the east side; Edge Road and the southern arcs out
+- [ ] 1.2 City exits and the Park Road diamond
+- [ ] 1.3 The trumpet, then the cloverleaf with Cross Boulevard; import and check grades after each
+- [ ] 1.4 The rail strip, station sites and Railway Crescent; the old rail stub removed
+- [ ] 1.5 Tests: every road reaches every other; no dead ends but parking and turning circles; every interchange leaves and joins both carriageways; the lap closed, crossing itself once, over the river, through the roundabout; the strips clear
 - [ ] 1.6 Autodrive every ramp on the Mac with no falls or bumps; screenshots of each interchange
 - [ ] 1.7 Deck loop benchmark against main
 - [ ] 1.8 **Stop: the human drives the interchanges and the lap on the Deck**
