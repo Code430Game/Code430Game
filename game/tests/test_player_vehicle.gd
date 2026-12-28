@@ -435,3 +435,54 @@ func test_walls_on_both_sides_keep_the_player_in_the_car() -> void:
 	assert_bool(player.exit_spot(car).is_empty()).is_true()
 	assert_bool(player.try_exit_vehicle(true)).is_false()
 	assert_bool(player.is_driving()).is_true()
+
+
+## Taking a traffic car goes in through the driver's door, like a parked car (the Deck,
+## 2026-12-28: taken cars were entered at once, with no move).
+func test_taking_a_traffic_car_plays_the_door_move() -> void:
+	_floor()
+	var m := _traffic()
+	m.anchors = PackedVector3Array([Vector3(20, 0, 0)])
+	var a := _agent(m, "sedan", 20.0, Color(0.2, 0.4, 0.7))
+	m._assign_bodies()
+	var player: Player = auto_free(preload("res://actors/player/player.tscn").instantiate())
+	add_child(player)
+	player.global_position = Vector3(20.0, 0.05, -2.5)
+	for k in range(5):
+		await get_tree().physics_frame
+	var bed: Node3D = auto_free(preload("res://scenes/play_testbed.gd").new())
+	bed.set("_traffic", m)
+	bed.set("_player", player)
+	bed.call("_on_take_vehicle_requested", a.body)
+	assert_bool(player.in_car_move()).override_failure_message("a taken traffic car is entered without the door move").is_true()
+	for k in range(120):
+		if player.is_driving():
+			break
+		await get_tree().physics_frame
+	assert_bool(player.is_driving()).is_true()
+	if player.vehicle != null:
+		auto_free(player.vehicle)
+
+
+## CodeRabbit on #474: a respawn (an arrest) during the move in must not let the move carry
+## the player back into the car. Aborting leaves them on foot where they were put, solid.
+func test_an_aborted_move_leaves_the_player_on_foot_where_placed() -> void:
+	_floor(Vector3(60, 1, 60))
+	var car := _car("sedan", Vector3(0, 0.5, 0))
+	var player: Player = auto_free(preload("res://actors/player/player.tscn").instantiate())
+	add_child(player)
+	player.global_position = Vector3(-2.0, 0.05, 0.0)
+	for k in range(20):
+		await get_tree().physics_frame
+	assert_bool(player.begin_enter(car)).is_true()
+	for k in range(10):
+		await get_tree().physics_frame
+	player.abort_car_move()
+	player.global_position = Vector3(20.0, 0.05, 20.0)
+	for k in range(90):
+		await get_tree().physics_frame
+	assert_bool(player.in_car_move()).is_false()
+	assert_bool(player.is_driving()).override_failure_message("the move carried the player back into the car").is_false()
+	assert_float(Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(20, 20))).is_less(1.0)
+	var door: CarDoor = car.call("door", -1.0)
+	assert_bool(door.is_open()).override_failure_message("the door was left open").is_false()

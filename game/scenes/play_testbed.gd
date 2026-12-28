@@ -564,7 +564,7 @@ func _on_take_vehicle_requested(traffic_body: Node3D) -> void:
 		var parked_car := _parked.take(traffic_body)
 		if parked_car != null:
 			_report_theft(parked_car.global_position)
-			_player.enter_vehicle(parked_car)
+			_player.begin_enter(parked_car)  # in through the driver's door, as into any car
 		return
 	if _traffic == null or not (traffic_body is TrafficCar):
 		return
@@ -574,7 +574,7 @@ func _on_take_vehicle_requested(traffic_body: Node3D) -> void:
 	var car := _traffic.take_car(traffic_body as TrafficCar)
 	if car != null:
 		_report_theft(car.global_position)
-		_player.enter_vehicle(car)
+		_player.begin_enter(car)  # in through the driver's door, as into any car
 
 
 ## --fly / --fly-at: into the police helicopter (taken from its pad, or placed in the air at
@@ -621,8 +621,8 @@ func _on_take_granted(t: Transform3D, color: Color, vehicle_id: String, station:
 	car.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	car.set_spawn(car.global_transform)
 	_report_theft(car.global_position)
-	if not _player.is_driving():
-		_player.enter_vehicle(car)
+	if not _player.is_driving() and not _player.in_car_move():
+		_player.begin_enter(car)  # in through the driver's door, as into any car
 
 
 func _on_exited_vehicle(_car_left: VehicleBody3D) -> void:
@@ -934,6 +934,7 @@ func _go_to_place(place: Services.Place) -> void:
 ## The streamer's anchor moves there at once too: still on the old position, its next update
 ## could downgrade the chunks just built (dropping their collision) as far away (#81).
 func _place_player(at: Vector3, heading: float = NAN) -> void:
+	_player.abort_car_move()  # a move under way would carry the player back to its car
 	if _interior_loader != null:
 		_interior_loader.leave(_player)
 	_player.clear_police_net()
