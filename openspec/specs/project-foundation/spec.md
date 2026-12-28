@@ -2,7 +2,9 @@
 
 ## Purpose
 The Godot project itself and the rules every feature lives within: the pinned engine version, the graphics presets for the Steam Deck and desktops, controller-first input with one layout per context that the player can rebind, the menus, local CI, and the original-content and licensing rules.
+
 ## Requirements
+
 ### Requirement: Pinned Engine Version
 The project SHALL build with exactly one Godot version, recorded in `.godot-version`, and CI SHALL use that version.
 
@@ -48,11 +50,19 @@ CI SHALL produce a runnable Linux export on every push to the main branch.
 - **THEN** a Linux build artifact is available from the CI run
 
 ### Requirement: Pack Manifest Schema
-Every pack SHALL contain a `pack.json` that validates against the published schema, and CI SHALL reject invalid manifests.
+Every pack SHALL contain a `pack.json` that validates against the published schema for its `schema_version` (v0 frozen, v1 additive with a `content[]` index and type sections), every path in the `content[]` index SHALL exist and validate against its content type's schema, and CI SHALL reject invalid manifests and content.
 
 #### Scenario: Invalid manifest
 - **WHEN** a pack under `packs/` has a manifest missing `type`
 - **THEN** CI fails with a message naming the pack and the missing field
+
+#### Scenario: Missing content file
+- **WHEN** a v1 manifest's `content[]` names `missions/first.json` and the file is absent
+- **THEN** CI fails naming the pack and the path
+
+#### Scenario: Old manifest still valid
+- **WHEN** a pack keeps a `schema_version: 0` manifest
+- **THEN** it validates against v0 and loads unchanged
 
 ### Requirement: Built-in Base Content
 The game SHALL ship a built-in base pack (`code430.base`) whose content is always loaded, below every installed pack. The content registry SHALL keep one item per id, preferring the active map, then its districts, then other enabled packs, then the base pack. A pack content entry marked `"base": "replace"` SHALL replace the base pack's items of that type.
@@ -68,4 +78,3 @@ The game SHALL ship a built-in base pack (`code430.base`) whose content is alway
 #### Scenario: A map replaces the base ads
 - **WHEN** the active map's `ads` content entry is marked `"base": "replace"`
 - **THEN** billboards show only that map's ads and the other packs' ads, never the base pack's
-
