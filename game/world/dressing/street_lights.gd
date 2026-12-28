@@ -14,6 +14,7 @@ extends Node3D
 
 const CONFIG_PATH := "res://world/dressing/street_lights_config.json"
 const CHUNK_M := 256.0
+const CLEAR_CELL_M := 16.0  # the lookup grid for crossings and bus stops
 const POLE_W_M := 0.18
 const LAMP_SHADER := preload("res://world/dressing/street_light.gdshader")
 const POOL_SHADER := preload("res://world/dressing/street_light_pool.gdshader")
@@ -108,10 +109,7 @@ static func place(graph: RoadGraph, junctions: Dictionary, obstacles: Billboards
 	var classes: Array = cfg["lamp_classes"]
 	var spacing := float(cfg["lamp_spacing_m"])
 	var back := float(cfg["lamp_curb_back_m"])
-	var crossings: Array[PackedVector3Array] = []
-	for w in graph.pedestrian:
-		if w.kind == "crossing" and not w.covered:
-			crossings.append(w.polyline)
+	var near := _keep_clear_grid(graph, cfg)
 	var taken := {}  # Vector2i (cell of spacing / 2) -> Array[Vector2]
 	for eid in graph.sorted_edge_ids():
 		var e: RoadGraph.RoadEdge = graph.edges[eid]
@@ -129,7 +127,7 @@ static func place(graph: RoadGraph, junctions: Dictionary, obstacles: Billboards
 				if lamp == null:
 					continue
 				var p := Vector2(lamp.base.x, lamp.base.z)
-				if not _clear(p, graph, crossings, obstacles, cfg):
+				if not _clear(p, near, obstacles, cfg):
 					continue
 				if _near_taken(taken, p, spacing * 0.5):
 					continue
@@ -175,17 +173,43 @@ static func _lamp_at(e: RoadGraph.RoadEdge, s: float, side: float, offset: float
 	return null
 
 
-static func _clear(p: Vector2, graph: RoadGraph, crossings: Array[PackedVector3Array], obstacles: Billboards.Obstacles, cfg: Dictionary) -> bool:
+## What lamps keep off by distance, by grid cell: crossing segments and bus stops (a segment of
+## no length), each [a, b, clearance] and filed under every cell its clearance reaches, so a
+## lamp only measures against those in its own cell instead of every one on the map.
+static func _keep_clear_grid(graph: RoadGraph, cfg: Dictionary) -> Dictionary:
+	var grid := {}  # Vector2i -> Array of [Vector2 a, Vector2 b, float clear_m]
 	var cross_m := float(cfg["lamp_clear_crossing_m"])
-	for pl in crossings:
-		for i in range(pl.size() - 1):
-			var q := Geometry2D.get_closest_point_to_segment(p, Vector2(pl[i].x, pl[i].z), Vector2(pl[i + 1].x, pl[i + 1].z))
-			if q.distance_to(p) < cross_m:
-				return false
+	for w in graph.pedestrian:
+		if w.kind != "crossing" or w.covered:
+			continue
+		for i in range(w.polyline.size() - 1):
+			_file_keep_clear(grid, Vector2(w.polyline[i].x, w.polyline[i].z), Vector2(w.polyline[i + 1].x, w.polyline[i + 1].z), cross_m)
 	var stop_m := float(cfg["lamp_clear_bus_stop_m"])
 	for stop: Dictionary in graph.bus_stops:
 		var at: Vector3 = stop["position"]
-		if Vector2(at.x, at.z).distance_to(p) < stop_m:
+		_file_keep_clear(grid, Vector2(at.x, at.z), Vector2(at.x, at.z), stop_m)
+	return grid
+
+
+static func _file_keep_clear(grid: Dictionary, a: Vector2, b: Vector2, clear_m: float) -> void:
+	var box := Rect2(a, Vector2.ZERO).expand(b).grow(clear_m)
+	var lo := _clear_cell(box.position)
+	var hi := _clear_cell(box.end)
+	for x in range(lo.x, hi.x + 1):
+		for y in range(lo.y, hi.y + 1):
+			var k := Vector2i(x, y)
+			if not grid.has(k):
+				grid[k] = []
+			grid[k].append([a, b, clear_m])
+
+
+static func _clear_cell(p: Vector2) -> Vector2i:
+	return Vector2i(int(floor(p.x / CLEAR_CELL_M)), int(floor(p.y / CLEAR_CELL_M)))
+
+
+static func _clear(p: Vector2, near: Dictionary, obstacles: Billboards.Obstacles, cfg: Dictionary) -> bool:
+	for item: Array in near.get(_clear_cell(p), []):
+		if Geometry2D.get_closest_point_to_segment(p, item[0], item[1]).distance_to(p) < float(item[2]):
 			return false
 	if obstacles != null:
 		if obstacles.blocked(p, float(cfg["lamp_clear_m"]), 0.0) != "":

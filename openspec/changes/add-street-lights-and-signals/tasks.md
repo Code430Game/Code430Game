@@ -4,13 +4,14 @@
 - [x] 1.3 Per-chunk MultiMeshes, all placed once at load (no chunk streaming: far chunks are culled by visibility ranges); `SignalHeads` refreshes only chunks whose heads can still be drawn from a player; the old city-wide MultiMesh is removed; tests (heads follow the controller)
 - [x] 1.4 Pedestrian signals at the corners of marked crossings (walk, flashing hand, hand) from the parallel phase; tests
 
-- [x] 1.5 Second pass (Deck feedback 2026-12-28): round lenses under tunnel visors; the tone picks the head style (`world.signal_style`: round, or square LED heads with symbol lenses in dystopia), swapped live on a tone change; walk signals show the hand and walking figure; walk signals keep the hand when every phase crosses them; poles clear the outermost lane and an off-centre far road; tests
+- [x] 1.5 Second pass (Deck feedback 2026-12-28): round lenses under cutaway visors on yellow bodies, dull aluminium posts; the tone picks the head style (`world.signal_style`: round, or square LED heads with symbol lenses in dystopia), swapped live on a tone change; walk signals show the hand and walking figure; walk signals keep the hand when every phase crosses them; poles clear the outermost lane and an off-centre far road; tests
 
 ## 2. Street lights
 - [x] 2.1 Lamp placement (`StreetLights`): spacing, seeded offset, right side, both sides staggered on wide roads, clearances (junctions, crossings, driveways, garages, buildings, trees, tunnels); determinism; tests
 - [x] 2.2 Lamp meshes with LOD1, luminaire glow after dusk, the ground light pool; per-chunk MultiMeshes; tests
 - [x] 2.3 Real lamp lights for the nearest lamps (`street_light_real`: deck 0, high 8) in `presets.json`; tests
 - [x] 2.5 Second pass: softer on the deck (`street_light_glow` 0.5, `street_light_pool` 0.6); pools projected onto whatever is under the lamp (sidewalk, slope); flickering lamps get no real light; a preset change resizes the real lights; tests
+- [x] 2.6 Lamp clearances use a grid of crossings and bus stops: Ottawa load 19.4 s to 0.2 s (M1), same 7593 lamps; test
 - [x] 2.4 Tone shares (`lamps_out_share`, `lamps_flicker_share`) in each tone's definition; tests that clean has none out and the choice is the same on every peer
 
 ## 3. Checks

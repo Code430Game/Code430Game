@@ -1,5 +1,5 @@
 shader_type spatial;
-// Street lamps (add-street-lights-and-signals): the pole, arm and luminaire are painted metal;
+// Street lamps (add-street-lights-and-signals): the pole, arm and luminaire are dull aluminium;
 // the luminaire's underside (vertex colour red 0.1) glows warm after dusk. Instance custom
 // data: r 1 = this lamp is out, g 1 = it flickers, b = a per-lamp seed for the flicker.
 uniform float night : hint_range(0.0, 1.0) = 0.0;
@@ -20,8 +20,8 @@ void vertex() {
 
 void fragment() {
 	if (is_lens < 0.05) {
-		ALBEDO = vec3(0.22, 0.23, 0.24);
-		ROUGHNESS = 0.55;
+		ALBEDO = vec3(0.27, 0.285, 0.295);  // dull aluminium (linear)
+		ROUGHNESS = 0.65;
 		METALLIC = 0.3;
 	} else {
 		float on = 1.0 - lamp_out;

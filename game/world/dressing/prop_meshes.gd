@@ -53,24 +53,47 @@ static func disc(st: SurfaceTool, centre: Vector3, radius: float, mark: int, seg
 
 
 ## Adds a tunnel visor over a round lens: part of a tube of `radius` around the +Z axis at
-## `centre`, `depth` long toward +Z, from `from_deg` to `to_deg` (0 is +X, 90 the top), both
-## sides drawn so it reads from in front and below.
-static func hood(st: SurfaceTool, centre: Vector3, radius: float, depth: float, mark: int, from_deg: float, to_deg: float, segments: int = 10) -> void:
-	var col := Color(float(mark) / 10.0, 0.0, 0.0)
+## `centre`, from `from_deg` to `to_deg` (0 is +X, 90 the top). It reaches `depth` toward +Z at
+## the middle of the arc and its front edge rounds back to nothing at both ends, like a real
+## cutaway visor. The outside is marked `mark` and the inside `inner_mark`.
+static func hood(st: SurfaceTool, centre: Vector3, radius: float, depth: float, mark: int, inner_mark: int, from_deg: float, to_deg: float, segments: int = 14) -> void:
 	for i in range(segments):
-		var a0 := deg_to_rad(lerpf(from_deg, to_deg, float(i) / float(segments)))
-		var a1 := deg_to_rad(lerpf(from_deg, to_deg, float(i + 1) / float(segments)))
+		var f0 := float(i) / float(segments)
+		var f1 := float(i + 1) / float(segments)
+		var a0 := deg_to_rad(lerpf(from_deg, to_deg, f0))
+		var a1 := deg_to_rad(lerpf(from_deg, to_deg, f1))
+		var z0 := Vector3(0.0, 0.0, depth * sqrt(maxf(sin(f0 * PI), 0.0)))
+		var z1 := Vector3(0.0, 0.0, depth * sqrt(maxf(sin(f1 * PI), 0.0)))
 		var d0 := Vector3(cos(a0), sin(a0), 0.0)
 		var d1 := Vector3(cos(a1), sin(a1), 0.0)
-		var q := [centre + d0 * radius, centre + d1 * radius, centre + d1 * radius + Vector3(0, 0, depth), centre + d0 * radius + Vector3(0, 0, depth)]
+		var q := [centre + d0 * radius, centre + d1 * radius, centre + d1 * radius + z1, centre + d0 * radius + z0]
 		var n := ((d0 + d1) * 0.5).normalized()
 		for side: int in [1, -1]:
+			var col := Color(float(mark if side > 0 else inner_mark) / 10.0, 0.0, 0.0)
 			var order := [0, 2, 1, 0, 3, 2] if side > 0 else [0, 1, 2, 0, 2, 3]  # clockwise from the side the normal faces
 			for j: int in order:
 				st.set_color(col)
 				st.set_normal(n * float(side))
 				st.set_uv(Vector2.ZERO)
 				st.add_vertex(q[j])
+
+
+## Adds a thin wing hanging in the YZ plane from the back end of a flat shade's side edge at
+## `corner`: `depth` long toward +Z at the top and `drop` tall at the back, its free edge a
+## quarter ellipse between the two. Both sides are drawn.
+static func wing(st: SurfaceTool, corner: Vector3, depth: float, drop: float, mark: int, flag: float = 0.0, segments: int = 6) -> void:
+	for i in range(segments):
+		var a0 := PI * 0.5 * float(i) / float(segments)
+		var a1 := PI * 0.5 * float(i + 1) / float(segments)
+		var p0 := corner + Vector3(0.0, -sin(a0) * drop, cos(a0) * depth)
+		var p1 := corner + Vector3(0.0, -sin(a1) * drop, cos(a1) * depth)
+		for tri: Array in [[corner, p0, p1], [corner, p1, p0]]:
+			var n: Vector3 = (tri[2] - tri[0]).cross(tri[1] - tri[0]).normalized()  # Godot's front is clockwise
+			for v: Vector3 in tri:
+				st.set_color(Color(float(mark) / 10.0, flag, 0.0))
+				st.set_normal(n)
+				st.set_uv(Vector2.ZERO)
+				st.add_vertex(v)
 
 
 ## A fresh SurfaceTool for triangles.

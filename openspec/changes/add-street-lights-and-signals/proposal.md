@@ -26,7 +26,7 @@ Both are simple shapes, so they are built in code like the vehicles and building
     centred over the lane;
   - on smaller approaches, a head on a post at the far right corner, plus a second head at the
     far left when the road is wide enough to lose it (`signal_far_left_min_m`);
-  - each head is a dark housing with a backplate and **three lenses** (red over amber over
+  - each head is a one-piece yellow body with **three lenses** (red over amber over
     green); only the current light's lens glows, the others are dark glass;
   - the arm's length follows the lanes it spans, capped at `signal_arm_max_m`; past the cap the
     outer lanes get a post-mounted head instead.
@@ -47,7 +47,7 @@ Both are simple shapes, so they are built in code like the vehicles and building
   tone's definition (`lamps_out_share`, `lamps_flicker_share`): none in clean, a few in gritty,
   many in dystopia. No tone `if`s in the builders.
 - **Drawing.** Masts, heads, walk heads and lamps are MultiMeshes per 256 m chunk (placed once
-  at load, culled by visibility range; see design.md), each with a LOD1 mesh (no lenses or backplate, a box luminaire) and a
+  at load, culled by visibility range; see design.md), each with a LOD1 mesh (no separate lenses, a box luminaire) and a
   visibility range. Signal state is written to instance custom data, refreshed a few times a
   second for chunks within `signal_refresh_m` of a player only. Stop signs stay as they are.
 - **Presets.** Same geometry and ranges in `deck` and `high`; `deck` has no real lamp lights

@@ -372,3 +372,32 @@ func test_the_deck_preset_softens_the_lamps() -> void:
 	for tone: String in ["clean", "gritty", "dystopia"]:
 		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/content/modes/%s.json" % tone))
 		assert_str(String(m["world"].get("signal_style", "round"))).is_equal("square" if tone == "dystopia" else "round")
+
+
+func test_the_keep_clear_grid_blocks_the_same_spots_as_measuring_everything() -> void:
+	var cfg := StreetLights.load_config()
+	# Crossings and a bus stop straddling grid cells, one far from the origin on the minus side.
+	var crossings := [
+		{"id": "x1", "polyline": [[-20, 0, -9], [-12, 0, 21]], "class": "footway", "kind": "crossing", "width_m": 3.0},
+		{"id": "x2", "polyline": [[14, 0, 15], [40, 0, 17], [44, 0, 30]], "class": "footway", "kind": "crossing", "width_m": 3.0},
+	]
+	var g := _cross(1, "residential", 8.0, false, crossings)
+	g.bus_stops.append({"position": Vector3(-33.0, 0.0, 31.0)})
+	var near := StreetLights._keep_clear_grid(g, cfg)
+	var blocked := 0
+	for xi in range(-60, 61):
+		for zi in range(-60, 61):
+			var p := Vector2(xi, zi)
+			var want := p.distance_to(Vector2(-33.0, 31.0)) >= float(cfg["lamp_clear_bus_stop_m"])
+			for w in g.pedestrian:
+				for i in range(w.polyline.size() - 1):
+					var a := Vector2(w.polyline[i].x, w.polyline[i].z)
+					var b := Vector2(w.polyline[i + 1].x, w.polyline[i + 1].z)
+					if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < float(cfg["lamp_clear_crossing_m"]):
+						want = false
+			if not want:
+				blocked += 1
+			if StreetLights._clear(p, near, null, cfg) != want:
+				fail("grid and full search disagree at %s" % p)
+				return
+	assert_int(blocked).is_greater(100)

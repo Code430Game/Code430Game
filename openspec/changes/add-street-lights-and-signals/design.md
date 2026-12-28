@@ -35,9 +35,9 @@ stacked layout): white for walk, orange for the hand, each drawn as its symbol f
 functions over the lens UVs (no texture).
 
 Head style (second pass, after the Deck drive): the tone's `world.signal_style` picks round
-(the default: round lenses under tunnel visors on a dark housing and backplate, the usual
-Ontario head) or square (dystopia: slim light housings with square LED lenses, drawn as a dot
-grid, the green an arrow). The vertex colour's green channel marks the square style; each style
+(the default: round lenses under cutaway visors on a one-piece
+school-bus yellow body) or square (dystopia: slim light housings with square LED lenses, drawn as a dot
+grid, the green an arrow, under flat shades with rounded side wings). The vertex colour's green channel marks the square style; each style
 has its own cached meshes, and `SignalHeads.set_style` swaps the meshes of every chunk's
 MultiMeshes on a tone change, so the instance data (what each head shows) stays.
 

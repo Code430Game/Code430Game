@@ -28,9 +28,11 @@ const LENS_GREEN := 3
 const LENS_WALK := 4
 const LENS_HAND := 5
 const LENS_ANY := 7
+const PART_BODY := 8  # the painted body (yellow; grey on the square style)
 # Head styles, picked by the tone (`world.signal_style`).
 const STYLE_ROUND := "round"
 const STYLE_SQUARE := "square"
+const ROUND_BODY := Vector3(0.42, 1.08, 0.24)  # one piece, no separate backplate
 const LIGHT_LENS := {
 	Signals.Light.GREEN: LENS_GREEN,
 	Signals.Light.AMBER: LENS_AMBER,
@@ -373,12 +375,12 @@ static func head_material() -> ShaderMaterial:
 static var _metal: StandardMaterial3D = null
 
 
-## The poles' and arms' painted metal.
+## The poles' and arms' dull aluminium.
 static func metal_material() -> StandardMaterial3D:
 	if _metal == null:
 		_metal = StandardMaterial3D.new()
-		_metal.albedo_color = Color(0.24, 0.25, 0.27)
-		_metal.roughness = 0.55
+		_metal.albedo_color = Color(0.56, 0.57, 0.58)  # dull aluminium
+		_metal.roughness = 0.65
 		_metal.metallic = 0.3
 	return _metal
 
@@ -397,9 +399,10 @@ static func arm_mesh() -> ArrayMesh:
 	return PropMeshes.finish(st, metal_material())
 
 
-## A three-lens head facing +Z (toward the drivers), in `style`: STYLE_ROUND is a dark housing
-## and backplate with round red over amber over green lenses under tunnel visors; STYLE_SQUARE
-## is a slim light housing with square LED lenses (the green an arrow) under flat shades.
+## A three-lens head facing +Z (toward the drivers), in `style`: STYLE_ROUND is a one-piece
+## yellow body with round red over amber over green lenses under cutaway visors; STYLE_SQUARE
+## is a slim light housing with square LED lenses (the green an arrow) under flat shades
+## with rounded side wings.
 static func head_mesh(style: String = STYLE_ROUND) -> ArrayMesh:
 	var key := "head|" + style
 	if _meshes.has(key):
@@ -411,14 +414,15 @@ static func head_mesh(style: String = STYLE_ROUND) -> ArrayMesh:
 		for i in range(3):
 			var y := 0.3 - 0.3 * i
 			PropMeshes.box(st, Vector3(0.0, y, 0.065), Vector3(0.26, 0.26, 0.01), lenses[i], PackedStringArray(["+z"]), 1.0)
-			PropMeshes.box(st, Vector3(0.0, y + 0.145, 0.1), Vector3(0.3, 0.012, 0.08), 0, PackedStringArray(["+y", "-y"]), 1.0)  # shade
+			PropMeshes.box(st, Vector3(0.0, y + 0.145, 0.125), Vector3(0.3, 0.012, 0.13), 0, PackedStringArray(["+y", "-y", "+z"]), 1.0)  # shade
+			for side: float in [-1.0, 1.0]:
+				PropMeshes.wing(st, Vector3(side * 0.15, y + 0.145, 0.06), 0.13, 0.22, 0, 1.0)
 	else:
-		PropMeshes.box(st, Vector3.ZERO, Vector3(0.36, 1.0, 0.24), 0)
-		PropMeshes.box(st, Vector3(0.0, 0.0, -0.14), Vector3(0.6, 1.22, 0.03), 0)  # backplate
+		PropMeshes.box(st, Vector3.ZERO, ROUND_BODY, PART_BODY)
 		for i in range(3):
 			var y := 0.32 - 0.32 * i
-			PropMeshes.disc(st, Vector3(0.0, y, 0.123), 0.125, lenses[i])
-			PropMeshes.hood(st, Vector3(0.0, y, 0.12), 0.14, 0.2, 0, -30.0, 210.0)  # tunnel visor
+			PropMeshes.disc(st, Vector3(0.0, y, 0.123), 0.135, lenses[i])
+			PropMeshes.hood(st, Vector3(0.0, y, 0.12), 0.14, 0.2, PART_BODY, 0, -30.0, 210.0)  # cutaway visor, dark inside
 	_meshes[key] = PropMeshes.finish(st, head_material())
 	return _meshes[key]
 
@@ -428,10 +432,10 @@ static func head_far_mesh(style: String = STYLE_ROUND) -> ArrayMesh:
 	var key := "head_far|" + style
 	if _meshes.has(key):
 		return _meshes[key]
-	var size := Vector3(0.32, 0.94, 0.12) if style == STYLE_SQUARE else Vector3(0.36, 1.0, 0.24)
+	var size := Vector3(0.32, 0.94, 0.12) if style == STYLE_SQUARE else ROUND_BODY
 	var flag := 1.0 if style == STYLE_SQUARE else 0.0
 	var st := PropMeshes.begin()
-	PropMeshes.box(st, Vector3.ZERO, size, 0, PackedStringArray(["+x", "-x", "+y", "-y", "-z"]), flag)
+	PropMeshes.box(st, Vector3.ZERO, size, PART_BODY, PackedStringArray(["+x", "-x", "+y", "-y", "-z"]), flag)
 	PropMeshes.box(st, Vector3.ZERO, size, LENS_ANY, PackedStringArray(["+z"]), flag)
 	_meshes[key] = PropMeshes.finish(st, head_material())
 	return _meshes[key]
@@ -446,7 +450,7 @@ static func walk_mesh(style: String = STYLE_ROUND) -> ArrayMesh:
 	var flag := 1.0 if style == STYLE_SQUARE else 0.0
 	var depth := 0.12 if style == STYLE_SQUARE else 0.22
 	var st := PropMeshes.begin()
-	PropMeshes.box(st, Vector3.ZERO, Vector3(0.36, 0.6, depth), 0, PackedStringArray(), flag)
+	PropMeshes.box(st, Vector3.ZERO, Vector3(0.36, 0.6, depth), PART_BODY, PackedStringArray(), flag)
 	PropMeshes.box(st, Vector3(0.0, 0.13, depth * 0.5 + 0.005), Vector3(0.26, 0.24, 0.01), LENS_HAND, PackedStringArray(["+z"]), flag)
 	PropMeshes.box(st, Vector3(0.0, -0.14, depth * 0.5 + 0.005), Vector3(0.26, 0.24, 0.01), LENS_WALK, PackedStringArray(["+z"]), flag)
 	_meshes[key] = PropMeshes.finish(st, head_material())
@@ -461,7 +465,7 @@ static func walk_far_mesh(style: String = STYLE_ROUND) -> ArrayMesh:
 	var flag := 1.0 if style == STYLE_SQUARE else 0.0
 	var size := Vector3(0.36, 0.6, 0.12 if style == STYLE_SQUARE else 0.22)
 	var st := PropMeshes.begin()
-	PropMeshes.box(st, Vector3.ZERO, size, 0, PackedStringArray(["+x", "-x", "+y", "-y", "-z"]), flag)
+	PropMeshes.box(st, Vector3.ZERO, size, PART_BODY, PackedStringArray(["+x", "-x", "+y", "-y", "-z"]), flag)
 	PropMeshes.box(st, Vector3.ZERO, size, LENS_ANY, PackedStringArray(["+z"]), flag)
 	_meshes[key] = PropMeshes.finish(st, head_material())
 	return _meshes[key]

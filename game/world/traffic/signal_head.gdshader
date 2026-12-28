@@ -1,7 +1,8 @@
 shader_type spatial;
 // Signal heads and walk signals (add-street-lights-and-signals): one mesh holds the housing
 // and every lens, each lens marked by its id in the vertex colour's red channel (x 10):
-// 0 housing, 1 red, 2 amber, 3 green, 4 walk, 5 hand, 7 "whatever is lit" (the far LOD).
+// 0 dark trim, 1 red, 2 amber, 3 green, 4 walk, 5 hand, 7 "whatever is lit" (the far LOD),
+// 8 the painted body.
 // The vertex colour's green channel marks the modern style: a lighter housing, and lenses drawn
 // as an LED dot grid with the green lens an arrow. Walk lenses show the hand and the walking
 // figure in both styles (drawn from distance functions over the lens UVs).
@@ -11,6 +12,7 @@ uniform float day_energy = 0.8;
 uniform float night_energy = 3.0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
 uniform float led_cells = 11.0;
+uniform vec3 body : source_color = vec3(0.93, 0.66, 0.06);  // school-bus yellow
 
 varying flat int lens;
 varying flat int lit;
@@ -94,8 +96,9 @@ float symbol_mask(int k, vec2 uv) {
 }
 
 void fragment() {
-	if (lens == 0) {
-		ALBEDO = modern > 0.5 ? vec3(0.3, 0.31, 0.33) : vec3(0.07, 0.075, 0.08);
+	if (lens == 0 || lens == 8) {
+		vec3 classic = lens == 8 ? body : vec3(0.07, 0.075, 0.08);
+		ALBEDO = modern > 0.5 ? vec3(0.3, 0.31, 0.33) : classic;
 		ROUGHNESS = modern > 0.5 ? 0.45 : 0.7;
 		METALLIC = modern > 0.5 ? 0.5 : 0.0;
 	} else {
