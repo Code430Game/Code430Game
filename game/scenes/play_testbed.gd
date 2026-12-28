@@ -211,7 +211,7 @@ func _ready() -> void:
 	_parse_args(OS.get_cmdline_user_args())
 	# --pack=<id> wins, then the saved map_pack setting, then the Ottawa default.
 	if _pack_id.is_empty():
-		_pack_id = Settings.map_pack if not Settings.map_pack.is_empty() else PACK_ID
+		_pack_id = PackLoader.start_map_id(Settings.map_pack if not Settings.map_pack.is_empty() else PACK_ID)
 	if _prewarm_facades:
 		set_process(false)
 		set_physics_process(false)

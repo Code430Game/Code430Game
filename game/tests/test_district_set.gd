@@ -126,6 +126,38 @@ func test_the_loader_finds_a_maps_neighbouring_districts() -> void:
 	PackLoader.reload()
 
 
+func test_a_district_turned_off_stays_out_of_the_city_and_the_last_one_stays_on() -> void:
+	var saved_dirs := PackLoader.search_dirs
+	var saved_map := PackLoader.active_map
+	var saved_path := PackLoader.enabled_path
+	PackLoader.enabled_path = "user://tmp/districts_%d.cfg" % Time.get_ticks_usec()
+	PackLoader.search_dirs = PackedStringArray([ProjectSettings.globalize_path("res://tests/fixtures/districts")])
+	PackLoader.active_map = "test.district-west"
+	PackLoader.reload()
+	var cities := PackLoader.cities()
+	assert_int(cities.size()).is_equal(1)
+	assert_int(cities[0].maps.size()).is_equal(2)
+	assert_bool(PackLoader.set_district_enabled("test.district-east", false)).is_true()
+	assert_bool(PackLoader.set_district_enabled("test.district-west", false)).is_false()  # the last one
+	PackLoader.reload()  # the choice was saved
+	assert_bool(PackLoader.is_enabled("test.district-east")).is_false()
+	assert_array(Array(PackLoader.district_ids("test.district-west"))).is_empty()
+	assert_bool(PackLoader.loaded_ids.has("test.district-east")).is_false()
+	assert_int(PackLoader.cities()[0].maps.size()).is_equal(2)  # still listed
+	assert_str(PackLoader.start_map_id("test.district-east")).is_equal("test.district-west")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PackLoader.enabled_path))
+	PackLoader.search_dirs = saved_dirs
+	PackLoader.enabled_path = saved_path
+	PackLoader.active_map = saved_map
+	PackLoader.reload()
+
+
+func test_a_city_is_named_by_the_words_its_districts_share() -> void:
+	assert_str(PackLoader.shared_name(PackedStringArray(["Ottawa Centretown", "Ottawa Glebe"]))).is_equal("Ottawa")
+	assert_str(PackLoader.shared_name(PackedStringArray(["Double Cross"]))).is_equal("Double Cross")
+	assert_str(PackLoader.shared_name(PackedStringArray(["East Side", "West Side"]))).is_equal("East Side")
+
+
 func test_a_set_builds_the_meshes_once_for_the_whole_map() -> void:
 	# The districts only read their data; the set builds markings, sidewalks and buildings for
 	# both sides of the border, and times each step.

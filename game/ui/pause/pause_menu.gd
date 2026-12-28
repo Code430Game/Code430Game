@@ -47,8 +47,11 @@ const TEST_DAY_MINUTES: PackedFloat32Array = [6.0, 12.0, 24.0, 48.0, 96.0]
 @onready var _hint: HBoxContainer = $Panel/VBox/Footer/Hint
 @onready var _pages_root: Control = $Panel/VBox/Pages
 
-## The map pack waiting for a second press before the game restarts on it ("" for none).
+const DISTRICT_INDENT := 36
+const DISTRICT_ALPHA := 0.75
+## The city waiting for a second press before the game restarts on it ("" for none).
 var _map_confirm: String = ""
+var _open_city: String = ""  # the Packs row whose districts show; one at a time
 ## What the second press calls: a restart on the saved map (tests swap it).
 var restart_game: Callable = PauseMenu.restart_with_saved_map
 var overview_map: OverviewMap
@@ -225,7 +228,7 @@ func _update_hint() -> void:
 		CONTROLS_TAB:
 			MenuTheme.hint_bar(_hint, [tabs, [accept, "rebind"], back])
 		PACKS_TAB:
-			MenuTheme.hint_bar(_hint, [tabs, [accept, "enable / disable"], back])
+			MenuTheme.hint_bar(_hint, [tabs, [accept, "play / turn on or off"], ["Left / Right", "districts"], back])
 		OPTIONS_TAB, SETTINGS_TAB:
 			MenuTheme.hint_bar(_hint, [tabs, ["Left / Right", "change"], back])
 		_:
@@ -678,13 +681,17 @@ func _rebuild_packs() -> void:
 		_packs_list.remove_child(c)
 		c.queue_free()
 	var buttons: Array[Button] = []
-	var maps := 0
+	var cities := PackLoader.cities()
+	for city in cities:
+		buttons.append(_city_row(city))
+		if city.maps.size() > 1 and city.name == _open_city:
+			for info in city.maps:
+				buttons.append(_district_row(city, info))
 	for info: PackLoader.PackInfo in PackLoader.listed():
-		if info.is_map():
-			maps += 1
-		var b := _pack_row(info)
-		_packs_list.add_child(b)
-		buttons.append(b)
+		if not info.is_map() or not info.valid:
+			var b := _pack_row(info)
+			_packs_list.add_child(b)
+			buttons.append(b)
 	if buttons.is_empty():
 		var none := _row_button("No packs found")
 		none.pressed.connect(func() -> void: _packs_note.text = "Packs go in %s" % "\n".join(PackLoader.dirs()))
@@ -692,14 +699,81 @@ func _rebuild_packs() -> void:
 		buttons.append(none)
 	_rows[PACKS_TAB] = buttons
 	_selected[PACKS_TAB] = clampi(keep, 0, buttons.size() - 1)
-	var enabled_maps := 0
-	for id in PackLoader.enabled_ids():
-		if (PackLoader.packs[id] as PackLoader.PackInfo).is_map():
-			enabled_maps += 1
-	_packs_note.text = "Changes apply at the next load. The map in play is %s%s" % [
-		PackLoader.active_map if PackLoader.active_map != "" else "(none)",
-		"; A on another map plays it (the game restarts)." if maps > 1 else ".",
-	]
+	_packs_note.text = "Changes apply at the next load.%s" % (" A on another map plays it (the game restarts)." if cities.size() > 1 else "")
+
+
+## A map's row: one per city, with how many of its districts are on. Left and Right hide and
+## show them.
+func _city_row(city: PackLoader.City) -> Button:
+	var playing := city.has(PackLoader.active_map)
+	var b := _row_button(city.name)
+	b.add_theme_font_size_override("font_size", int(MenuTheme.num(MenuTheme.theme().get_meta("data", {}), "fonts", "body", 18)))
+	b.set_meta("city", city.name)
+	b.set_meta("pack_id", city.start_map(PackLoader.active_map).id)
+	var state := "playing" if playing else "A to play"
+	if playing and _city_changed(city):
+		state = "A to restart with the changes"
+	if city.maps.size() > 1:
+		var on := city.on().size()
+		var count := "%d districts" % on if on == city.maps.size() else "%d of %d districts" % [on, city.maps.size()]
+		_set_text(b, "%s   %s %s" % [city.name, count, "-" if city.name == _open_city else "+"])
+		b.set_meta("step", func(dir: int) -> void: _show_districts(city, dir > 0))
+	_add_state(b, state)
+	b.pressed.connect(_choose_city.bind(city))
+	_packs_list.add_child(b)
+	return b
+
+
+## A district's row under its city: smaller, indented and dimmer, so cities stand out. A turns
+## it on or off for the next load.
+func _district_row(city: PackLoader.City, info: PackLoader.PackInfo) -> Button:
+	var b := _row_button("%s %s   %s" % ["[x]" if info.enabled else "[ ]", city.district_name(info), info.version])
+	var data: Dictionary = MenuTheme.theme().get_meta("data", {})
+	b.add_theme_font_size_override("font_size", int(MenuTheme.num(data, "fonts", "note", 14)))
+	b.set_meta("pack_id", info.id)
+	b.set_meta("step", func(dir: int) -> void:
+		if dir < 0:
+			_show_districts(city, false))
+	b.pressed.connect(_toggle_district.bind(city, info))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.modulate.a = DISTRICT_ALPHA
+	var indent := MarginContainer.new()
+	indent.add_theme_constant_override("margin_left", DISTRICT_INDENT)
+	indent.add_child(b)
+	_packs_list.add_child(indent)
+	return b
+
+
+## Whether the districts turned on differ from those loaded now.
+func _city_changed(city: PackLoader.City) -> bool:
+	return city.maps.any(func(m: PackLoader.PackInfo) -> bool:
+		return m.enabled != (m.id == PackLoader.active_map or m.id in PackLoader.active_districts))
+
+
+func _show_districts(city: PackLoader.City, on: bool) -> void:
+	if on == (_open_city == city.name):
+		return
+	_map_confirm = ""
+	_open_city = city.name if on else ""
+	_rebuild_packs()
+	for i in range(_rows[PACKS_TAB].size()):  # keep the city selected as rows come and go
+		if (_rows[PACKS_TAB][i] as Button).get_meta("city", "") == city.name:
+			_selected[PACKS_TAB] = i
+	_highlight()
+
+
+func _toggle_district(city: PackLoader.City, info: PackLoader.PackInfo) -> void:
+	_map_confirm = ""
+	var note := ""
+	if Session.is_online():
+		note = "Packs cannot change during a co-op session."
+	elif PackLoader.set_district_enabled(info.id, not info.enabled):
+		note = "%s %s; applies at the next load." % [info.name, "on" if info.enabled else "off"]
+	else:
+		note = "%s needs at least one district on." % city.name
+	_rebuild_packs()
+	_packs_note.text = note
+	_highlight()
 
 
 func _pack_row(info: PackLoader.PackInfo) -> Button:
@@ -707,9 +781,17 @@ func _pack_row(info: PackLoader.PackInfo) -> Button:
 	var b := _row_button("%s %s   %s %s" % [mark, info.name, info.type, info.version])
 	b.add_theme_font_size_override("font_size", int(MenuTheme.num(MenuTheme.theme().get_meta("data", {}), "fonts", "body", 18)))
 	b.set_meta("pack_id", info.id)
-	var state := MenuTheme.key_cap(PackLoader.state_text(info))
+	var state := _add_state(b, PackLoader.state_text(info))
 	if info.type == "system" or not info.valid:
 		state.modulate = Color(1.0, 0.7, 0.4)
+	if not info.is_builtin():
+		b.pressed.connect(_toggle_pack.bind(info.id))
+	return b
+
+
+## A key cap at the row's right end.
+func _add_state(b: Button, text: String) -> Label:
+	var state := MenuTheme.key_cap(text)
 	state.anchor_left = 1.0
 	state.anchor_right = 1.0
 	state.anchor_top = 0.5
@@ -720,51 +802,49 @@ func _pack_row(info: PackLoader.PackInfo) -> Button:
 	state.offset_right = -12.0
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(state)
-	if not info.is_builtin():
-		b.pressed.connect(_toggle_pack.bind(info.id))
-	return b
+	return state
 
 
 func _toggle_pack(id: String) -> void:
 	if not PackLoader.packs.has(id):
 		return
 	var info: PackLoader.PackInfo = PackLoader.packs[id]
-	if not info.is_map():
-		_map_confirm = ""
+	_map_confirm = ""
+	var note := ""
 	if info.type == "system":
-		_packs_note.text = "%s runs code; system packs are not supported yet." % info.name
+		note = "%s runs code; system packs are not supported yet." % info.name
 	elif not info.valid:
-		_packs_note.text = "%s cannot be enabled: %s" % [info.name, info.reason]
-	elif info.is_map():
-		_choose_map(info)
-		return
+		note = "%s cannot be enabled: %s" % [info.name, info.reason]
 	elif Session.is_online():
-		_packs_note.text = "Packs cannot change during a co-op session."
+		note = "Packs cannot change during a co-op session."
 	else:
 		var on := not info.enabled
 		PackLoader.set_enabled(id, on)
-		_packs_note.text = "%s %s; applies at the next load." % [info.name, "enabled" if on else "disabled"]
+		note = "%s %s; applies at the next load." % [info.name, "enabled" if on else "disabled"]
 	_rebuild_packs()
+	_packs_note.text = note
 	_highlight()
 
 
-## A map pack row: the map in play says so; another asks for a second press, then is saved as
-## the map (`[map] pack` in settings.cfg) and the game restarts on it. Not during co-op.
-func _choose_map(info: PackLoader.PackInfo) -> void:
-	if info.id == PackLoader.active_map:
+## A on a city asks once, then saves its map and restarts there. The city in play only restarts
+## when its districts changed.
+func _choose_city(city: PackLoader.City) -> void:
+	var info := city.start_map(PackLoader.active_map)
+	var playing := city.has(PackLoader.active_map)
+	if playing and not _city_changed(city):
 		_map_confirm = ""
-		_packs_note.text = "%s is the map in play." % info.name
+		_packs_note.text = "%s is the map in play." % city.name
 	elif Session.is_online():
 		_map_confirm = ""
 		_packs_note.text = "The map cannot change during a co-op session."
-	elif _map_confirm != info.id:
-		_map_confirm = info.id
-		_packs_note.text = "Press A again to play %s: the game restarts there." % info.name
+	elif _map_confirm != city.name:
+		_map_confirm = city.name
+		_packs_note.text = "Press A again to %s: the game restarts." % ("load the changed districts" if playing else "play %s" % city.name)
 	else:
 		_map_confirm = ""
 		Settings.map_pack = info.id
 		Settings.save_settings()
-		_packs_note.text = "Restarting on %s..." % info.name
+		_packs_note.text = "Restarting on %s..." % city.name
 		restart_game.call()
 	_highlight()
 
