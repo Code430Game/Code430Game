@@ -6,8 +6,9 @@
 
 ## 1b. Cities and districts
 - [ ] 1b.1 Optional `map.city` ({id, name}) in pack schemas v0/v1, the importer (from the region), docs and the pack template
-- [ ] 1b.2 Grouping in PackLoader (city id, else shared origin/grid); the Packs list and Library show city rows with district sub-rows; install/update a whole city
-- [ ] 1b.3 Tests: Ottawa's three districts group under one row; a lone pack stays its own row; districts without `city` but one origin group
+- [x] 1b.2 Grouping in PackLoader (shared origin/grid); the Packs list shows city rows with districts folded under them, each on or off for the next load
+- [ ] 1b.2b Group by `map.city` when given; the Library shows the same rows and installs or updates a whole city
+- [ ] 1b.3 (first two done with 1b.2) Tests: Ottawa's three districts group under one row; a lone pack stays its own row; districts without `city` but one origin group
 
 ## 2. Install pipeline
 - [ ] 2.1 `PackZip`: safe unpack (absolute, `..`, drive letters, backslashes, links, extensions, size and entry caps); gdUnit tests with crafted zips
