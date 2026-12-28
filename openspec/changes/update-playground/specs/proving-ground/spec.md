@@ -32,8 +32,15 @@ Every highway interchange in the proving ground SHALL have ramps on and off for 
 - **WHEN** the player drives the full loop past every interchange
 - **THEN** the lap timer records the lap as before
 
+### Requirement: One-Way Ring
+The streets round Cross Park SHALL form a one-way ring running counterclockwise with two lanes on every side, which side streets enter and leave without their paths crossing.
+
+#### Scenario: Entering and leaving
+- **WHEN** one car enters the ring from a side street while another leaves by the same street
+- **THEN** their lane paths do not cross
+
 ### Requirement: Rail Corridor
-The proving ground SHALL keep a strip clear through the southern suburbs for a two-track surface railway that closes on itself, with two station sites, one street crossing at grade and one road bridging over it.
+The proving ground SHALL keep a strip clear for a two-track railway that closes on itself, along the southern suburbs and over the river to a downtown station, with two suburban station sites, one street crossing at grade and one road bridging over it.
 
 #### Scenario: Nothing in the way
 - **WHEN** the corridor test runs against the committed pack

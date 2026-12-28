@@ -1,6 +1,6 @@
 # Change: The playground as the place to see and test everything
 
-**Status: proposed 2026-12-28 (human: "The playground is then a nice easy place we can both use to see a bunch of changes and test a lot of the generic features -- without needing to drive across entire maps either.")**
+**Status: approved 2026-12-28, road plan version 4 (human: "Sure lets build it"; human: "The playground is then a nice easy place we can both use to see a bunch of changes and test a lot of the generic features -- without needing to drive across entire maps either.")**
 
 ## Why
 Double Cross (the proving ground) loads in seconds and never drifts, but it isn't good enough to
@@ -27,8 +27,15 @@ dont think the playground should be too realistic its almost a comical all area 
   each other ... so that traffic needs to return to the internal network instead of getting stuck
   at edges"). No road leaves the map or stops at its edge; a short suburban street may end only in
   a turning circle. The dead end at the east edge goes.
-- **Interchanges for both directions.** Split diamond at the city, diamond at Park Road, cloverleaf
-  on a new Cross Boulevard, trumpet on the east side (`interchanges.png`).
+- **Interchanges for both directions** (`interchanges.png`): a trumpet west to Oak Road and Cross
+  Park, a cloverleaf on Cross Boulevard beside the gang turf (the ramps and the raised highway are
+  why the turf is cut off), and a diamond into the city on Tenth Street.
+- **A waterfront.** Top right, the highway moves one block inland, raised, and comes back down to
+  the bank road through an S-turn. Five blocks of riverfront apartments take its old place.
+- **Downtown reaches further:** a top road (Terrace Avenue) across the whole map, blocks west of
+  the roundabout down to the water, and one riverside street (River Lane) to Eighth Street.
+- **A one-way ring round Cross Park:** four sides, two lanes, counterclockwise, right turns in and
+  out, no lights.
 - **The lap stays one loop** with its crossover, river bridges and street-level roundabout. The
   roundabout grows so a ramp piece can later stand on its island and a car can jump through the
   middle as a shortcut (human, 2026-12-28); the piece itself is a later change.
@@ -36,9 +43,12 @@ dont think the playground should be too realistic its almost a comical all area 
   terrain still 80 chunks.
 - **One of everything again:** garages of each kind the game builds, a car tunnel under downtown,
   a pedestrian underpass, and signals on wide, skewed and one-way approaches.
-- **Room for a train** through the southern suburbs: a strip for one closed loop of two tracks,
-  two station sites, a level crossing and a road bridge over it. The rail stub along the top goes.
-  Tracks and trains stay in `add-rail`, which can build its simple surface line here first.
+- **Room for a train:** a strip for one closed 7 km loop of two tracks, along the southern suburbs
+  and up the west side over the river to a raised downtown station. Two suburban station sites, a
+  level crossing and a road bridge over it. The rail stub along the top goes. Tracks and trains
+  stay in `add-rail`, which can build its simple surface line here first.
+- **Level ground.** Today the river stands above its banks west of about x -450, where nothing is
+  built; the waterfront needs it below them.
 - **Tests in two sets.** Generic behaviour runs on the playground in every CI run. Checks of the
   real maps' data keep loading the real maps, and run when packs, the importer or world
   generation change, on main nightly, and before a release.
@@ -47,7 +57,7 @@ dont think the playground should be too realistic its almost a comical all area 
 Map data and tests only: no new state. Every peer loads the same pack.
 
 ## Performance
-Streets grow from 50 to 58 km and the blocks fill up, so the pack loads slower and draws more. The
+Streets grow from 50 to 64 km and the blocks fill up, so the pack loads slower and draws more. The
 loop benchmark runs on the Deck before and after each map stage and has to stay in the budget
 (33.3 ms floor, 25 ms target); vegetation and building counts per chunk keep their caps.
 
