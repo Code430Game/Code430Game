@@ -1,0 +1,78 @@
+# Design: Street lights and real traffic signals
+
+## Placement of signal heads
+For each signalised node (`SignalController.is_signalised`) and each edge that carries traffic
+into it (the approach):
+
+1. The approach's travel direction `t` and its incoming lane count `n` (`lanes_forward` when the
+   edge ends at the node, else `lanes_backward`), lane width `w = lane width / lane count`, and
+   the lanes' centre offset (`RoadEdge` already has it).
+2. The **far side** is the opposite edge of the junction: the arm whose direction from the node is
+   closest to `t` (straight on). Its corner on the right of `t` is the pole's base: the far edge's
+   trim point plus half its width plus `CORNER_OUT_M`. A T-junction with no arm straight on uses the
+   far curb of the junction polygon along `t`.
+3. **Mast arm** when `n >= 2` or the road class is `secondary` or larger: the arm runs from the
+   pole across `t` (to the left) at `signal_arm_height_m` (5.6 m), to the centre of the leftmost
+   incoming lane plus half a head. One head hangs over each lane centre. Arm longer than
+   `signal_arm_max_m` (12 m): it stops there and the remaining lanes' heads go on a post on the
+   median or far left corner.
+4. **Post** otherwise: a head at `HEAD_HEIGHT_M` on the pole; a second post on the far left
+   when the far road is wider than `signal_far_left_min_m`.
+
+Heads face `-t` (toward drivers coming in). The positions are computed once per graph, then
+grouped by the chunk the pole stands in.
+
+## Lenses in one draw
+The head mesh carries a lens index in its vertex colour's red channel (0 housing, 1 red,
+2 amber, 3 green, 4 walk figure, 5 hand). The MultiMesh's instance custom data `x` holds the
+lit lens (1-5) and `y` a flash flag. `signal_head.gdshader` lights the vertices whose lens
+matches, in that lens's colour, with the existing `day_energy`/`night_energy`/`night`; other
+lenses draw as dark tinted glass. So one MultiMesh per chunk draws every head whatever its
+state, and a state change is a custom data write.
+
+The walk figure and hand come from a small 2-icon texture (drawn in code like the sign icon
+atlas, not a third-party image).
+
+## Street light placement
+Per edge of class `residential` or larger (from the road classes already in the graph):
+- Walk the right-hand curb line (the ribbon edge offset by `lamp_curb_back_m`) from `start =
+  junction trim + lamp_clear_junction_m` to `end - lamp_clear_junction_m`, every
+  `lamp_spacing_m`, with the first offset seeded by the edge id (deterministic).
+- Skip a spot within `lamp_clear_m` of a crossing, a driveway or garage entrance, a building
+  footprint, a tree, a bus stop or a tunnel span; on a bridge only at the bridge's piers spacing.
+- Four or more lanes: also the left curb, offset by half a spacing (staggered).
+- The arm points over the road; the luminaire sits at `lamp_height_m` (8 m).
+
+Lamps are grouped by chunk, like the signals.
+
+## Night look and cost
+- Luminaire: an emissive face in a shader registered with DayNight (like the signal heads).
+- Light pool: one additive quad per lamp on the ground under it, in the lamp chunk's MultiMesh
+  using the traffic headlight pool's shader, faded by `night`. Cheap on the Deck (overdraw of one
+  soft quad per lamp; capped by visibility range `lamp_pool_range_m`).
+- Real lights: a pool of `street_light_real` OmniLight3D (no shadows) moved to the nearest lit
+  lamps to the active camera twice a second. 0 on the Deck: the traffic headlights already use
+  the Deck's real-light budget.
+
+## Tone
+`lamps_out_share` and `lamps_flicker_share` live in each tone's definition. The choice per lamp
+is a hash of its position, so it is the same for every peer and every visit. A lamp that is out
+has no pool and no glow; a flickering one has a custom data flag the shader uses with a noise
+on time.
+
+## Streaming
+`map_pack.gd` builds the chunk's signal and lamp MultiMeshes in the chunk build (worker thread,
+as the other dressing) and attaches them with the chunk's near roles, with a visibility range of
+`street_props_far_m`, LOD1 past `street_props_lod0_m`. `SignalHeads` keeps the list of live head
+MultiMeshes and refreshes custom data only for chunks within `signal_refresh_m` of a player.
+This replaces the single city-wide MultiMesh, which could not use a visibility range (its range
+was measured to the middle of the city).
+
+## Testing
+- Unit: placement on a four-way of two-lane roads (heads over each lane, on the far side, facing
+  in), a T-junction, a one-way, an arm cap; lamp spacing, clearances, both sides on wide roads,
+  determinism; lens custom data per light state; tone shares.
+- Proving ground: counts of heads and lamps in the validation report.
+- Screenshots: a downtown junction by day and at 22:00 (deck and high), a residential street at
+  night, each tone.
+- Deck: benchmark by day and at night against main.
