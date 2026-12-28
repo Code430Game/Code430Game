@@ -190,14 +190,29 @@ def _obstacles(
     """(not-yard geometries, street-side geometries for frontage)."""
     out: list = []
     streets: list = []
+    ends: dict[str, int] = {}  # node -> streets meeting there
     for e in graph.edges.values():
-        if e.tunnel or e.bridge or len(e.polyline) < 2:
+        if e.road_class not in SERVICE_CLASSES:
+            for nid in (e.from_node, e.to_node):
+                ends[nid] = ends.get(nid, 0) + 1
+    for e in graph.edges.values():
+        if len(e.polyline) < 2:
             continue
         line = LineString([(p[0], p[2]) for p in e.polyline])
         margin = 0.0 if e.road_class in SERVICE_CLASSES else SIDEWALK_M
-        g = line.buffer(e.width_m / 2.0 + margin, cap_style="flat")
+        half = e.width_m / 2.0 + margin
+        g = line.buffer(half, cap_style="flat")
         out.append(g)
-        if e.road_class not in SERVICE_CLASSES:
+        if e.road_class in SERVICE_CLASSES:
+            continue
+        # Flat ends leave a wedge open where two pieces of a street meet at a bend, and a hedge
+        # grew across the road in it.
+        for nid, p in ((e.from_node, e.polyline[0]), (e.to_node, e.polyline[-1])):
+            if ends[nid] >= 2:
+                out.append(Point(p[0], p[2]).buffer(half))
+        # A house faces neither a deck nor a tunnel, but no yard runs under or over one: the
+        # ground there is cut away.
+        if not (e.tunnel or e.bridge):
             streets.append(g)
     for w in graph.pedestrian:
         if w.covered or len(w.polyline) < 2:

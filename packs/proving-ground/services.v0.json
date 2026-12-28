@@ -22,7 +22,7 @@
    "id": "w50001",
    "kind": "helipad",
    "name": "Police Pad",
-   "road_node": "n103048"
+   "road_node": "n103128"
   },
   {
    "address": "2 Station Avenue",
@@ -34,7 +34,7 @@
    "id": "w50002",
    "kind": "hospital",
    "name": "Double Cross General",
-   "road_node": "n103049"
+   "road_node": "n103129"
   },
   {
    "address": "on Hospital Drive",
@@ -46,7 +46,7 @@
    "id": "w50003",
    "kind": "ambulance",
    "name": "Ambulance Bay",
-   "road_node": "n103049"
+   "road_node": "n103129"
   },
   {
    "address": "3 Station Avenue",
@@ -58,7 +58,7 @@
    "id": "w50004",
    "kind": "fire_station",
    "name": "Double Cross Fire Hall",
-   "road_node": "n103050"
+   "road_node": "n103130"
   }
  ],
  "schema_version": 0,

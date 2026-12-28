@@ -1,20 +1,27 @@
 extends SceneTree
 ## Headless map survey, geometry pass (add-map-survey): writes one JSON line per hit.
 ## godot --headless --path game -s res://world/build/map_survey.gd -- <pack id> <out.jsonl> [x,z,radius]
+## The game's classes are loaded by path once the autoloads exist: naming one here compiles it
+## before Settings and ContentMode do, and the buildings then fail to build.
 
 
-func _init() -> void:
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var locator: Script = load("res://world/packs/pack_locator.gd")
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 2:
 		push_error("usage: -- <pack id> <out.jsonl> [x,z,radius]")
 		quit(2)
 		return
-	var dir := PackLocator.find_pack(args[0])
+	var dir: String = locator.find_pack(args[0])
 	if dir == "":
-		push_error("pack not found: %s (searched %s)" % [args[0], PackLocator.search_dirs()])
+		push_error("pack not found: %s (searched %s)" % [args[0], locator.search_dirs()])
 		quit(1)
 		return
-	var pack := MapPack.new()
+	var pack: RefCounted = load("res://world/packs/map_pack.gd").new()
 	var t0 := Time.get_ticks_msec()
 	if not pack.load(dir):
 		quit(1)
@@ -27,8 +34,8 @@ func _init() -> void:
 			quit(2)
 			return
 		near = Vector3(f[0], f[1], f[2])
-	var survey := GeometrySurvey.new(pack)
-	var hits := survey.run(near)
+	var survey: RefCounted = load("res://world/survey/geometry_survey.gd").new(pack)
+	var hits: Array = survey.run(near)
 	var out := FileAccess.open(args[1], FileAccess.WRITE)
 	if out == null:
 		push_error("can't write %s" % args[1])

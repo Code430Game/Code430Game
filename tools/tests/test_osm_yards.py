@@ -1,13 +1,14 @@
 """Yards: front lawns toward the street, backyards behind, paths, frontage, fences."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from osm_import.yards import build_yards
+from osm_import.yards import _obstacles, build_yards
 from tests.test_osm_houses import LANE, STREET, _build, _house, ll
 
 SCHEMA = Path(__file__).parents[2] / "docs" / "pack-format" / "yards.schema.v0.json"
@@ -125,3 +126,29 @@ def test_a_degenerate_outline_beside_a_house_does_not_break_the_yards():
     ]
     _, _, _, by = _yards(houses)
     assert "w1.0" in by
+
+
+def test_no_yard_in_the_wedge_at_a_bend_between_two_pieces_of_a_street():
+    """update-playground: two street pieces with flat ends left an open wedge outside the bend."""
+    houses = [_house(1, -5, 10, 5, 20, building="detached")]
+    result, _, graph = _build(houses, STREET)
+    e = next(iter(graph.edges.values()))
+    x, y, z = e.polyline[-1]
+    graph.edges["bend"] = replace(
+        e, id="bend", from_node=e.to_node, to_node="far", polyline=[(x, y, z), (x + 30, y, z + 60)]
+    )
+    obstacles, _ = _obstacles(result, {"w1.0"}, graph, None, None)
+    half = e.width_m / 2.0
+    # On the outside of the bend, just off the corner, inside the carriageway's half width.
+    assert unary_union(obstacles).contains(Point(x + half * 0.6, z - half * 0.6))
+
+
+def test_no_yard_over_a_tunnel():
+    """update-playground: the ground over a dug tunnel is cut away; a fence there hung inside it."""
+    result, _, graph = _build([_house(1, -5, 10, 5, 20, building="detached")], STREET)
+    e = next(iter(graph.edges.values()))
+    e.tunnel = True
+    obstacles, streets = _obstacles(result, {"w1.0"}, graph, None, None)
+    mid = LineString([(p[0], p[2]) for p in e.polyline]).interpolate(0.5, normalized=True)
+    assert unary_union(obstacles).contains(mid)
+    assert streets == []

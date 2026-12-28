@@ -720,7 +720,7 @@ func _setup_weather() -> void:
 	_setup_weather_strip()  # the maps were wired before the sky existed
 	# Outputs: the shared ground, terrain and facade materials take wetness and snow; the
 	# particle box follows the camera; traffic reads the speed table.
-	for m in [_pack.road_material, _pack.marking_material, _pack.sidewalk_material, _pack.terrain_material, _pack.building_material]:
+	for m in [_pack.road_material, _pack.marking_material, _pack.sidewalk_material, _pack.terrain_material, _pack.building_material, _pack.underpass_material]:
 		if m is ShaderMaterial:
 			_weather.surfaces.append(m)
 	var precip := Precipitation.new()

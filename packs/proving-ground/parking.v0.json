@@ -61,7 +61,7 @@
       -0.0001
      ],
      "facade": null,
-     "osm_id": 103053,
+     "osm_id": 103133,
      "ramp": [
       [
        -370.45,
@@ -140,7 +140,7 @@
       -0.0
      ],
      "facade": "w20010.0",
-     "osm_id": 103054,
+     "osm_id": 103134,
      "ramp": [
       [
        -257.32,
@@ -199,7 +199,7 @@
       1.0
      ],
      "facade": "w20011.0",
-     "osm_id": 103055,
+     "osm_id": 103135,
      "ramp": [
       [
        350.42,
@@ -227,7 +227,7 @@
   {
    "access": null,
    "aisles": [
-    "w1269.0"
+    "w1283.0"
    ],
    "capacity": 40,
    "entrances": [],
@@ -305,7 +305,7 @@
   {
    "access": null,
    "aisles": [
-    "w1273.0"
+    "w1287.0"
    ],
    "capacity": null,
    "entrances": [
@@ -474,51 +474,13 @@
    "capacity": null,
    "entrances": [],
    "fee": null,
-   "ground_y": 64.65,
+   "ground_y": 68.51,
    "id": "w40006.0",
    "kind": "surface",
    "name": null,
    "operator": null,
    "orientation": null,
    "osm_id": 40006,
-   "rings": [
-    [
-     [
-      -650.77,
-      -557.91
-     ],
-     [
-      -650.77,
-      -527.98
-     ],
-     [
-      -672.8,
-      -527.98
-     ],
-     [
-      -672.8,
-      -557.92
-     ]
-    ]
-   ],
-   "stall_dir": [
-    -0.0001,
-    1.0
-   ]
-  },
-  {
-   "access": null,
-   "aisles": [],
-   "capacity": null,
-   "entrances": [],
-   "fee": null,
-   "ground_y": 68.51,
-   "id": "w40007.0",
-   "kind": "surface",
-   "name": null,
-   "operator": null,
-   "orientation": null,
-   "osm_id": 40007,
    "rings": [
     [
      [
