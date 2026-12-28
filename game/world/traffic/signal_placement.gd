@@ -7,7 +7,8 @@ extends RefCounted
 ## leaving the node most nearly straight on; its right-hand corner (seen by the approaching
 ## driver) is the pole's base. Working in the approach's frame (along = travel `t`, across =
 ## right of travel `r`, origin at the approach's end beside the node), each incoming lane's
-## centre gives a head's across offset, and the pole's along offset is the heads' along offset.
+## centre gives a head's across offset, so a head hangs straight ahead of the drivers it is
+## for even where the far road's lanes sit to one side, and the pole's along offset is the heads' along offset.
 ## A wide approach (two or more incoming lanes, or a major road) hangs one head per lane from a
 ## mast arm reaching from the pole over the lanes; lanes past the arm's reach get a post on
 ## the far left. A small approach has a head on a post at the far right corner, and a second
@@ -15,6 +16,8 @@ extends RefCounted
 ## crossing near a signalised node, facing across it.
 
 const CORNER_OUT_M := 1.0  # the pole stands this far beyond the ribbon's edge
+const SHARED_OUT_M := 0.22  # a walk signal on a shared pole stands this far out in front of it
+const SAME_FACING_RAD := 0.6
 const CROSSED_DOT := 0.5  # an arm within ~60 degrees of square to a crossing is one it crosses
 const NO_WALK := -2  # a walk signal's phase when every phase releases traffic across it: a steady hand
 const MAST_CLASSES := ["motorway", "trunk", "primary", "secondary", "motorway_link", "trunk_link", "primary_link", "secondary_link"]
@@ -26,6 +29,9 @@ const DEFAULTS := {
 	"signal_no_far_arm_m": 4.0,
 	"walk_head_m": 2.7,
 	"walk_crossing_reach_m": 12.0,
+	"signal_mast_merge_m": 3.0,
+	"walk_on_mast_m": 5.0,
+	"walk_share_post_m": 3.5,
 }
 
 
@@ -54,6 +60,7 @@ class WalkHead:
 	var base: Vector3
 	var at: Vector3
 	var yaw: float
+	var own_pole: bool = true  # false when it hangs on a mast's pole or another walk signal's
 
 
 ## The masts for every signalised approach in `graph`.
@@ -66,12 +73,29 @@ static func masts(graph: RoadGraph, junctions: Dictionary, signals: SignalContro
 			continue
 		var node: RoadGraph.RoadNode = graph.nodes[nid]
 		var j: JunctionBuilder.Junction = junctions.get(nid)
+		var first := out.size()
 		for eid in graph.incident(nid):
 			var e: RoadGraph.RoadEdge = graph.edges[eid]
 			if not (e.to_node == nid or not e.oneway):
 				continue
-			out.append_array(approach_masts(graph, node, j, e, cfg))
+			for m in approach_masts(graph, node, j, e, cfg):
+				_add_mast(out, first, m, signals, float(cfg["signal_mast_merge_m"]))
 	return out
+
+
+## Adds `m` unless one of its node's masts (from index `first` of `out`) already stands within
+## `merge_m`, faces the same way and shows the same phase, as when a street reaches a junction
+## as two edges; then the one with more heads stays.
+static func _add_mast(out: Array[Mast], first: int, m: Mast, signals: SignalController, merge_m: float) -> void:
+	for i in range(first, out.size()):
+		var o := out[i]
+		if (Vector2(o.base.x - m.base.x, o.base.z - m.base.z).length() <= merge_m
+				and absf(angle_difference(o.yaw, m.yaw)) < SAME_FACING_RAD
+				and signals.phase_of(o.node_id, o.edge_id) == signals.phase_of(m.node_id, m.edge_id)):
+			if m.heads.size() > o.heads.size():
+				out[i] = m
+			return
+	out.append(m)
 
 
 ## The masts signalling approach `e` into `node`.
@@ -265,3 +289,39 @@ static func walk_heads(graph: RoadGraph, junctions: Dictionary, signals: SignalC
 			h.yaw = atan2(dir.x, dir.z)  # its front (+Z) faces across, toward the far end
 			out.append(h)
 	return out
+
+
+## Hangs walk signals on a pole that already stands close by, as real corners do: a mast's within
+## `walk_on_mast_m`, else another walk signal's post within `walk_share_post_m`.
+static func share_poles(walks: Array[WalkHead], masts: Array[Mast], config: Dictionary = {}) -> void:
+	var cfg := DEFAULTS.duplicate()
+	cfg.merge(config, true)
+	var poles := {}  # node id -> PackedVector3Array of mast bases
+	for m in masts:
+		if not poles.has(m.node_id):
+			poles[m.node_id] = PackedVector3Array()
+		poles[m.node_id].append(m.base)
+	var posts := {}  # node id -> PackedVector3Array of walk posts standing on their own
+	for w in walks:
+		var pole: Variant = _nearest_within(poles.get(w.node_id, PackedVector3Array()), w.base, float(cfg["walk_on_mast_m"]))
+		if pole == null:
+			pole = _nearest_within(posts.get(w.node_id, PackedVector3Array()), w.base, float(cfg["walk_share_post_m"]))
+		if pole == null:
+			if not posts.has(w.node_id):
+				posts[w.node_id] = PackedVector3Array()
+			posts[w.node_id].append(w.base)
+			continue
+		w.own_pole = false
+		w.at = Vector3(pole.x, w.at.y, pole.z) + Basis(Vector3.UP, w.yaw) * Vector3.BACK * SHARED_OUT_M
+		w.base = pole
+
+
+static func _nearest_within(points: PackedVector3Array, at: Vector3, reach: float) -> Variant:
+	var best: Variant = null
+	var best_d := reach
+	for p in points:
+		var d := Vector2(p.x - at.x, p.z - at.z).length()
+		if d <= best_d:
+			best_d = d
+			best = p
+	return best

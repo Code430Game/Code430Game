@@ -13,6 +13,7 @@
 - [x] 2.5 Second pass: softer on the deck (`street_light_glow` 0.5, `street_light_pool` 0.6); pools projected onto whatever is under the lamp (sidewalk, slope); flickering lamps get no real light; a preset change resizes the real lights; tests
 - [x] 2.6 Lamp clearances use a grid of crossings and bus stops: Ottawa load 19.4 s to 0.2 s (M1), same 7593 lamps; test
 - [x] 2.4 Tone shares (`lamps_out_share`, `lamps_flicker_share`) in each tone's definition; tests that clean has none out and the choice is the same on every peer
+- [x] 2.7 Deck report: a game started in dystopia had bare arms (swapping a multimesh's mesh in the frame it was filled lost the heads' places); each style now gets new multimeshes. Masts on the same spot facing the same way become one, and walk signals hang on a pole close by; tests and in-game renders in both styles
 
 ## 3. Checks
 - [x] 3.1 Proving ground check: lamps and heads are placed (`test_proving_ground_has_street_lights_and_signal_heads`; runtime placement, so no pack or report change)

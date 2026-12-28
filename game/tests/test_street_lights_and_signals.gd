@@ -268,6 +268,45 @@ func test_a_skewed_crossing_keeps_the_hand_when_every_phase_crosses_it() -> void
 			assert_int(sig.phase_of("c", eid)).is_not_equal(w.phase)
 
 
+func test_masts_on_the_same_spot_facing_the_same_way_become_one() -> void:
+	var sig := _signals(_cross(2, "secondary", 14.0))
+	var made := func(edge: String, x: float, yaw: float, heads: int) -> SignalPlacement.Mast:
+		var m := SignalPlacement.Mast.new()
+		m.node_id = "c"
+		m.edge_id = edge
+		m.base = Vector3(x, 0, 0)
+		m.yaw = yaw
+		m.heads.resize(heads)
+		return m
+	var out: Array[SignalPlacement.Mast] = []
+	SignalPlacement._add_mast(out, 0, made.call("w.0", 0.0, 0.0, 1), sig, 3.0)
+	SignalPlacement._add_mast(out, 0, made.call("w.0", 1.0, 0.2, 2), sig, 3.0)
+	assert_int(out.size()).is_equal(1)
+	assert_int(out[0].heads.size()).is_equal(2)
+	SignalPlacement._add_mast(out, 0, made.call("w.0", 1.0, PI, 2), sig, 3.0)  # faces other drivers
+	SignalPlacement._add_mast(out, 0, made.call("n.0", 1.0, 0.2, 2), sig, 3.0)  # another light
+	SignalPlacement._add_mast(out, 0, made.call("w.0", 9.0, 0.2, 2), sig, 3.0)  # another corner
+	assert_int(out.size()).is_equal(4)
+
+
+func test_walk_signals_share_a_pole_standing_close_by() -> void:
+	var walks: Array[SignalPlacement.WalkHead] = []
+	for x: float in [3.0, 20.0, 21.0, 40.0]:
+		var w := SignalPlacement.WalkHead.new()
+		w.node_id = "c"
+		w.base = Vector3(x, 0, 0)
+		w.at = Vector3(x, 2.7, 0)
+		walks.append(w)
+	var mast := SignalPlacement.Mast.new()
+	mast.node_id = "c"
+	var masts: Array[SignalPlacement.Mast] = [mast]
+	SignalPlacement.share_poles(walks, masts)
+	assert_array(walks.map(func(w: SignalPlacement.WalkHead) -> bool: return w.own_pole)).is_equal([false, true, false, true])
+	assert_vector(walks[0].base).is_equal(mast.base)
+	assert_vector(walks[2].base).is_equal(walks[1].base)
+	assert_float(walks[2].at.y).is_equal_approx(2.7, 0.001)
+
+
 func test_poles_stand_beyond_every_incoming_lane() -> void:
 	# Three one-way lanes on 10.5 m into a narrow far road: the arm's pole must still clear the
 	# rightmost lane, and every head hangs over the arm.
@@ -306,8 +345,14 @@ func test_the_tone_style_swaps_the_head_meshes_keeping_their_state() -> void:
 	sig.time = 5.0
 	heads._refresh(true)
 	var before := heads.head_custom(0, 0)
+	var filled := heads._chunks[0].heads[0]
 	assert_str(heads.style()).is_equal(SignalHeads.STYLE_ROUND)
 	heads.set_style(SignalHeads.STYLE_SQUARE)
+	# A new multimesh, filled after its mesh is set: swapping the mesh of one filled in the same
+	# frame lost every head's place, so a game started in dystopia had bare arms.
+	assert_object(heads._chunks[0].heads[0]).is_not_same(filled)
+	assert_object(heads._chunks[0].head_nodes[0].multimesh).is_same(heads._chunks[0].heads[0])
+	assert_int(heads._chunks[0].heads[0].instance_count).is_equal(heads._chunks[0].head_at.size())
 	assert_str(heads.style()).is_equal(SignalHeads.STYLE_SQUARE)
 	assert_object(heads._chunks[0].heads[0].mesh).is_same(SignalHeads.head_mesh(SignalHeads.STYLE_SQUARE))
 	assert_object(heads._chunks[0].heads[1].mesh).is_same(SignalHeads.head_far_mesh(SignalHeads.STYLE_SQUARE))

@@ -45,6 +45,10 @@ class Chunk:
 	var centre: Vector3
 	var heads: Array[MultiMesh] = []  # near and far: the same instances
 	var walks: Array[MultiMesh] = []
+	var head_nodes: Array[MultiMeshInstance3D] = []  # what draws `heads`, in the same order
+	var walk_nodes: Array[MultiMeshInstance3D] = []
+	var head_at: Array[Transform3D] = []
+	var walk_at: Array[Transform3D] = []
 	var head_src: Array = []  # [node id, edge id] per head instance
 	var walk_src: Array = []  # [node id, phase] per walk instance
 	var head_data: PackedColorArray = PackedColorArray()  # what was last written (a headless server keeps none)
@@ -78,6 +82,7 @@ func setup(graph: RoadGraph, junctions: Dictionary, signals: Signals, config: Di
 	_head_count = 0
 	var masts := SignalPlacement.masts(graph, junctions, signals, config)
 	var walks := SignalPlacement.walk_heads(graph, junctions, signals, config)
+	SignalPlacement.share_poles(walks, masts, config)
 	var approaches := {}
 	for m in masts:
 		approaches["%s|%s" % [m.node_id, m.edge_id]] = true
@@ -123,32 +128,49 @@ func _build_chunks(masts: Array[SignalPlacement.Mast], walks: Array[SignalPlacem
 				chunk.head_src.append([m.node_id, m.edge_id])
 		var walk_t: Array[Transform3D] = []
 		for w: SignalPlacement.WalkHead in groups[k]["walks"]:
-			poles.append(Transform3D(Basis().scaled(Vector3(1.0, w.at.y - w.base.y + 0.3, 1.0)), w.base))
+			if w.own_pole:
+				poles.append(Transform3D(Basis().scaled(Vector3(1.0, w.at.y - w.base.y + 0.3, 1.0)), w.base))
 			walk_t.append(Transform3D(Basis(Vector3.UP, w.yaw), w.at))
 			chunk.walk_src.append([w.node_id, w.phase])
 		_add(_multimesh(pole_mesh(), poles, false), 0.0, far)
 		if not arms.is_empty():
 			_add(_multimesh(arm_mesh(), arms, false), 0.0, far)
+		chunk.head_at = heads
+		chunk.walk_at = walk_t
 		if not heads.is_empty():
-			chunk.heads.append(_add(_multimesh(head_mesh(_style), heads, true), 0.0, lod0))
-			chunk.heads.append(_add(_multimesh(head_far_mesh(_style), heads, true), lod0, far))
+			chunk.head_nodes = [_add(null, 0.0, lod0), _add(null, lod0, far)]
 		if not walk_t.is_empty():
-			chunk.walks.append(_add(_multimesh(walk_mesh(_style), walk_t, true), 0.0, lod0))
-			chunk.walks.append(_add(_multimesh(walk_far_mesh(_style), walk_t, true), lod0, far))
+			chunk.walk_nodes = [_add(null, 0.0, lod0), _add(null, lod0, far)]
+		_draw_style(chunk)
 		_chunks.append(chunk)
 
 
 ## Switches every head and walk signal to `style` (STYLE_ROUND or STYLE_SQUARE; anything else
 ## is round), keeping what each shows. The tone picks it (`world.signal_style`).
 func set_style(style: String) -> void:
-	_style = STYLE_SQUARE if style == STYLE_SQUARE else STYLE_ROUND
+	var wanted := STYLE_SQUARE if style == STYLE_SQUARE else STYLE_ROUND
+	if wanted == _style:
+		return
+	_style = wanted
 	for c in _chunks:
-		if c.heads.size() == 2:
-			c.heads[0].mesh = head_mesh(_style)
-			c.heads[1].mesh = head_far_mesh(_style)
-		if c.walks.size() == 2:
-			c.walks[0].mesh = walk_mesh(_style)
-			c.walks[1].mesh = walk_far_mesh(_style)
+		_draw_style(c)
+	_refresh(true)
+
+
+## Gives the chunk's heads and walk signals new multimeshes in the current style. Swapping the
+## mesh of a multimesh in the frame it was filled zeroes its transforms on the GPU (every head
+## vanished when a game started in the square style), so a style never reuses one.
+func _draw_style(c: Chunk) -> void:
+	c.heads.clear()
+	c.walks.clear()
+	if not c.head_nodes.is_empty():
+		c.heads = [_multimesh(head_mesh(_style), c.head_at, true), _multimesh(head_far_mesh(_style), c.head_at, true)]
+	if not c.walk_nodes.is_empty():
+		c.walks = [_multimesh(walk_mesh(_style), c.walk_at, true), _multimesh(walk_far_mesh(_style), c.walk_at, true)]
+	for i in range(c.head_nodes.size()):
+		c.head_nodes[i].multimesh = c.heads[i]
+	for i in range(c.walk_nodes.size()):
+		c.walk_nodes[i].multimesh = c.walks[i]
 
 
 ## The heads' style now.
@@ -161,14 +183,14 @@ static func _chunk_of(p: Vector3) -> Vector2i:
 
 
 ## Adds a MultiMesh drawn from `begin_m` to `end_m` from the camera; returns the MultiMesh.
-func _add(mm: MultiMesh, begin_m: float, end_m: float) -> MultiMesh:
+func _add(mm: MultiMesh, begin_m: float, end_m: float) -> MultiMeshInstance3D:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.visibility_range_begin = begin_m
 	mmi.visibility_range_end = end_m
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if begin_m == 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
-	return mm
+	return mmi
 
 
 static func _multimesh(mesh: Mesh, transforms: Array[Transform3D], custom: bool) -> MultiMesh:
