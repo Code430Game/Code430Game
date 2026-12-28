@@ -1,0 +1,19 @@
+## 1. The map (one PR; the human wants it built in one go)
+- [ ] 1.1 Level ground, map 200 m deeper, river below its banks everywhere
+- [ ] 1.2 Streets from `roads.json`; the lap with its S-turn and wider roundabout; import clean
+- [ ] 1.3 Trumpet, cloverleaf, city diamond; grades and clearances checked after import
+- [ ] 1.4 The Cross Park ring, South Parade, the waterfront, Terrace Avenue and the west blocks
+- [ ] 1.5 Rail strip, station sites, Railway Crescent; the old rail stub out
+- [ ] 1.6 The car tunnel, the pedestrian underpass, one of each garage kind
+- [ ] 1.7 Signals on wide, one-way, skewed and narrowing approaches
+- [ ] 1.8 Buildings and trees from the frontage list; built frontage per area measured before and after
+- [ ] 1.9 Tests: every road reaches every other; no dead ends but parking and turning circles; every interchange leaves and joins both carriageways; the ring's direction; the lap closed, crossing itself once, over the river, through the roundabout; the rail and jump strips clear; block size and built frontage per area; the feature checklist
+- [ ] 1.10 Autodrive the lap, every ramp and the outer circuit on the Mac with no falls or bumps; screenshots of each area
+- [ ] 1.11 Deck loop benchmark against main; trim Loom and Wharf Avenue first if it is slower than the budget
+- [ ] 1.12 **Stop: the human drives it on the Deck**
+
+## 2. Tests (second PR)
+- [ ] 2.1 List the suites that load a real map as moving, staying or splitting, with the reason
+- [ ] 2.2 `# ci: real map`, `run-game-tests.py --maps`, and when `ci-local.sh` and GitHub ask for it; nightly and release runs always do
+- [ ] 2.3 Move the generic suites with their assertions unchanged; record CI time before and after
+- [ ] 2.4 CONTRIBUTING.md: which map a new test should use
