@@ -46,12 +46,12 @@ Both are simple shapes, so they are built in code like the vehicles and building
 - **Tone.** The share of lamps that are out, and of those left that flicker, comes from the
   tone's definition (`lamps_out_share`, `lamps_flicker_share`): none in clean, a few in gritty,
   many in dystopia. No tone `if`s in the builders.
-- **Drawing.** Masts, heads, walk heads and lamps are MultiMeshes per 256 m chunk, built with the
-  chunk and freed with it, each with a LOD1 mesh (no lenses or backplate, a box luminaire) and a
+- **Drawing.** Masts, heads, walk heads and lamps are MultiMeshes per 256 m chunk (placed once
+  at load, culled by visibility range; see design.md), each with a LOD1 mesh (no lenses or backplate, a box luminaire) and a
   visibility range. Signal state is written to instance custom data, refreshed a few times a
   second for chunks within `signal_refresh_m` of a player only. Stop signs stay as they are.
-- **Presets.** Same geometry in `deck` and `high`; `deck` has no real lamp lights and a shorter
-  LOD0 range (`street_props_lod0_m`).
+- **Presets.** Same geometry and ranges in `deck` and `high`; `deck` has no real lamp lights
+  (`street_light_real`: 0 on the Deck, 8 on high).
 - **Authority (co-op).** Static dressing built from the road graph, the same on every peer.
   The lights show each peer's own `SignalController`, which already runs from the shared clock;
   nothing new is replicated.

@@ -127,6 +127,25 @@
           "description": "The HUD accent: the chosen segment of the weapon wheel and the idle tile's flash."
         }
       }
+    },
+    "world": {
+      "type": "object",
+      "description": "How the world looks in this tone (add-street-lights-and-signals). Optional; missing values are 0.",
+      "additionalProperties": false,
+      "properties": {
+        "lamps_out_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of street lights that are out."
+        },
+        "lamps_flicker_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of the lit street lights that flicker."
+        }
+      }
     }
   }
 }

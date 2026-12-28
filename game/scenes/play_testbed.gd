@@ -39,6 +39,8 @@ const HORN_STARTLE_M := 25.0  # pedestrians this close turn to look when the hor
 @onready var _report_form: ReportForm = $ReportForm
 var _report_from_pause: bool = false  # where the report form returns to
 var _billboards: Billboards = null
+var _street_lights: StreetLights = null
+var _obstacles: Billboards.Obstacles = null  # built once, shared by the billboards and the street lights
 var _shop_signs: ShopSigns = null
 const SESSION_SEED := 430  # until sessions carry their own seed
 var _map_renderer: MapRenderer
@@ -424,6 +426,7 @@ func _load_and_start(dir: String) -> void:
 	_setup_combat()
 	_setup_net()
 	_setup_billboards()
+	_setup_street_lights()
 	_setup_shop_signs()
 	ContentMode.mode_changed.connect(func(_id: String) -> void:
 		_refresh_session_status()
@@ -1579,12 +1582,37 @@ func _setup_billboards() -> void:
 	_billboards.name = "Billboards"
 	_billboards.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_world.add_child(_billboards)
-	_billboards.setup(_pack.graph.edges.values(), ads, SESSION_SEED, Billboards.obstacles_from_pack(_pack))
+	_billboards.setup(_pack.graph.edges.values(), ads, SESSION_SEED, _world_obstacles())
 	var first: Vector3 = _billboards.sites[0]["transform"].origin if _billboards.count() > 0 else Vector3.ZERO
 	print("billboards: %d boards from %d ads, tone %s, first at (%.0f, %.1f, %.0f)" % [_billboards.count(), ads.size(), ContentMode.current, first.x, first.y, first.z])
 	var warning := _tone_warning()
 	if warning != "":
 		print("content: " + warning)
+
+
+## What props on the street keep clear of (roads, crossings, buildings, water, trees), built once.
+func _world_obstacles() -> Billboards.Obstacles:
+	if _obstacles == null:
+		_obstacles = Billboards.obstacles_from_pack(_pack)
+	return _obstacles
+
+
+## Street lights along the lit roads (add-street-lights-and-signals): glowing after dusk, real
+## lights on the nearest per the preset, and lamps out or flickering by the tone.
+func _setup_street_lights() -> void:
+	var t0 := Time.get_ticks_msec()
+	_street_lights = StreetLights.new()
+	_street_lights.name = "StreetLights"
+	_street_lights.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_world.add_child(_street_lights)
+	var preset: Dictionary = Settings.presets.get(Settings.current_preset_name, {})
+	_street_lights.setup(_pack.graph, _pack.junctions, _world_obstacles(), int(preset.get("street_light_real", 0)), ContentMode.mode().get("world", {}))
+	if _day_night != null:
+		_day_night.register_shader(StreetLights.lamp_material())
+		_day_night.register_shader(StreetLights.pool_material())
+	ContentMode.mode_changed.connect(func(_id: String) -> void:
+		_street_lights.apply_tone(ContentMode.mode().get("world", {})))
+	print("street lights: %d lamps in %d chunks in %d ms" % [_street_lights.lamps.size(), _street_lights.chunk_count(), Time.get_ticks_msec() - t0])
 
 
 ## Shop signs on the map's storefront bays (add-shop-signs), branded from the registry's
@@ -1849,7 +1877,7 @@ func _setup_traffic() -> void:
 	if _traffic_cap >= 0:
 		_traffic.max_agents = _traffic_cap
 	_traffic.enabled = _traffic_cap != 0
-	print("traffic: %d lane paths, %d signal heads, %d stop signs in %d ms, cap %d" % [lane_graph.paths.size(), _traffic.heads.count() if _traffic.heads != null else 0, _traffic.heads.sign_count() if _traffic.heads != null else 0, Time.get_ticks_msec() - t0, _traffic.max_agents])
+	print("traffic: %d lane paths, %d signalised approaches (%d heads, %d walk signals), %d stop signs in %d ms, cap %d" % [lane_graph.paths.size(), _traffic.heads.count() if _traffic.heads != null else 0, _traffic.heads.head_count() if _traffic.heads != null else 0, _traffic.heads.walk_count() if _traffic.heads != null else 0, _traffic.heads.sign_count() if _traffic.heads != null else 0, Time.get_ticks_msec() - t0, _traffic.max_agents])
 
 
 func _setup_maps() -> void:

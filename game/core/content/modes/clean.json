@@ -6,5 +6,6 @@
  "flags": {"violence": false, "lethal_weapons": false, "drug_use": false, "sex_work_services": false},
  "variant_key": "clean",
  "outcomes": {"ambulance": "revive", "officer": "tag_out", "aircraft": "bounce", "vehicle": "conk_out", "gang": "tag_out", "pursuit": "stop_short"},
- "hud": {"accent": "#ff4fa3"}
+ "hud": {"accent": "#ff4fa3"},
+ "world": {"lamps_out_share": 0.0, "lamps_flicker_share": 0.0}
 }

@@ -1,0 +1,236 @@
+extends GdUnitTestSuite
+## add-street-lights-and-signals: signal masts on the far side with a head per incoming lane,
+## walk signals, and street lights along the curbs.
+
+const Signals := preload("res://world/traffic/signal_controller.gd")
+
+
+## A cross of four arms 150 m long meeting at the origin, each two-way with `lanes` lanes each
+## way, of `road_class`. Arms: w (from the west), e, n, s. A signalised centre when `signals`.
+func _cross(lanes: int, road_class: String, width: float, signals: bool = true, crossings: Array = []) -> RoadGraph:
+	var nodes := {"c": {"id": "c", "position": [0, 0, 0], "ground_y": 0, "junction_type": "junction", "control": "signals" if signals else "none"}}
+	var edges := []
+	var ends := {"w": [-150, 0], "e": [150, 0], "n": [0, -150], "s": [0, 150]}
+	for k: String in ends:
+		var p: Array = ends[k]
+		nodes[k] = {"id": k, "position": [p[0], 0, p[1]], "ground_y": 0, "junction_type": "end", "control": "none"}
+		edges.append({
+			"id": "%s.0" % k, "from": k, "to": "c", "polyline": [[p[0], 0, p[1]], [0, 0, 0]], "class": road_class,
+			"lanes_forward": lanes, "lanes_backward": lanes, "oneway": false, "speed_kph": 50, "width_m": width,
+			"layer": 0, "bridge": false, "tunnel": false, "name": k, "osm_way_id": 1, "defaulted_fields": [], "access": null, "length_m": 150.0,
+		})
+	return RoadGraph.from_dict({"meta": {}, "nodes": nodes.values(), "edges": edges, "pedestrian_ways": crossings})
+
+
+func _signals(graph: RoadGraph) -> Signals:
+	var s := Signals.new()
+	s.setup(graph, {})
+	return s
+
+
+func _masts_for(masts: Array[SignalPlacement.Mast], edge_id: String) -> Array:
+	var out := []
+	for m in masts:
+		if m.edge_id == edge_id:
+			out.append(m)
+	return out
+
+
+func test_a_wide_approach_has_a_mast_arm_over_its_lanes_on_the_far_side() -> void:
+	var g := _cross(2, "secondary", 14.0)
+	var j := JunctionBuilder.build_all(g)
+	var masts := SignalPlacement.masts(g, j, _signals(g))
+	var from_west := _masts_for(masts, "w.0")
+	assert_int(from_west.size()).is_equal(1)
+	var m: SignalPlacement.Mast = from_west[0]
+	# Traffic from the west drives east (+x); its right is south (+z).
+	assert_float(m.base.x).override_failure_message("the pole is not past the junction").is_greater(5.0)
+	assert_float(m.base.z).override_failure_message("the pole is not on the right-hand corner").is_greater(7.0)
+	assert_float(m.arm_m).is_greater(3.0)
+	assert_int(m.heads.size()).is_equal(2)  # one per incoming lane
+	for h in m.heads:
+		assert_float(h.x).is_equal_approx(m.base.x, 0.01)
+		assert_float(h.z).override_failure_message("a head is not over an incoming lane").is_between(0.0, 7.0)
+		assert_float(h.y).is_greater(4.5)
+	assert_float(absf(m.heads[0].z - m.heads[1].z)).is_greater(2.5)  # over two different lanes
+	# The heads' fronts (+Z) face the drivers coming in from the west (-x).
+	var front := Basis(Vector3.UP, m.yaw) * Vector3.BACK
+	assert_float(front.x).is_less(-0.99)
+
+
+func test_a_small_approach_has_a_head_on_a_post() -> void:
+	var g := _cross(1, "residential", 7.0)
+	var masts := SignalPlacement.masts(g, JunctionBuilder.build_all(g), _signals(g))
+	var from_north := _masts_for(masts, "n.0")
+	assert_int(from_north.size()).is_equal(1)
+	var m: SignalPlacement.Mast = from_north[0]
+	assert_float(m.arm_m).is_equal(0.0)
+	assert_int(m.heads.size()).is_equal(1)
+	# From the north traffic drives south (+z), its right is west (-x): the far right corner.
+	assert_float(m.base.z).is_greater(3.0)
+	assert_float(m.base.x).is_less(-3.0)
+
+
+func test_a_wide_small_road_also_gets_a_far_left_post() -> void:
+	var g := _cross(1, "residential", 11.0)
+	var masts := SignalPlacement.masts(g, JunctionBuilder.build_all(g), _signals(g))
+	assert_int(_masts_for(masts, "e.0").size()).is_equal(2)
+
+
+func test_lanes_beyond_the_arms_reach_get_a_far_left_post() -> void:
+	var g := _cross(4, "primary", 28.0)
+	var masts := SignalPlacement.masts(g, JunctionBuilder.build_all(g), _signals(g), {"signal_arm_max_m": 8.0})
+	var from_west := _masts_for(masts, "w.0")
+	assert_int(from_west.size()).is_equal(2)
+	var heads := 0
+	for m: SignalPlacement.Mast in from_west:
+		heads += m.heads.size()
+		assert_float(m.arm_m).is_less_equal(8.0)
+	assert_int(heads).is_greater_equal(3)
+
+
+func test_incoming_lanes_sit_right_of_the_centreline() -> void:
+	var g := _cross(2, "secondary", 14.0)
+	var e: RoadGraph.RoadEdge = g.edges["w.0"]
+	var offs := SignalPlacement.incoming_lane_offsets(e, "c")
+	assert_int(offs.size()).is_equal(2)
+	assert_float(offs[0]).is_equal_approx(1.75, 0.01)
+	assert_float(offs[1]).is_equal_approx(5.25, 0.01)
+
+
+func test_heads_show_their_approachs_light_as_the_lit_lens() -> void:
+	var g := _cross(2, "secondary", 14.0)
+	var sig := _signals(g)
+	var heads: SignalHeads = auto_free(SignalHeads.new())
+	add_child(heads)
+	heads.setup(g, JunctionBuilder.build_all(g), sig)
+	assert_int(heads.count()).is_equal(4)
+	assert_int(heads.head_count()).is_equal(8)
+	assert_int(heads.chunk_count()).is_greater(0)
+	for t: float in [0.0, 5.0, 15.5, 20.0, 30.0]:
+		sig.time = t
+		heads._refresh(true)
+		for c in range(heads.chunk_count()):
+			var state: Array = heads.chunk_state(c)
+			for i in range(state[0].size()):
+				var src := heads.head_source(c, i)
+				var want: int = SignalHeads.LIGHT_LENS[sig.light(src[0], src[1])]
+				assert_int(roundi(heads.head_custom(c, i).r * 10.0)).is_equal(want)
+
+
+func test_walk_signals_follow_the_parallel_traffic() -> void:
+	assert_array(SignalHeads.walk_lens(Signals.Light.GREEN)).is_equal([SignalHeads.LENS_WALK, false])
+	assert_array(SignalHeads.walk_lens(Signals.Light.AMBER)).is_equal([SignalHeads.LENS_HAND, true])
+	assert_array(SignalHeads.walk_lens(Signals.Light.RED)).is_equal([SignalHeads.LENS_HAND, false])
+	# A crossing over the west arm runs north-south: parallel to the n and s arms.
+	var crossing := {"id": "x1", "polyline": [[-12, 0, -6], [-12, 0, 6]], "class": "footway", "kind": "crossing", "width_m": 3.0}
+	var g := _cross(1, "residential", 9.0, true, [crossing])
+	var sig := _signals(g)
+	var walks := SignalPlacement.walk_heads(g, JunctionBuilder.build_all(g), sig)
+	assert_int(walks.size()).is_equal(2)
+	for w in walks:
+		assert_int(w.phase).is_equal(sig.phase_of("c", "n.0"))
+		assert_float(w.at.y).is_greater(2.0)
+
+
+func test_no_heads_where_the_junction_is_not_signalised() -> void:
+	var g := _cross(1, "residential", 7.0, false)
+	assert_int(SignalPlacement.masts(g, JunctionBuilder.build_all(g), _signals(g)).size()).is_equal(0)
+
+
+# --- Street lights -------------------------------------------------------------------------
+
+
+func _cfg() -> Dictionary:
+	return StreetLights.load_config()
+
+
+func test_lamps_stand_along_the_right_curb_every_spacing_clear_of_the_junction() -> void:
+	var g := _cross(1, "residential", 8.0, false)
+	var lamps := StreetLights.place(g, JunctionBuilder.build_all(g), null, _cfg())
+	var on_w := []
+	for l in lamps:
+		if l.base.x < -1.0 and absf(l.base.z) < 10.0:
+			on_w.append(l)
+	# 150 m less the junction clearance at the centre: four or five lamps at 30 m.
+	assert_int(on_w.size()).is_between(3, 5)
+	for l: StreetLights.Lamp in on_w:
+		# The w arm runs east (from w to c): its right is +z, at half the width plus the curb back.
+		assert_float(l.base.z).is_equal_approx(4.0 + float(_cfg()["lamp_curb_back_m"]), 0.01)
+		assert_float(l.base.x).is_less(-6.0)  # clear of the junction mouth
+		var toward := Basis(Vector3.UP, l.yaw) * Vector3.BACK
+		assert_float(toward.z).is_less(-0.99)  # the arm reaches over the road
+	on_w.sort_custom(func(a: StreetLights.Lamp, b: StreetLights.Lamp) -> bool: return a.base.x < b.base.x)
+	for i in range(on_w.size() - 1):
+		assert_float(on_w[i + 1].base.x - on_w[i].base.x).is_equal_approx(30.0, 0.01)
+
+
+func test_wide_roads_have_lamps_on_both_sides_staggered() -> void:
+	var g := _cross(2, "primary", 16.0, false)
+	var lamps := StreetLights.place(g, JunctionBuilder.build_all(g), null, _cfg())
+	var north := 0
+	var south := 0
+	for l in lamps:
+		if l.base.x < -10.0 and absf(l.base.z) < 12.0:
+			if l.base.z > 0.0:
+				south += 1
+			else:
+				north += 1
+	assert_int(north).is_greater(2)
+	assert_int(south).is_greater(2)
+
+
+func test_no_lamp_on_a_crossing_and_placement_is_deterministic() -> void:
+	var crossing := {"id": "x1", "polyline": [[-60, 0, -8], [-60, 0, 8]], "class": "footway", "kind": "crossing", "width_m": 3.0}
+	var g := _cross(1, "residential", 8.0, false, [crossing])
+	var a := StreetLights.place(g, JunctionBuilder.build_all(g), null, _cfg())
+	var b := StreetLights.place(g, JunctionBuilder.build_all(g), null, _cfg())
+	assert_int(a.size()).is_equal(b.size())
+	for i in range(a.size()):
+		assert_bool(a[i].base.is_equal_approx(b[i].base)).is_true()
+		assert_float(Vector2(a[i].base.x, a[i].base.z).distance_to(Vector2(-60.0, a[i].base.z))).override_failure_message("a lamp stands on the crossing").is_greater_equal(float(_cfg()["lamp_clear_crossing_m"]) - 0.01 if absf(a[i].base.z) < 9.0 else 0.0)
+
+
+func test_service_roads_and_tunnels_have_no_lamps() -> void:
+	var g := _cross(1, "service", 6.0, false)
+	assert_int(StreetLights.place(g, JunctionBuilder.build_all(g), null, _cfg()).size()).is_equal(0)
+
+
+func test_the_tone_sets_which_lamps_are_out_the_same_every_time() -> void:
+	var g := _cross(2, "primary", 16.0, false)
+	var lights: StreetLights = auto_free(StreetLights.new())
+	add_child(lights)
+	lights.setup(g, JunctionBuilder.build_all(g), null, 0, {"lamps_out_share": 0.0, "lamps_flicker_share": 0.0})
+	for l in lights.lamps:
+		assert_bool(l.lamp_out or l.flicker).is_false()
+	lights.apply_tone({"lamps_out_share": 0.5, "lamps_flicker_share": 0.0})
+	var out_a := []
+	for l in lights.lamps:
+		out_a.append(l.lamp_out)
+	assert_int(out_a.count(true)).is_greater(0)
+	assert_int(out_a.count(false)).is_greater(0)
+	lights.apply_tone({"lamps_out_share": 0.5, "lamps_flicker_share": 0.0})
+	for i in range(lights.lamps.size()):
+		assert_bool(lights.lamps[i].lamp_out).is_equal(out_a[i])
+	for id: String in ["clean", "gritty", "dystopia"]:
+		var mode: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/content/modes/%s.json" % id))
+		var w: Dictionary = mode.get("world", {})
+		if id == "clean":
+			assert_float(float(w.get("lamps_out_share", 0.0))).is_equal(0.0)
+		else:
+			assert_float(float(w.get("lamps_out_share", 0.0))).is_greater(0.0)
+
+
+func test_real_lights_go_on_the_nearest_lamps_only_at_night() -> void:
+	var g := _cross(1, "residential", 8.0, false)
+	var lights: StreetLights = auto_free(StreetLights.new())
+	add_child(lights)
+	lights.setup(g, JunctionBuilder.build_all(g), null, 2)
+	lights.anchors = PackedVector3Array([Vector3(-40, 0, 0)])
+	StreetLights.lamp_material().set_shader_parameter("night", 0.0)
+	lights.update_real_lights()
+	assert_int(lights.real_lights_on()).is_equal(0)
+	StreetLights.lamp_material().set_shader_parameter("night", 1.0)
+	lights.update_real_lights()
+	assert_int(lights.real_lights_on()).is_equal(2)
+	StreetLights.lamp_material().set_shader_parameter("night", 0.0)

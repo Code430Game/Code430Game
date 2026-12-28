@@ -30,8 +30,8 @@ matches, in that lens's colour, with the existing `day_energy`/`night_energy`/`n
 lenses draw as dark tinted glass. So one MultiMesh per chunk draws every head whatever its
 state, and a state change is a custom data write.
 
-The walk figure and hand come from a small 2-icon texture (drawn in code like the sign icon
-atlas, not a third-party image).
+The walk signal is a box with two lit panels, the hand above the walking figure (Ontario's
+stacked layout): white for walk, orange for the hand. (Built: plain panels, no icon texture.)
 
 ## Street light placement
 Per edge of class `residential` or larger (from the road classes already in the graph):
@@ -61,12 +61,16 @@ has no pool and no glow; a flickering one has a custom data flag the shader uses
 on time.
 
 ## Streaming
-`map_pack.gd` builds the chunk's signal and lamp MultiMeshes in the chunk build (worker thread,
-as the other dressing) and attaches them with the chunk's near roles, with a visibility range of
-`street_props_far_m`, LOD1 past `street_props_lod0_m`. `SignalHeads` keeps the list of live head
-MultiMeshes and refreshes custom data only for chunks within `signal_refresh_m` of a player.
-This replaces the single city-wide MultiMesh, which could not use a visibility range (its range
-was measured to the middle of the city).
+(Built:) `SignalHeads` and `StreetLights` place everything once at load, from the road graph,
+and group it by 256 m chunk into their own MultiMeshInstances, each with a visibility range
+(`signal_lod0_m`/`signal_far_m`, `lamp_lod0_m`/`lamp_far_m`/`lamp_pool_range_m`): a near and
+a far mesh for heads, walk signals and lamps. Far chunks are culled by their range, so nothing
+streams with `map_pack.gd`'s chunk build; the transforms of a whole district are a few hundred
+kilobytes. `SignalHeads` refreshes custom data only for chunks within `signal_refresh_m` of a
+player. This replaces the single city-wide MultiMesh, which could not use a visibility range
+(its range was measured to the middle of the city). The tunables live in
+`traffic_config.json` (signals) and `street_lights_config.json` (lamps); the presets key is
+`street_light_real`.
 
 ## Testing
 - Unit: placement on a four-way of two-lane roads (heads over each lane, on the far side, facing
