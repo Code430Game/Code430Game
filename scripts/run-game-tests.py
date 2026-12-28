@@ -111,20 +111,20 @@ def main() -> int:
     godot = os.environ.get("GODOT_BIN", "godot")
     started = time.monotonic()
     running = []
-    for i, (share, speed) in enumerate(shares, 1):
-        command = [godot, *speed, *GODOT_ARGS, "-rd", f"res://reports/shards/{i}", "-rc", "1"]
-        for suite in share:
-            command += ["-a", f"res://{suite}"]
-        log = (OUT / f"gdunit-{i}.log").open("wb")
-        process = subprocess.Popen(command, cwd=GAME, env=shard_env(OUT / f"home-{i}"), stdout=log, stderr=subprocess.STDOUT)
-        running.append((i, share, process, log))
-
+    logs = []
     status = 0
     times: dict[str, float] = {}
     try:
-        for i, share, process, log in running:
+        for i, (share, speed) in enumerate(shares, 1):
+            command = [godot, *speed, *GODOT_ARGS, "-rd", f"res://reports/shards/{i}", "-rc", "1"]
+            for suite in share:
+                command += ["-a", f"res://{suite}"]
+            log = (OUT / f"gdunit-{i}.log").open("wb")
+            logs.append(log)
+            process = subprocess.Popen(command, cwd=GAME, env=shard_env(OUT / f"home-{i}"), stdout=log, stderr=subprocess.STDOUT)
+            running.append((i, share, process))
+        for i, share, process in running:
             code = process.wait()
-            log.close()
             done = read_results(reports / str(i))
             times.update(done)
             missing = [s for s in share if s not in done]
@@ -137,9 +137,12 @@ def main() -> int:
             elif code == ORPHANS and status == 0:
                 status = ORPHANS
     finally:
-        for _, _, process, _ in running:
+        for _, _, process in running:  # still running only when a launch failed or we were stopped
             if process.poll() is None:
                 process.terminate()
+                process.wait()
+        for log in logs:
+            log.close()
     print(f"{len(times)} suites in {time.monotonic() - started:.0f} s with {len(shares)} processes")
     if args.save_times and status == 0:
         slow = {s: round(t, 1) for s, t in sorted(times.items()) if t >= SAVE_ABOVE_S}
