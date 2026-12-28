@@ -5,7 +5,7 @@ Every change below is ready to pick up: an OpenSpec change in `openspec/changes/
 `CONTRIBUTING.md` first, then the change's folder. Claim a change before starting
 (`CONTRIBUTING.md`, Claiming work).
 
-Updated 2026-12-24.
+Updated 2026-12-28.
 
 ## Ready to build
 
@@ -13,6 +13,7 @@ Medium:
 
 | Change | What | Depends on | Touches |
 |---|---|---|---|
+| `add-street-lights-and-signals` | traffic signals on mast arms over the lanes (a head per lane, red/amber/green lenses) on the far side of junctions, walk signals, and street lights every ~30 m that glow at night; built in code, per chunk | nothing | signal heads, a new street lights builder, chunk build, presets, tones |
 | `add-world-menu` | a Testing tab (behind Tester options) for weather, time and day length, and "Go to" a place from the map legend, so any feature can be checked in minutes | nothing | pause menu, weather, clock, map legend, testbed, co-op sync |
 | `add-play-log` | the game logs what happened (ambulance arrived, rain started, traffic lights at night) so Deck checks are confirmed from the log; testers can attach it to reports | nothing | new `game/core/playlog/`, one-line calls in the gameplay systems, `tools/playlog`, the report form |
 | `update-parking` | lot layout passes, street-side parking lanes | the maintainer's lot screenshots for the layout half | importer parking, lot builder, lanes and markings |
@@ -84,14 +85,10 @@ still checks appearance, feel and routes that the log does not capture.
 Ideas the maintainer wants on the list, with no OpenSpec change yet:
 - **Game website:** `Code430Game/Code430Game.github.io` on GitHub Pages; later a pack directory
   from the `code430-*` topics in `Code430Packs`.
-- **Real traffic lights** (maintainer, 2026-12-24): today's are a plain pole and one coloured
-  head per approach (`signal_heads.gd`). Wanted: mast arms over the roadway with separate red,
-  amber and green lenses; on larger roads one head per lane; pedestrian signals. Placed from
-  the ~1,100 junctions mapped as `traffic_signals`.
 - **Highway signs** (maintainer, 2026-12-24): overhead and roadside guide signs on the 417 and
   its ramps (exit numbers, destinations) from OSM `destination`/`junction:ref` tags, generic
   names only, with gantries.
-- **Street furniture** (2026-12-24): street lights every ~30 m that glow at night, post boxes,
+- **Street furniture** (2026-12-24; street lights are in `add-street-lights-and-signals`): post boxes,
   fire hydrants, benches and bins. Few are mapped in OSM, so use mapped ones where they exist and
   place the rest by a seeded rule. Kit models with LODs, inside the Deck budget.
 - **Street trees and the street surface** (maintainer, 2026-12-24): Bank Street's trees are real
