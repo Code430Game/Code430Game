@@ -238,8 +238,10 @@ func test_packs_tab_toggles_a_character_pack_with_the_controller() -> void:
 	menu.show_tab(PauseMenu.PACKS_TAB)
 	await get_tree().process_frame
 	var rows := menu.rows(PauseMenu.PACKS_TAB)
-	assert_int(rows.size()).is_equal(PackLoader.packs.size())
-	assert_str(menu.hint_text()).contains("enable / disable")
+	# One row per city, its districts folded away, then every other pack.
+	var others := PackLoader.listed().filter(func(i: PackLoader.PackInfo) -> bool: return not i.is_map())
+	assert_int(rows.size()).is_equal(PackLoader.cities().size() + others.size())
+	assert_str(menu.hint_text()).contains("play / turn on or off")
 	var chars := -1
 	var ottawa := -1
 	for i in range(rows.size()):
@@ -269,6 +271,23 @@ func test_packs_tab_toggles_a_character_pack_with_the_controller() -> void:
 	(rows[ottawa] as Button).pressed.emit()
 	assert_bool(PackLoader.is_enabled("code430.ottawa-centretown")).is_true()
 	assert_str(menu._packs_note.text).contains("map in play")
+	# Right shows the city's districts; A turns one off for the next load, Left folds them away.
+	menu._selected[PauseMenu.PACKS_TAB] = ottawa
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	assert_int(menu.rows(PauseMenu.PACKS_TAB).size()).is_equal(rows.size() + 3)
+	assert_int(menu._selected[PauseMenu.PACKS_TAB]).is_equal(ottawa)
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	await _press(JOY_BUTTON_A)
+	assert_bool(PackLoader.is_enabled("code430.ottawa-centretown")).is_false()
+	assert_str(str((menu.rows(PauseMenu.PACKS_TAB)[ottawa] as Button).get_meta("text"))).contains("2 of 3 districts")
+	assert_str(menu._packs_note.text).contains("next load")
+	# The saved start map moves to a district still on.
+	assert_str(PackLoader.start_map_id("code430.ottawa-centretown")).is_equal("code430.ottawa-glebe")
+	await _press(JOY_BUTTON_A)
+	assert_bool(PackLoader.is_enabled("code430.ottawa-centretown")).is_true()
+	await _press(JOY_BUTTON_DPAD_LEFT)
+	assert_int(menu.rows(PauseMenu.PACKS_TAB).size()).is_equal(rows.size())
+	assert_int(menu._selected[PauseMenu.PACKS_TAB]).is_equal(ottawa)
 	# Another map asks once, then saves it and restarts there.
 	var restarts := []
 	menu.restart_game = func() -> void: restarts.append(Settings.map_pack)

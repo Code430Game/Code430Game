@@ -80,7 +80,10 @@ else delete after a confirm dialog naming the pack and its size. Its facade cach
 
 ## Cities and districts
 - Grouping key: `map.city.id` when given; else districts sharing origin, CRS and grid rotation
-  (DistrictSet's rule) group under the first one's `name`.
+  (DistrictSet's rule) group under the words their names share ("Ottawa Glebe", "Ottawa
+  Centretown": "Ottawa"), or the first one's `name`.
+- In the Packs list A plays a city (a second press confirms); Right and Left show and hide its
+  districts, where A turns one on or off for the next load. A city itself has no off switch.
 - The city row shows the city name, district count, total size and the newest state of its
   districts (installed / update / partly installed). Expanding it lists the districts.
 - The importer copies `city` from the region file into `pack.json`; the pack template's region

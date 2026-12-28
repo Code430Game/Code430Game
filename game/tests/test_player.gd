@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## Player registry, config, and vehicle entry rules.
 
 const PLAYER_SCENE := preload("res://actors/player/player.tscn")

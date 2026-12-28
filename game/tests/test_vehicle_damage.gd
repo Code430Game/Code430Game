@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## add-vehicle-and-building-damage 1.1-1.4: car health from crashes and hits, the stages and
 ## what they do, dents on a copy of the mesh, wrecks by tone (a clean stall mended by a reset;
 ## a burning wreck that explodes and chains), and getting in and out of a wreck.

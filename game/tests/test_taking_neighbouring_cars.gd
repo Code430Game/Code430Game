@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## #424: taking parked cars one after another in neighbouring stalls (a play log took stalls
 ## #10, #9 and #11 of one lot within 30 s). Each new car must sit on the ground, nothing may be
 ## thrown, and no parked car may still be drawn where a drivable one stands.

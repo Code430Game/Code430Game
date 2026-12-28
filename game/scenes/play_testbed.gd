@@ -211,9 +211,12 @@ func _ready() -> void:
 	# its nodes exist), then the command line's, which win.
 	_parse_args(extra_args)
 	_parse_args(OS.get_cmdline_user_args())
+	# The loader discovered every pack at start; --packs=id,id pins the non-map set for this run.
+	if not _packs_pinned.is_empty():
+		PackLoader.pin(_packs_pinned)
 	# --pack=<id> wins, then the saved map_pack setting, then the Ottawa default.
 	if _pack_id.is_empty():
-		_pack_id = Settings.map_pack if not Settings.map_pack.is_empty() else PACK_ID
+		_pack_id = PackLoader.start_map_id(Settings.map_pack if not Settings.map_pack.is_empty() else PACK_ID)
 	if _prewarm_facades:
 		set_process(false)
 		set_physics_process(false)
@@ -255,9 +258,6 @@ func _ready() -> void:
 	Session.joined.connect(_on_joined)
 	Session.refused.connect(func(reason: String) -> void: _pause_menu.set_status("join refused: " + reason); _set_mirror(false))
 	Session.session_ended.connect(func() -> void: _pause_menu.set_status("offline"); _set_mirror(false); _begin_play_log())
-	# The loader discovered every pack at start; --packs=id,id pins the non-map set for this run.
-	if not _packs_pinned.is_empty():
-		PackLoader.pin(_packs_pinned)
 	PackLoader.set_active_map(_pack_id)
 	var dir := PackLoader.map_pack_dir(_pack_id)
 	if dir == "":

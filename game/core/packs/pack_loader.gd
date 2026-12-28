@@ -45,6 +45,37 @@ const ID_PATTERN := "^[a-z0-9]+(\\.[a-z0-9-]+)+$"
 const SEMVER_PATTERN := "^(\\d+)\\.(\\d+)\\.(\\d+)(-[0-9A-Za-z.-]+)?$"
 
 
+## A city in the Packs list: its name and the maps (districts) that play together.
+class City:
+	extends RefCounted
+	var name: String = ""
+	var maps: Array[PackInfo] = []
+
+	## The districts that load with the city.
+	func on() -> Array[PackInfo]:
+		return maps.filter(func(m: PackInfo) -> bool: return m.enabled)
+
+	## What tells cities apart: two may share a name.
+	func key() -> String:
+		return maps[0].id
+
+	func has(id: String) -> bool:
+		return maps.any(func(m: PackInfo) -> bool: return m.id == id)
+
+	## The map to start: `prefer` when it is one of the districts turned on, else the first on.
+	func start_map(prefer: String = "") -> PackInfo:
+		var ready := on() if not on().is_empty() else maps
+		for m in ready:
+			if m.id == prefer:
+				return m
+		return ready[0]
+
+	## A district's name without the city's ("Ottawa Glebe" in Ottawa: "Glebe").
+	func district_name(info: PackInfo) -> String:
+		var rest := info.name.trim_prefix(name).strip_edges()
+		return rest if rest != "" else info.name
+
+
 ## One discovered pack folder and what the loader decided about it.
 class PackInfo:
 	extends RefCounted
@@ -58,7 +89,7 @@ class PackInfo:
 	var content: Array = []  # [{"type", "path", optional "base"}]
 	var dependencies: Array = []  # [{"id", "version"}]
 	var trusted: bool = false
-	var enabled: bool = true  # the player's choice (map packs: always true)
+	var enabled: bool = true  # the player's choice (a map: whether it loads as a district)
 	var valid: bool = false  # manifest and files pass
 	var reason: String = ""  # why it is not loaded, "" when it is
 	var shadowed: PackedStringArray = []  # other folders with the same id, ignored
@@ -279,6 +310,67 @@ static func content_index(m: Dictionary, folder: String) -> Array:
 	return out
 
 
+# --- cities ---
+
+## The installed valid maps as cities (add-pack-library "Cities And Districts"): maps that play
+## together as districts share one, a lone map has its own; by name, districts by name.
+func cities() -> Array[City]:
+	var out: Array[City] = []
+	var taken := {}
+	for info in listed():
+		if not info.is_map() or not info.valid or taken.has(info.id):
+			continue
+		var city := City.new()
+		city.maps.append(info)
+		for other in _neighbour_ids(info.id):
+			if not taken.has(other):
+				city.maps.append(packs[other])
+		city.maps.sort_custom(func(a: PackInfo, b: PackInfo) -> bool: return a.name.to_lower() < b.name.to_lower())
+		for m in city.maps:
+			taken[m.id] = true
+		city.name = shared_name(PackedStringArray(city.maps.map(func(m: PackInfo) -> String: return m.name)))
+		out.append(city)
+	return out
+
+
+## The words every name starts with ("Ottawa Glebe", "Ottawa Hintonburg": "Ottawa"), or the
+## first name when they share none.
+static func shared_name(names: PackedStringArray) -> String:
+	if names.is_empty():
+		return ""
+	var words := names[0].split(" ", false)
+	var n := words.size()
+	for other in names:
+		var theirs := other.split(" ", false)
+		n = mini(n, theirs.size())
+		for i in range(n):
+			if theirs[i] != words[i]:
+				n = i
+				break
+	return " ".join(words.slice(0, n)) if n > 0 else names[0]
+
+
+## Turns a district on or off for the next load and saves the choice. The last one on in its
+## city stays on: returns false for it, for unknown ids and for packs that are not maps.
+func set_district_enabled(id: String, on: bool) -> bool:
+	if not packs.has(id) or not (packs[id] as PackInfo).is_map():
+		return false
+	if not on and not Array(district_ids(id)).any(func(other: String) -> bool: return is_enabled(other)):
+		return false
+	_store_enabled(packs[id], on)
+	return true
+
+
+## The map to start for the saved choice `id`: itself, or when the player turned that district
+## off, the first one on beside it.
+func start_map_id(id: String) -> String:
+	if not packs.has(id) or is_enabled(id):
+		return id
+	for other in district_ids(id):
+		return other
+	return id
+
+
 # --- enabled set ---
 
 func _read_enabled() -> void:
@@ -310,7 +402,7 @@ func _read_enabled() -> void:
 			changed = true
 			if had_file or not info.is_first_party():
 				print("packs: found %s %s (%s), enabled" % [info.name, info.version, id])
-		info.enabled = info.is_map() or _enabled.has(id)
+		info.enabled = _enabled.has(id)
 	if changed and not _pinned:
 		_save_enabled()
 
@@ -338,6 +430,12 @@ func set_enabled(id: String, on: bool) -> bool:
 	var info: PackInfo = packs[id]
 	if info.is_map() or info.is_builtin() or info.type == "system":
 		return false
+	_store_enabled(info, on)
+	return true
+
+
+func _store_enabled(info: PackInfo, on: bool) -> void:
+	var id := info.id
 	var changed := info.enabled != on
 	info.enabled = on
 	if on and not _enabled.has(id):
@@ -350,10 +448,9 @@ func set_enabled(id: String, on: bool) -> bool:
 		_save_enabled()
 	if changed:
 		PlayLog.event("pack_toggled", {"id": id, "kind": info.type, "enabled": on})
-	return true
 
 
-## Ids of the packs the player has enabled (map packs included), sorted.
+## Ids of the packs the player has enabled (maps turned on included), sorted.
 func enabled_ids() -> PackedStringArray:
 	var out := PackedStringArray()
 	for id: String in packs:
@@ -559,11 +656,23 @@ func resolve(ref: String) -> String:
 
 
 ## The folder of a discovered map pack by id, or "" (the scene loads the map from it).
-## The neighbouring districts played with map `id` (add-district-stitching): every other
-## valid map pack of the same city (same origin and projection, a border on its chunk grid)
-## whose border overlaps none already in the set, by id. Found, not listed: installing a
-## neighbouring district is enough.
+## The neighbouring districts played with map `id` (add-district-stitching): the other maps of
+## its city (cities()) that are turned on, by id. Found, not listed: installing a neighbouring
+## district is enough.
 func district_ids(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for city in cities():
+		if city.has(id):
+			for m in city.maps:
+				if m.id != id and m.enabled:
+					out.append(m.id)
+	out.sort()
+	return out
+
+
+## Every other valid map pack that fits beside map `id` (same origin and projection, a border on
+## its chunk grid) and whose border overlaps none already in the set, by id.
+func _neighbour_ids(id: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not packs.has(id) or not (packs[id] as PackInfo).is_map():
 		return out

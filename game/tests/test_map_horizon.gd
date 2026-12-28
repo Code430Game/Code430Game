@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## add-map-horizon: the map's extent and edge, the horizon past it, and the invisible walls on it.
 
 const WEST := "res://tests/fixtures/districts/west"

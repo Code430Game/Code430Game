@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## The pedestrian hit lab: a repeatable hit that reports the car's speed before and after.
 
 
