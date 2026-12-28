@@ -38,7 +38,9 @@ with only the proposal. The maintainer approves the direction before code is wri
   `GODOT_BIN` if `godot` isn't on your path. CI runs the same steps. Agents: use
   `scripts/ci-local.sh --quiet`. It prints one line per step, and on a failure the failing
   tests with their messages, the log under `build/ci/` and the command to rerun just that.
-  While working, run single test files rather than the whole suite.
+  While working, run single test files rather than the whole suite. The game tests run in three
+  processes at once (`scripts/run-game-tests.py`; `CI_GAME_TEST_JOBS` changes that), each with
+  its own `user://`, so a test must not rely on another suite having run before it.
 - **Screenshots:** anything visible needs before and after screenshots in the PR. The testbed
   takes them from the command line:
   ```
