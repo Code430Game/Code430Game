@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## The player's car from the catalogue: it stands on its wheels, carries the entry's mass and
 ## handling, and taking a traffic car keeps that car's class and colour.
 

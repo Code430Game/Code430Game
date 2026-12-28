@@ -2,7 +2,8 @@
 """Runs the gdUnit suites in several Godot processes at once (scripts/ci-local.sh calls this).
 
 Each process ("shard") gets its own share of the suites, its own user folder (tests write
-settings, caches and temporary files under user://) and its own log and report. Shares are
+settings, caches and temporary files under user://) and its own log and report. Suites
+marked FAST_CLOCK run in one extra process that doesn't wait for real time. Shares are
 balanced with the times in game/tests/data/suite_seconds.json; a suite not listed there counts
 as DEFAULT_SECONDS, so the file only needs refreshing (--save-times) when a slow suite appears.
 
@@ -10,7 +11,7 @@ Exit status: 0 when every suite passed; 101 when they passed but left orphan nod
 A suite with no result in its shard's report fails the run, so a crash can't pass unnoticed.
 
 Usage: scripts/run-game-tests.py [--jobs N] [--save-times] [--list]
-  --jobs N      processes to run (default: CI_GAME_TEST_JOBS, else 3, or 1 below 4 cores)
+  --jobs N      processes for the unmarked suites (default: CI_GAME_TEST_JOBS, else 3, or 1 below 4 cores)
   --save-times  after a passing run, record the suites slower than SAVE_ABOVE_S
   --list        print the shares and stop
 The project must be imported first (godot --headless --path game --import).
@@ -33,6 +34,12 @@ TIMES = GAME / "tests" / "data" / "suite_seconds.json"
 DEFAULT_SECONDS = 1.0
 SAVE_ABOVE_S = 2.0
 ORPHANS = 101
+# A suite with this comment only steps physics and frames. Such suites share one more process
+# that steps the game 1/60 s per frame without waiting for the clock, so ten seconds of driving
+# take as long as the CPU needs. Never mark a suite that waits on audio, a loading map or other
+# worker threads: its frames, and its test timeouts, would run out before the work is done.
+FAST_CLOCK = "# ci: fast clock"
+FAST_ARGS = ["--fixed-fps", "60"]
 GODOT_ARGS = [
     "--headless", "--path", ".", "-s", "-d", "--remote-debug", "tcp://127.0.0.1:0",
     "res://addons/gdUnit4/bin/GdUnitCmdTool.gd", "--ignoreHeadlessMode", "-c",
@@ -86,9 +93,12 @@ def main() -> int:
 
     seconds = json.loads(TIMES.read_text()) if TIMES.exists() else {}
     suites = find_suites()
-    shares = split(suites, seconds, max(args.jobs, 1))
+    fast = [s for s in suites if FAST_CLOCK in (GAME / s).read_text(encoding="utf-8")]
+    shares = [(share, []) for share in split([s for s in suites if s not in fast], seconds, max(args.jobs, 1))]
+    if fast:
+        shares.append((fast, FAST_ARGS))
     if args.list:
-        for i, share in enumerate(shares, 1):
+        for i, (share, _) in enumerate(shares, 1):
             print(f"shard {i}: {len(share)} suites, about {sum(seconds.get(s, DEFAULT_SECONDS) for s in share):.0f} s")
             print("\n".join(f"  {s}" for s in share))
         return 0
@@ -101,8 +111,8 @@ def main() -> int:
     godot = os.environ.get("GODOT_BIN", "godot")
     started = time.monotonic()
     running = []
-    for i, share in enumerate(shares, 1):
-        command = [godot, *GODOT_ARGS, "-rd", f"res://reports/shards/{i}", "-rc", "1"]
+    for i, (share, speed) in enumerate(shares, 1):
+        command = [godot, *speed, *GODOT_ARGS, "-rd", f"res://reports/shards/{i}", "-rc", "1"]
         for suite in share:
             command += ["-a", f"res://{suite}"]
         log = (OUT / f"gdunit-{i}.log").open("wb")

@@ -40,7 +40,9 @@ with only the proposal. The maintainer approves the direction before code is wri
   tests with their messages, the log under `build/ci/` and the command to rerun just that.
   While working, run single test files rather than the whole suite. The game tests run in three
   processes at once (`scripts/run-game-tests.py`; `CI_GAME_TEST_JOBS` changes that), each with
-  its own `user://`, so a test must not rely on another suite having run before it.
+  its own `user://`, so a test must not rely on another suite having run before it. A suite
+  that only steps physics can add `# ci: fast clock` to run without waiting for real time; never
+  one that waits on audio, a loading map or other worker threads.
 - **Screenshots:** anything visible needs before and after screenshots in the PR. The testbed
   takes them from the command line:
   ```

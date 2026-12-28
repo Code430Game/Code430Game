@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## add-police 2.x: routes, cars per star, officers, busted, and the officer weapon by tone.
 
 const PLAYER_SCENE := preload("res://actors/player/player.tscn")

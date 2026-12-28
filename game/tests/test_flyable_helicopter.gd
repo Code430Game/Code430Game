@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## add-flyable-helicopter: the police helicopter parked on its pad, taking it (a crime that
 ## grounds the police air unit), arcade flight that holds when let go, the ceiling and the
 ## district boundary, landing and getting out, crash outcomes by tone, the streamer's

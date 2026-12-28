@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## update-controls-layout 1.2: hold to reset, look behind, the horn.
 
 const CAR := preload("res://actors/vehicles/placeholder_car.tscn")

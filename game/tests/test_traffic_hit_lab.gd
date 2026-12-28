@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# ci: fast clock
 ## The traffic hit lab: repeatable crashes between the player's car and traffic.
 
 
