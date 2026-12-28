@@ -934,6 +934,7 @@ func _go_to_place(place: Services.Place) -> void:
 ## The streamer's anchor moves there at once too: still on the old position, its next update
 ## could downgrade the chunks just built (dropping their collision) as far away (#81).
 func _place_player(at: Vector3, heading: float = NAN) -> void:
+	_player.abort_car_move()  # a move under way would carry the player back to its car
 	if _interior_loader != null:
 		_interior_loader.leave(_player)
 	_player.clear_police_net()

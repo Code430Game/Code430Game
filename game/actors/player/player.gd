@@ -742,6 +742,23 @@ func _step_car_move(delta: float) -> void:
 		reset_facing(_body_mesh.rotation.y)  # walk off the way the move left the body facing
 
 
+## Calls off a move in or out of a car at once (a respawn, an arrest, a teleport): the body is
+## on foot where it stands, solid again, and the door shuts. Nothing when no move is playing.
+func abort_car_move() -> void:
+	if car_move == null:
+		return
+	var car := _move_car
+	_end_car_move()
+	_move_exit_at = Vector3.INF
+	_shape.disabled = false
+	_body_mesh.visible = true
+	if is_instance_valid(car) and car.has_method("door"):
+		for side: float in [-1.0, 1.0]:
+			var door := car.call("door", side) as CarDoor
+			if door != null:
+				door.close()
+
+
 func _end_car_move() -> void:
 	car_move = null
 	_move_car = null
