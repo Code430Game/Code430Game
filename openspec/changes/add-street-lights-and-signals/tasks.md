@@ -18,9 +18,12 @@
 
 ## 3. Checks
 - [x] 3.1 Proving ground check: lamps and heads are placed (`test_proving_ground_has_street_lights_and_signal_heads`; runtime placement, so no pack or report change)
-- [ ] 3.2 Screenshots: downtown junction by day and at 22:00 (deck and high), a residential street at night, each tone
+- [x] 3.2 Screenshots: downtown junction by day and at 22:00 (deck and high), a residential street at night, each tone
   - 2026-12-28 Mac, high: Elgin / Laurier approach, stop line and junction at 13:00 and 22:00 (`~/Projects/Code430-shots/street-lights-2026-12-28/`); deck preset and tones still to do
-  - 2026-12-28 Mac, second pass (`pass2/`): heads by day in gritty and dystopia, the junction at 22:00 on deck and high, dystopia at night, and the pools from above against the first build (no square bites left); a residential street and clean still to do
+  - 2026-12-28 Mac, second pass (`pass2/`): heads by day in gritty and dystopia, the junction at 22:00 on deck and high, dystopia at night, and the pools from above against the first build (no square bites left)
+  - 2026-12-28 Mac, deck preset, 22:00 (`final/`): a residential street and a downtown street, gritty and clean
 - [x] 3.3 `scripts/ci-local.sh` passes
-- [ ] 3.4 Deck benchmark by day and at night against main
-- [ ] 3.5 **Stop: the human drives downtown at night on the Deck and waits at a red light**
+- [x] 3.4 Deck benchmark by day and at night against main
+  - 2026-12-28 Deck, `deck` preset, Centretown, clear, 60 s autodrive, medians of 2 runs, main -> lights: 12:00 frame 20.98 -> 21.17 ms, p99 51.44 -> 55.77 ms, GPU 9.71 -> 9.65 ms; 22:00 frame 19.91 -> 20.11 ms, p99 47.42 -> 46.94 ms, GPU 8.79 -> 8.88 ms
+- [x] 3.5 **Stop: the human drives downtown at night on the Deck and waits at a red light**
+  - 2026-12-28: several Deck drives; the human found the last build better and said to merge
