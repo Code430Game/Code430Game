@@ -4,9 +4,9 @@
 - [x] 1.3 Regenerate the playground; before and after maps; at least 85 % of its back yards square-cornered
   - 2026-12-29: 1713 of 1961 (87 %); 24 houses keep the land nearest them; every house that had a yard still has one
   - A house its neighbours' lots leave short chooses its own (shallow) lot first; still short, it keeps the land nearest it. Without this 754 Ottawa houses lost their yard
-- [ ] 1.4 Try it on the cached Ottawa and Rive-Nord data without committing the packs; report the counts
+- [x] 1.4 Try it on the cached Ottawa and Rive-Nord data without committing the packs; report the counts
   - Ottawa Centretown, 2026-12-29: 6868 yards (6867 before, none lost); back yards 6206 (6482 before), 74 % of the pieces square; 728 houses keep the land nearest them
-  - Rive-Nord: not run yet
+  - Rive-Nord riverfront: 270 yards, none lost; the 65 houses with a street all follow the new rule. The other 205 have no street within reach (most stand 700 m or more from the map's roads) and keep the land nearest them
 
 ## 2. Check
 - [x] 2.1 `scripts/ci-local.sh`
