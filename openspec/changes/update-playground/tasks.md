@@ -11,7 +11,13 @@
 - [x] 1.10 Autodrive the lap, every ramp and the outer circuit on the Mac with no falls or bumps; screenshots of each area
 - [x] 1.11 Deck loop benchmark against main; trim Loom and Wharf Avenue first if it is slower than the budget
   - 2026-12-28 Deck, `deck` preset, first 240 s of the loop, medians of 2 runs, main -> this branch: frame 14.64 -> 14.93 ms, p99 23.45 -> 26.76 ms (runs 29.20 and 24.32), GPU 12.85 -> 13.02 ms, first play 4.1 -> 5.2 s. Inside the 25 ms target; nothing trimmed
-- [ ] 1.12 **Stop: the human drives it on the Deck**
+  - With the street lights, traffic lights and facades merged in: frame 14.74 ms, p99 25.83 ms, first play 4.4 s
+- [x] 1.12 **Stop: the human drives it on the Deck**
+  - 2026-12-29: highway, roundabout, ring road and tunnel driven. Ground hung into the tunnel in two places (fixed). Blocks still have empty middles: section 1b
+
+## 1b. Fill the blocks (own PR)
+- [ ] 1b.1 Buildings, yards and car parks in the empty middles of blocks; the existing buildings keep their places and ids
+- [ ] 1b.2 Share of each block left empty before and after, and the Deck loop benchmark
 
 ## 2. Tests (second PR)
 - [ ] 2.1 List the suites that load a real map as moving, staying or splitting, with the reason
