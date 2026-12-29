@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from osm_import.yards import _obstacles, build_yards
+from osm_import.yards import END_BACK_M, _is_square, _obstacles, build_yards
 from tests.test_osm_houses import LANE, STREET, _build, _house, ll
 
 SCHEMA = Path(__file__).parents[2] / "docs" / "pack-format" / "yards.schema.v0.json"
@@ -73,7 +73,8 @@ def test_no_fence_or_yard_across_a_driveway_or_a_lane():
         _house(2, 3, 10, 12, 20, building="detached"),
     ]
     _, _, yards, by = _yards(houses, STREET + drive)
-    driveway = LineString([(0.0, 0.0), (0.0, 40.0)]).buffer(1.0, cap_style="flat")
+    # (The fixture's projection ends it at 39.5 m, and the fence may start right there.)
+    driveway = LineString([(0.0, 0.0), (0.0, 39.5)]).buffer(1.0, cap_style="flat")
     for f in yards.fences:
         assert LineString(f.points).intersection(driveway).length < 0.2
     for y in by.values():
@@ -152,3 +153,71 @@ def test_no_yard_over_a_tunnel():
     mid = LineString([(p[0], p[2]) for p in e.polyline]).interpolate(0.5, normalized=True)
     assert unary_union(obstacles).contains(mid)
     assert streets == []
+
+
+# A 120 x 74 m block between four streets, as the suburbs have.
+BLOCK = [
+    (1, [(-60.0, 0.0), (60.0, 0.0)], {"highway": "residential"}),
+    (2, [(-60.0, 74.0), (60.0, 74.0)], {"highway": "residential"}),
+    (3, [(-60.0, 0.0), (-60.0, 74.0)], {"highway": "residential"}),
+    (4, [(60.0, 0.0), (60.0, 74.0)], {"highway": "residential"}),
+]
+
+
+def _rows(xs, widths):
+    """Two rows back to back, facing the long streets."""
+    north = [
+        _house(10 + k, x, 10, x + w, 21, building="detached")
+        for k, (x, w) in enumerate(zip(xs, widths, strict=True))
+    ]
+    south = [
+        _house(30 + k, x, 53, x + w, 64, building="detached")
+        for k, (x, w) in enumerate(zip(xs, widths, strict=True))
+    ]
+    return north + south
+
+
+def _no_overlaps(by):
+    lots = [_union(y.front + y.back + y.side) for y in by.values()]
+    for i, a in enumerate(lots):
+        for b in lots[i + 1 :]:
+            assert a.intersection(b).area < 0.5
+
+
+def test_two_rows_back_to_back_get_square_yards_and_one_rear_line():
+    _, _, yards, by = _yards(_rows([-36, -20, -2, 14], [10, 12, 9, 14]), BLOCK)
+    assert yards.by_distance == 0
+    assert len(by) == 8 and all(y.back for y in by.values())
+    for y in by.values():
+        assert all(_is_square(p) for p in y.back), y.house
+    # Widths differ; the rear line is the middle of the block for every lot.
+    for k in range(4):
+        assert abs(_union(by[f"w{10 + k}.0"].back).bounds[3] - 37.0) < 1.5
+    _no_overlaps(by)
+
+
+def test_houses_at_a_blocks_end_have_shallow_yards_and_no_lot_is_a_wedge():
+    ends = [
+        _house(50, 41, 26, 50, 36, building="detached"),
+        _house(51, 41, 39, 50, 49, building="detached"),
+    ]
+    _, _, _, by = _yards(_rows([-36, -20, -2, 14], [10, 12, 9, 14]) + ends, BLOCK)
+    for house in ("w50.0", "w51.0"):
+        x0, _, x1, _ = _union(by[house].back).bounds
+        assert x1 - x0 <= END_BACK_M + 1.0
+    for y in by.values():
+        assert all(_is_square(p) for p in y.back), y.house
+    _no_overlaps(by)
+
+
+def test_a_lot_stops_at_its_own_street():
+    across = _house(60, -5, -21, 5, -10, building="detached")
+    _, _, _, by = _yards([_house(61, -5, 10, 5, 21, building="detached"), across], STREET)
+    assert all(by[h].front for h in ("w60.0", "w61.0"))
+    _no_overlaps(by)
+
+
+def test_a_house_with_no_street_keeps_the_land_nearest_it():
+    far = _house(70, -5, 150, 5, 160, building="detached")
+    _, _, yards, _ = _yards([_house(71, -5, 10, 5, 21, building="detached"), far], STREET)
+    assert yards.by_distance == 1

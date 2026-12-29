@@ -1,8 +1,13 @@
 """Yards around houses: front lawns, backyards, side yards, paths to the door, fence lines.
 
-Approach: OSM has almost no parcels, so each house's lot is the land closer to it than to any
-other house (a Voronoi diagram of points sampled along every house outline), within
-LOT_REACH_M of the house, minus everything that is not yard: roads with their sidewalks,
+Approach: OSM has almost no parcels, so lots are drawn from the street in (update-yard-lots). Houses
+that face the same way side by side make a row. A house's side lines stand halfway to its
+neighbours in the row, square to the row, and its rear line halfway to the house behind. Where two
+rows meet at a block's corner the shorter one (the block's end) keeps shallow lots and the longer
+row's lots stop against them, so no lot is a wedge. A house no row rule fits (a triangular block, no
+street) gets the land closer to it than to any other house instead (a Voronoi diagram of points
+sampled along the outlines). A lot reaches at most LOT_REACH_M from its house. It is
+minus everything that is not yard: roads with their sidewalks,
 footpaths, driveways, other buildings, parking lots and water. The lot is split by the house's
 front wall (from houses.py): the front lawn lies on the street side of that wall's line, the
 backyard behind the house's rearmost point, and what is left beside the house is side yard
@@ -42,11 +47,20 @@ LOT_REACH_M = 30.0  # a lot reaches at most this far from its house
 SAMPLE_M = 2.0  # spacing of the outline points the Voronoi diagram is built from
 SIDEWALK_M = 2.0  # what a street takes beyond its carriageway (the generated sidewalk)
 SERVICE_CLASSES = {"service", "parking"}  # driveways, lanes and aisles: no sidewalk
+SQUARE_COS = 0.21  # a corner within about 12 degrees of a right angle counts as square
 MIN_YARD_M2 = 4.0
 MIN_FENCE_M = 1.0
 SIMPLIFY_M = 0.1
 GRID_M = 0.01  # overlays snap to this grid, so near-coincident Voronoi edges stay robust
 FENCE_SIMPLIFY_M = 1.0  # fences run straight between their bends, not along every Voronoi kink
+ROW_COS = 0.94  # side by side houses facing within about 20 degrees are one row
+ROW_SETBACK_M = 8.0  # and with front walls no further apart than this, front to back
+ROW_GAP_M = 14.0  # and at most this far apart
+SIDE_REACH_M = 6.0  # a lot reaches at most this far beside a house with no neighbour there
+END_BACK_M = 10.0  # behind a house at a block's end (Ottawa's have about this; 22 m elsewhere)
+BEHIND_COS = -0.7  # a house facing this much the other way is behind, not beside
+STREET_OVER_M = 1.0  # a lot runs this far over its street's edge, for a bend; the road is cut out
+MIN_BACK_M = 3.0  # a rear line nearer than this to the house: no square lot fits
 FRONTAGE_REACH_M = 0.5  # front-lawn edge this close to a street or sidewalk is frontage
 
 
@@ -71,12 +85,16 @@ class Fence:
 class YardsResult:
     yards: list[Yard] = field(default_factory=list)
     fences: list[Fence] = field(default_factory=list)
+    by_distance: int = 0  # houses whose lot is the land nearest them, not a square one
 
     def counts(self) -> dict:
         return {
             "yards": len(self.yards),
             "with_front": sum(1 for y in self.yards if y.front),
             "with_back": sum(1 for y in self.yards if y.back),
+            "back_square": sum(1 for y in self.yards for p in y.back if _is_square(p)),
+            "back_angled": sum(1 for y in self.yards for p in y.back if not _is_square(p)),
+            "lots_by_distance": self.by_distance,
             "with_path": sum(1 for y in self.yards if y.path),
             "fences": len(self.fences),
             "fence_km": round(sum(LineString(f.points).length for f in self.fences) / 1000.0, 2),
@@ -180,6 +198,199 @@ def _halfplane(origin: tuple[float, float], normal: tuple[float, float], offset:
     )
 
 
+@dataclass
+class _Box:
+    """A house in its own frame: `front` is a point on the front wall, `n` points to the street and
+    `t` along the wall; the house spans lo..hi along t and 0..-depth along n."""
+
+    front: tuple[float, float]
+    n: tuple[float, float]
+    t: tuple[float, float]
+    lo: float
+    hi: float
+    depth: float
+    street: float  # from the front wall out to the street's edge
+
+    def local(self, x: float, z: float) -> tuple[float, float]:
+        """(along the front wall, out towards the street)."""
+        dx, dz = x - self.front[0], z - self.front[1]
+        return dx * self.t[0] + dz * self.t[1], dx * self.n[0] + dz * self.n[1]
+
+    def world(self, along: float, out: float) -> tuple[float, float]:
+        return (
+            self.front[0] + self.t[0] * along + self.n[0] * out,
+            self.front[1] + self.t[1] * along + self.n[1] * out,
+        )
+
+
+def _box(ring, hint: dict) -> _Box:
+    a, n = _frame(ring, hint)
+    street = min((hint.get("setback_m") or 0.0) + STREET_OVER_M, LOT_REACH_M)
+    box = _Box(a, n, (-n[1], n[0]), 0.0, 0.0, 0.0, street)
+    pts = [box.local(v[0], v[1]) for v in ring]
+    box.lo, box.hi = min(p[0] for p in pts), max(p[0] for p in pts)
+    box.depth = max(-min(p[1] for p in pts), 0.0)
+    return box
+
+
+def _side_lines(boxes: list[_Box | None], tree: STRtree) -> list[list[tuple | None]]:
+    """Per house its two side lines [towards -t, towards +t]: (neighbour, point, direction), shared
+    exactly with that neighbour, or None where the row ends. Only houses that are each other's
+    nearest are neighbours."""
+    near: list[list[tuple[float, int] | None]] = [[None, None] for _ in boxes]
+    for i, b in enumerate(boxes):
+        if b is None:
+            continue
+        mid = Point(b.world((b.lo + b.hi) / 2.0, -b.depth / 2.0))
+        for j in tree.query(mid.buffer((b.hi - b.lo) / 2.0 + ROW_GAP_M)):
+            o = boxes[j]
+            if j == i or o is None or b.n[0] * o.n[0] + b.n[1] * o.n[1] < ROW_COS:
+                continue
+            p, q = b.local(*o.world(o.lo, 0.0)), b.local(*o.world(o.hi, 0.0))
+            if abs((p[1] + q[1]) / 2.0) > ROW_SETBACK_M:
+                continue
+            centre = (p[0] + q[0]) / 2.0
+            side = int(centre > (b.lo + b.hi) / 2.0)
+            gap = min(p[0], q[0]) - b.hi if side else b.lo - max(p[0], q[0])
+            if gap <= ROW_GAP_M and (near[i][side] is None or (gap, j) < near[i][side]):
+                near[i][side] = (gap, int(j))
+    out: list[list[tuple | None]] = [[None, None] for _ in boxes]
+    for i, b in enumerate(boxes):
+        if b is None or near[i][1] is None:
+            continue
+        j = near[i][1][1]
+        if near[j][0] is None or near[j][0][1] != i:
+            continue
+        o = boxes[j]
+        p, q = b.world(b.hi, 0.0), o.world(o.lo, 0.0)
+        nx, nz = b.n[0] + o.n[0], b.n[1] + o.n[1]
+        length = (nx * nx + nz * nz) ** 0.5
+        line = ((p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0), (nx / length, nz / length)
+        out[i][1] = (j, *line)
+        out[j][0] = (i, *line)
+    return out
+
+
+def _rows(sides: list[list[tuple | None]]) -> list[int]:
+    """How many houses are in each house's row."""
+    size = [0] * len(sides)
+    for i, (left, _) in enumerate(sides):
+        if left is not None or size[i]:
+            continue
+        row = [i]
+        while sides[row[-1]][1] is not None and sides[row[-1]][1][0] not in row:
+            row.append(sides[row[-1]][1][0])
+        for j in row:
+            size[j] = len(row)
+    return [max(n, 1) for n in size]
+
+
+def _back_room(i: int, boxes: list[_Box | None], polys: list[Polygon], tree: STRtree) -> float:
+    """How far behind its front wall house `i`'s lot goes: half way to the front wall of the
+    nearest house behind it that faces the other way, or LOT_REACH_M behind the house."""
+    b = boxes[i]
+    reach = b.depth + LOT_REACH_M
+    best = reach
+    strip = Polygon(
+        [
+            b.world(b.lo, -b.depth),
+            b.world(b.hi, -b.depth),
+            b.world(b.hi, -2.0 * reach),
+            b.world(b.lo, -2.0 * reach),
+        ]
+    )
+    for j in tree.query(strip, predicate="intersects"):
+        o = boxes[j]
+        if j == i or o is None or b.n[0] * o.n[0] + b.n[1] * o.n[1] > BEHIND_COS:
+            continue
+        middle = strip.intersection(polys[j]).centroid
+        if middle.is_empty:
+            continue
+        # From wall to wall, so two rows with the same setback share one rear line.
+        far = o.local(middle.x, middle.y)[1]
+        gap = -b.local(middle.x, middle.y)[1] - far
+        best = min(best, gap / 2.0)
+    return best
+
+
+def _square_lots(houses: list, polys: list[Polygon]) -> list[Polygon | None]:
+    """A square-cornered lot per house, not yet cut by roads and other obstacles, or None."""
+    boxes = [
+        None if p.is_empty or b.house.get("street") is None else _box(b.rings[0], b.house)
+        for b, p in zip(houses, polys, strict=True)
+    ]
+    tree = STRtree(polys)
+    sides = _side_lines(boxes, tree)
+    rows = _rows(sides)
+    lots: list[Polygon | None] = []
+    crossing: list[list[int]] = []
+    for i, b in enumerate(boxes):
+        if b is None:
+            lots.append(None)
+            crossing.append([])
+            continue
+        back = _back_room(i, boxes, polys, tree)
+        around = polys[i].buffer(LOT_REACH_M)
+        # Houses at right angles nearby: another row round the block's corner.
+        cross = [
+            int(j)
+            for j in tree.query(around)
+            if j != i
+            and boxes[j] is not None
+            and abs(b.n[0] * boxes[j].n[0] + b.n[1] * boxes[j].n[1]) < 0.7
+        ]
+        crossing.append(cross)
+        if any(rows[j] > rows[i] for j in cross):
+            back = min(back, b.depth + END_BACK_M)
+        if back < b.depth + MIN_BACK_M:
+            lots.append(None)
+            continue
+        # The side lines run from the street to the rear line: the row's own, or square to it.
+        ends = []
+        for side, edge in ((0, b.lo - SIDE_REACH_M), (1, b.hi + SIDE_REACH_M)):
+            for out in (b.street, -back):
+                if sides[i][side] is None:
+                    ends.append(b.world(edge, out))
+                    continue
+                _, at, d = sides[i][side]
+                along, o = b.local(*at)
+                da, do = d[0] * b.t[0] + d[1] * b.t[1], d[0] * b.n[0] + d[1] * b.n[1]
+                ends.append(b.world(along + (out - o) * da / do, out))
+        lot = Polygon([ends[0], ends[2], ends[3], ends[1]])
+        lots.append(lot if lot.is_valid and lot.area > polys[i].area else None)
+    # Round a corner the shorter row keeps its lots (the shallow ones at a block's end) and the
+    # longer row's stop against them; never over a house.
+    order = sorted((i for i, lot in enumerate(lots) if lot is not None), key=lambda i: (rows[i], i))
+    out: list[Polygon | None] = [None] * len(lots)
+    lot_tree = STRtree([lot if lot is not None else Polygon() for lot in lots])
+    done: set[int] = set()
+    for i in order:
+        lot = lots[i]
+        taken = [polys[int(j)] for j in tree.query(lot) if j != i]
+        taken += [out[int(j)] for j in lot_tree.query(lot) if int(j) in done]
+        if taken:
+            lot = _polygonal(
+                shapely.difference(
+                    lot, shapely.union_all(taken, grid_size=GRID_M), grid_size=GRID_M
+                )
+            )
+        done.add(i)
+        out[i] = lot
+    return out
+
+
+def _is_square(poly: Polygon) -> bool:
+    """Whether every corner is within about 12 degrees of a right angle."""
+    ring = list(poly.simplify(FENCE_SIMPLIFY_M / 2.0).exterior.coords)[:-1]
+    for k, (x, z) in enumerate(ring):
+        ax, az = ring[k - 1][0] - x, ring[k - 1][1] - z
+        bx, bz = ring[(k + 1) % len(ring)][0] - x, ring[(k + 1) % len(ring)][1] - z
+        size = max(((ax * ax + az * az) * (bx * bx + bz * bz)) ** 0.5, 1e-9)
+        if abs(ax * bx + az * bz) / size > SQUARE_COS:
+            return False
+    return True
+
+
 def _obstacles(
     buildings: BuildingsResult,
     houses: set[str],
@@ -265,16 +476,26 @@ def build_yards(
     for k, cell in enumerate(cells.geoms):
         by_house[owner[k]].append(cell)
     backs: list[Polygon | None] = [None] * len(houses)
+    square = _square_lots(houses, polys)
+    given = [lot for lot in square if lot is not None]
+    given_tree = STRtree(given)
     for i, b in enumerate(houses):
         h = b.house
         house = polys[i]
-        lot = _polygonal(
-            shapely.intersection(
-                _polygonal(_cells_union(by_house[i])),
-                house.buffer(LOT_REACH_M),
-                grid_size=GRID_M,
+        lot = square[i]
+        if lot is None:
+            result.by_distance += 1
+            lot = _polygonal(
+                shapely.intersection(
+                    _polygonal(_cells_union(by_house[i])),
+                    house.buffer(LOT_REACH_M),
+                    grid_size=GRID_M,
+                )
             )
-        )
+            others = [given[j] for j in given_tree.query(lot)]
+            if others and not lot.is_empty:
+                taken = shapely.union_all(others, grid_size=GRID_M)
+                lot = _polygonal(shapely.difference(lot, taken, grid_size=GRID_M))
         if lot.is_empty or house.is_empty:
             continue
         cut = [obstacles[j] for j in obstacle_tree.query(lot) if not obstacles[j].is_empty]
