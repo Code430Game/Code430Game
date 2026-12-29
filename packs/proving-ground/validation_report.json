@@ -3367,15 +3367,15 @@
    "skipped": []
   },
   "yards": {
-   "back_angled": 210,
-   "back_square": 1750,
-   "fence_km": 30.41,
-   "fences": 2348,
-   "lots_by_distance": 12,
-   "with_back": 1931,
-   "with_front": 2057,
-   "with_path": 1986,
-   "yards": 2057
+   "back_angled": 248,
+   "back_square": 1713,
+   "fence_km": 30.3,
+   "fences": 2365,
+   "lots_by_distance": 24,
+   "with_back": 1961,
+   "with_front": 2126,
+   "with_path": 2069,
+   "yards": 2126
   }
  }
 }

@@ -2,9 +2,12 @@
 - [x] 1.1 Lots from the street in `yards.py`, with the fallback; tests on a straight block, a block corner, a bend, a semi and terrace row, and a triangular block
 - [x] 1.2 Counts of square, angled and fallback yards in the validation report
 - [x] 1.3 Regenerate the playground; before and after maps; at least 85 % of its back yards square-cornered
-  - 2026-12-29: 1750 of 1960 (89 %); 12 houses keep the land nearest them
+  - 2026-12-29: 1713 of 1961 (87 %); 24 houses keep the land nearest them; every house that had a yard still has one
+  - A house its neighbours' lots leave short chooses its own (shallow) lot first; still short, it keeps the land nearest it. Without this 754 Ottawa houses lost their yard
 - [ ] 1.4 Try it on the cached Ottawa and Rive-Nord data without committing the packs; report the counts
+  - Ottawa Centretown, 2026-12-29: 6868 yards (6867 before, none lost); back yards 6206 (6482 before), 74 % of the pieces square; 728 houses keep the land nearest them
+  - Rive-Nord: not run yet
 
 ## 2. Check
-- [ ] 2.1 `scripts/ci-local.sh`
+- [x] 2.1 `scripts/ci-local.sh`
 - [ ] 2.2 **Stop: the human looks at the suburbs on the Deck**

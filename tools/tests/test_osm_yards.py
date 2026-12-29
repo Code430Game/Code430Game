@@ -1,6 +1,7 @@
 """Yards: front lawns toward the street, backyards behind, paths, frontage, fences."""
 
 import json
+import math
 from dataclasses import replace
 from pathlib import Path
 
@@ -221,3 +222,58 @@ def test_a_house_with_no_street_keeps_the_land_nearest_it():
     far = _house(70, -5, 150, 5, 160, building="detached")
     _, _, yards, _ = _yards([_house(71, -5, 10, 5, 21, building="detached"), far], STREET)
     assert yards.by_distance == 1
+
+
+def test_a_house_its_neighbours_would_cover_keeps_a_yard():
+    # A small house stands at an angle right behind a row: the row's lots run over its land.
+    row = [
+        _house(80 + k, -20 + k * 12, 10, -10 + k * 12, 20, building="detached") for k in range(3)
+    ]
+    tilted = _house(90, 0, 0, 1, 1, building="detached")
+    ring = [(-4.0, 27.0), (3.0, 24.0), (6.0, 31.0), (-1.0, 34.0), (-4.0, 27.0)]
+    tilted["geometry"] = [{"lat": a, "lon": b} for a, b in (ll(x, z) for x, z in ring)]
+    _, _, _, by = _yards([*row, tilted], STREET)
+    y = by["w90.0"]
+    assert sum(p.area for p in y.front + y.back + y.side) > 60
+    assert len(by) == 4
+    _no_overlaps(by)
+
+
+def _turned(wid, x, z, angle, w=10.0, d=10.0):
+    """A house centred on (x, z), its walls turned by `angle` degrees."""
+    c, n = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    corners = [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2), (-w / 2, -d / 2)]
+    way = _house(wid, 0, 0, 1, 1, building="detached")
+    way["geometry"] = [
+        {"lat": a, "lon": b}
+        for a, b in (ll(x + u * c - v * n, z + u * n + v * c) for u, v in corners)
+    ]
+    return way
+
+
+def test_houses_round_a_bend_share_their_side_lines():
+    # A street on a 120 m circle, the houses inside it facing out.
+    at = [(math.radians(a), a) for a in range(-40, 41, 10)]
+    street = [
+        (1, [(120 * math.sin(r), -120 * math.cos(r)) for r, _ in at], {"highway": "residential"})
+    ]
+    houses = [
+        _turned(100 + k, 104 * math.sin(math.radians(a)), -104 * math.cos(math.radians(a)), a)
+        for k, a in enumerate((-20, -10, 0, 10, 20))
+    ]
+    _, _, yards, by = _yards(houses, street)
+    assert yards.by_distance == 0
+    assert len(by) == 5 and all(y.front and y.back for y in by.values())
+    assert len({f.houses for f in yards.fences}) == 4
+    _no_overlaps(by)
+
+
+def test_every_house_on_a_triangular_block_has_a_yard():
+    tri = [(-50.0, 0.0), (50.0, 0.0), (0.0, 86.6)]
+    street = [(k + 1, [tri[k], tri[(k + 1) % 3]], {"highway": "residential"}) for k in range(3)]
+    # One house in the middle of each side, 13 m in, square to its street.
+    houses = [_turned(110, 0, 14, 0), _turned(111, 12.9, 36.3, 120), _turned(112, -12.9, 36.3, 240)]
+    _, _, _, by = _yards(houses, street)
+    assert set(by) == {"w110.0", "w111.0", "w112.0"}
+    assert all(sum(p.area for p in y.front + y.back + y.side) > 40 for y in by.values())
+    _no_overlaps(by)
