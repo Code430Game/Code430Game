@@ -9,7 +9,8 @@
 - [x] 1.8 Buildings and trees from the frontage list; built frontage per area measured before and after
 - [x] 1.9 Tests: every road reaches every other; no dead ends but parking and turning circles; every interchange leaves and joins both carriageways; the ring's direction; the lap closed, crossing itself once, over the river, through the roundabout; the rail and jump strips clear; block size and built frontage per area; the feature checklist
 - [x] 1.10 Autodrive the lap, every ramp and the outer circuit on the Mac with no falls or bumps; screenshots of each area
-- [ ] 1.11 Deck loop benchmark against main; trim Loom and Wharf Avenue first if it is slower than the budget
+- [x] 1.11 Deck loop benchmark against main; trim Loom and Wharf Avenue first if it is slower than the budget
+  - 2026-12-28 Deck, `deck` preset, first 240 s of the loop, medians of 2 runs, main -> this branch: frame 14.64 -> 14.93 ms, p99 23.45 -> 26.76 ms (runs 29.20 and 24.32), GPU 12.85 -> 13.02 ms, first play 4.1 -> 5.2 s. Inside the 25 ms target; nothing trimmed
 - [ ] 1.12 **Stop: the human drives it on the Deck**
 
 ## 2. Tests (second PR)
