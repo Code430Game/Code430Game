@@ -437,7 +437,7 @@ def build_mews(d: District) -> None:
         d.way(
             [(x, z0), (x, z1)],
             highway="living_street",
-            lanes="1",
+            lanes="2",
             maxspeed="20",
             sidewalk="no",
             name=f"{k + 1}{MEWS_SUFFIX}",

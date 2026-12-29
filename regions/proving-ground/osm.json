@@ -29775,7 +29775,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "1 Mews",
     "sidewalk": "no"
@@ -29790,7 +29790,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "2 Mews",
     "sidewalk": "no"
@@ -29805,7 +29805,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "3 Mews",
     "sidewalk": "no"
@@ -29820,7 +29820,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "4 Mews",
     "sidewalk": "no"
@@ -29835,7 +29835,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "5 Mews",
     "sidewalk": "no"
@@ -29850,7 +29850,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "6 Mews",
     "sidewalk": "no"
@@ -29865,7 +29865,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "7 Mews",
     "sidewalk": "no"
@@ -29880,7 +29880,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "8 Mews",
     "sidewalk": "no"
@@ -29895,7 +29895,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "9 Mews",
     "sidewalk": "no"
@@ -29910,7 +29910,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "10 Mews",
     "sidewalk": "no"
@@ -29925,7 +29925,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "11 Mews",
     "sidewalk": "no"
@@ -29940,7 +29940,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "12 Mews",
     "sidewalk": "no"
@@ -29955,7 +29955,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "13 Mews",
     "sidewalk": "no"
@@ -29970,7 +29970,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "14 Mews",
     "sidewalk": "no"
@@ -29985,7 +29985,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "15 Mews",
     "sidewalk": "no"
@@ -30000,7 +30000,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "16 Mews",
     "sidewalk": "no"
@@ -30015,7 +30015,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "17 Mews",
     "sidewalk": "no"
@@ -30030,7 +30030,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "18 Mews",
     "sidewalk": "no"
@@ -30045,7 +30045,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "19 Mews",
     "sidewalk": "no"
@@ -30060,7 +30060,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "20 Mews",
     "sidewalk": "no"
@@ -30075,7 +30075,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "21 Mews",
     "sidewalk": "no"
@@ -30090,7 +30090,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "22 Mews",
     "sidewalk": "no"
@@ -30105,7 +30105,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "23 Mews",
     "sidewalk": "no"
@@ -30120,7 +30120,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "24 Mews",
     "sidewalk": "no"
@@ -30135,7 +30135,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "25 Mews",
     "sidewalk": "no"
@@ -30150,7 +30150,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "26 Mews",
     "sidewalk": "no"
@@ -30165,7 +30165,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "27 Mews",
     "sidewalk": "no"
@@ -30180,7 +30180,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "28 Mews",
     "sidewalk": "no"
@@ -30195,7 +30195,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "29 Mews",
     "sidewalk": "no"
@@ -30210,7 +30210,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "30 Mews",
     "sidewalk": "no"
@@ -30225,7 +30225,7 @@
    ],
    "tags": {
     "highway": "living_street",
-    "lanes": "1",
+    "lanes": "2",
     "maxspeed": "20",
     "name": "31 Mews",
     "sidewalk": "no"

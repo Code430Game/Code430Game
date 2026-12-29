@@ -154,6 +154,14 @@ def test_more_shops_than_bays_split_the_face_and_are_reported():
     assert res.counts()["narrow_faces"] == 1
 
 
+def test_a_shop_whose_front_is_partly_covered_keeps_its_place():
+    # A small building stands before one end of the shop's front; the rest is open to the street.
+    buildings = _buildings(("p", 0.0, 15.0, 8.0), ("kiosk", -5.0, 5.5, 1.0))
+    res = _run([_node(1, 0.0, 15.0, {"amenity": "restaurant"})], BANK, buildings)
+    assert res.unplaced == 0
+    assert [b.face.building for b in res.bays] == ["p"]
+
+
 def test_a_set_back_shop_uses_the_face_nearest_a_street():
     buildings = _buildings(("p", 0.0, 50.0, 8.0))  # north face 42 m from the street
     res = _run([_node(1, 0.0, 50.0, {"amenity": "restaurant"})], BANK, buildings)
