@@ -3553,7 +3553,7 @@
   "terrain": {
    "cells_carved": 8705,
    "cells_cut_under_paths": 9,
-   "cells_flattened": 75152,
+   "cells_flattened": 75148,
    "cells_held_before_walls": 72,
    "cells_lowered_for_water": 10671,
    "cells_lowered_under_decks": 22578,

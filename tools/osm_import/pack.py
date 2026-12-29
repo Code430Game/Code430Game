@@ -136,7 +136,7 @@ def _road_footprints(
     graph: RoadGraph, include_pedestrian: bool = True
 ) -> tuple[list[tuple], list[tuple]]:
     """(ground segments, bridge segments): (ax, az, bx, bz, ay, by, half_width[, margin
-    [, shoulder[, PEDESTRIAN]]]). Pedestrian ways count as ground segments so the terrain
+    [, shoulder[, PEDESTRIAN or a tunnel strip's shape[, end fences]]]]). Pedestrian ways count as ground segments so the terrain
     meets their surface, but a road owns the ground beside it (see _distance_field). The
     ground under junctions is the junctions' own (ground_junctions, _junction_field)."""
     ground: list[tuple] = []
@@ -182,8 +182,9 @@ def _road_footprints(
 def _tunnel_cut_strips(e: RoadEdge, hw: float) -> list[tuple]:
     """The footprint segments of a dug tunnel's cut stretches: square-ended strips at the bed
     with no blend, square at the stretch's ends (the game's terrain hole is square-ended too)
-    and round at the joints inside it (the outside of a bend). Where a cut stretch meets a
-    buried one the strip stops TERRAIN_RES_M short, so the terrain grid's one-cell ramp up to
+    and round at the joints inside it (the outside of a bend). A round joint reaches the
+    strip's half width and margin back, past an end closer than that, so the segments near an
+    end carry its fence: no cell beyond it is theirs. Where a cut stretch meets a buried one the strip stops TERRAIN_RES_M short, so the terrain grid's one-cell ramp up to
     the untouched ground lies inside the hole, behind the headwall, not over the road."""
     n = len(e.polyline) - 1
     cut = e.cut if len(e.cut) == n else [True] * n
@@ -202,14 +203,30 @@ def _tunnel_cut_strips(e: RoadEdge, hw: float) -> list[tuple]:
             TERRAIN_RES_M if j < n - 1 else 0.0,
         )
         last = len(run) - 2
+        lengths = [math.dist((a[0], a[2]), (b[0], b[2])) for a, b in pairwise(run)]
+        reach = hw + TUNNEL_MARGIN_M
         for k, (a, b) in enumerate(pairwise(run)):
             # Square at the run's ends; round at the joints inside it, so the outside of a bend
             # is flattened too (the passage is mitered there).
             ends = {(True, True): SQUARE, (True, False): SQUARE_A, (False, True): SQUARE_B}
             shape = ends.get((k == 0, k == last), ROUND)
-            out.append((a[0], a[2], b[0], b[2], a[1], b[1], hw, TUNNEL_MARGIN_M, 0.0, shape))
+            fences = []
+            if sum(lengths[:k]) < reach:
+                fences.append(_end_fence(run[0], run[1]))
+            if sum(lengths[k + 1 :]) < reach:
+                fences.append(_end_fence(run[-1], run[-2]))
+            out.append(
+                (a[0], a[2], b[0], b[2], a[1], b[1], hw, TUNNEL_MARGIN_M, 0.0, shape, fences)
+            )
         i = j + 1
     return out
+
+
+def _end_fence(end: tuple, inner: tuple) -> tuple[float, float, float, float]:
+    """The line across a strip's end: (x, z, ux, uz), u the unit direction into the strip."""
+    dx, dz = inner[0] - end[0], inner[2] - end[2]
+    d = max(math.hypot(dx, dz), 1e-9)
+    return end[0], end[2], dx / d, dz / d
 
 
 def _trim(pl: list, start_m: float, end_m: float) -> list:
@@ -453,6 +470,8 @@ def _distance_field(
             d = np.where(raw < 0.0, np.inf, d)
         if len(seg) > 9 and seg[9] in (SQUARE, SQUARE_B):
             d = np.where(raw > 1.0, np.inf, d)
+        for ex, ez, ux, uz in seg[10] if len(seg) > 10 else ():
+            d = np.where((gx - ex) * ux + (gz - ez) * uz < 0.0, np.inf, d)
         y_here = ay + (by - ay) * t
         closer = d < dist
         dist = np.where(closer, d, dist)

@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 import pytest
 from shapely.geometry import Polygon
 
@@ -8,10 +9,13 @@ from osm_import.junctions import JunctionSurface
 from osm_import.pack import (
     FLAT_MARGIN_M,
     ROUND,
+    SAMPLES_PER_CHUNK,
     SQUARE,
     SQUARE_A,
     SQUARE_B,
     TERRAIN_RES_M,
+    ChunkTerrain,
+    _distance_field,
     _road_footprints,
     lift_buried_paths,
 )
@@ -414,6 +418,33 @@ def test_a_deep_road_tunnel_is_cut_only_at_its_portals():
             assert (
                 x <= first_buried - TERRAIN_RES_M + 1e-6 or x >= last_buried + TERRAIN_RES_M - 1e-6
             )
+
+
+@pytest.mark.parametrize("shift", [0.0, 1.0, 2.0, 3.0])  # against the terrain grid
+def test_the_ground_stays_up_over_the_buried_stretch_beside_a_long_cut(shift):
+    # The round joints inside a cut run reached past its square ends and pulled the ground down
+    # over the buried stretch: it hung into the passage, low enough to stop a truck.
+    tunnel = _tunnel_road("t", [(20 + shift, 50, 128), (236 + shift, 50, 128)], tunnel=True)
+    g = RoadGraph({}, {"t": tunnel}, [])
+
+    def dip(x, z):  # thin cover over a long middle stretch, thick on both sides
+        return 50.0 + ROAD_HEADROOM_M + 0.5 if abs(x - 128.0) < 30.0 else 62.0
+
+    dig_road_tunnels(g, dip)
+    ground, _ = _road_footprints(g, include_pedestrian=False)
+    n = SAMPLES_PER_CHUNK
+    chunk = ChunkTerrain(0, 0, np.zeros((n, n), dtype=np.float32))
+    dist, _y, half, _sh = _distance_field(chunk, ground, 20.0)
+    row = int((128.0 - chunk.min_z) / TERRAIN_RES_M)
+    lowered = dist[row] <= half[row]
+    xs = [chunk.min_x + c * TERRAIN_RES_M for c in range(n)]
+    pairs = zip(tunnel.polyline, tunnel.polyline[1:], tunnel.cut, strict=False)
+    buried = [(a[0], b[0]) for a, b, cut in pairs if not cut]
+    assert buried and lowered.any()
+    # The grid slopes for a whole cell beside a lowered one, so neither may touch the stretch.
+    for x, low in zip(xs, lowered, strict=True):
+        if low:
+            assert not any(a < x + TERRAIN_RES_M and b > x - TERRAIN_RES_M for a, b in buried), x
 
 
 def test_a_thin_stretch_of_cover_is_cut_open():
