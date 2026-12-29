@@ -882,6 +882,7 @@
    "lat": 45.0004312,
    "lon": -75.0059709,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -897,6 +898,7 @@
    "lat": 45.0011858,
    "lon": -75.0059709,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -906,6 +908,7 @@
    "lat": 45.0013295,
    "lon": -75.0059709,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -939,6 +942,7 @@
    "lat": 45.0035214,
    "lon": -75.0059709,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -948,6 +952,7 @@
    "lat": 45.0036651,
    "lon": -75.0059709,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -963,6 +968,7 @@
    "lat": 45.004779,
    "lon": -75.0059709,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -972,6 +978,7 @@
    "lat": 45.0004312,
    "lon": -75.0040653,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -981,6 +988,7 @@
    "lat": 45.0011858,
    "lon": -75.0040653,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -990,6 +998,7 @@
    "lat": 45.0013295,
    "lon": -75.0040653,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1023,6 +1032,7 @@
    "lat": 45.0035214,
    "lon": -75.0040653,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1032,6 +1042,7 @@
    "lat": 45.0036651,
    "lon": -75.0040653,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1050,6 +1061,7 @@
    "lat": 45.004779,
    "lon": -75.0040653,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1059,6 +1071,7 @@
    "lat": 45.0004312,
    "lon": -75.0021597,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1068,6 +1081,7 @@
    "lat": 45.0011858,
    "lon": -75.0021597,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1077,6 +1091,7 @@
    "lat": 45.0013295,
    "lon": -75.0021597,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1134,6 +1149,7 @@
    "lat": 45.0035214,
    "lon": -75.0021597,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1143,6 +1159,7 @@
    "lat": 45.0036651,
    "lon": -75.0021597,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1158,6 +1175,7 @@
    "lat": 45.004779,
    "lon": -75.0021597,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1179,6 +1197,7 @@
    "lat": 45.0035214,
    "lon": -75.0099092,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1200,6 +1219,7 @@
    "lat": 45.0013295,
    "lon": -75.0114336,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1269,6 +1289,7 @@
    "lat": 45.0009702,
    "lon": -74.9974592,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1290,6 +1311,7 @@
    "lat": 45.0035214,
    "lon": -74.9974592,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1311,6 +1333,7 @@
    "lat": 45.0035214,
    "lon": -74.9949184,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1332,6 +1355,7 @@
    "lat": 45.0035214,
    "lon": -74.9923776,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1341,6 +1365,7 @@
    "lat": 45.0009702,
    "lon": -74.9898368,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1362,6 +1387,7 @@
    "lat": 45.0035214,
    "lon": -74.9898368,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1371,6 +1397,7 @@
    "lat": 45.0009702,
    "lon": -74.987296,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1392,6 +1419,7 @@
    "lat": 45.0035214,
    "lon": -74.987296,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1401,6 +1429,7 @@
    "lat": 45.0036651,
    "lon": -74.9974592,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1410,6 +1439,7 @@
    "lat": 45.0041502,
    "lon": -74.9974592,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1425,6 +1455,7 @@
    "lat": 45.0042939,
    "lon": -74.9974592,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1620,6 +1651,7 @@
    "lat": 45.0036651,
    "lon": -74.9949184,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1629,6 +1661,7 @@
    "lat": 45.0008264,
    "lon": -74.9860256,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1662,6 +1695,7 @@
    "lat": 44.9978261,
    "lon": -74.9860256,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -1677,6 +1711,7 @@
    "lat": 44.9976824,
    "lon": -74.9860256,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -1788,6 +1823,7 @@
    "lat": 44.9937837,
    "lon": -74.9860256,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -2193,6 +2229,7 @@
    "lat": 44.9950593,
    "lon": -75.008156,
    "tags": {
+    "direction": "backward",
     "highway": "give_way"
    }
   },
@@ -2592,6 +2629,7 @@
    "lat": 44.9976824,
    "lon": -75.0107984,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -2625,6 +2663,7 @@
    "lat": 44.9964786,
    "lon": -75.0107984,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -2646,6 +2685,7 @@
    "lat": 44.9949874,
    "lon": -75.0107984,
    "tags": {
+    "direction": "backward",
     "highway": "give_way"
    }
   },
@@ -2697,6 +2737,7 @@
    "lat": 44.9937837,
    "lon": -75.0107984,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -2706,6 +2747,7 @@
    "lat": 44.9976824,
    "lon": -75.0082576,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -2733,6 +2775,7 @@
    "lat": 44.9964786,
    "lon": -75.0082576,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -2760,6 +2803,7 @@
    "lat": 44.9937837,
    "lon": -75.0082576,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -2769,6 +2813,7 @@
    "lat": 44.9976824,
    "lon": -75.0057168,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -2802,6 +2847,7 @@
    "lat": 44.9958049,
    "lon": -75.0057168,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -2817,6 +2863,7 @@
    "lat": 44.9956612,
    "lon": -75.0057168,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -2850,6 +2897,7 @@
    "lat": 44.9937837,
    "lon": -75.0057168,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -2859,6 +2907,7 @@
    "lat": 44.9976824,
    "lon": -75.0031762,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -2910,6 +2959,7 @@
    "lat": 44.9958049,
    "lon": -75.003176,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -2925,6 +2975,7 @@
    "lat": 44.9956612,
    "lon": -75.003176,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -2970,6 +3021,7 @@
    "lat": 44.9937837,
    "lon": -75.003176,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -2997,6 +3049,7 @@
    "lat": 44.9937837,
    "lon": -75.0006352,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3006,6 +3059,7 @@
    "lat": 44.9976824,
    "lon": -74.9980944,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3105,6 +3159,7 @@
    "lat": 44.9937837,
    "lon": -74.9980944,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3114,6 +3169,7 @@
    "lat": 44.9976824,
    "lon": -74.9955536,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3165,6 +3221,7 @@
    "lat": 44.9976824,
    "lon": -74.9930128,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3204,6 +3261,7 @@
    "lat": 44.9976824,
    "lon": -74.990472,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3279,6 +3337,7 @@
    "lat": 44.9937837,
    "lon": -74.990472,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3288,6 +3347,7 @@
    "lat": 44.9976824,
    "lon": -74.987296,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3387,6 +3447,7 @@
    "lat": 44.9937837,
    "lon": -74.987296,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3438,6 +3499,7 @@
    "lat": 44.9976824,
    "lon": -74.9993648,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3459,6 +3521,7 @@
    "lat": 45.0002875,
    "lon": -75.0059709,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3474,6 +3537,7 @@
    "lat": 45.0002875,
    "lon": -75.0021597,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3495,6 +3559,7 @@
    "lat": 44.9999102,
    "lon": -75.0041669,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3540,6 +3605,7 @@
    "lat": 44.9999102,
    "lon": -74.9937496,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3555,6 +3621,7 @@
    "lat": 44.9999102,
    "lon": -74.9935463,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3594,6 +3661,7 @@
    "lat": 45.0035214,
    "lon": -75.0088928,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3609,6 +3677,7 @@
    "lat": 45.0024973,
    "lon": -75.0088928,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3618,6 +3687,7 @@
    "lat": 45.0023536,
    "lon": -75.0088928,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3633,6 +3703,7 @@
    "lat": 45.0013295,
    "lon": -75.0088928,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3642,6 +3713,7 @@
    "lat": 45.0035214,
    "lon": -75.0069237,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3657,6 +3729,7 @@
    "lat": 45.0024973,
    "lon": -75.0069237,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3666,6 +3739,7 @@
    "lat": 45.0023536,
    "lon": -75.0069237,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3681,6 +3755,7 @@
    "lat": 45.0013295,
    "lon": -75.0069237,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3702,6 +3777,7 @@
    "lat": 45.0004312,
    "lon": -75.0010798,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3735,6 +3811,7 @@
    "lat": 45.0035214,
    "lon": -74.9885664,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3756,6 +3833,7 @@
    "lat": 45.0009702,
    "lon": -74.9885664,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3771,6 +3849,7 @@
    "lat": 45.0017966,
    "lon": -74.9937496,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3786,6 +3865,7 @@
    "lat": 45.0017966,
    "lon": -74.9935463,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3807,6 +3887,7 @@
    "lat": 45.0026949,
    "lon": -74.9937496,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3822,6 +3903,7 @@
    "lat": 45.0026949,
    "lon": -74.9935463,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3837,6 +3919,7 @@
    "lat": 44.9976824,
    "lon": -75.009528,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3870,6 +3953,7 @@
    "lat": 44.9964786,
    "lon": -75.009528,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -3891,6 +3975,7 @@
    "lat": 44.9949874,
    "lon": -75.009528,
    "tags": {
+    "direction": "backward",
     "highway": "give_way"
    }
   },
@@ -3918,6 +4003,7 @@
    "lat": 44.9937837,
    "lon": -75.009528,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3927,6 +4013,7 @@
    "lat": 44.9976824,
    "lon": -75.0069872,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -3960,6 +4047,7 @@
    "lat": 44.9956973,
    "lon": -75.0069872,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -3975,6 +4063,7 @@
    "lat": 44.9955535,
    "lon": -75.0069872,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -4020,6 +4109,7 @@
    "lat": 44.9937837,
    "lon": -75.0069872,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -4029,6 +4119,7 @@
    "lat": 44.9976824,
    "lon": -75.0044464,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -4062,6 +4153,7 @@
    "lat": 44.9959125,
    "lon": -75.0044464,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -4077,6 +4169,7 @@
    "lat": 44.9957688,
    "lon": -75.0044464,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -4128,6 +4221,7 @@
    "lat": 44.9937837,
    "lon": -75.0044464,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -4137,6 +4231,7 @@
    "lat": 44.9976824,
    "lon": -75.0019056,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -4194,6 +4289,7 @@
    "lat": 44.9937837,
    "lon": -75.0019056,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -4203,6 +4299,7 @@
    "lat": 44.9976824,
    "lon": -74.996824,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -4260,6 +4357,7 @@
    "lat": 44.9937837,
    "lon": -74.996824,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -4269,6 +4367,7 @@
    "lat": 44.9976824,
    "lon": -74.9917424,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -4290,6 +4389,7 @@
    "lat": 44.9937837,
    "lon": -74.9917424,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -4323,6 +4423,7 @@
    "lat": 44.9937837,
    "lon": -74.988884,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -4500,6 +4601,7 @@
    "lat": 44.9970805,
    "lon": -74.9942578,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -4515,6 +4617,7 @@
    "lat": 44.9970805,
    "lon": -74.9940545,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -6966,6 +7069,7 @@
    "lat": 45.0020481,
    "lon": -75.0078765,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -6987,6 +7091,7 @@
    "lat": 45.0028027,
    "lon": -75.0078765,
    "tags": {
+    "direction": "backward",
     "highway": "give_way"
    }
   },
@@ -6996,6 +7101,7 @@
    "lat": 45.0024254,
    "lon": -75.0084101,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -7017,6 +7123,7 @@
    "lat": 45.0024254,
    "lon": -75.0073429,
    "tags": {
+    "direction": "backward",
     "highway": "give_way"
    }
   },
@@ -7499,6 +7606,7 @@
    "lat": 45.0013295,
    "lon": -75.0106714,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -7508,6 +7616,7 @@
    "lat": 45.0023536,
    "lon": -75.0106714,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -7517,6 +7626,7 @@
    "lat": 45.0024973,
    "lon": -75.0106714,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -7526,6 +7636,7 @@
    "lat": 45.0035214,
    "lon": -75.0106714,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -7535,6 +7646,7 @@
    "lat": 45.0036651,
    "lon": -75.0106714,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -7826,6 +7938,7 @@
    "lat": 45.0036651,
    "lon": -75.0121959,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -7841,6 +7954,7 @@
    "lat": 45.0035214,
    "lon": -75.0121959,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -7850,6 +7964,7 @@
    "lat": 45.0024973,
    "lon": -75.0121959,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -7865,6 +7980,7 @@
    "lat": 45.0023536,
    "lon": -75.0121959,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -7874,6 +7990,7 @@
    "lat": 45.0013295,
    "lon": -75.0121959,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -7889,6 +8006,7 @@
    "lat": 45.0011858,
    "lon": -75.0121959,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8030,6 +8148,7 @@
    "lat": 45.0036651,
    "lon": -75.0114336,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8045,6 +8164,7 @@
    "lat": 45.0011858,
    "lon": -75.0114336,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8060,6 +8180,7 @@
    "lat": 45.0036651,
    "lon": -75.0099092,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8075,6 +8196,7 @@
    "lat": 45.0011858,
    "lon": -75.0099092,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8090,6 +8212,7 @@
    "lat": 45.0036651,
    "lon": -75.0088928,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8105,6 +8228,7 @@
    "lat": 45.0011858,
    "lon": -75.0088928,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8216,6 +8340,7 @@
    "lat": 45.0049227,
    "lon": -75.0059709,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8225,6 +8350,7 @@
    "lat": 45.0049227,
    "lon": -75.0040653,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8234,6 +8360,7 @@
    "lat": 45.0049227,
    "lon": -75.0021597,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8243,6 +8370,7 @@
    "lat": 45.0036651,
    "lon": -74.9988566,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8252,6 +8380,7 @@
    "lat": 45.0002875,
    "lon": -75.0050181,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8261,6 +8390,7 @@
    "lat": 45.0004312,
    "lon": -75.0050181,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8270,6 +8400,7 @@
    "lat": 45.0011858,
    "lon": -75.0050181,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8279,6 +8410,7 @@
    "lat": 45.0013295,
    "lon": -75.0050181,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8288,6 +8420,7 @@
    "lat": 45.0036651,
    "lon": -75.0050181,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8297,6 +8430,7 @@
    "lat": 45.004779,
    "lon": -75.0050181,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8306,6 +8440,7 @@
    "lat": 45.0002875,
    "lon": -75.0031125,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8315,6 +8450,7 @@
    "lat": 45.0004312,
    "lon": -75.0031125,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8330,6 +8466,7 @@
    "lat": 45.0011858,
    "lon": -75.0031125,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8339,6 +8476,7 @@
    "lat": 45.0013295,
    "lon": -75.0031125,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8348,6 +8486,7 @@
    "lat": 45.0036621,
    "lon": -75.0069529,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8405,6 +8544,7 @@
    "lat": 45.004779,
    "lon": -75.0064791,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8414,6 +8554,7 @@
    "lat": 45.0011858,
    "lon": -75.0069237,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8459,6 +8600,7 @@
    "lat": 45.0024254,
    "lon": -75.0020581,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8504,6 +8646,7 @@
    "lat": 45.0036651,
    "lon": -75.0009528,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8555,6 +8698,7 @@
    "lat": 45.004779,
    "lon": -75.001461,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8564,6 +8708,7 @@
    "lat": 45.0012576,
    "lon": -75.0020581,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8597,6 +8742,7 @@
    "lat": 45.0008983,
    "lon": -74.9975608,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8672,6 +8818,7 @@
    "lat": 45.0035214,
    "lon": -74.9988566,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8813,6 +8960,7 @@
    "lat": 45.0036651,
    "lon": -74.9860256,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8828,6 +8976,7 @@
    "lat": 45.0035214,
    "lon": -74.9860256,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8849,6 +8998,7 @@
    "lat": 45.0009702,
    "lon": -74.9860256,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8858,6 +9008,7 @@
    "lat": 45.0009702,
    "lon": -74.9961888,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8867,6 +9018,7 @@
    "lat": 45.0035214,
    "lon": -74.9961888,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8876,6 +9028,7 @@
    "lat": 45.0009702,
    "lon": -74.9911072,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8885,6 +9038,7 @@
    "lat": 45.0035214,
    "lon": -74.9911072,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -8924,6 +9078,7 @@
    "lat": 45.0036651,
    "lon": -74.9961888,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8933,6 +9088,7 @@
    "lat": 45.0036651,
    "lon": -74.9939021,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8942,6 +9098,7 @@
    "lat": 45.0036651,
    "lon": -74.9911072,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8951,6 +9108,7 @@
    "lat": 45.0036651,
    "lon": -74.9885664,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -8960,6 +9118,7 @@
    "lat": 45.0036651,
    "lon": -74.987296,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -9281,6 +9440,7 @@
    "lat": 45.0036651,
    "lon": -74.9898368,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -9308,6 +9468,7 @@
    "lat": 45.0008264,
    "lon": -74.9961888,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -9317,6 +9478,7 @@
    "lat": 45.0008264,
    "lon": -74.9949184,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -9326,6 +9488,7 @@
    "lat": 45.0008264,
    "lon": -74.9923776,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -9335,6 +9498,7 @@
    "lat": 45.0008264,
    "lon": -74.9911072,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -9344,6 +9508,7 @@
    "lat": 45.0008264,
    "lon": -74.9898368,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -9443,6 +9608,7 @@
    "lat": 45.0008264,
    "lon": -74.987296,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -10562,6 +10728,7 @@
    "lat": 44.9961822,
    "lon": -75.008156,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -10637,6 +10804,7 @@
    "lat": 44.9949874,
    "lon": -75.0085752,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -13076,6 +13244,7 @@
    "lat": 44.9937837,
    "lon": -74.9993648,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -13097,6 +13266,7 @@
    "lat": 44.99364,
    "lon": -74.9896843,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -13124,6 +13294,7 @@
    "lat": 44.9927713,
    "lon": -74.9896843,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -13133,6 +13304,7 @@
    "lat": 44.99364,
    "lon": -74.9880963,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -13154,6 +13326,7 @@
    "lat": 44.9928944,
    "lon": -74.9880963,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -13229,6 +13402,7 @@
    "lat": 44.9976824,
    "lon": -75.0006352,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -13244,6 +13418,7 @@
    "lat": 44.9976824,
    "lon": -74.9897097,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -13475,6 +13650,7 @@
    "lat": 44.9929393,
    "lon": -75.003176,
    "tags": {
+    "direction": "forward",
     "highway": "stop"
    }
   },
@@ -13484,6 +13660,7 @@
    "lat": 44.9928225,
    "lon": -75.0092739,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -13499,6 +13676,7 @@
    "lat": 44.992562,
    "lon": -75.0092739,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -13604,6 +13782,7 @@
    "lat": 44.9927075,
    "lon": -75.0,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -13613,6 +13792,7 @@
    "lat": 44.992562,
    "lon": -75.0,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -13718,6 +13898,7 @@
    "lat": 44.9928243,
    "lon": -74.98755,
    "tags": {
+    "direction": "backward",
     "highway": "stop"
    }
   },
@@ -13727,6 +13908,7 @@
    "lat": 44.992562,
    "lon": -74.98755,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },
@@ -14804,6 +14986,7 @@
    "lat": 44.9926345,
    "lon": -74.9942903,
    "tags": {
+    "direction": "forward",
     "highway": "give_way"
    }
   },

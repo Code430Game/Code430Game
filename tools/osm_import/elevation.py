@@ -503,10 +503,10 @@ def _rail_need(
     vertex_keys: dict[str, list[str]],
     positions: dict[str, tuple[float, float]],
     heights: dict[str, float],
-    ground: dict[str, float],
+    source: ElevationSource,
 ) -> float:
     """Largest clearance violation of a bridge chain over the surface railways it crosses; the
-    track is taken to lie at the ground height beside the deck."""
+    track is taken to lie on the terrain at the crossing."""
     need = 0.0
     for eid in eids if graph.railways else ():
         keys = vertex_keys[eid]
@@ -516,7 +516,8 @@ def _rail_need(
                     hit = _seg_intersect(positions[ka], positions[kb], c, d)
                     if hit is not None:
                         deck = heights[ka] + (heights[kb] - heights[ka]) * hit[0]
-                        track = ground[ka] + (ground[kb] - ground[ka]) * hit[0]
+                        (ax, az), (bx, bz) = positions[ka], positions[kb]
+                        track = source.sample(ax + (bx - ax) * hit[0], az + (bz - az) * hit[0])
                         need = max(need, track + RAIL_CLEARANCE_M - deck)
     return need
 
@@ -670,6 +671,7 @@ def _span_heights(
     vertex_keys: dict[str, list[str]],
     lengths: dict[str, list[float]],
     positions: dict[str, tuple[float, float]],
+    source: ElevationSource,
 ) -> tuple[dict[str, float], int]:
     """Fixed heights for bridge and tunnel vertices.
 
@@ -738,8 +740,6 @@ def _span_heights(
             need = _crossing_need(
                 graph, eids, vertex_keys, positions, heights, y, all_idx, clearance, sg
             )
-            if sg > 0:
-                need = max(need, _rail_need(graph, eids, vertex_keys, positions, heights, ground))
             if sg < 0 and need <= 0:
                 need = (
                     clearance  # a tunnel with nothing crossing above still runs below the terrain
@@ -747,6 +747,10 @@ def _span_heights(
             if need > 0:
                 for k in chain_keys:
                     heights[k] += sg * need
+        if sg > 0:
+            need = _rail_need(graph, eids, vertex_keys, positions, heights, source)
+            for k in chain_keys if need > 0 else ():
+                heights[k] += need
         for k, h in heights.items():
             if k not in fixed or (sg > 0 and h > fixed[k]) or (sg < 0 and h < fixed[k]):
                 fixed[k] = h
@@ -812,7 +816,9 @@ def apply_elevation(graph: RoadGraph, source: ElevationSource, cfg: ImportConfig
     _fill(y, contaminated, adj)
     for key in contaminated:
         ground[key] = y[key]
-    fixed, anchorless = _span_heights(graph, cfg, ground, y, vertex_keys, lengths, positions)
+    fixed, anchorless = _span_heights(
+        graph, cfg, ground, y, vertex_keys, lengths, positions, source
+    )
     stats = ElevationStats(
         fixed_vertices=len(fixed),
         free_vertices=len(y) - len(fixed),

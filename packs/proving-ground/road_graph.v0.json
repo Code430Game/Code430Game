@@ -2872,8 +2872,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -3048,8 +3048,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -3136,8 +3136,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -3361,8 +3361,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -3449,8 +3449,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -3796,8 +3796,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -3884,8 +3884,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -4045,8 +4045,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -4206,8 +4206,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -4684,8 +4684,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -4767,8 +4767,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -4850,8 +4850,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -4977,8 +4977,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -5104,8 +5104,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -5527,8 +5527,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -5732,8 +5732,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -6366,8 +6366,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -11320,8 +11320,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -11569,8 +11569,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -11813,8 +11813,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -12057,8 +12057,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -12379,8 +12379,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -12501,8 +12501,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -12784,8 +12784,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -13145,8 +13145,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -14491,8 +14491,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -15125,8 +15125,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -15652,8 +15652,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -15862,8 +15862,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -16228,8 +16228,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -16316,8 +16316,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -16404,8 +16404,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -16492,8 +16492,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -16575,8 +16575,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -17131,8 +17131,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -17253,8 +17253,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -17575,8 +17575,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -18146,8 +18146,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -18390,8 +18390,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -18473,8 +18473,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -18956,8 +18956,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -19278,8 +19278,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -19678,8 +19678,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -19844,8 +19844,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -20322,8 +20322,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -20522,8 +20522,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -22321,8 +22321,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -26449,8 +26449,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -26537,8 +26537,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -27234,8 +27234,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -27322,8 +27322,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -28995,8 +28995,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -29176,8 +29176,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -29220,8 +29220,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -29308,8 +29308,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -29514,8 +29514,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -29819,8 +29819,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -30709,8 +30709,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -31379,8 +31379,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -31623,8 +31623,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -31750,8 +31750,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -32820,8 +32820,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -41559,8 +41559,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -41842,8 +41842,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -41930,8 +41930,8 @@
    "bus": "",
    "bus_lane": -1,
    "class": "residential",
-   "control_from": "stop",
-   "control_to": "none",
+   "control_from": "none",
+   "control_to": "stop",
    "defaulted_fields": [
     "width"
    ],
@@ -43284,7 +43284,7 @@
     ],
     [
      -335.835,
-     63.77,
+     63.769,
      952.953
     ],
     [

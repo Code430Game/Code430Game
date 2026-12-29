@@ -35,7 +35,7 @@ func test_a_roof_covers_the_cut_but_only_as_wide_and_as_high_as_it_is() -> void:
 	assert_bool(EdgeDropReport._covered(grid, Vector2(10, 5), 62.3)).is_true()
 	assert_bool(EdgeDropReport._covered(grid, Vector2(10, 5), 65.0)).is_false()
 	assert_bool(EdgeDropReport._covered(grid, Vector2(10, 14), 62.3)).is_false()
-	assert_bool(EdgeDropReport._covered(grid, Vector2(35, 0), 62.3)).is_false()
+	assert_bool(EdgeDropReport._covered(grid, Vector2(21, 0), 62.3)).is_false()  # just past its end
 
 
 func test_format_lists_the_deepest_spots_first() -> void:

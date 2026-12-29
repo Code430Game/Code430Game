@@ -56,6 +56,19 @@ def _close_enough(rel: Path, fresh: bytes, committed: bytes) -> bool:
     return False
 
 
+def _report_differences(fresh: object, committed: object, at: str = "") -> list[str]:
+    """Where two validation reports differ; its terrain cell counts get the terrain's slack."""
+    if isinstance(fresh, dict) and isinstance(committed, dict):
+        return [
+            d
+            for k in sorted({*fresh, *committed})
+            for d in _report_differences(fresh.get(k), committed.get(k), f"{at}.{k}")
+        ]
+    if at.startswith(".summary.terrain.cells_") and abs(fresh - committed) <= HEIGHT_OUTLIERS:
+        return []
+    return [] if fresh == committed else [f"{at}: {fresh} != {committed}"[:200]]
+
+
 def _area(polygons: list) -> float:
     return sum(Polygon(p[0], p[1:]).area for p in polygons)
 
@@ -120,6 +133,9 @@ def test_committed_pack_matches_a_fresh_import(tmp_path: Path, monkeypatch: pyte
     for rel in committed:
         a, b = (out / rel).read_bytes(), (PACK / rel).read_bytes()
         if a == b or _close_enough(rel, a, b):
+            continue
+        if rel.name == "validation_report.json":
+            differs += [f"{rel}{d}" for d in _report_differences(json.loads(a), json.loads(b))]
             continue
         differs.append(str(rel))
     assert not differs, f"{', '.join(differs)} differ; run scripts/regen-proving-ground.sh"
@@ -374,3 +390,22 @@ def test_the_lap_closes_and_crosses_itself_once():
     assert not path.is_simple, "the figure eight crosses itself"
     river = [layout.river_centre(p[0]) - p[1] for p in points]
     assert sum(a * b < 0.0 for a, b in itertools.pairwise(river)) == 2
+
+
+def test_stop_signs_hold_the_side_street_at_the_through_road():
+    graph = _load("road_graph.v0.json")
+    through = {
+        n
+        for e in graph["edges"]
+        if e["class"] in ("secondary", "tertiary")
+        for n in (e["from"], e["to"])
+    }
+    stops = [
+        (e["name"], e[end])
+        for e in graph["edges"]
+        if e["class"] == "residential"
+        for end in ("from", "to")
+        if e[f"control_{end}"] == "stop"
+    ]
+    assert len(stops) > 60
+    assert [s for s in stops if s[1] not in through] == []

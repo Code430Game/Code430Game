@@ -780,7 +780,8 @@ STOP_BACK_M = 8.0  # a stop line stands this far short of its junction
 
 def build_controls(d: District) -> None:
     """Where a side street meets a through road it stops; where it meets a roundabout or the
-    park's ring it gives way. Junctions with signals have neither. Runs after the stitch pass, so
+    park's ring it gives way (tagged as OSM does; the importer has no give-way control yet, so
+    the game shows none). Junctions with signals have neither. Runs after the stitch pass, so
     every junction is a shared vertex."""
     signals = {at for at, t in d.node_tags if t.get("highway") == "traffic_signals"}
     through: set[Point] = set()
@@ -825,7 +826,8 @@ def _hold(d: District, w: Way, at: Point, sign: str) -> None:
         t = STOP_BACK_M / length
         p = _r((at[0] + (back[0] - at[0]) * t, at[1] + (back[1] - at[1]) * t))
         w.points.insert(i if step == -1 else i + 1, p)
-        d.tag_node(p, highway=sign)
+        # Which end the sign holds: without it the importer guesses from the vertex count.
+        d.tag_node(p, highway=sign, direction="forward" if step == -1 else "backward")
         if step == -1:
             i += 1
 

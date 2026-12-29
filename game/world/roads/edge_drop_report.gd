@@ -115,17 +115,26 @@ static func _add_roofs(grid: Dictionary, graph: RoadGraph) -> void:
 			continue
 		for i in range(e.polyline.size() - 1):
 			if RoadTunnelBuilder.is_cut(e, i):
-				_add_ribbon(grid, _roof(e.polyline, e.top, i), e.width_m * 0.5 + RoadTunnelBuilder.ROOF_HALF_M)
+				_add_roof(grid, e.polyline, e.top, i, e.width_m * 0.5 + RoadTunnelBuilder.ROOF_HALF_M)
 	for w: RoadGraph.PedestrianWay in graph.pedestrian:
 		if w.profile != "tunnel" or w.top.size() != w.polyline.size():
 			continue
 		for i in range(w.polyline.size() - 1):
-			_add_ribbon(grid, _roof(w.polyline, w.top, i), w.width_m * 0.5 + UnderpassBuilder.ROOF_HALF_M)
+			_add_roof(grid, w.polyline, w.top, i, w.width_m * 0.5 + UnderpassBuilder.ROOF_HALF_M)
 
 
-## Segment `i` of a passage, raised to its roof.
-static func _roof(pl: PackedVector3Array, top: PackedFloat32Array, i: int) -> PackedVector3Array:
-	return PackedVector3Array([Vector3(pl[i].x, top[i], pl[i].z), Vector3(pl[i + 1].x, top[i + 1], pl[i + 1].z)])
+## The slab over segment `i` of a passage, with the square ends and mitered corners it is built with.
+static func _add_roof(grid: Dictionary, pl: PackedVector3Array, top: PackedFloat32Array, i: int, half: float) -> void:
+	var normals := RoadGeometry.miter_normals(pl)
+	var a := Vector2(pl[i].x, pl[i].z)
+	var b := Vector2(pl[i + 1].x, pl[i + 1].z)
+	var na := normals[i] * half
+	var nb := normals[i + 1] * half
+	var slab := PackedVector2Array([a + na, b + nb, b - nb, a - na])
+	var box := Rect2(slab[0], Vector2.ZERO)
+	for v in slab:
+		box = box.expand(v)
+	_add_box(grid, box, {"slab": slab, "a": a, "b": b, "ya": top[i], "yb": top[i + 1], "half": INF})
 
 
 static func _add_ribbon(grid: Dictionary, pl: PackedVector3Array, half: float) -> void:
@@ -155,6 +164,8 @@ static func _covered(grid: Dictionary, q: Vector2, y: float) -> bool:
 				var sy := JunctionReport.surface_height(j, item["tris"], q, j.centre.y)
 				if absf(sy - y) <= COVER_DY_M:
 					return true
+			continue
+		if item.has("slab") and not Geometry2D.is_point_in_polygon(q, item["slab"]):
 			continue
 		var a: Vector2 = item["a"]
 		var b: Vector2 = item["b"]

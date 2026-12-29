@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 30  # arched road tunnels, portal facades and tunnel lights
+const GENERATOR_VERSION := 31  # passage roofs drawn as terrain (alpha 0), overlapping tunnel cuts
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts
