@@ -112,7 +112,7 @@ func setup(lane_graph: LaneGraph, graph: RoadGraph = null, junctions: Dictionary
 			heads = SignalHeads.new()
 			heads.name = "SignalHeads"
 			add_child(heads)
-			heads.setup(graph, junctions, signals)
+			heads.setup(graph, junctions, signals, config)
 	_lane_cells.clear()
 	lane_occupancy.setup(lanes)
 	_route_visit.resize(lanes.paths.size())

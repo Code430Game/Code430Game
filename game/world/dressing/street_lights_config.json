@@ -1,0 +1,22 @@
+{
+  "lamp_classes": ["trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "trunk_link", "primary_link", "secondary_link", "tertiary_link"],
+  "lamp_spacing_m": 30.0,
+  "lamp_curb_back_m": 0.6,
+  "lamp_height_m": 8.0,
+  "lamp_arm_m": 1.8,
+  "lamp_both_sides_lanes": 4,
+  "lamp_clear_junction_m": 4.0,
+  "lamp_clear_m": 0.3,
+  "lamp_clear_crossing_m": 3.0,
+  "lamp_clear_tree_m": 1.5,
+  "lamp_clear_bus_stop_m": 5.0,
+  "lamp_lod0_m": 140.0,
+  "lamp_far_m": 500.0,
+  "lamp_pool_radius_m": 9.0,
+  "lamp_pool_range_m": 220.0,
+  "lamp_pool_strength": 45.0,
+  "lamp_glow_energy": 7.0,
+  "lamp_real_range_m": 16.0,
+  "lamp_real_energy": 1.6,
+  "lamp_real_pick_m": 90.0
+}
