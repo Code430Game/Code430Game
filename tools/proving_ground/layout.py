@@ -63,6 +63,7 @@ TOP_ROAD_Z = -600.0  # Terrace Avenue's downtown part
 GREENBELT_TOP = -625.0
 GREENBELT_LEFT = -1095.0
 GREENBELT_SOUTH = 912.0  # woods south of the railway
+RAIL_LOOP_X, RAIL_LOOP_SOUTH = 1000.0, 955.0  # and clear of its turning loop
 
 STEP_M = 12.0  # arc sampling
 
@@ -276,7 +277,9 @@ def build_greenbelt(d: District) -> None:
         (HALF_W, GREENBELT_TOP),
         (GREENBELT_LEFT, GREENBELT_TOP),
         (GREENBELT_LEFT, GREENBELT_SOUTH),
-        (HALF_W, GREENBELT_SOUTH),
+        (RAIL_LOOP_X, GREENBELT_SOUTH),
+        (RAIL_LOOP_X, RAIL_LOOP_SOUTH),
+        (HALF_W, RAIL_LOOP_SOUTH),
         (HALF_W, BOTTOM_Z),
         (-HALF_W, BOTTOM_Z),
     ]

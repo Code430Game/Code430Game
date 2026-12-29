@@ -3618,10 +3618,10 @@
     "scatter on a road, sidewalk, building or water": 356,
     "tagged on a road, sidewalk, building or water": 140
    },
-   "trees": 16863,
+   "trees": 16735,
    "trees_by_source": {
     "row": 2199,
-    "scatter": 13994,
+    "scatter": 13866,
     "tagged": 670
    }
   },

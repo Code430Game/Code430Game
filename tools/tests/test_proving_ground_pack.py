@@ -3,6 +3,8 @@ bar floating-point slack in the yards and terrain), and holding one of every fea
 
 from __future__ import annotations
 
+import heapq
+import itertools
 import json
 import math
 from pathlib import Path
@@ -10,9 +12,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import polygonize, unary_union
+from shapely.prepared import prep
 
 from osm_import import __main__ as importer
 from osm_import.png import read_rgb8
+from proving_ground import dressing, layout
 
 REPO = Path(__file__).resolve().parents[2]
 PACK = REPO / "packs" / "proving-ground"
@@ -275,3 +280,97 @@ def test_pack_has_the_minor_streets_and_frontage_roads():
         assert name in names, name
     report = _load("validation_report.json")
     assert report["dead_ends"]["likely_real"] == []
+
+
+def test_every_road_reaches_every_other():
+    """update-playground, Roads Stay Inside: one component, no trap, and in legal directions."""
+    summary = _load("validation_report.json")["summary"]
+    assert summary["largest_scc_nodes"] == summary["nodes"]
+    b = _load("road_graph.v0.json")["edges"]
+    for e in b:
+        for x, _, z in e["polyline"]:
+            assert abs(x) < layout.HALF_W and layout.TOP_Z < z < layout.BOTTOM_Z, e["name"]
+
+
+def test_the_rail_strip_is_clear():
+    """update-playground, Rail Corridor: no building, yard, tree or parking lot inside it."""
+    rail = layout.plan()["rail"]
+    lines = [LineString([tuple(p) for p in run["points"]]) for run in rail["track"]]
+    strip = prep(unary_union(lines).buffer(rail["corridor_half_m"]))
+    veg = _load("vegetation.v0.json")
+    x, z = veg["columns"].index("x"), veg["columns"].index("z")
+    assert [t for t in veg["trees"] if strip.contains(Point(t[x], t[z]))] == []
+    for b in _load("buildings.v0.json")["buildings"]:
+        assert not strip.intersects(Polygon(b["rings"][0])), b["id"]
+    for y in _load("yards.v0.json")["yards"]:
+        for part in ("front", "side", "back"):
+            assert not any(strip.intersects(Polygon(q[0])) for q in y[part]), y["house"]
+    for lot in _load("parking.v0.json")["lots"]:
+        assert not strip.intersects(Polygon(lot["rings"][0])), lot
+
+
+# The typical block's short side in each area, and how many may be bigger than BIG_BLOCK_M
+# (the services, Cross Garage, the greens, the park, the turf and the interchanges).
+BLOCKS = {"main": (90.0, 7), "west": (80.0, 1), "city": (100.0, 1), "south": (100.0, 9)}
+BIG_BLOCK_M = 110.0
+
+
+def test_blocks_are_town_sized():
+    """The human: "a lot of oddly large blocks with a lot of gaps"."""
+    streets = [
+        LineString([(p[0], p[2]) for p in e["polyline"]])
+        for e in _load("road_graph.v0.json")["edges"]
+        if e["class"] in ("residential", "tertiary", "secondary") and not e["tunnel"]
+    ]
+    short: dict[str, list[float]] = {zone: [] for zone in BLOCKS}
+    for block in polygonize(unary_union(streets)):
+        ring = block.minimum_rotated_rectangle.exterior.coords
+        at = block.representative_point()
+        side = min(math.dist(ring[0], ring[1]), math.dist(ring[1], ring[2]))
+        short[dressing.zone_of((at.x, at.y))].append(side)
+    for zone, (typical, big) in BLOCKS.items():
+        sides = sorted(short[zone])
+        assert sides[len(sides) // 2] <= typical + 1.0, (zone, sides)
+        assert sum(s > BIG_BLOCK_M + 1.0 for s in sides) <= big, (zone, sides)
+
+
+def test_the_lap_closes_and_crosses_itself_once():
+    """One way round from the start line and back: street level through the roundabout, over the
+    river twice, over the lap's own street once, about five kilometres."""
+    lap = _load("lap.v0.json")["laps"][0]
+    edges = [e for e in _load("road_graph.v0.json")["edges"] if e["name"] in lap["loop_names"]]
+    outs: dict[str, list] = {}
+    for e in edges:
+        outs.setdefault(e["from"], []).append((e["to"], e["polyline"], e))
+        if not e["oneway"]:
+            outs.setdefault(e["to"], []).append((e["from"], e["polyline"][::-1], e))
+    # The shortest way from the start line round to it again, on the lap's own roads.
+    start = Point(lap["start"]["x"], lap["start"]["z"])
+    first = min(
+        (e for e in edges if e["oneway"] and e["polyline"][0][2] < e["polyline"][-1][2]),
+        key=lambda e: LineString([(p[0], p[2]) for p in e["polyline"]]).distance(start),
+    )
+    heap = [(first["length_m"], 0, first["to"], [first["polyline"]], [first["name"]])]
+    done: set[str] = set()
+    count = 0
+    while heap:
+        far, _, node, lines, names = heapq.heappop(heap)
+        if node == first["from"]:
+            break
+        if node in done:
+            continue
+        done.add(node)
+        for to, line, e in outs.get(node, []):
+            count += 1
+            heapq.heappush(
+                heap, (far + e["length_m"], count, to, [*lines, line], [*names, e["name"]])
+            )
+    assert node == first["from"], "the lap does not close"
+    points = [(p[0], p[2]) for line in lines for p in line]
+    length = sum(math.dist(a, b) for a, b in itertools.pairwise(points))
+    assert 5000.0 < length < 5400.0, length
+    assert "Loop Circle" in names
+    path = LineString(points)
+    assert not path.is_simple, "the figure eight crosses itself"
+    river = [layout.river_centre(p[0]) - p[1] for p in points]
+    assert sum(a * b < 0.0 for a, b in itertools.pairwise(river)) == 2

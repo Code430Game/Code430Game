@@ -116,6 +116,23 @@ func test_a_bend_inside_a_cut_leaves_no_terrain_in_the_passage() -> void:
 		assert_bool(h.get("near_only", false)).is_true()
 
 
+## update-playground: strips that only touched left a sliver of ground across the lane (heading
+## a fraction of a degree apart, as real edges do), which stopped a car dead.
+func test_neighbouring_cuts_overlap_but_never_reach_past_a_portal() -> void:
+	var e := _edge([62.0, 62.0, 62.0])
+	e.polyline = PackedVector3Array([Vector3(0, 50, 0), Vector3(0.0004, 50, -20), Vector3(0, 50, -40)])
+	var strips := {}
+	for list: Array in RoadTunnelBuilder.holes_by_chunk({"t": e}).values():
+		for h: Dictionary in list:
+			strips[[h["a"], h["b"]]] = h
+	assert_int(strips.size()).is_equal(2)
+	var first: Dictionary = strips.values()[0]
+	var second: Dictionary = strips.values()[1]
+	assert_float((second["a"] as Vector2).y - (first["b"] as Vector2).y).is_equal_approx(2.0 * RoadTunnelBuilder.HOLE_OVERLAP_M, 0.001)
+	assert_float((first["a"] as Vector2).y).is_equal_approx(0.0, 0.001)
+	assert_float((second["b"] as Vector2).y).is_equal_approx(-40.0, 0.001)
+
+
 ## update-tunnel-looks: full headroom gives an arch, highest over the road's centre, that
 ## still clears a vehicle over every lane.
 func test_a_deep_tunnel_has_an_arched_ceiling() -> void:
