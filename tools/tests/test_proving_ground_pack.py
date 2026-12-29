@@ -65,7 +65,10 @@ def _report_differences(fresh: object, committed: object, at: str = "") -> list[
             for k in sorted({*fresh, *committed})
             for d in _report_differences(fresh.get(k), committed.get(k), f"{at}.{k}")
         ]
-    if at.startswith(".summary.terrain.cells_") and abs(fresh - committed) <= CELL_COUNT_SLACK * committed:
+    if (
+        at.startswith(".summary.terrain.cells_")
+        and abs(fresh - committed) <= CELL_COUNT_SLACK * committed
+    ):
         return []
     return [] if fresh == committed else [f"{at}: {fresh} != {committed}"[:200]]
 
