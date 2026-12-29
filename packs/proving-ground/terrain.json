@@ -117,7 +117,7 @@
    "cx": 1,
    "cz": -3,
    "file": "terrain/chunk_1_-3.png",
-   "max_y": 62.125,
+   "max_y": 62.108,
    "min_y": 61.98
   },
   {
@@ -159,7 +159,7 @@
    "cx": -3,
    "cz": -2,
    "file": "terrain/chunk_-3_-2.png",
-   "max_y": 69.65,
+   "max_y": 69.635,
    "min_y": 63.526
   },
   {

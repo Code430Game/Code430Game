@@ -25,6 +25,7 @@ Point = tuple[float, float]
 HALF_W = 1200.0
 TOP_Z, BOTTOM_Z = -800.0, 1000.0
 ROADS_PATH = Path(__file__).with_name("roads.json")
+MEWS_SUFFIX = " Mews"  # the lanes through downtown residential's blocks
 
 TOWN = "Double Cross"
 LOOP_ROAD = "Double Cross Loop"
@@ -417,6 +418,30 @@ def build_greens(d: District) -> None:
     xs = [-1000.0 + 40.0 * i for i in range(53)]
     bank = [(x, river_centre(x) + RIVER_HALF_W + 5.0) for x in xs]
     d.area("veg", [*bank, (xs[-1], 242.0), (xs[0], 242.0)], landuse="grass", name="South Bank")
+    # A block of the suburbs given over to a small park, here and there: a walk across it and
+    # trees round its edge, open grass in the middle.
+    for name, (x0, z0, x1, z1) in plan()["suburb_greens"]:
+        d.area("veg", rect(x0, z0, x1, z1), leisure="park", name=name)
+        mz = (z0 + z1) / 2.0
+        d.way([(x0, mz), (x1, mz)], highway="footway", name=f"{name} Walk")
+        for x in range(int(x0) + 8, int(x1) - 4, 16):
+            for z in (z0 + 6.0, z1 - 6.0):
+                d.tree((float(x), z), natural="tree", species="Acer saccharum")
+
+
+def build_mews(d: District) -> None:
+    """A lane through the middle of each hollow block of downtown residential, from street to
+    street, for a row of buildings either side (the dressing's "mews" frontage). Added after
+    every other street, so theirs keep their ids."""
+    for k, (x, z0, z1) in enumerate(plan()["mews"]):
+        d.way(
+            [(x, z0), (x, z1)],
+            highway="living_street",
+            lanes="1",
+            maxspeed="20",
+            sidewalk="no",
+            name=f"{k + 1}{MEWS_SUFFIX}",
+        )
 
 
 def build_turf_block(d: District) -> None:
@@ -765,6 +790,7 @@ def build(town: str = TOWN) -> District:
     _build_vacant_shop(d)
     build_greens(d)
     build_paths(d)
+    build_mews(d)
     build_dressing(d)
     build_spawn(d)
     stitch(d)

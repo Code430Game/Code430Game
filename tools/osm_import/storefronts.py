@@ -254,6 +254,7 @@ DEFAULTS = {
 
 KINDS = ("mapped", "filler", "vacant")
 GRID_M = 50.0
+PROBE_SHARES = (0.25, 0.5, 0.75)  # where along a face its front is checked for a neighbour
 
 
 def storefronts_query(bbox: BBox) -> str:
@@ -527,7 +528,12 @@ def _faces(buildings, grid: _SegGrid, r: dict, covered) -> dict[str, list[Face]]
             mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
             best, best_d = None, math.inf
             facing = math.cos(math.radians(r["facing_deg"]))
-            if not any(covered(mx + nx * m, mz + nz * m, bld.id) for m in r["wall_probes_m"]):
+            along = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in PROBE_SHARES]
+            if not any(
+                covered(x + nx * m, z + nz * m, bld.id)
+                for x, z in along
+                for m in r["wall_probes_m"]
+            ):
                 for s in grid.near(mx, mz, reach):
                     d, (px, pz) = _closest_on_seg(mx, mz, s)
                     if d >= best_d or d > reach or d == 0.0:
