@@ -9,7 +9,10 @@ const METRICS := ["entries", "cells", "queries", "candidates", "lanes_stamped",
 const TESTBED := preload("res://scenes/play_testbed.gd")
 const OTTAWA_TRAFFIC_CAP := 150
 const OTTAWA_PEDESTRIAN_CAP := 120
-const LAP_WAYS := ["w1000", "w1002", "w1001", "w1003", "w1004", "w1005"]
+# The lap's roads in driving order (tools/proving_ground/roads.json).
+const LAP_WAYS := ["w1107", "w1000", "w1108", "w1112", "w1113", "w1109", "w1001", "w1116", "w1002",
+	"w1118", "w1099", "w1100", "w1101"]
+const PARK_EDGE := "w1118.2"  # 500 m of highway with no ramps, in the south-east
 
 
 func test_occupancy_budget_driving_the_lap() -> void:
@@ -136,8 +139,6 @@ func _measure(parked: bool) -> PackedFloat64Array:
 	for way: String in LAP_WAYS:
 		for path in traffic.lanes.paths:
 			if not path.is_connector and path.edge_id.get_slice(".", 0) == way and path.lane_index == 0:
-				if way == "w1002" and path.edge_id.get_slice(".", 1).to_int() > 1:
-					continue
 				var edge: RoadGraph.RoadEdge = pack.graph.edges[path.edge_id]
 				if path.direction_at(0.0).dot(edge.polyline[1] - edge.polyline[0]) > 0.0:
 					lap.append(path)
@@ -145,7 +146,7 @@ func _measure(parked: bool) -> PackedFloat64Array:
 	var park_lane: LaneGraph.LanePath
 	for path in lap:
 		lap_length += path.length
-		if path.edge_id == "w1004.2":
+		if path.edge_id == PARK_EDGE:
 			park_lane = path
 	assert_object(park_lane).is_not_null()
 	var park_distance := park_lane.length * 0.5

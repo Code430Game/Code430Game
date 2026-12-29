@@ -93,6 +93,7 @@ static func _cover_grid(pack: MapPack) -> Dictionary:
 	for w: RoadGraph.PedestrianWay in pack.graph.pedestrian:
 		if not w.covered and w.profile != "tunnel":
 			_add_ribbon(grid, w.polyline, maxf(w.width_m, 1.0) * 0.5)
+	_add_roofs(grid, pack.graph)
 	for j: JunctionBuilder.Junction in pack.junctions.values():
 		if j.polygon_xz.size() < 3:
 			continue
@@ -105,6 +106,26 @@ static func _cover_grid(pack: MapPack) -> Dictionary:
 			box = box.expand(v)
 		_add_box(grid, box, item)
 	return grid
+
+
+## The roofs over passages: the terrain under them is cut away, but they are solid ground.
+static func _add_roofs(grid: Dictionary, graph: RoadGraph) -> void:
+	for e: RoadGraph.RoadEdge in graph.edges.values():
+		if e.profile != "tunnel" or e.top.size() != e.polyline.size():
+			continue
+		for i in range(e.polyline.size() - 1):
+			if RoadTunnelBuilder.is_cut(e, i):
+				_add_ribbon(grid, _roof(e.polyline, e.top, i), e.width_m * 0.5 + RoadTunnelBuilder.ROOF_HALF_M)
+	for w: RoadGraph.PedestrianWay in graph.pedestrian:
+		if w.profile != "tunnel" or w.top.size() != w.polyline.size():
+			continue
+		for i in range(w.polyline.size() - 1):
+			_add_ribbon(grid, _roof(w.polyline, w.top, i), w.width_m * 0.5 + UnderpassBuilder.ROOF_HALF_M)
+
+
+## Segment `i` of a passage, raised to its roof.
+static func _roof(pl: PackedVector3Array, top: PackedFloat32Array, i: int) -> PackedVector3Array:
+	return PackedVector3Array([Vector3(pl[i].x, top[i], pl[i].z), Vector3(pl[i + 1].x, top[i + 1], pl[i + 1].z)])
 
 
 static func _add_ribbon(grid: Dictionary, pl: PackedVector3Array, half: float) -> void:

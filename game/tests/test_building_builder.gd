@@ -59,7 +59,7 @@ func test_lod1_only_for_tall_or_large() -> void:
 func test_loads_entrance_and_reserved_wall_spans() -> void:
 	var buildings := BuildingBuilder.load_buildings(PackLocator.find_pack(PROVING_GROUND_ID))
 	for building in buildings:
-		if building.id != "w22517.0":
+		if building.id != "w20025.0":
 			continue
 		assert_object(building.entrance).is_not_null()
 		assert_str(building.entrance.source).is_equal("storefront")
@@ -85,12 +85,12 @@ func test_legacy_pack_defaults_to_no_entrance_or_reserved_spans() -> void:
 func test_facade_is_loaded_from_the_pack() -> void:
 	var buildings := BuildingBuilder.load_buildings(PackLocator.find_pack(PROVING_GROUND_ID))
 	for b: BuildingBuilder.Building in buildings:
-		if b.id != "w22517.0":
+		if b.id != "w20025.0":
 			continue
 		assert_str(b.facade.style).is_equal("brick_row")
 		assert_str(b.facade.source).is_equal("use")
 		assert_that(b.facade.colour).is_equal(Color.TRANSPARENT)
-		assert_int(b.facade.variant).is_equal(2555721626)
+		assert_int(b.facade.variant).is_equal(206332513)
 		return
 	fail("Park Road shop was not loaded")
 
