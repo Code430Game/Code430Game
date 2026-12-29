@@ -16,7 +16,15 @@ The Packs list and the Library SHALL show a city's district packs as sub-rows of
 
 #### Scenario: Ottawa in the menu
 - **WHEN** the player opens the Packs tab with Ottawa's three districts installed
-- **THEN** one Ottawa row shows, and expanding it lists Centretown, the Glebe and Hintonburg
+- **THEN** one Ottawa row shows with its district count, and expanding it lists Centretown, the Glebe and Hintonburg as smaller rows
+
+#### Scenario: Playing a city
+- **WHEN** the player presses A twice on a city that is not in play
+- **THEN** the game restarts there with every district of the city that is turned on
+
+#### Scenario: Turning a district off
+- **WHEN** the player turns a district off
+- **THEN** the city loads without it from the next load on, starting in a district still on, and the last district on can't be turned off
 
 #### Scenario: Installing a whole city
 - **WHEN** the player installs a city row from the Library

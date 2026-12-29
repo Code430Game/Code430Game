@@ -4,7 +4,11 @@ The proving ground SHALL show each kind of area on one small map: a dense downto
 
 #### Scenario: Downtown is dense
 - **WHEN** the area test runs against the committed pack
+<<<<<<< HEAD
 - **THEN** a typical downtown block is at most 90 m on its short side, only the blocks holding a service, a garage or a green are bigger, and the built-frontage target is met
+=======
+- **THEN** downtown blocks are at most 90 m on a side and meet the built-frontage target
+>>>>>>> origin/main
 
 #### Scenario: A short drive between areas
 - **WHEN** the player drives the lap once
