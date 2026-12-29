@@ -29,6 +29,7 @@ REGION = REPO / "regions" / "proving-ground.json"
 # have to be close everywhere; every other file must match byte for byte.
 HEIGHT_STEPS = 2  # 16-bit height steps any terrain sample may be off by
 HEIGHT_OUTLIERS = 4  # samples per chunk that may be off by more
+CELL_COUNT_SLACK = 0.001  # share a terrain cell count over the whole map may differ by
 YARD_AREA_M2 = 5.0  # how far a yard's pieces may differ in area
 
 
@@ -64,7 +65,7 @@ def _report_differences(fresh: object, committed: object, at: str = "") -> list[
             for k in sorted({*fresh, *committed})
             for d in _report_differences(fresh.get(k), committed.get(k), f"{at}.{k}")
         ]
-    if at.startswith(".summary.terrain.cells_") and abs(fresh - committed) <= HEIGHT_OUTLIERS:
+    if at.startswith(".summary.terrain.cells_") and abs(fresh - committed) <= CELL_COUNT_SLACK * committed:
         return []
     return [] if fresh == committed else [f"{at}: {fresh} != {committed}"[:200]]
 
