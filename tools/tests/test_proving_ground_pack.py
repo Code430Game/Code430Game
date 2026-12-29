@@ -7,6 +7,7 @@ import heapq
 import itertools
 import json
 import math
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -14,8 +15,10 @@ import pytest
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
 from shapely.prepared import prep
+from shapely.strtree import STRtree
 
 from osm_import import __main__ as importer
+from osm_import.facades import STYLES
 from osm_import.png import read_rgb8
 from proving_ground import dressing, layout
 
@@ -413,3 +416,31 @@ def test_stop_signs_hold_the_side_street_at_the_through_road():
     ]
     assert len(stops) > 60
     assert [s for s in stops if s[1] not in through] == []
+
+
+def test_the_facades_are_varied():
+    """Every style is built, no style takes over the streets without houses, and shops,
+    offices and flats carry colours."""
+    styles = Counter(
+        b["facade"]["style"]
+        for b in _load("buildings.v0.json")["buildings"]
+        if b["facade"]["style"] != "house"
+    )
+    total = sum(styles.values())
+    assert min(styles[s] for s in STYLES if s != "house") >= 15, styles
+    assert max(styles.values()) < 0.5 * total, styles
+    tinted = [b for b in _load("buildings.v0.json")["buildings"] if b["facade"]["colour"]]
+    assert len(tinted) > 0.4 * total
+    assert len({b["facade"]["colour"] for b in tinted}) >= 10
+
+
+def test_every_building_has_a_door_with_room_in_front():
+    buildings = _load("buildings.v0.json")["buildings"]
+    walls = STRtree([Polygon(b["rings"][0]) for b in buildings])
+    blocked = []
+    for i, b in enumerate(buildings):
+        (x, z), (ox, oz) = b["entrance"]["point"], b["entrance"]["outward"]
+        step = LineString([(x + ox * 0.3, z + oz * 0.3), (x + ox * 1.5, z + oz * 1.5)])
+        if any(j != i for j in walls.query(step, predicate="intersects")):
+            blocked.append((b["id"], x, z))
+    assert blocked == []

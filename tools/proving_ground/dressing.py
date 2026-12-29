@@ -308,6 +308,55 @@ def _pick(style: str, rng: random.Random) -> tuple[int, float, float, float, dic
     return (1, rng.uniform(9.0, 13.0), rng.uniform(9.5, 13.5), 5.0, house)
 
 
+# What a building is made of, by kind: (weight, tags) with None for the kind's plain facade. The
+# importer turns the material into a facade style and the colour into a tint (osm_import.facades).
+BRICKS = ("red", "brown", "#a4553f", "#8a5a44")
+PALE = ("beige", "cream", "tan", "#d3d3d3")
+STONES = ("#d2b48c", "#d3d3d3", "#ac9c84", "#EEDFCC")
+GLASS = ("#6f8fa8", "#7d9a94", "#8c8c8c", "")
+SHOPFRONTS = ("", "red", "brown", "cream", "beige", "#7d8f7a", "#6b7f94", "#c98f5a")
+FINISHES: dict[str, tuple[tuple[int, str, tuple[str, ...]], ...]] = {
+    "retail": ((70, "", SHOPFRONTS), (18, "stone", STONES), (12, "brick", BRICKS)),
+    "office": (
+        (30, "glass", GLASS),
+        (35, "concrete", ("", *PALE)),
+        (20, "stone", STONES),
+        (15, "brick", BRICKS),
+    ),
+    "apartments": ((45, "brick", BRICKS), (43, "concrete", ("", *PALE)), (12, "stone", STONES)),
+    "warehouse": ((100, "", ("", "gray", "#7d8f7a", "#6b7f94", "brown")),),
+}
+CIVIC_DOWNTOWN = ("townhall", "library", "courthouse", "post_office", "college")
+CIVIC_LOCAL = ("church", "school", "community_centre", "library")
+CIVIC_SHARE = 0.07  # of downtown offices and of the flats elsewhere
+OFFICE_SHARE = 0.4  # of downtown's flats that are offices instead
+
+
+def _finish(tags: dict[str, str], zone: str, key: str) -> dict[str, str]:
+    """The building's tags with its use settled and its walls' material and colour. Seeded by its
+    address alone, so changing the mix never moves a building. Houses and terraces keep the
+    game's own house palette, and empty shops the plain brick the tests look for."""
+    rng = random.Random(key)
+    tags = dict(tags)
+    kind = tags["building"]
+    if kind == "apartments" and zone == "main" and rng.random() < OFFICE_SHARE:
+        kind = "office"
+    if kind in ("office", "commercial", "apartments") and rng.random() < CIVIC_SHARE:
+        kind = rng.choice(CIVIC_DOWNTOWN if zone == "main" else CIVIC_LOCAL)
+        tags["building:levels"] = str(min(int(tags["building:levels"]), 4))
+    tags["building"] = kind
+    finishes = FINISHES.get("office" if kind == "commercial" else kind)
+    if finishes is None or tags.get("shop") == "vacant":
+        return tags
+    _, material, colours = rng.choices(finishes, [f[0] for f in finishes])[0]
+    colour = rng.choice(colours)
+    if material:
+        tags["building:material"] = material
+    if colour:
+        tags["building:colour"] = colour
+    return tags
+
+
 class _Walk:
     """A polyline by distance along it."""
 
@@ -390,7 +439,8 @@ def build_dressing(d: District) -> None:
                         "addr:housenumber": str(200 + numbers[street]),
                     }
                     a = -width / 2.0 + k * unit_w
-                    d.area("building", lot.slice(a, a + unit_w), **tags, **address)
+                    finished = _finish(tags, zone, "/".join(address.values()))
+                    d.area("building", lot.slice(a, a + unit_w), **finished, **address)
                 if tags["building"] == "house":
                     detached += 1
                     tree = lot.point(rng.uniform(-3.0, 3.0), lot.front + depth + 6.0)

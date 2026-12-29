@@ -8024,30 +8024,30 @@
   {
    "type": "node",
    "id": 65730,
-   "lat": 44.9934631,
-   "lon": -74.9913408,
+   "lat": 44.9930093,
+   "lon": -74.9920737,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Acer saccharum"
+    "species": "Betula papyrifera"
    }
   },
   {
    "type": "node",
    "id": 65731,
-   "lat": 44.9932783,
-   "lon": -74.9912779,
+   "lat": 44.9934809,
+   "lon": -74.9913432,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Tilia americana"
+    "species": "Betula papyrifera"
    }
   },
   {
    "type": "node",
    "id": 65732,
-   "lat": 44.9930957,
-   "lon": -74.9913077,
+   "lat": 44.9934917,
+   "lon": -74.9907797,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8057,8 +8057,30 @@
   {
    "type": "node",
    "id": 65733,
-   "lat": 44.9934951,
-   "lon": -74.9907908,
+   "lat": 44.9932187,
+   "lon": -74.9906927,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Betula papyrifera"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65734,
+   "lat": 44.9931326,
+   "lon": -74.9906949,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Betula papyrifera"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65735,
+   "lat": 44.993162,
+   "lon": -74.9900363,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8067,42 +8089,20 @@
   },
   {
    "type": "node",
-   "id": 65734,
-   "lat": 44.9933277,
-   "lon": -74.9907487,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Tilia americana"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65735,
-   "lat": 44.9932192,
-   "lon": -74.9907056,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Acer saccharum"
-   }
-  },
-  {
-   "type": "node",
    "id": 65736,
-   "lat": 44.9931642,
-   "lon": -74.9907227,
+   "lat": 44.9929615,
+   "lon": -74.9900387,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Acer saccharum"
+    "species": "Betula papyrifera"
    }
   },
   {
    "type": "node",
    "id": 65737,
-   "lat": 44.9929686,
-   "lon": -74.9907553,
+   "lat": 44.9933052,
+   "lon": -74.989135,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8112,8 +8112,19 @@
   {
    "type": "node",
    "id": 65738,
-   "lat": 44.9934598,
-   "lon": -74.9900743,
+   "lat": 44.9932124,
+   "lon": -74.9891129,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Quercus rubra"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65739,
+   "lat": 44.9930605,
+   "lon": -74.9891407,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8122,20 +8133,9 @@
   },
   {
    "type": "node",
-   "id": 65739,
-   "lat": 44.9932739,
-   "lon": -74.9900387,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Acer saccharum"
-   }
-  },
-  {
-   "type": "node",
    "id": 65740,
-   "lat": 44.9930571,
-   "lon": -74.9900177,
+   "lat": 44.9930945,
+   "lon": -74.9884272,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8145,8 +8145,8 @@
   {
    "type": "node",
    "id": 65741,
-   "lat": 44.9932173,
-   "lon": -74.9891251,
+   "lat": 44.9932987,
+   "lon": -74.9875589,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8156,8 +8156,8 @@
   {
    "type": "node",
    "id": 65742,
-   "lat": 44.993135,
-   "lon": -74.9891242,
+   "lat": 44.9941019,
+   "lon": -74.9997167,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8167,19 +8167,8 @@
   {
    "type": "node",
    "id": 65743,
-   "lat": 44.9930104,
-   "lon": -74.9891939,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Acer saccharum"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65744,
-   "lat": 44.993142,
-   "lon": -74.988415,
+   "lat": 44.9939805,
+   "lon": -74.9990325,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8188,9 +8177,9 @@
   },
   {
    "type": "node",
-   "id": 65745,
-   "lat": 44.9934954,
-   "lon": -74.9875996,
+   "id": 65744,
+   "lat": 44.9968682,
+   "lon": -74.9920969,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8199,9 +8188,20 @@
   },
   {
    "type": "node",
+   "id": 65745,
+   "lat": 44.9967421,
+   "lon": -74.9921008,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
    "id": 65746,
-   "lat": 44.9933503,
-   "lon": -74.9875243,
+   "lat": 44.9935006,
+   "lon": -74.9900325,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8211,8 +8211,8 @@
   {
    "type": "node",
    "id": 65747,
-   "lat": 44.9932399,
-   "lon": -74.9875527,
+   "lat": 44.9932088,
+   "lon": -74.9900426,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8222,19 +8222,19 @@
   {
    "type": "node",
    "id": 65748,
-   "lat": 44.9934753,
-   "lon": -74.9868481,
+   "lat": 44.9931095,
+   "lon": -74.990054,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Tilia americana"
+    "species": "Betula papyrifera"
    }
   },
   {
    "type": "node",
    "id": 65749,
-   "lat": 44.9932522,
-   "lon": -74.9868494,
+   "lat": 44.9934686,
+   "lon": -74.989333,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8244,19 +8244,8 @@
   {
    "type": "node",
    "id": 65750,
-   "lat": 44.9939607,
-   "lon": -74.9990082,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Acer saccharum"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65751,
-   "lat": 44.9968332,
-   "lon": -74.9920839,
+   "lat": 44.99329,
+   "lon": -74.9893446,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8265,9 +8254,20 @@
   },
   {
    "type": "node",
+   "id": 65751,
+   "lat": 44.993438,
+   "lon": -74.9877611,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Quercus rubra"
+   }
+  },
+  {
+   "type": "node",
    "id": 65752,
-   "lat": 44.9967358,
-   "lon": -74.9921095,
+   "lat": 44.9932982,
+   "lon": -74.9877501,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8277,19 +8277,19 @@
   {
    "type": "node",
    "id": 65753,
-   "lat": 44.9968432,
-   "lon": -74.9913788,
+   "lat": 44.993126,
+   "lon": -74.9877441,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Acer saccharum"
+    "species": "Tilia americana"
    }
   },
   {
    "type": "node",
    "id": 65754,
-   "lat": 44.9966668,
-   "lon": -74.9913869,
+   "lat": 44.993917,
+   "lon": -74.9894593,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8299,30 +8299,8 @@
   {
    "type": "node",
    "id": 65755,
-   "lat": 44.9935545,
-   "lon": -74.9900246,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Betula papyrifera"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65756,
-   "lat": 44.9931329,
-   "lon": -74.99004,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Betula papyrifera"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65757,
-   "lat": 44.9930197,
-   "lon": -74.9900284,
+   "lat": 44.9939133,
+   "lon": -74.988473,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8331,9 +8309,31 @@
   },
   {
    "type": "node",
+   "id": 65756,
+   "lat": 44.9939064,
+   "lon": -74.9882924,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Quercus rubra"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65757,
+   "lat": 44.9939275,
+   "lon": -74.9880586,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
    "id": 65758,
-   "lat": 44.9928734,
-   "lon": -74.9900357,
+   "lat": 44.9939006,
+   "lon": -74.9878736,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8343,19 +8343,19 @@
   {
    "type": "node",
    "id": 65759,
-   "lat": 44.9934578,
-   "lon": -74.9893281,
+   "lat": 44.993907,
+   "lon": -74.9870473,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Quercus rubra"
+    "species": "Tilia americana"
    }
   },
   {
    "type": "node",
    "id": 65760,
-   "lat": 44.9933023,
-   "lon": -74.9893362,
+   "lat": 44.9939216,
+   "lon": -74.9868586,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8365,19 +8365,8 @@
   {
    "type": "node",
    "id": 65761,
-   "lat": 44.9930104,
-   "lon": -74.9893261,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Quercus rubra"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65762,
-   "lat": 44.9934493,
-   "lon": -74.9884552,
+   "lat": 44.9939035,
+   "lon": -74.9864361,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8386,9 +8375,20 @@
   },
   {
    "type": "node",
+   "id": 65762,
+   "lat": 44.9944076,
+   "lon": -74.9898081,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
    "id": 65763,
-   "lat": 44.9930519,
-   "lon": -74.9884574,
+   "lat": 44.9944147,
+   "lon": -74.9895612,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8398,85 +8398,30 @@
   {
    "type": "node",
    "id": 65764,
-   "lat": 44.9934556,
-   "lon": -74.9877483,
+   "lat": 44.9944116,
+   "lon": -74.9893972,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Quercus rubra"
+    "species": "Betula papyrifera"
    }
   },
   {
    "type": "node",
    "id": 65765,
-   "lat": 44.9931157,
-   "lon": -74.9877227,
+   "lat": 44.9944246,
+   "lon": -74.9891404,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Betula papyrifera"
+    "species": "Quercus rubra"
    }
   },
   {
    "type": "node",
    "id": 65766,
-   "lat": 44.9939239,
-   "lon": -74.9900847,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Quercus rubra"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65767,
-   "lat": 44.9939162,
-   "lon": -74.989887,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Betula papyrifera"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65768,
-   "lat": 44.9939119,
-   "lon": -74.9896435,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Tilia americana"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65769,
-   "lat": 44.9939129,
-   "lon": -74.9894527,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Tilia americana"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65770,
-   "lat": 44.9939243,
-   "lon": -74.9877856,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Quercus rubra"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65771,
-   "lat": 44.9939133,
-   "lon": -74.9874503,
+   "lat": 44.9944199,
+   "lon": -74.9885587,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8485,9 +8430,20 @@
   },
   {
    "type": "node",
-   "id": 65772,
-   "lat": 44.9939027,
-   "lon": -74.9868186,
+   "id": 65767,
+   "lat": 44.9944008,
+   "lon": -74.9883755,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Quercus rubra"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65768,
+   "lat": 44.99441,
+   "lon": -74.988173,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8496,31 +8452,75 @@
   },
   {
    "type": "node",
-   "id": 65773,
-   "lat": 44.9944227,
-   "lon": -74.9891375,
+   "id": 65769,
+   "lat": 44.9944098,
+   "lon": -74.9879188,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
     "species": "Quercus rubra"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65770,
+   "lat": 44.994409,
+   "lon": -74.987691,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65771,
+   "lat": 44.9943903,
+   "lon": -74.9869184,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65772,
+   "lat": 44.9944003,
+   "lon": -74.9865381,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65773,
+   "lat": 44.9968316,
+   "lon": -75.0015481,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
    }
   },
   {
    "type": "node",
    "id": 65774,
-   "lat": 44.9944246,
-   "lon": -74.9882832,
+   "lat": 44.9968486,
+   "lon": -75.0009446,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Quercus rubra"
+    "species": "Acer saccharum"
    }
   },
   {
    "type": "node",
    "id": 65775,
-   "lat": 44.9944218,
-   "lon": -74.9878498,
+   "lat": 44.9968465,
+   "lon": -75.0006967,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8530,41 +8530,41 @@
   {
    "type": "node",
    "id": 65776,
-   "lat": 44.9944026,
-   "lon": -74.9876895,
+   "lat": 44.9973162,
+   "lon": -75.0015744,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Quercus rubra"
+    "species": "Tilia americana"
    }
   },
   {
    "type": "node",
    "id": 65777,
-   "lat": 44.9943983,
-   "lon": -74.9869287,
+   "lat": 44.9973177,
+   "lon": -75.0013943,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Quercus rubra"
+    "species": "Tilia americana"
    }
   },
   {
    "type": "node",
    "id": 65778,
-   "lat": 44.9944001,
-   "lon": -74.9867107,
+   "lat": 44.9973276,
+   "lon": -75.0011491,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Betula papyrifera"
+    "species": "Acer saccharum"
    }
   },
   {
    "type": "node",
    "id": 65779,
-   "lat": 44.9968336,
-   "lon": -75.0011789,
+   "lat": 44.9973157,
+   "lon": -75.0009644,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8574,19 +8574,8 @@
   {
    "type": "node",
    "id": 65780,
-   "lat": 44.9968182,
-   "lon": -75.0009644,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Betula papyrifera"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65781,
-   "lat": 44.9968512,
-   "lon": -75.0007155,
+   "lat": 44.9974886,
+   "lon": -75.0009849,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8595,31 +8584,31 @@
   },
   {
    "type": "node",
-   "id": 65782,
-   "lat": 44.9973152,
-   "lon": -75.0016145,
+   "id": 65781,
+   "lat": 44.9973572,
+   "lon": -75.0009828,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
     "species": "Quercus rubra"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65782,
+   "lat": 44.9975031,
+   "lon": -75.0002732,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Betula papyrifera"
    }
   },
   {
    "type": "node",
    "id": 65783,
-   "lat": 44.9973158,
-   "lon": -75.001043,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Acer saccharum"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65784,
-   "lat": 44.9973213,
-   "lon": -75.0004651,
+   "lat": 44.9973249,
+   "lon": -75.0002896,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8628,9 +8617,20 @@
   },
   {
    "type": "node",
+   "id": 65784,
+   "lat": 44.9973466,
+   "lon": -74.9900712,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Betula papyrifera"
+   }
+  },
+  {
+   "type": "node",
    "id": 65785,
-   "lat": 44.9974777,
-   "lon": -75.0010008,
+   "lat": 44.997218,
+   "lon": -74.9900643,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8640,41 +8640,8 @@
   {
    "type": "node",
    "id": 65786,
-   "lat": 44.9973744,
-   "lon": -75.001008,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Betula papyrifera"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65787,
-   "lat": 44.9972375,
-   "lon": -74.9900568,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Tilia americana"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65788,
-   "lat": 44.9967494,
-   "lon": -74.9900839,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Quercus rubra"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65789,
-   "lat": 44.9968019,
-   "lon": -74.9893686,
+   "lat": 44.9969429,
+   "lon": -74.9900394,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8683,20 +8650,53 @@
   },
   {
    "type": "node",
-   "id": 65790,
-   "lat": 44.9966803,
-   "lon": -74.989369,
+   "id": 65787,
+   "lat": 44.9967978,
+   "lon": -74.9900705,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Quercus rubra"
+    "species": "Acer saccharum"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65788,
+   "lat": 44.9967751,
+   "lon": -74.9893698,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65789,
+   "lat": 44.9966732,
+   "lon": -74.9893394,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65790,
+   "lat": 44.9968496,
+   "lon": -74.9878021,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Acer saccharum"
    }
   },
   {
    "type": "node",
    "id": 65791,
-   "lat": 44.9968169,
-   "lon": -74.9881372,
+   "lat": 44.9968447,
+   "lon": -74.9868952,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8706,19 +8706,8 @@
   {
    "type": "node",
    "id": 65792,
-   "lat": 44.9968332,
-   "lon": -74.9879352,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Betula papyrifera"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65793,
-   "lat": 44.9968374,
-   "lon": -74.9877622,
+   "lat": 44.9968188,
+   "lon": -74.9866857,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8727,9 +8716,9 @@
   },
   {
    "type": "node",
-   "id": 65794,
-   "lat": 44.9968506,
-   "lon": -74.9868706,
+   "id": 65793,
+   "lat": 44.9968331,
+   "lon": -74.9864886,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8738,9 +8727,20 @@
   },
   {
    "type": "node",
+   "id": 65794,
+   "lat": 44.9973446,
+   "lon": -74.9881884,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Betula papyrifera"
+   }
+  },
+  {
+   "type": "node",
    "id": 65795,
-   "lat": 44.9968395,
-   "lon": -74.9866832,
+   "lat": 44.9973132,
+   "lon": -74.9879689,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8750,41 +8750,19 @@
   {
    "type": "node",
    "id": 65796,
-   "lat": 44.9968447,
-   "lon": -74.9864604,
+   "lat": 44.9973185,
+   "lon": -74.9877521,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Tilia americana"
+    "species": "Betula papyrifera"
    }
   },
   {
    "type": "node",
    "id": 65797,
-   "lat": 44.9973292,
-   "lon": -74.9881373,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Acer saccharum"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65798,
-   "lat": 44.997315,
-   "lon": -74.9870998,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Quercus rubra"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65799,
-   "lat": 44.9973254,
-   "lon": -74.9869115,
+   "lat": 44.9973108,
+   "lon": -74.9874908,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8793,20 +8771,20 @@
   },
   {
    "type": "node",
-   "id": 65800,
-   "lat": 44.9973108,
-   "lon": -74.9862363,
+   "id": 65798,
+   "lat": 44.9973401,
+   "lon": -74.9866846,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Quercus rubra"
+    "species": "Betula papyrifera"
    }
   },
   {
    "type": "node",
-   "id": 65801,
-   "lat": 44.9954956,
-   "lon": -74.9870151,
+   "id": 65799,
+   "lat": 44.9973179,
+   "lon": -74.9864875,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8815,64 +8793,9 @@
   },
   {
    "type": "node",
-   "id": 65802,
-   "lat": 44.995473,
-   "lon": -74.9867463,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Betula papyrifera"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65803,
-   "lat": 44.9955031,
-   "lon": -74.9865536,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Betula papyrifera"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65804,
-   "lat": 44.9954801,
-   "lon": -74.9863259,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Betula papyrifera"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65805,
-   "lat": 44.9959705,
-   "lon": -74.9869292,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Quercus rubra"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65806,
-   "lat": 44.9959833,
-   "lon": -74.9867211,
-   "tags": {
-    "denotation": "garden",
-    "natural": "tree",
-    "species": "Quercus rubra"
-   }
-  },
-  {
-   "type": "node",
-   "id": 65807,
-   "lat": 44.9959622,
-   "lon": -74.9865288,
+   "id": 65800,
+   "lat": 44.9954779,
+   "lon": -74.9865778,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8881,9 +8804,9 @@
   },
   {
    "type": "node",
-   "id": 65808,
-   "lat": 44.9927387,
-   "lon": -75.0096183,
+   "id": 65801,
+   "lat": 44.9954786,
+   "lon": -74.9863753,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
@@ -8892,13 +8815,57 @@
   },
   {
    "type": "node",
-   "id": 65809,
-   "lat": 44.9927591,
-   "lon": -74.9872249,
+   "id": 65802,
+   "lat": 44.995976,
+   "lon": -74.986522,
    "tags": {
     "denotation": "garden",
     "natural": "tree",
-    "species": "Betula papyrifera"
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65803,
+   "lat": 44.9927178,
+   "lon": -75.0096248,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65804,
+   "lat": 44.9926493,
+   "lon": -75.0089128,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65805,
+   "lat": 44.9926864,
+   "lon": -74.9878787,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
+   }
+  },
+  {
+   "type": "node",
+   "id": 65806,
+   "lat": 44.9927179,
+   "lon": -74.9872014,
+   "tags": {
+    "denotation": "garden",
+    "natural": "tree",
+    "species": "Tilia americana"
    }
   },
   {
@@ -11911,28 +11878,7 @@
    "geometry": [
     {
      "lat": 44.993631,
-     "lon": -74.9928222
-    },
-    {
-     "lat": 44.993631,
      "lon": -74.9925173
-    }
-   ]
-  },
-  {
-   "type": "way",
-   "id": 60154,
-   "nodes": [
-    60154000,
-    60154001
-   ],
-   "tags": {
-    "natural": "tree_row"
-   },
-   "geometry": [
-    {
-     "lat": 44.993631,
-     "lon": -74.9922124
     },
     {
      "lat": 44.993631,
@@ -11942,10 +11888,10 @@
   },
   {
    "type": "way",
-   "id": 60155,
+   "id": 60154,
    "nodes": [
-    60155000,
-    60155001
+    60154000,
+    60154001
    ],
    "tags": {
     "natural": "tree_row"
@@ -11963,10 +11909,10 @@
   },
   {
    "type": "way",
-   "id": 60156,
+   "id": 60155,
    "nodes": [
-    60156000,
-    60156001
+    60155000,
+    60155001
    ],
    "tags": {
     "natural": "tree_row"
@@ -11984,10 +11930,10 @@
   },
   {
    "type": "way",
-   "id": 60157,
+   "id": 60156,
    "nodes": [
-    60157000,
-    60157001
+    60156000,
+    60156001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12005,10 +11951,10 @@
   },
   {
    "type": "way",
-   "id": 60158,
+   "id": 60157,
    "nodes": [
-    60158000,
-    60158001
+    60157000,
+    60157001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12026,10 +11972,10 @@
   },
   {
    "type": "way",
-   "id": 60159,
+   "id": 60158,
    "nodes": [
-    60159000,
-    60159001
+    60158000,
+    60158001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12047,10 +11993,10 @@
   },
   {
    "type": "way",
-   "id": 60160,
+   "id": 60159,
    "nodes": [
-    60160000,
-    60160001
+    60159000,
+    60159001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12068,10 +12014,10 @@
   },
   {
    "type": "way",
-   "id": 60161,
+   "id": 60160,
    "nodes": [
-    60161000,
-    60161001
+    60160000,
+    60160001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12089,10 +12035,10 @@
   },
   {
    "type": "way",
-   "id": 60162,
+   "id": 60161,
    "nodes": [
-    60162000,
-    60162001
+    60161000,
+    60161001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12110,10 +12056,10 @@
   },
   {
    "type": "way",
-   "id": 60163,
+   "id": 60162,
    "nodes": [
-    60163000,
-    60163001
+    60162000,
+    60162001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12131,10 +12077,10 @@
   },
   {
    "type": "way",
-   "id": 60164,
+   "id": 60163,
    "nodes": [
-    60164000,
-    60164001
+    60163000,
+    60163001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12152,10 +12098,10 @@
   },
   {
    "type": "way",
-   "id": 60165,
+   "id": 60164,
    "nodes": [
-    60165000,
-    60165001
+    60164000,
+    60164001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12173,10 +12119,10 @@
   },
   {
    "type": "way",
-   "id": 60166,
+   "id": 60165,
    "nodes": [
-    60166000,
-    60166001
+    60165000,
+    60165001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12194,6 +12140,27 @@
   },
   {
    "type": "way",
+   "id": 60166,
+   "nodes": [
+    60166000,
+    60166001
+   ],
+   "tags": {
+    "natural": "tree_row"
+   },
+   "geometry": [
+    {
+     "lat": 44.998428,
+     "lon": -75.0041796
+    },
+    {
+     "lat": 44.9979249,
+     "lon": -75.0041796
+    }
+   ]
+  },
+  {
+   "type": "way",
    "id": 60167,
    "nodes": [
     60167000,
@@ -12205,11 +12172,11 @@
    "geometry": [
     {
      "lat": 44.998428,
-     "lon": -75.0041796
+     "lon": -75.003951
     },
     {
      "lat": 44.9979249,
-     "lon": -75.0041796
+     "lon": -75.003951
     }
    ]
   },
@@ -12219,27 +12186,6 @@
    "nodes": [
     60168000,
     60168001
-   ],
-   "tags": {
-    "natural": "tree_row"
-   },
-   "geometry": [
-    {
-     "lat": 44.998428,
-     "lon": -75.003951
-    },
-    {
-     "lat": 44.9979249,
-     "lon": -75.003951
-    }
-   ]
-  },
-  {
-   "type": "way",
-   "id": 60169,
-   "nodes": [
-    60169000,
-    60169001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12257,10 +12203,10 @@
   },
   {
    "type": "way",
-   "id": 60170,
+   "id": 60169,
    "nodes": [
-    60170000,
-    60170001
+    60169000,
+    60169001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12278,10 +12224,10 @@
   },
   {
    "type": "way",
-   "id": 60171,
+   "id": 60170,
    "nodes": [
-    60171000,
-    60171001
+    60170000,
+    60170001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12299,10 +12245,10 @@
   },
   {
    "type": "way",
-   "id": 60172,
+   "id": 60171,
    "nodes": [
-    60172000,
-    60172001
+    60171000,
+    60171001
    ],
    "tags": {
     "natural": "tree_row"
@@ -12314,6 +12260,27 @@
     },
     {
      "lat": 45.0023446,
+     "lon": -75.008499
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 60172,
+   "nodes": [
+    60172000,
+    60172001
+   ],
+   "tags": {
+    "natural": "tree_row"
+   },
+   "geometry": [
+    {
+     "lat": 45.0025063,
+     "lon": -75.0087023
+    },
+    {
+     "lat": 45.0025063,
      "lon": -75.008499
     }
    ]
@@ -12330,12 +12297,12 @@
    },
    "geometry": [
     {
-     "lat": 45.0025063,
-     "lon": -75.0087023
+     "lat": 45.0036741,
+     "lon": -75.0116242
     },
     {
-     "lat": 45.0025063,
-     "lon": -75.008499
+     "lat": 45.0036741,
+     "lon": -75.0119291
     }
    ]
   },
@@ -12351,11 +12318,11 @@
    },
    "geometry": [
     {
-     "lat": 45.0036741,
+     "lat": 45.0035124,
      "lon": -75.0116242
     },
     {
-     "lat": 45.0036741,
+     "lat": 45.0035124,
      "lon": -75.0119291
     }
    ]
@@ -12372,11 +12339,11 @@
    },
    "geometry": [
     {
-     "lat": 45.0035124,
+     "lat": 45.0025063,
      "lon": -75.0116242
     },
     {
-     "lat": 45.0035124,
+     "lat": 45.0025063,
      "lon": -75.0119291
     }
    ]
@@ -12393,11 +12360,11 @@
    },
    "geometry": [
     {
-     "lat": 45.0025063,
+     "lat": 45.0023446,
      "lon": -75.0116242
     },
     {
-     "lat": 45.0025063,
+     "lat": 45.0023446,
      "lon": -75.0119291
     }
    ]
@@ -12414,11 +12381,11 @@
    },
    "geometry": [
     {
-     "lat": 45.0023446,
+     "lat": 45.0013385,
      "lon": -75.0116242
     },
     {
-     "lat": 45.0023446,
+     "lat": 45.0013385,
      "lon": -75.0119291
     }
    ]
@@ -12435,11 +12402,11 @@
    },
    "geometry": [
     {
-     "lat": 45.0013385,
+     "lat": 45.0011768,
      "lon": -75.0116242
     },
     {
-     "lat": 45.0013385,
+     "lat": 45.0011768,
      "lon": -75.0119291
     }
    ]
@@ -12456,12 +12423,12 @@
    },
    "geometry": [
     {
-     "lat": 45.0011768,
-     "lon": -75.0116242
+     "lat": 45.0041412,
+     "lon": -75.0038747
     },
     {
-     "lat": 45.0011768,
-     "lon": -75.0119291
+     "lat": 45.0041412,
+     "lon": -75.0028584
     }
    ]
   },
@@ -12477,11 +12444,11 @@
    },
    "geometry": [
     {
-     "lat": 45.0041412,
+     "lat": 45.0043029,
      "lon": -75.0038747
     },
     {
-     "lat": 45.0041412,
+     "lat": 45.0043029,
      "lon": -75.0028584
     }
    ]
@@ -12498,12 +12465,12 @@
    },
    "geometry": [
     {
-     "lat": 45.0043029,
-     "lon": -75.0038747
+     "lat": 45.0041412,
+     "lon": -74.9984755
     },
     {
-     "lat": 45.0043029,
-     "lon": -75.0028584
+     "lat": 45.0041412,
+     "lon": -74.9976625
     }
    ]
   },
@@ -12519,11 +12486,11 @@
    },
    "geometry": [
     {
-     "lat": 45.0041412,
+     "lat": 45.0043029,
      "lon": -74.9984755
     },
     {
-     "lat": 45.0041412,
+     "lat": 45.0043029,
      "lon": -74.9976625
     }
    ]
@@ -12540,12 +12507,12 @@
    },
    "geometry": [
     {
-     "lat": 45.0043029,
-     "lon": -74.9984755
+     "lat": 45.0035124,
+     "lon": -74.9871054
     },
     {
-     "lat": 45.0043029,
-     "lon": -74.9976625
+     "lat": 45.0035124,
+     "lon": -74.9862923
     }
    ]
   },
@@ -12561,11 +12528,11 @@
    },
    "geometry": [
     {
-     "lat": 45.0035124,
+     "lat": 45.0036741,
      "lon": -74.9871054
     },
     {
-     "lat": 45.0035124,
+     "lat": 45.0036741,
      "lon": -74.9862923
     }
    ]
@@ -12582,12 +12549,12 @@
    },
    "geometry": [
     {
-     "lat": 45.0036741,
-     "lon": -74.9871054
+     "lat": 45.0000449,
+     "lon": -74.9935336
     },
     {
-     "lat": 45.0036741,
-     "lon": -74.9862923
+     "lat": 45.0007636,
+     "lon": -74.9935336
     }
    ]
   },
@@ -12603,11 +12570,11 @@
    },
    "geometry": [
     {
-     "lat": 45.0000449,
+     "lat": 45.0019134,
      "lon": -74.9935336
     },
     {
-     "lat": 45.0007636,
+     "lat": 45.0025602,
      "lon": -74.9935336
     }
    ]
@@ -12624,12 +12591,12 @@
    },
    "geometry": [
     {
-     "lat": 45.0019134,
-     "lon": -74.9935336
+     "lat": 45.0000449,
+     "lon": -74.9937623
     },
     {
-     "lat": 45.0025602,
-     "lon": -74.9935336
+     "lat": 45.0007636,
+     "lon": -74.9937623
     }
    ]
   },
@@ -12645,27 +12612,6 @@
    },
    "geometry": [
     {
-     "lat": 45.0000449,
-     "lon": -74.9937623
-    },
-    {
-     "lat": 45.0007636,
-     "lon": -74.9937623
-    }
-   ]
-  },
-  {
-   "type": "way",
-   "id": 60189,
-   "nodes": [
-    60189000,
-    60189001
-   ],
-   "tags": {
-    "natural": "tree_row"
-   },
-   "geometry": [
-    {
      "lat": 45.0019134,
      "lon": -74.9937623
     },
@@ -12677,15 +12623,15 @@
   },
   {
    "type": "way",
-   "id": 60190,
+   "id": 60189,
    "nodes": [
-    60190000,
-    60190001,
-    60190002,
-    60190003,
-    60190004,
-    60190005,
-    60190006
+    60189000,
+    60189001,
+    60189002,
+    60189003,
+    60189004,
+    60189005,
+    60189006
    ],
    "tags": {
     "natural": "tree_row"
@@ -12723,17 +12669,17 @@
   },
   {
    "type": "way",
-   "id": 60191,
+   "id": 60190,
    "nodes": [
-    60191000,
-    60191001,
-    60191002,
-    60191003,
-    60191004,
-    60191005,
-    60191006,
-    60191007,
-    60191008
+    60190000,
+    60190001,
+    60190002,
+    60190003,
+    60190004,
+    60190005,
+    60190006,
+    60190007,
+    60190008
    ],
    "tags": {
     "natural": "tree_row"
@@ -12779,19 +12725,19 @@
   },
   {
    "type": "way",
-   "id": 60192,
+   "id": 60191,
    "nodes": [
-    60192000,
-    60192001,
-    60192002,
-    60192003,
-    60192004,
-    60192005,
-    60192006,
-    60192007,
-    60192008,
-    60192009,
-    60192010
+    60191000,
+    60191001,
+    60191002,
+    60191003,
+    60191004,
+    60191005,
+    60191006,
+    60191007,
+    60191008,
+    60191009,
+    60191010
    ],
    "tags": {
     "natural": "tree_row"
@@ -12845,18 +12791,18 @@
   },
   {
    "type": "way",
-   "id": 60193,
+   "id": 60192,
    "nodes": [
-    60193000,
-    60193001,
-    60193002,
-    60193003,
-    60193004,
-    60193005,
-    60193006,
-    60193007,
-    60193008,
-    60193009
+    60192000,
+    60192001,
+    60192002,
+    60192003,
+    60192004,
+    60192005,
+    60192006,
+    60192007,
+    60192008,
+    60192009
    ],
    "tags": {
     "natural": "tree_row"
@@ -12906,18 +12852,18 @@
   },
   {
    "type": "way",
-   "id": 60194,
+   "id": 60193,
    "nodes": [
-    60194000,
-    60194001,
-    60194002,
-    60194003,
-    60194004,
-    60194005,
-    60194006,
-    60194007,
-    60194008,
-    60194009
+    60193000,
+    60193001,
+    60193002,
+    60193003,
+    60193004,
+    60193005,
+    60193006,
+    60193007,
+    60193008,
+    60193009
    ],
    "tags": {
     "natural": "tree_row"
@@ -12967,15 +12913,15 @@
   },
   {
    "type": "way",
-   "id": 60195,
+   "id": 60194,
    "nodes": [
-    60195000,
-    60195001,
-    60195002,
-    60195003,
-    60195004,
-    60195005,
-    60195006
+    60194000,
+    60194001,
+    60194002,
+    60194003,
+    60194004,
+    60194005,
+    60194006
    ],
    "tags": {
     "natural": "tree_row"
@@ -13013,18 +12959,18 @@
   },
   {
    "type": "way",
-   "id": 60196,
+   "id": 60195,
    "nodes": [
-    60196000,
-    60196001,
-    60196002,
-    60196003,
-    60196004,
-    60196005,
-    60196006,
-    60196007,
-    60196008,
-    60196009
+    60195000,
+    60195001,
+    60195002,
+    60195003,
+    60195004,
+    60195005,
+    60195006,
+    60195007,
+    60195008,
+    60195009
    ],
    "tags": {
     "natural": "tree_row"
@@ -13074,19 +13020,19 @@
   },
   {
    "type": "way",
-   "id": 60197,
+   "id": 60196,
    "nodes": [
-    60197000,
-    60197001,
-    60197002,
-    60197003,
-    60197004,
-    60197005,
-    60197006,
-    60197007,
-    60197008,
-    60197009,
-    60197010
+    60196000,
+    60196001,
+    60196002,
+    60196003,
+    60196004,
+    60196005,
+    60196006,
+    60196007,
+    60196008,
+    60196009,
+    60196010
    ],
    "tags": {
     "natural": "tree_row"
@@ -13140,19 +13086,19 @@
   },
   {
    "type": "way",
-   "id": 60198,
+   "id": 60197,
    "nodes": [
-    60198000,
-    60198001,
-    60198002,
-    60198003,
-    60198004,
-    60198005,
-    60198006,
-    60198007,
-    60198008,
-    60198009,
-    60198010
+    60197000,
+    60197001,
+    60197002,
+    60197003,
+    60197004,
+    60197005,
+    60197006,
+    60197007,
+    60197008,
+    60197009,
+    60197010
    ],
    "tags": {
     "natural": "tree_row"
@@ -13206,18 +13152,18 @@
   },
   {
    "type": "way",
-   "id": 60199,
+   "id": 60198,
    "nodes": [
-    60199000,
-    60199001,
-    60199002,
-    60199003,
-    60199004,
-    60199005,
-    60199006,
-    60199007,
-    60199008,
-    60199009
+    60198000,
+    60198001,
+    60198002,
+    60198003,
+    60198004,
+    60198005,
+    60198006,
+    60198007,
+    60198008,
+    60198009
    ],
    "tags": {
     "natural": "tree_row"
@@ -13267,10 +13213,10 @@
   },
   {
    "type": "way",
-   "id": 60200,
+   "id": 60199,
    "nodes": [
-    60200000,
-    60200001
+    60199000,
+    60199001
    ],
    "tags": {
     "natural": "tree_row"
@@ -13288,10 +13234,10 @@
   },
   {
    "type": "way",
-   "id": 60201,
+   "id": 60200,
    "nodes": [
-    60201000,
-    60201001
+    60200000,
+    60200001
    ],
    "tags": {
     "natural": "tree_row"
@@ -13309,10 +13255,10 @@
   },
   {
    "type": "way",
-   "id": 60202,
+   "id": 60201,
    "nodes": [
-    60202000,
-    60202001
+    60201000,
+    60201001
    ],
    "tags": {
     "natural": "tree_row"
@@ -13324,6 +13270,27 @@
     },
     {
      "lat": 44.9956252,
+     "lon": -75.008372
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 60202,
+   "nodes": [
+    60202000,
+    60202001
+   ],
+   "tags": {
+    "natural": "tree_row"
+   },
+   "geometry": [
+    {
+     "lat": 44.9958408,
+     "lon": -75.008372
+    },
+    {
+     "lat": 44.996272,
      "lon": -75.008372
     }
    ]
@@ -13340,12 +13307,12 @@
    },
    "geometry": [
     {
-     "lat": 44.9958408,
-     "lon": -75.008372
+     "lat": 44.9964876,
+     "lon": -75.0084482
     },
     {
-     "lat": 44.996272,
-     "lon": -75.008372
+     "lat": 44.9964876,
+     "lon": -75.0093629
     }
    ]
   },
@@ -13362,11 +13329,11 @@
    "geometry": [
     {
      "lat": 44.9964876,
-     "lon": -75.0084482
+     "lon": -75.0096678
     },
     {
      "lat": 44.9964876,
-     "lon": -75.0093629
+     "lon": -75.0105825
     }
    ]
   },
@@ -13382,12 +13349,12 @@
    },
    "geometry": [
     {
-     "lat": 44.9964876,
-     "lon": -75.0096678
+     "lat": 44.9963259,
+     "lon": -75.0084482
     },
     {
-     "lat": 44.9964876,
-     "lon": -75.0105825
+     "lat": 44.9963259,
+     "lon": -75.0093629
     }
    ]
   },
@@ -13404,11 +13371,11 @@
    "geometry": [
     {
      "lat": 44.9963259,
-     "lon": -75.0084482
+     "lon": -75.0096678
     },
     {
      "lat": 44.9963259,
-     "lon": -75.0093629
+     "lon": -75.0105825
     }
    ]
   },
@@ -13424,12 +13391,12 @@
    },
    "geometry": [
     {
-     "lat": 44.9963259,
-     "lon": -75.0096678
+     "lat": 44.996272,
+     "lon": -75.0109128
     },
     {
-     "lat": 44.9963259,
-     "lon": -75.0105825
+     "lat": 44.9958408,
+     "lon": -75.0109128
     }
    ]
   },
@@ -13445,11 +13412,11 @@
    },
    "geometry": [
     {
-     "lat": 44.996272,
+     "lat": 44.9956252,
      "lon": -75.0109128
     },
     {
-     "lat": 44.9958408,
+     "lat": 44.995194,
      "lon": -75.0109128
     }
    ]
@@ -13466,12 +13433,12 @@
    },
    "geometry": [
     {
-     "lat": 44.9956252,
-     "lon": -75.0109128
+     "lat": 44.996272,
+     "lon": -75.0106841
     },
     {
-     "lat": 44.995194,
-     "lon": -75.0109128
+     "lat": 44.9958408,
+     "lon": -75.0106841
     }
    ]
   },
@@ -13487,27 +13454,6 @@
    },
    "geometry": [
     {
-     "lat": 44.996272,
-     "lon": -75.0106841
-    },
-    {
-     "lat": 44.9958408,
-     "lon": -75.0106841
-    }
-   ]
-  },
-  {
-   "type": "way",
-   "id": 60211,
-   "nodes": [
-    60211000,
-    60211001
-   ],
-   "tags": {
-    "natural": "tree_row"
-   },
-   "geometry": [
-    {
      "lat": 44.9956252,
      "lon": -75.0106841
     },
@@ -13519,10 +13465,10 @@
   },
   {
    "type": "way",
-   "id": 60212,
+   "id": 60211,
    "nodes": [
-    60212000,
-    60212001
+    60211000,
+    60211001
    ],
    "tags": {
     "natural": "tree_row"
@@ -13540,10 +13486,10 @@
   },
   {
    "type": "way",
-   "id": 60213,
+   "id": 60212,
    "nodes": [
-    60213000,
-    60213001
+    60212000,
+    60212001
    ],
    "tags": {
     "natural": "tree_row"
@@ -13561,10 +13507,10 @@
   },
   {
    "type": "way",
-   "id": 60214,
+   "id": 60213,
    "nodes": [
-    60214000,
-    60214001
+    60213000,
+    60213001
    ],
    "tags": {
     "natural": "tree_row"
@@ -13582,10 +13528,10 @@
   },
   {
    "type": "way",
-   "id": 60215,
+   "id": 60214,
    "nodes": [
-    60215000,
-    60215001
+    60214000,
+    60214001
    ],
    "tags": {
     "natural": "tree_row"
@@ -13603,21 +13549,21 @@
   },
   {
    "type": "way",
-   "id": 60216,
+   "id": 60215,
    "nodes": [
-    60216000,
-    60216001,
-    60216002,
-    60216003,
-    60216004,
-    60216005,
-    60216006,
-    60216007,
-    60216008,
-    60216009,
-    60216010,
-    60216011,
-    60216012
+    60215000,
+    60215001,
+    60215002,
+    60215003,
+    60215004,
+    60215005,
+    60215006,
+    60215007,
+    60215008,
+    60215009,
+    60215010,
+    60215011,
+    60215012
    ],
    "tags": {
     "natural": "tree_row"
@@ -13679,45 +13625,45 @@
   },
   {
    "type": "way",
-   "id": 60217,
+   "id": 60216,
    "nodes": [
-    60217000,
-    60217001,
-    60217002,
-    60217003,
-    60217004,
-    60217005,
-    60217006,
-    60217007,
-    60217008,
-    60217009,
-    60217010,
-    60217011,
-    60217012,
-    60217013,
-    60217014,
-    60217015,
-    60217016,
-    60217017,
-    60217018,
-    60217019,
-    60217020,
-    60217021,
-    60217022,
-    60217023,
-    60217024,
-    60217025,
-    60217026,
-    60217027,
-    60217028,
-    60217029,
-    60217030,
-    60217031,
-    60217032,
-    60217033,
-    60217034,
-    60217035,
-    60217036
+    60216000,
+    60216001,
+    60216002,
+    60216003,
+    60216004,
+    60216005,
+    60216006,
+    60216007,
+    60216008,
+    60216009,
+    60216010,
+    60216011,
+    60216012,
+    60216013,
+    60216014,
+    60216015,
+    60216016,
+    60216017,
+    60216018,
+    60216019,
+    60216020,
+    60216021,
+    60216022,
+    60216023,
+    60216024,
+    60216025,
+    60216026,
+    60216027,
+    60216028,
+    60216029,
+    60216030,
+    60216031,
+    60216032,
+    60216033,
+    60216034,
+    60216035,
+    60216036
    ],
    "tags": {
     "natural": "tree_row"
@@ -13875,19 +13821,19 @@
   },
   {
    "type": "way",
-   "id": 60218,
+   "id": 60217,
    "nodes": [
-    60218000,
-    60218001,
-    60218002,
-    60218003,
-    60218004,
-    60218005,
-    60218006,
-    60218007,
-    60218008,
-    60218009,
-    60218010
+    60217000,
+    60217001,
+    60217002,
+    60217003,
+    60217004,
+    60217005,
+    60217006,
+    60217007,
+    60217008,
+    60217009,
+    60217010
    ],
    "tags": {
     "natural": "tree_row"
@@ -13941,31 +13887,31 @@
   },
   {
    "type": "way",
-   "id": 60219,
+   "id": 60218,
    "nodes": [
-    60219000,
-    60219001,
-    60219002,
-    60219003,
-    60219004,
-    60219005,
-    60219006,
-    60219007,
-    60219008,
-    60219009,
-    60219010,
-    60219011,
-    60219012,
-    60219013,
-    60219014,
-    60219015,
-    60219016,
-    60219017,
-    60219018,
-    60219019,
-    60219020,
-    60219021,
-    60219022
+    60218000,
+    60218001,
+    60218002,
+    60218003,
+    60218004,
+    60218005,
+    60218006,
+    60218007,
+    60218008,
+    60218009,
+    60218010,
+    60218011,
+    60218012,
+    60218013,
+    60218014,
+    60218015,
+    60218016,
+    60218017,
+    60218018,
+    60218019,
+    60218020,
+    60218021,
+    60218022
    ],
    "tags": {
     "natural": "tree_row"
@@ -14067,36 +14013,36 @@
   },
   {
    "type": "way",
-   "id": 60220,
+   "id": 60219,
    "nodes": [
-    60220000,
-    60220001,
-    60220002,
-    60220003,
-    60220004,
-    60220005,
-    60220006,
-    60220007,
-    60220008,
-    60220009,
-    60220010,
-    60220011,
-    60220012,
-    60220013,
-    60220014,
-    60220015,
-    60220016,
-    60220017,
-    60220018,
-    60220019,
-    60220020,
-    60220021,
-    60220022,
-    60220023,
-    60220024,
-    60220025,
-    60220026,
-    60220027
+    60219000,
+    60219001,
+    60219002,
+    60219003,
+    60219004,
+    60219005,
+    60219006,
+    60219007,
+    60219008,
+    60219009,
+    60219010,
+    60219011,
+    60219012,
+    60219013,
+    60219014,
+    60219015,
+    60219016,
+    60219017,
+    60219018,
+    60219019,
+    60219020,
+    60219021,
+    60219022,
+    60219023,
+    60219024,
+    60219025,
+    60219026,
+    60219027
    ],
    "tags": {
     "natural": "tree_row"
@@ -14218,21 +14164,21 @@
   },
   {
    "type": "way",
-   "id": 60221,
+   "id": 60220,
    "nodes": [
-    60221000,
-    60221001,
-    60221002,
-    60221003,
-    60221004,
-    60221005,
-    60221006,
-    60221007,
-    60221008,
-    60221009,
-    60221010,
-    60221011,
-    60221012
+    60220000,
+    60220001,
+    60220002,
+    60220003,
+    60220004,
+    60220005,
+    60220006,
+    60220007,
+    60220008,
+    60220009,
+    60220010,
+    60220011,
+    60220012
    ],
    "tags": {
     "natural": "tree_row"
@@ -14294,16 +14240,16 @@
   },
   {
    "type": "way",
-   "id": 60222,
+   "id": 60221,
    "nodes": [
-    60222000,
-    60222001,
-    60222002,
-    60222003,
-    60222004,
-    60222005,
-    60222006,
-    60222007
+    60221000,
+    60221001,
+    60221002,
+    60221003,
+    60221004,
+    60221005,
+    60221006,
+    60221007
    ],
    "tags": {
     "natural": "tree_row"
@@ -14345,19 +14291,19 @@
   },
   {
    "type": "way",
-   "id": 60223,
+   "id": 60222,
    "nodes": [
-    60223000,
-    60223001,
-    60223002,
-    60223003,
-    60223004,
-    60223005,
-    60223006,
-    60223007,
-    60223008,
-    60223009,
-    60223010
+    60222000,
+    60222001,
+    60222002,
+    60222003,
+    60222004,
+    60222005,
+    60222006,
+    60222007,
+    60222008,
+    60222009,
+    60222010
    ],
    "tags": {
     "natural": "tree_row"
@@ -14411,15 +14357,15 @@
   },
   {
    "type": "way",
-   "id": 60224,
+   "id": 60223,
    "nodes": [
-    60224000,
-    60224001,
-    60224002,
-    60224003,
-    60224004,
-    60224005,
-    60224006
+    60223000,
+    60223001,
+    60223002,
+    60223003,
+    60223004,
+    60223005,
+    60223006
    ],
    "tags": {
     "natural": "tree_row"
@@ -14457,18 +14403,18 @@
   },
   {
    "type": "way",
-   "id": 60225,
+   "id": 60224,
    "nodes": [
-    60225000,
-    60225001,
-    60225002,
-    60225003,
-    60225004,
-    60225005,
-    60225006,
-    60225007,
-    60225008,
-    60225009
+    60224000,
+    60224001,
+    60224002,
+    60224003,
+    60224004,
+    60224005,
+    60224006,
+    60224007,
+    60224008,
+    60224009
    ],
    "tags": {
     "natural": "tree_row"
@@ -14518,18 +14464,18 @@
   },
   {
    "type": "way",
-   "id": 60226,
+   "id": 60225,
    "nodes": [
-    60226000,
-    60226001,
-    60226002,
-    60226003,
-    60226004,
-    60226005,
-    60226006,
-    60226007,
-    60226008,
-    60226009
+    60225000,
+    60225001,
+    60225002,
+    60225003,
+    60225004,
+    60225005,
+    60225006,
+    60225007,
+    60225008,
+    60225009
    ],
    "tags": {
     "natural": "tree_row"
@@ -14579,16 +14525,16 @@
   },
   {
    "type": "way",
-   "id": 60227,
+   "id": 60226,
    "nodes": [
-    60227000,
-    60227001,
-    60227002,
-    60227003,
-    60227004,
-    60227005,
-    60227006,
-    60227007
+    60226000,
+    60226001,
+    60226002,
+    60226003,
+    60226004,
+    60226005,
+    60226006,
+    60226007
    ],
    "tags": {
     "natural": "tree_row"
@@ -14630,19 +14576,19 @@
   },
   {
    "type": "way",
-   "id": 60228,
+   "id": 60227,
    "nodes": [
-    60228000,
-    60228001,
-    60228002,
-    60228003,
-    60228004,
-    60228005,
-    60228006,
-    60228007,
-    60228008,
-    60228009,
-    60228010
+    60227000,
+    60227001,
+    60227002,
+    60227003,
+    60227004,
+    60227005,
+    60227006,
+    60227007,
+    60227008,
+    60227009,
+    60227010
    ],
    "tags": {
     "natural": "tree_row"
@@ -14696,14 +14642,14 @@
   },
   {
    "type": "way",
-   "id": 60229,
+   "id": 60228,
    "nodes": [
-    60229000,
-    60229001,
-    60229002,
-    60229003,
-    60229004,
-    60229005
+    60228000,
+    60228001,
+    60228002,
+    60228003,
+    60228004,
+    60228005
    ],
    "tags": {
     "natural": "tree_row"
@@ -14737,10 +14683,10 @@
   },
   {
    "type": "way",
-   "id": 60230,
+   "id": 60229,
    "nodes": [
-    60230000,
-    60230001
+    60229000,
+    60229001
    ],
    "tags": {
     "natural": "tree_row"
@@ -14758,12 +14704,12 @@
   },
   {
    "type": "way",
-   "id": 60231,
+   "id": 60230,
    "nodes": [
-    60231000,
-    60231001,
-    60231002,
-    60231003
+    60230000,
+    60230001,
+    60230002,
+    60230003
    ],
    "tags": {
     "natural": "tree_row"
@@ -14789,17 +14735,17 @@
   },
   {
    "type": "way",
-   "id": 60232,
+   "id": 60231,
    "nodes": [
-    60232000,
-    60232001,
-    60232002,
-    60232003,
-    60232004,
-    60232005,
-    60232006,
-    60232007,
-    60232008
+    60231000,
+    60231001,
+    60231002,
+    60231003,
+    60231004,
+    60231005,
+    60231006,
+    60231007,
+    60231008
    ],
    "tags": {
     "natural": "tree_row"
@@ -14845,14 +14791,14 @@
   },
   {
    "type": "way",
-   "id": 60233,
+   "id": 60232,
    "nodes": [
-    60233000,
-    60233001,
-    60233002,
-    60233003,
-    60233004,
-    60233005
+    60232000,
+    60232001,
+    60232002,
+    60232003,
+    60232004,
+    60232005
    ],
    "tags": {
     "natural": "tree_row"
@@ -14886,65 +14832,65 @@
   },
   {
    "type": "way",
-   "id": 60234,
+   "id": 60233,
    "nodes": [
-    60234000,
-    60234001,
-    60234002,
-    60234003,
-    60234004,
-    60234005,
-    60234006,
-    60234007,
-    60234008,
-    60234009,
-    60234010,
-    60234011,
-    60234012,
-    60234013,
-    60234014,
-    60234015,
-    60234016,
-    60234017,
-    60234018,
-    60234019,
-    60234020,
-    60234021,
-    60234022,
-    60234023,
-    60234024,
-    60234025,
-    60234026,
-    60234027,
-    60234028,
-    60234029,
-    60234030,
-    60234031,
-    60234032,
-    60234033,
-    60234034,
-    60234035,
-    60234036,
-    60234037,
-    60234038,
-    60234039,
-    60234040,
-    60234041,
-    60234042,
-    60234043,
-    60234044,
-    60234045,
-    60234046,
-    60234047,
-    60234048,
-    60234049,
-    60234050,
-    60234051,
-    60234052,
-    60234053,
-    60234054,
-    60234055,
-    60234056
+    60233000,
+    60233001,
+    60233002,
+    60233003,
+    60233004,
+    60233005,
+    60233006,
+    60233007,
+    60233008,
+    60233009,
+    60233010,
+    60233011,
+    60233012,
+    60233013,
+    60233014,
+    60233015,
+    60233016,
+    60233017,
+    60233018,
+    60233019,
+    60233020,
+    60233021,
+    60233022,
+    60233023,
+    60233024,
+    60233025,
+    60233026,
+    60233027,
+    60233028,
+    60233029,
+    60233030,
+    60233031,
+    60233032,
+    60233033,
+    60233034,
+    60233035,
+    60233036,
+    60233037,
+    60233038,
+    60233039,
+    60233040,
+    60233041,
+    60233042,
+    60233043,
+    60233044,
+    60233045,
+    60233046,
+    60233047,
+    60233048,
+    60233049,
+    60233050,
+    60233051,
+    60233052,
+    60233053,
+    60233054,
+    60233055,
+    60233056
    ],
    "tags": {
     "natural": "tree_row"
@@ -15182,23 +15128,23 @@
   },
   {
    "type": "way",
-   "id": 60235,
+   "id": 60234,
    "nodes": [
-    60235000,
-    60235001,
-    60235002,
-    60235003,
-    60235004,
-    60235005,
-    60235006,
-    60235007,
-    60235008,
-    60235009,
-    60235010,
-    60235011,
-    60235012,
-    60235013,
-    60235014
+    60234000,
+    60234001,
+    60234002,
+    60234003,
+    60234004,
+    60234005,
+    60234006,
+    60234007,
+    60234008,
+    60234009,
+    60234010,
+    60234011,
+    60234012,
+    60234013,
+    60234014
    ],
    "tags": {
     "natural": "tree_row"
@@ -15268,11 +15214,11 @@
   },
   {
    "type": "way",
-   "id": 60236,
+   "id": 60235,
    "nodes": [
-    60236000,
-    60236001,
-    60236002
+    60235000,
+    60235001,
+    60235002
    ],
    "tags": {
     "natural": "tree_row"
@@ -15294,19 +15240,19 @@
   },
   {
    "type": "way",
-   "id": 60237,
+   "id": 60236,
    "nodes": [
-    60237000,
-    60237001,
-    60237002,
-    60237003,
-    60237004,
-    60237005,
-    60237006,
-    60237007,
-    60237008,
-    60237009,
-    60237010
+    60236000,
+    60236001,
+    60236002,
+    60236003,
+    60236004,
+    60236005,
+    60236006,
+    60236007,
+    60236008,
+    60236009,
+    60236010
    ],
    "tags": {
     "natural": "tree_row"
@@ -15360,16 +15306,16 @@
   },
   {
    "type": "way",
-   "id": 60238,
+   "id": 60237,
    "nodes": [
-    60238000,
-    60238001,
-    60238002,
-    60238003,
-    60238004,
-    60238005,
-    60238006,
-    60238007
+    60237000,
+    60237001,
+    60237002,
+    60237003,
+    60237004,
+    60237005,
+    60237006,
+    60237007
    ],
    "tags": {
     "natural": "tree_row"
@@ -15411,14 +15357,14 @@
   },
   {
    "type": "way",
-   "id": 60239,
+   "id": 60238,
    "nodes": [
-    60239000,
-    60239001,
-    60239002,
-    60239003,
-    60239004,
-    60239005
+    60238000,
+    60238001,
+    60238002,
+    60238003,
+    60238004,
+    60238005
    ],
    "tags": {
     "natural": "tree_row"
@@ -15452,14 +15398,14 @@
   },
   {
    "type": "way",
-   "id": 60240,
+   "id": 60239,
    "nodes": [
-    60240000,
-    60240001,
-    60240002,
-    60240003,
-    60240004,
-    60240005
+    60239000,
+    60239001,
+    60239002,
+    60239003,
+    60239004,
+    60239005
    ],
    "tags": {
     "natural": "tree_row"
@@ -15493,13 +15439,13 @@
   },
   {
    "type": "way",
-   "id": 60241,
+   "id": 60240,
    "nodes": [
-    60241000,
-    60241001,
-    60241002,
-    60241003,
-    60241004
+    60240000,
+    60240001,
+    60240002,
+    60240003,
+    60240004
    ],
    "tags": {
     "natural": "tree_row"
@@ -15529,13 +15475,13 @@
   },
   {
    "type": "way",
-   "id": 60242,
+   "id": 60241,
    "nodes": [
-    60242000,
-    60242001,
-    60242002,
-    60242003,
-    60242004
+    60241000,
+    60241001,
+    60241002,
+    60241003,
+    60241004
    ],
    "tags": {
     "natural": "tree_row"
@@ -15565,21 +15511,21 @@
   },
   {
    "type": "way",
-   "id": 60243,
+   "id": 60242,
    "nodes": [
-    60243000,
-    60243001,
-    60243002,
-    60243003,
-    60243004,
-    60243005,
-    60243006,
-    60243007,
-    60243008,
-    60243009,
-    60243010,
-    60243011,
-    60243012
+    60242000,
+    60242001,
+    60242002,
+    60242003,
+    60242004,
+    60242005,
+    60242006,
+    60242007,
+    60242008,
+    60242009,
+    60242010,
+    60242011,
+    60242012
    ],
    "tags": {
     "natural": "tree_row"
@@ -15641,10 +15587,10 @@
   },
   {
    "type": "way",
-   "id": 60244,
+   "id": 60243,
    "nodes": [
-    60244000,
-    60244001
+    60243000,
+    60243001
    ],
    "tags": {
     "natural": "tree_row"
@@ -15662,11 +15608,11 @@
   },
   {
    "type": "way",
-   "id": 60245,
+   "id": 60244,
    "nodes": [
-    60245000,
-    60245001,
-    60245002
+    60244000,
+    60244001,
+    60244002
    ],
    "tags": {
     "natural": "tree_row"
@@ -15688,12 +15634,12 @@
   },
   {
    "type": "way",
-   "id": 60246,
+   "id": 60245,
    "nodes": [
-    60246000,
-    60246001,
-    60246002,
-    60246003
+    60245000,
+    60245001,
+    60245002,
+    60245003
    ],
    "tags": {
     "natural": "tree_row"
@@ -15719,10 +15665,10 @@
   },
   {
    "type": "way",
-   "id": 60247,
+   "id": 60246,
    "nodes": [
-    60247000,
-    60247001
+    60246000,
+    60246001
    ],
    "tags": {
     "natural": "tree_row"

@@ -162,76 +162,76 @@
   },
   {
    "a": [
-    573.8,
-    748.0
+    596.42,
+    710.09
    ],
    "b": [
-    573.8,
-    756.98
+    584.81,
+    710.09
    ],
    "building": "w20012.0",
    "category": "convenience",
-   "id": "w20012.0/2/0",
+   "id": "w20012.0/1/0",
    "kind": "mapped",
-   "seed": 3038944422,
-   "street": "8 Lane"
+   "seed": 171705498,
+   "street": "South Road"
   },
   {
    "a": [
-    586.21,
-    765.96
+    608.04,
+    710.08
    ],
    "b": [
-    592.42,
-    765.96
+    596.42,
+    710.09
    ],
    "building": "w20013.0",
    "category": "hair_beauty",
-   "id": "w20013.0/3/0",
+   "id": "w20013.0/1/0",
    "kind": "mapped",
-   "seed": 283568241,
-   "street": "South Parade"
+   "seed": 2052352736,
+   "street": "South Road"
   },
   {
    "a": [
-    598.63,
-    765.96
+    619.66,
+    710.08
    ],
    "b": [
-    604.84,
-    765.96
+    608.04,
+    710.08
    ],
    "building": "w20014.0",
    "category": "services",
-   "id": "w20014.0/3/0",
+   "id": "w20014.0/1/0",
    "kind": "mapped",
-   "seed": 3096192340,
-   "street": "South Parade"
+   "seed": 3696121921,
+   "street": "South Road"
   },
   {
    "a": [
-    611.05,
-    765.96
+    631.27,
+    710.08
    ],
    "b": [
-    617.26,
-    765.96
+    619.66,
+    710.08
    ],
    "building": "w20015.0",
    "category": "electronics",
-   "id": "w20015.0/3/0",
+   "id": "w20015.0/1/0",
    "kind": "mapped",
-   "seed": 2098620063,
-   "street": "South Parade"
+   "seed": 2425176056,
+   "street": "South Road"
   },
   {
    "a": [
-    635.89,
-    765.96
+    642.89,
+    728.04
    ],
    "b": [
-    635.89,
-    756.98
+    642.89,
+    719.06
    ],
    "building": "w20016.0",
    "category": "bakery",
@@ -4451,34 +4451,34 @@
   {
    "a": [
     68.08,
-    -372.62
+    -388.58
    ],
    "b": [
-    68.08,
-    -380.6
-   ],
-   "building": "w20254.0",
-   "category": "bakery",
-   "id": "w20254.0/0/0",
-   "kind": "mapped",
-   "seed": 3768527292,
-   "street": "Arch Street"
-  },
-  {
-   "a": [
-    68.08,
-    -380.6
-   ],
-   "b": [
-    68.08,
+    62.08,
     -388.58
    ],
    "building": "w20254.0",
    "category": "bakery",
-   "id": "w20254.0/0/1",
+   "id": "w20254.0/1/0",
+   "kind": "mapped",
+   "seed": 1108561089,
+   "street": "Station Avenue"
+  },
+  {
+   "a": [
+    62.08,
+    -388.58
+   ],
+   "b": [
+    56.07,
+    -388.58
+   ],
+   "building": "w20254.0",
+   "category": "electronics",
+   "id": "w20254.0/1/1",
    "kind": "filler",
-   "seed": 4133248781,
-   "street": "Arch Street"
+   "seed": 1518380422,
+   "street": "Station Avenue"
   },
   {
    "a": [
@@ -5346,35 +5346,19 @@
   },
   {
    "a": [
-    879.06,
+    867.05,
+    -410.6
+   ],
+   "b": [
+    873.05,
     -410.61
    ],
-   "b": [
-    879.06,
-    -417.59
-   ],
    "building": "w20389.0",
    "category": "clothes",
-   "id": "w20389.0/3/0",
+   "id": "w20389.0/2/0",
    "kind": "mapped",
-   "seed": 3504690607,
-   "street": "Twelfth Street"
-  },
-  {
-   "a": [
-    879.06,
-    -417.59
-   ],
-   "b": [
-    879.06,
-    -424.57
-   ],
-   "building": "w20389.0",
-   "category": "clothes",
-   "id": "w20389.0/3/1",
-   "kind": "filler",
-   "seed": 3237984554,
-   "street": "Twelfth Street"
+   "seed": 4282690486,
+   "street": "Station Avenue"
   },
   {
    "a": [
@@ -5422,6 +5406,38 @@
    "id": "w20427.0/0/0",
    "kind": "mapped",
    "seed": 1071409606,
+   "street": "Tanner Avenue"
+  },
+  {
+   "a": [
+    -770.94,
+    -343.73
+   ],
+   "b": [
+    -762.93,
+    -343.73
+   ],
+   "building": "w20428.0",
+   "category": "home",
+   "id": "w20428.0/2/0",
+   "kind": "filler",
+   "seed": 2529092810,
+   "street": "Tanner Avenue"
+  },
+  {
+   "a": [
+    -762.93,
+    -343.73
+   ],
+   "b": [
+    -754.92,
+    -343.73
+   ],
+   "building": "w20428.0",
+   "category": "home",
+   "id": "w20428.0/2/1",
+   "kind": "filler",
+   "seed": 2541283147,
    "street": "Tanner Avenue"
   },
   {
@@ -5730,35 +5746,35 @@
   },
   {
    "a": [
-    825.01,
-    -276.87
+    583.72,
+    -211.98
    ],
    "b": [
-    818.0,
-    -276.87
+    590.73,
+    -211.98
    ],
-   "building": "w20552.0",
+   "building": "w20535.0",
    "category": "bakery",
-   "id": "w20552.0/0/0",
-   "kind": "mapped",
-   "seed": 2210135350,
-   "street": "Depot Avenue"
+   "id": "w20535.0/1/1",
+   "kind": "filler",
+   "seed": 1641182454,
+   "street": "Quay Avenue"
   },
   {
    "a": [
-    818.0,
+    811.0,
     -276.87
    ],
    "b": [
     811.0,
-    -276.87
+    -264.9
    ],
    "building": "w20552.0",
    "category": "bakery",
-   "id": "w20552.0/0/1",
-   "kind": "filler",
-   "seed": 3660592041,
-   "street": "Depot Avenue"
+   "id": "w20552.0/1/0",
+   "kind": "mapped",
+   "seed": 3076935363,
+   "street": "Seventh Street"
   },
   {
    "a": [
@@ -7010,22 +7026,6 @@
   },
   {
    "a": [
-    341.43,
-    -190.01
-   ],
-   "b": [
-    335.42,
-    -190.01
-   ],
-   "building": "w21721.0",
-   "category": "clothes",
-   "id": "w21721.0/1/1",
-   "kind": "filler",
-   "seed": 4231364189,
-   "street": "Quay Avenue"
-  },
-  {
-   "a": [
     510.63,
     -223.95
    ],
@@ -7043,34 +7043,34 @@
   {
    "a": [
     622.77,
-    -223.96
+    -210.0
    ],
    "b": [
-    622.77,
-    -216.98
+    628.78,
+    -210.0
    ],
    "building": "w21757.0",
    "category": "hair_beauty",
-   "id": "w21757.0/1/0",
+   "id": "w21757.0/2/0",
    "kind": "mapped",
-   "seed": 375155460,
-   "street": "Sixth Street"
+   "seed": 1529690648,
+   "street": "Quay Avenue"
   },
   {
    "a": [
     923.14,
-    -224.0
+    -210.03
    ],
    "b": [
-    923.14,
-    -217.02
+    929.15,
+    -210.03
    ],
    "building": "w21764.0",
    "category": "clothes",
-   "id": "w21764.0/1/0",
+   "id": "w21764.0/2/0",
    "kind": "mapped",
-   "seed": 1019539341,
-   "street": "Twelfth Street"
+   "seed": 1262367680,
+   "street": "Quay Avenue"
   },
   {
    "a": [
@@ -8195,22 +8195,6 @@
   {
    "a": [
     -674.85,
-    -44.35
-   ],
-   "b": [
-    -674.85,
-    -56.32
-   ],
-   "building": "w22337.0",
-   "category": "convenience",
-   "id": "w22337.0/0/0",
-   "kind": "filler",
-   "seed": 878094684,
-   "street": "Wharf Avenue"
-  },
-  {
-   "a": [
-    -674.85,
     -56.32
    ],
    "b": [
@@ -9155,18 +9139,18 @@
   {
    "a": [
     290.36,
-    -177.04
+    -165.06
    ],
    "b": [
-    283.35,
+    290.36,
     -177.04
    ],
    "building": "w22663.0",
    "category": "convenience",
-   "id": "w22663.0/3/0",
+   "id": "w22663.0/2/0",
    "kind": "mapped",
-   "seed": 358804134,
-   "street": "Quay Avenue"
+   "seed": 2664073403,
+   "street": "Ninth Street"
   },
   {
    "a": [
@@ -10195,65 +10179,49 @@
   {
    "a": [
     801.07,
-    470.65
+    471.81
    ],
    "b": [
     801.07,
-    458.67
+    459.84
    ],
-   "building": "w23402.0",
+   "building": "w23395.0",
    "category": "shop",
-   "id": "w23402.0/1/0",
+   "id": "w23395.0/1/0",
    "kind": "vacant",
-   "seed": 793028708,
-   "street": "19 Lane"
-  },
-  {
-   "a": [
-    801.08,
-    484.62
-   ],
-   "b": [
-    801.07,
-    472.65
-   ],
-   "building": "w23403.0",
-   "category": "shop",
-   "id": "w23403.0/1/0",
-   "kind": "vacant",
-   "seed": 4034498063,
+   "seed": 2030468521,
    "street": "19 Lane"
   },
   {
    "a": [
     821.1,
-    446.57
+    421.28
    ],
    "b": [
     821.1,
-    458.55
+    433.25
    ],
-   "building": "w23410.0",
+   "building": "w23404.0",
    "category": "shop",
-   "id": "w23410.0/2/0",
+   "id": "w23404.0/2/0",
    "kind": "vacant",
-   "seed": 518129069,
+   "seed": 2988604004,
    "street": "19 Lane"
   },
   {
    "a": [
     821.11,
-    485.5
+    514.08
    ],
    "b": [
     821.11,
-    497.46
+    526.06
    ],
-   "building": "w23412.0",
+   "building": "w23408.0",
    "category": "shop",
-   "id": "w23412.0/2/0",
+   "id": "w23408.0/2/0",
    "kind": "vacant",
-   "seed": 1529534888,
+   "seed": 2184470584,
    "street": "19 Lane"
   },
   {
@@ -10265,11 +10233,11 @@
     440.58,
     273.01
    ],
-   "building": "w23445.0",
-   "category": "bakery",
-   "id": "w23445.0/2/0",
+   "building": "w23442.0",
+   "category": "convenience",
+   "id": "w23442.0/2/0",
    "kind": "mapped",
-   "seed": 1434943539,
+   "seed": 679418808,
    "street": "River Road"
   },
   {
@@ -10281,44 +10249,28 @@
     448.59,
     284.99
    ],
-   "building": "w23446.0",
-   "category": "convenience",
-   "id": "w23446.0/1/0",
+   "building": "w23443.0",
+   "category": "books_gifts",
+   "id": "w23443.0/1/0",
    "kind": "mapped",
-   "seed": 1755004377,
+   "seed": 789022583,
    "street": "Cross Boulevard"
   },
   {
    "a": [
-    488.64,
-    273.01
-   ],
-   "b": [
-    480.63,
-    273.01
-   ],
-   "building": "w23447.0",
-   "category": "electronics",
-   "id": "w23447.0/1/0",
-   "kind": "mapped",
-   "seed": 3229508967,
-   "street": "River Road"
-  },
-  {
-   "a": [
-    480.63,
+    472.62,
     273.01
    ],
    "b": [
     472.62,
-    273.01
+    284.99
    ],
-   "building": "w23447.0",
-   "category": "electronics",
-   "id": "w23447.0/1/1",
-   "kind": "filler",
-   "seed": 2321444433,
-   "street": "River Road"
+   "building": "w23444.0",
+   "category": "clothes",
+   "id": "w23444.0/2/0",
+   "kind": "mapped",
+   "seed": 2150292816,
+   "street": "Cross Boulevard"
   },
   {
    "a": [
@@ -10329,11 +10281,11 @@
     472.62,
     296.96
    ],
-   "building": "w23448.0",
-   "category": "clothes",
-   "id": "w23448.0/2/0",
+   "building": "w23445.0",
+   "category": "home",
+   "id": "w23445.0/2/0",
    "kind": "mapped",
-   "seed": 840291818,
+   "seed": 1434943539,
    "street": "Cross Boulevard"
   }
  ],

@@ -683,21 +683,21 @@ def build_garages(d: District) -> None:
 
 
 def build_strip_mall(d: District) -> None:
-    """A row of shops behind its car park, off South Road."""
-    kerb = (600.0, 700.0)
+    """A row of shops facing South Road, with the car park behind them."""
+    kerb = (577.0, 700.0)
     insert_vertex(d, "South Road", kerb)
-    d.way([kerb, (600.0, 726.0)], highway="service", service="parking_aisle")
-    lot = rect(572.0, 712.0, 636.0, 744.0)
+    d.way([kerb, (577.0, 748.0)], highway="service", service="parking_aisle")
+    lot = rect(572.0, 734.0, 636.0, 766.0)
     d.area("parking", lot, amenity="parking", parking="surface", name="Parade Shops Parking")
     shops = ("convenience", "hairdresser", "laundry", "electronics", "bakery")
     for k, shop in enumerate(shops):
-        x = 573.0 + k * 12.4
+        x = 584.0 + k * 11.6
         tags = {
             "building:levels": "1",
             "addr:housenumber": str(60 + k),
             "addr:street": "South Road",
         }
-        d.area("building", rect(x, 750.0, x + 12.4, 768.0), building="retail", shop=shop, **tags)
+        d.area("building", rect(x, 712.0, x + 11.6, 730.0), building="retail", shop=shop, **tags)
 
 
 def build_paths(d: District) -> None:
