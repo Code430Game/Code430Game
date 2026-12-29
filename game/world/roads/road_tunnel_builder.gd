@@ -31,6 +31,7 @@ const BEND_DOT := 0.9998  # cos of about 1 degree: a sharper joint inside a cut 
 const MAX_MITER := 2.0  # the bend hole reaches at most this many half-widths out (a miter cap)
 const SPRING_M := 3.0  # road to where an arched ceiling leaves the walls
 const ARCH_STEPS := 8  # faces across an arch
+const HOLE_OVERLAP_M := 0.05  # neighbouring cuts reach this far into each other
 const PORTAL_COLOR := Color(0.50, 0.49, 0.46)
 const TRIM_COLOR := Color(0.58, 0.57, 0.54)
 const TRIM_W := 0.5  # the portal trim ring's width around the opening
@@ -208,7 +209,12 @@ static func holes_by_chunk(edges: Dictionary, out: Dictionary = {}) -> Dictionar
 				continue
 			var a := e.polyline[i]
 			var b := e.polyline[i + 1]
-			_add_hole(out, Vector2(a.x, a.z), Vector2(b.x, b.z), half)
+			# Cut stretches overlap where they meet: strips ending at the same point still left a
+			# sliver of ground under a millimetre wide between them, and it stopped a car dead.
+			var along := Vector2(b.x - a.x, b.z - a.z).normalized() * HOLE_OVERLAP_M
+			var before := along if i > 0 and is_cut(e, i - 1) else Vector2.ZERO
+			var after := along if i + 2 < e.polyline.size() and is_cut(e, i + 1) else Vector2.ZERO
+			_add_hole(out, Vector2(a.x, a.z) - before, Vector2(b.x, b.z) + after, half)
 			# A bend inside the cut: the two strips leave the outside corner, so a strip along the
 			# bend's bisector, as wide as the mitered passage, covers it.
 			if i + 2 < e.polyline.size() and is_cut(e, i + 1):

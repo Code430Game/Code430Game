@@ -14,8 +14,9 @@ import math
 from pathlib import Path
 
 from proving_ground.layout import (
-    HALF_H,
+    BOTTOM_Z,
     HALF_W,
+    TOP_Z,
     TURF_ALLEY_X,
     TURF_ALLEY_Z,
     Area,
@@ -29,6 +30,8 @@ from proving_ground.layout import (
 # drawn); far enough south of Ottawa Centretown that the two never overlap.
 BASE_LAT = 45.0
 BASE_LON = -75.0
+# The pack's origin from when the map was symmetric, pinned so growing it moves nothing.
+ORIGIN = {"lat": 44.9999964, "lon": -75.0}
 M_PER_DEG_LAT = 111320.0
 M_PER_DEG_LON = 111320.0 * math.cos(math.radians(BASE_LAT))
 GENERATOR = "code430 proving_ground"
@@ -42,8 +45,8 @@ def ll(x: float, z: float) -> tuple[float, float]:
 
 
 def bbox() -> list[float]:
-    s, w = ll(-HALF_W, HALF_H)
-    n, e = ll(HALF_W, -HALF_H)
+    s, w = ll(-HALF_W, BOTTOM_Z)
+    n, e = ll(HALF_W, TOP_Z)
     return [s, w, n, e]
 
 
@@ -280,12 +283,13 @@ def region_payload(inputs_dir: str) -> dict:
     return {
         "name": "proving-ground",
         "bbox": bbox(),
+        "origin": ORIGIN,
         "pack_id": PACK_ID,
         "pack_name": PACK_NAME,
         "dem": "synthetic",
         "synthetic": {
-            "base": 60.0,
-            "slope_x": 0.004,
+            "base": 62.0,  # level, above the river's one flat sheet everywhere
+            "slope_x": 0.0,
             "hill_height": 9.0,
             "hill_radius": 320.0,
             "hill_x": -380.0,

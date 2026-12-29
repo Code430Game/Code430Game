@@ -13,11 +13,12 @@ const HOLE_HALF_M := 4.0  # terrain cut and outer wall face: this far beyond the
 const ROOF_OVERLAP_M := 4.0  # cover the terrain cells cut past the wall (osm_import.underpasses)
 const ROOF_HALF_M := HOLE_HALF_M + ROOF_OVERLAP_M
 const LEGACY_HEADROOM_M := 3.1
-# Linear colours (the material does not treat vertex colours as sRGB); the roof top matches the terrain.
+# Linear colours (the shader does not treat vertex colours as sRGB). Alpha 0 marks the roof top,
+# which the shader draws as terrain.
 const FLOOR_COLOR := Color(0.30, 0.29, 0.28)
 const WALL_COLOR := Color(0.36, 0.35, 0.33)
 const CEILING_COLOR := Color(0.22, 0.22, 0.21)
-const ROOF_TOP_COLOR := TerrainBuilder.TERRAIN_COLOR
+const ROOF_TOP_COLOR := Color(TerrainBuilder.TERRAIN_COLOR, 0.0)
 
 
 ## chunk -> RoadMeshBuilder.ChunkTriangles for every tunnel way.
@@ -69,14 +70,11 @@ static func build(ways: Array[RoadGraph.PedestrianWay]) -> Dictionary:
 	return buckets
 
 
-## Vertex-coloured, with a little emission so the inside of a passage reads in the roof's shadow.
-static func material() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.95
-	m.emission_enabled = true
-	m.emission = Color(0.16, 0.16, 0.15)
-	m.emission_energy_multiplier = 1.0
+## Vertex colours with a little emission inside, and the lid drawn as the ground around it.
+static func material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://world/roads/underpass.gdshader")
+	m.set_shader_parameter("ground_color", TerrainBuilder.TERRAIN_COLOR)
 	return m
 
 

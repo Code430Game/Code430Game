@@ -1,23 +1,24 @@
 # Road network validation: Double Cross
 
-- Nodes: 719, edges: 897, total length: 52.74 km
-- Connected components: 1 (largest has 719 nodes)
-- Largest strongly connected component: 719 nodes
-- Dead ends: bbox_edge 1, declared_noexit 0, likely_real 0, suspicious 0, parking 253
+- Nodes: 1050, edges: 1320, total length: 68.163 km
+- Connected components: 1 (largest has 1050 nodes)
+- Largest strongly connected component: 1050 nodes
+- Dead ends: bbox_edge 0, declared_noexit 0, likely_real 0, suspicious 0, parking 326
 - Ramp problems: 0; one-way traps: 0 (plus 0 one-way stubs that simply dead-end, counted under dead ends)
-- Defaulted fields: lanes 267, speed_kph 266, width 897
+- Defaulted fields: lanes 335, speed_kph 335, width 1320
 
 ## Edge classes
 
 | Class | Edges |
 |---|---|
-| motorway | 12 |
-| motorway_link | 6 |
-| parking | 254 |
-| residential | 516 |
-| secondary | 17 |
+| motorway | 27 |
+| motorway_link | 32 |
+| parking | 327 |
+| residential | 706 |
+| secondary | 43 |
 | service | 8 |
-| tertiary | 84 |
+| tertiary | 175 |
+| tertiary_link | 2 |
 
 ## Connected components
 
@@ -25,9 +26,9 @@ The network is one connected component.
 
 ## Dead ends
 
-### bbox_edge (1)
+### bbox_edge (0)
 
-1 entries; listed in the JSON report only.
+0 entries; listed in the JSON report only.
 
 ### declared_noexit (0)
 
@@ -41,263 +42,336 @@ none
 
 none
 
-### parking (253)
+### parking (326)
 
 | Node | Way | Class | Name |
 |---|---|---|---|
-| 101192 | 1073 | parking | - |
-| 101222 | 1080 | parking | Police Drive |
-| 101223 | 1081 | parking | Hospital Drive |
-| 101224 | 1082 | parking | Fire Hall Drive |
-| 101226 | 1084 | parking | - |
-| 101227 | 1085 | parking | Garage Ramp |
-| 101441 | 1121 | parking | - |
-| 101442 | 1122 | parking | - |
-| 101443 | 1123 | parking | - |
-| 101444 | 1124 | parking | - |
-| 101445 | 1125 | parking | - |
-| 101446 | 1126 | parking | - |
-| 101447 | 1127 | parking | - |
-| 101448 | 1128 | parking | - |
-| 101449 | 1129 | parking | - |
-| 101450 | 1130 | parking | - |
-| 101451 | 1131 | parking | - |
-| 101452 | 1132 | parking | - |
-| 101453 | 1133 | parking | - |
-| 101454 | 1134 | parking | - |
-| 101455 | 1135 | parking | - |
-| 101456 | 1136 | parking | - |
-| 101457 | 1137 | parking | - |
-| 101458 | 1138 | parking | - |
-| 101459 | 1139 | parking | - |
-| 101460 | 1140 | parking | - |
-| 101461 | 1141 | parking | - |
-| 101462 | 1142 | parking | - |
-| 101463 | 1143 | parking | - |
-| 101464 | 1144 | parking | - |
-| 101465 | 1145 | parking | - |
-| 101466 | 1146 | parking | - |
-| 101467 | 1147 | parking | - |
-| 101468 | 1148 | parking | - |
-| 101469 | 1149 | parking | - |
-| 101470 | 1150 | parking | - |
-| 101471 | 1151 | parking | - |
-| 101472 | 1152 | parking | - |
-| 101473 | 1153 | parking | - |
-| 101474 | 1154 | parking | - |
-| 101475 | 1155 | parking | - |
-| 101476 | 1156 | parking | - |
-| 101477 | 1157 | parking | - |
-| 101478 | 1158 | parking | - |
-| 101479 | 1159 | parking | - |
-| 101480 | 1160 | parking | - |
-| 101481 | 1161 | parking | - |
-| 101482 | 1162 | parking | - |
-| 101483 | 1163 | parking | - |
-| 101484 | 1164 | parking | - |
-| 101485 | 1165 | parking | - |
-| 101486 | 1166 | parking | - |
-| 101487 | 1167 | parking | - |
-| 101488 | 1168 | parking | - |
-| 101489 | 1169 | parking | - |
-| 101490 | 1170 | parking | - |
-| 101491 | 1171 | parking | - |
-| 101492 | 1172 | parking | - |
-| 101493 | 1173 | parking | - |
-| 101494 | 1174 | parking | - |
-| 101495 | 1175 | parking | - |
-| 101496 | 1176 | parking | - |
-| 101497 | 1177 | parking | - |
-| 101498 | 1178 | parking | - |
-| 101499 | 1179 | parking | - |
-| 101500 | 1180 | parking | - |
-| 101501 | 1181 | parking | - |
-| 101502 | 1182 | parking | - |
-| 101503 | 1183 | parking | - |
-| 101504 | 1184 | parking | - |
-| 101505 | 1185 | parking | - |
-| 101506 | 1186 | parking | - |
-| 101507 | 1187 | parking | - |
-| 101508 | 1188 | parking | - |
-| 101509 | 1189 | parking | - |
-| 101510 | 1190 | parking | - |
-| 101511 | 1191 | parking | - |
-| 101512 | 1192 | parking | - |
-| 101513 | 1193 | parking | - |
-| 101514 | 1194 | parking | - |
-| 101515 | 1195 | parking | - |
-| 101516 | 1196 | parking | - |
-| 101517 | 1197 | parking | - |
-| 101518 | 1198 | parking | - |
-| 101519 | 1199 | parking | - |
-| 101520 | 1200 | parking | - |
-| 101521 | 1201 | parking | - |
-| 101522 | 1202 | parking | - |
-| 101523 | 1203 | parking | - |
-| 101524 | 1204 | parking | - |
-| 101525 | 1205 | parking | - |
-| 101526 | 1206 | parking | - |
-| 101527 | 1207 | parking | - |
-| 101528 | 1208 | parking | - |
-| 101529 | 1209 | parking | - |
-| 101530 | 1210 | parking | - |
-| 101531 | 1211 | parking | - |
-| 101532 | 1212 | parking | - |
-| 101533 | 1213 | parking | - |
-| 101534 | 1214 | parking | - |
-| 101535 | 1215 | parking | - |
-| 101536 | 1216 | parking | - |
-| 101537 | 1217 | parking | - |
-| 101538 | 1218 | parking | - |
-| 101539 | 1219 | parking | - |
-| 101540 | 1220 | parking | - |
-| 101541 | 1221 | parking | - |
-| 101542 | 1222 | parking | - |
-| 101543 | 1223 | parking | - |
-| 101544 | 1224 | parking | - |
-| 101545 | 1225 | parking | - |
-| 101546 | 1226 | parking | - |
-| 101547 | 1227 | parking | - |
-| 101548 | 1228 | parking | - |
-| 101549 | 1229 | parking | - |
-| 101550 | 1230 | parking | - |
-| 101551 | 1231 | parking | - |
-| 101552 | 1232 | parking | - |
-| 101553 | 1233 | parking | - |
-| 101554 | 1234 | parking | - |
-| 101555 | 1235 | parking | - |
-| 101556 | 1236 | parking | - |
-| 101557 | 1237 | parking | - |
-| 101558 | 1238 | parking | - |
-| 101559 | 1239 | parking | - |
-| 101560 | 1240 | parking | - |
-| 101561 | 1241 | parking | - |
-| 101562 | 1242 | parking | - |
-| 101563 | 1243 | parking | - |
-| 101564 | 1244 | parking | - |
-| 101565 | 1245 | parking | - |
-| 101566 | 1246 | parking | - |
-| 101567 | 1247 | parking | - |
-| 101568 | 1248 | parking | - |
-| 101569 | 1249 | parking | - |
-| 101570 | 1250 | parking | - |
-| 101571 | 1251 | parking | - |
-| 101572 | 1252 | parking | - |
-| 101573 | 1253 | parking | - |
-| 101574 | 1254 | parking | - |
-| 101575 | 1255 | parking | - |
-| 101576 | 1256 | parking | - |
-| 101577 | 1257 | parking | - |
-| 101578 | 1258 | parking | - |
-| 101579 | 1259 | parking | - |
-| 101580 | 1260 | parking | - |
-| 101581 | 1261 | parking | - |
-| 101582 | 1262 | parking | - |
-| 101583 | 1263 | parking | - |
-| 101584 | 1264 | parking | - |
-| 101585 | 1265 | parking | - |
-| 101586 | 1266 | parking | - |
-| 101587 | 1267 | parking | - |
-| 101588 | 1268 | parking | - |
-| 101589 | 1269 | parking | - |
-| 101590 | 1270 | parking | - |
-| 101591 | 1271 | parking | - |
-| 101592 | 1272 | parking | - |
-| 101593 | 1273 | parking | - |
-| 101594 | 1274 | parking | - |
-| 101595 | 1275 | parking | - |
-| 101596 | 1276 | parking | - |
-| 101597 | 1277 | parking | - |
-| 101598 | 1278 | parking | - |
-| 101599 | 1279 | parking | - |
-| 101600 | 1280 | parking | - |
-| 101601 | 1281 | parking | - |
-| 101602 | 1282 | parking | - |
-| 101603 | 1283 | parking | - |
-| 101604 | 1284 | parking | - |
-| 101605 | 1285 | parking | - |
-| 101606 | 1286 | parking | - |
-| 101607 | 1287 | parking | - |
-| 101608 | 1288 | parking | - |
-| 101609 | 1289 | parking | - |
-| 101610 | 1290 | parking | - |
-| 101611 | 1291 | parking | - |
-| 101612 | 1292 | parking | - |
-| 101613 | 1293 | parking | - |
-| 101614 | 1294 | parking | - |
-| 101615 | 1295 | parking | - |
-| 101616 | 1296 | parking | - |
-| 101617 | 1297 | parking | - |
-| 101618 | 1298 | parking | - |
-| 101619 | 1299 | parking | - |
-| 101620 | 1300 | parking | - |
-| 101621 | 1301 | parking | - |
-| 101622 | 1302 | parking | - |
-| 101623 | 1303 | parking | - |
-| 101624 | 1304 | parking | - |
-| 101625 | 1305 | parking | - |
-| 101626 | 1306 | parking | - |
-| 101627 | 1307 | parking | - |
-| 101628 | 1308 | parking | - |
-| 101629 | 1309 | parking | - |
-| 101630 | 1310 | parking | - |
-| 101631 | 1311 | parking | - |
-| 101632 | 1312 | parking | - |
-| 101633 | 1313 | parking | - |
-| 101634 | 1314 | parking | - |
-| 101635 | 1315 | parking | - |
-| 101636 | 1316 | parking | - |
-| 101637 | 1317 | parking | - |
-| 101638 | 1318 | parking | - |
-| 101639 | 1319 | parking | - |
-| 101640 | 1320 | parking | - |
-| 101641 | 1321 | parking | - |
-| 101642 | 1322 | parking | - |
-| 101643 | 1323 | parking | - |
-| 101644 | 1324 | parking | - |
-| 101645 | 1325 | parking | - |
-| 101646 | 1326 | parking | - |
-| 101647 | 1327 | parking | - |
-| 101648 | 1328 | parking | - |
-| 101649 | 1329 | parking | - |
-| 101650 | 1330 | parking | - |
-| 101651 | 1331 | parking | - |
-| 101652 | 1332 | parking | - |
-| 101653 | 1333 | parking | - |
-| 101654 | 1334 | parking | - |
-| 101655 | 1335 | parking | - |
-| 101656 | 1336 | parking | - |
-| 101657 | 1337 | parking | - |
-| 101658 | 1338 | parking | - |
-| 101659 | 1339 | parking | - |
-| 101660 | 1340 | parking | - |
-| 101661 | 1341 | parking | - |
-| 101662 | 1342 | parking | - |
-| 101663 | 1343 | parking | - |
-| 101664 | 1344 | parking | - |
-| 101665 | 1345 | parking | - |
-| 101666 | 1346 | parking | - |
-| 101667 | 1347 | parking | - |
-| 101668 | 1348 | parking | - |
-| 101669 | 1349 | parking | - |
-| 101670 | 1350 | parking | - |
-| 101671 | 1351 | parking | - |
-| 101672 | 1352 | parking | - |
-| 101673 | 1353 | parking | - |
-| 101674 | 1354 | parking | - |
-| 101675 | 1355 | parking | - |
-| 101676 | 1356 | parking | - |
-| 101677 | 1357 | parking | - |
-| 101678 | 1358 | parking | - |
-| 101679 | 1359 | parking | - |
-| 101680 | 1360 | parking | - |
-| 101681 | 1361 | parking | - |
-| 101682 | 1362 | parking | - |
-| 101683 | 1363 | parking | - |
-| 101684 | 1364 | parking | - |
-| 101685 | 1365 | parking | - |
-| 101686 | 1366 | parking | - |
-| 101687 | 1367 | parking | - |
+| 103126 | 1279 | parking | Police Drive |
+| 103127 | 1280 | parking | Hospital Drive |
+| 103128 | 1281 | parking | Fire Hall Drive |
+| 103130 | 1283 | parking | - |
+| 103131 | 1284 | parking | Garage Ramp |
+| 103132 | 1285 | parking | Market Garage Ramp |
+| 103133 | 1286 | parking | - |
+| 103134 | 1287 | parking | - |
+| 103137 | 1292 | parking | - |
+| 103210 | 1310 | parking | - |
+| 103211 | 1311 | parking | - |
+| 103212 | 1312 | parking | - |
+| 103213 | 1313 | parking | - |
+| 103214 | 1314 | parking | - |
+| 103215 | 1315 | parking | - |
+| 103216 | 1316 | parking | - |
+| 103217 | 1317 | parking | - |
+| 103218 | 1318 | parking | - |
+| 103219 | 1319 | parking | - |
+| 103220 | 1320 | parking | - |
+| 103221 | 1321 | parking | - |
+| 103222 | 1322 | parking | - |
+| 103223 | 1323 | parking | - |
+| 103224 | 1324 | parking | - |
+| 103225 | 1325 | parking | - |
+| 103226 | 1326 | parking | - |
+| 103227 | 1327 | parking | - |
+| 103228 | 1328 | parking | - |
+| 103229 | 1329 | parking | - |
+| 103230 | 1330 | parking | - |
+| 103231 | 1331 | parking | - |
+| 103232 | 1332 | parking | - |
+| 103233 | 1333 | parking | - |
+| 103234 | 1334 | parking | - |
+| 103235 | 1335 | parking | - |
+| 103236 | 1336 | parking | - |
+| 103237 | 1337 | parking | - |
+| 103238 | 1338 | parking | - |
+| 103239 | 1339 | parking | - |
+| 103240 | 1340 | parking | - |
+| 103241 | 1341 | parking | - |
+| 103242 | 1342 | parking | - |
+| 103243 | 1343 | parking | - |
+| 103244 | 1344 | parking | - |
+| 103245 | 1345 | parking | - |
+| 103246 | 1346 | parking | - |
+| 103247 | 1347 | parking | - |
+| 103248 | 1348 | parking | - |
+| 103249 | 1349 | parking | - |
+| 103250 | 1350 | parking | - |
+| 103251 | 1351 | parking | - |
+| 103252 | 1352 | parking | - |
+| 103253 | 1353 | parking | - |
+| 103254 | 1354 | parking | - |
+| 103255 | 1355 | parking | - |
+| 103256 | 1356 | parking | - |
+| 103257 | 1357 | parking | - |
+| 103258 | 1358 | parking | - |
+| 103259 | 1359 | parking | - |
+| 103260 | 1360 | parking | - |
+| 103261 | 1361 | parking | - |
+| 103262 | 1362 | parking | - |
+| 103263 | 1363 | parking | - |
+| 103264 | 1364 | parking | - |
+| 103265 | 1365 | parking | - |
+| 103266 | 1366 | parking | - |
+| 103267 | 1367 | parking | - |
+| 103268 | 1368 | parking | - |
+| 103269 | 1369 | parking | - |
+| 103270 | 1370 | parking | - |
+| 103271 | 1371 | parking | - |
+| 103272 | 1372 | parking | - |
+| 103273 | 1373 | parking | - |
+| 103274 | 1374 | parking | - |
+| 103275 | 1375 | parking | - |
+| 103276 | 1376 | parking | - |
+| 103277 | 1377 | parking | - |
+| 103278 | 1378 | parking | - |
+| 103279 | 1379 | parking | - |
+| 103280 | 1380 | parking | - |
+| 103281 | 1381 | parking | - |
+| 103282 | 1382 | parking | - |
+| 103283 | 1383 | parking | - |
+| 103284 | 1384 | parking | - |
+| 103285 | 1385 | parking | - |
+| 103286 | 1386 | parking | - |
+| 103287 | 1387 | parking | - |
+| 103288 | 1388 | parking | - |
+| 103289 | 1389 | parking | - |
+| 103290 | 1390 | parking | - |
+| 103291 | 1391 | parking | - |
+| 103292 | 1392 | parking | - |
+| 103293 | 1393 | parking | - |
+| 103294 | 1394 | parking | - |
+| 103295 | 1395 | parking | - |
+| 103296 | 1396 | parking | - |
+| 103297 | 1397 | parking | - |
+| 103298 | 1398 | parking | - |
+| 103299 | 1399 | parking | - |
+| 103300 | 1400 | parking | - |
+| 103301 | 1401 | parking | - |
+| 103302 | 1402 | parking | - |
+| 103303 | 1403 | parking | - |
+| 103304 | 1404 | parking | - |
+| 103305 | 1405 | parking | - |
+| 103306 | 1406 | parking | - |
+| 103307 | 1407 | parking | - |
+| 103308 | 1408 | parking | - |
+| 103309 | 1409 | parking | - |
+| 103310 | 1410 | parking | - |
+| 103311 | 1411 | parking | - |
+| 103312 | 1412 | parking | - |
+| 103313 | 1413 | parking | - |
+| 103314 | 1414 | parking | - |
+| 103315 | 1415 | parking | - |
+| 103316 | 1416 | parking | - |
+| 103317 | 1417 | parking | - |
+| 103318 | 1418 | parking | - |
+| 103319 | 1419 | parking | - |
+| 103320 | 1420 | parking | - |
+| 103321 | 1421 | parking | - |
+| 103322 | 1422 | parking | - |
+| 103323 | 1423 | parking | - |
+| 103324 | 1424 | parking | - |
+| 103325 | 1425 | parking | - |
+| 103326 | 1426 | parking | - |
+| 103327 | 1427 | parking | - |
+| 103328 | 1428 | parking | - |
+| 103329 | 1429 | parking | - |
+| 103330 | 1430 | parking | - |
+| 103331 | 1431 | parking | - |
+| 103332 | 1432 | parking | - |
+| 103333 | 1433 | parking | - |
+| 103334 | 1434 | parking | - |
+| 103335 | 1435 | parking | - |
+| 103336 | 1436 | parking | - |
+| 103337 | 1437 | parking | - |
+| 103338 | 1438 | parking | - |
+| 103339 | 1439 | parking | - |
+| 103340 | 1440 | parking | - |
+| 103341 | 1441 | parking | - |
+| 103342 | 1442 | parking | - |
+| 103343 | 1443 | parking | - |
+| 103344 | 1444 | parking | - |
+| 103345 | 1445 | parking | - |
+| 103346 | 1446 | parking | - |
+| 103347 | 1447 | parking | - |
+| 103348 | 1448 | parking | - |
+| 103349 | 1449 | parking | - |
+| 103350 | 1450 | parking | - |
+| 103351 | 1451 | parking | - |
+| 103352 | 1452 | parking | - |
+| 103353 | 1453 | parking | - |
+| 103354 | 1454 | parking | - |
+| 103355 | 1455 | parking | - |
+| 103356 | 1456 | parking | - |
+| 103357 | 1457 | parking | - |
+| 103358 | 1458 | parking | - |
+| 103359 | 1459 | parking | - |
+| 103360 | 1460 | parking | - |
+| 103361 | 1461 | parking | - |
+| 103362 | 1462 | parking | - |
+| 103363 | 1463 | parking | - |
+| 103364 | 1464 | parking | - |
+| 103365 | 1465 | parking | - |
+| 103366 | 1466 | parking | - |
+| 103367 | 1467 | parking | - |
+| 103368 | 1468 | parking | - |
+| 103369 | 1469 | parking | - |
+| 103370 | 1470 | parking | - |
+| 103371 | 1471 | parking | - |
+| 103372 | 1472 | parking | - |
+| 103373 | 1473 | parking | - |
+| 103374 | 1474 | parking | - |
+| 103375 | 1475 | parking | - |
+| 103376 | 1476 | parking | - |
+| 103377 | 1477 | parking | - |
+| 103378 | 1478 | parking | - |
+| 103379 | 1479 | parking | - |
+| 103380 | 1480 | parking | - |
+| 103381 | 1481 | parking | - |
+| 103382 | 1482 | parking | - |
+| 103383 | 1483 | parking | - |
+| 103384 | 1484 | parking | - |
+| 103385 | 1485 | parking | - |
+| 103386 | 1486 | parking | - |
+| 103387 | 1487 | parking | - |
+| 103388 | 1488 | parking | - |
+| 103389 | 1489 | parking | - |
+| 103390 | 1490 | parking | - |
+| 103391 | 1491 | parking | - |
+| 103392 | 1492 | parking | - |
+| 103393 | 1493 | parking | - |
+| 103394 | 1494 | parking | - |
+| 103395 | 1495 | parking | - |
+| 103396 | 1496 | parking | - |
+| 103397 | 1497 | parking | - |
+| 103398 | 1498 | parking | - |
+| 103399 | 1499 | parking | - |
+| 103400 | 1500 | parking | - |
+| 103401 | 1501 | parking | - |
+| 103402 | 1502 | parking | - |
+| 103403 | 1503 | parking | - |
+| 103404 | 1504 | parking | - |
+| 103405 | 1505 | parking | - |
+| 103406 | 1506 | parking | - |
+| 103407 | 1507 | parking | - |
+| 103408 | 1508 | parking | - |
+| 103409 | 1509 | parking | - |
+| 103410 | 1510 | parking | - |
+| 103411 | 1511 | parking | - |
+| 103412 | 1512 | parking | - |
+| 103413 | 1513 | parking | - |
+| 103414 | 1514 | parking | - |
+| 103415 | 1515 | parking | - |
+| 103416 | 1516 | parking | - |
+| 103417 | 1517 | parking | - |
+| 103418 | 1518 | parking | - |
+| 103419 | 1519 | parking | - |
+| 103420 | 1520 | parking | - |
+| 103421 | 1521 | parking | - |
+| 103422 | 1522 | parking | - |
+| 103423 | 1523 | parking | - |
+| 103424 | 1524 | parking | - |
+| 103425 | 1525 | parking | - |
+| 103426 | 1526 | parking | - |
+| 103427 | 1527 | parking | - |
+| 103428 | 1528 | parking | - |
+| 103429 | 1529 | parking | - |
+| 103430 | 1530 | parking | - |
+| 103431 | 1531 | parking | - |
+| 103432 | 1532 | parking | - |
+| 103433 | 1533 | parking | - |
+| 103434 | 1534 | parking | - |
+| 103435 | 1535 | parking | - |
+| 103436 | 1536 | parking | - |
+| 103437 | 1537 | parking | - |
+| 103438 | 1538 | parking | - |
+| 103439 | 1539 | parking | - |
+| 103440 | 1540 | parking | - |
+| 103441 | 1541 | parking | - |
+| 103442 | 1542 | parking | - |
+| 103443 | 1543 | parking | - |
+| 103444 | 1544 | parking | - |
+| 103445 | 1545 | parking | - |
+| 103446 | 1546 | parking | - |
+| 103447 | 1547 | parking | - |
+| 103448 | 1548 | parking | - |
+| 103449 | 1549 | parking | - |
+| 103450 | 1550 | parking | - |
+| 103451 | 1551 | parking | - |
+| 103452 | 1552 | parking | - |
+| 103453 | 1553 | parking | - |
+| 103454 | 1554 | parking | - |
+| 103455 | 1555 | parking | - |
+| 103456 | 1556 | parking | - |
+| 103457 | 1557 | parking | - |
+| 103458 | 1558 | parking | - |
+| 103459 | 1559 | parking | - |
+| 103460 | 1560 | parking | - |
+| 103461 | 1561 | parking | - |
+| 103462 | 1562 | parking | - |
+| 103463 | 1563 | parking | - |
+| 103464 | 1564 | parking | - |
+| 103465 | 1565 | parking | - |
+| 103466 | 1566 | parking | - |
+| 103467 | 1567 | parking | - |
+| 103468 | 1568 | parking | - |
+| 103469 | 1569 | parking | - |
+| 103470 | 1570 | parking | - |
+| 103471 | 1571 | parking | - |
+| 103472 | 1572 | parking | - |
+| 103473 | 1573 | parking | - |
+| 103474 | 1574 | parking | - |
+| 103475 | 1575 | parking | - |
+| 103476 | 1576 | parking | - |
+| 103477 | 1577 | parking | - |
+| 103478 | 1578 | parking | - |
+| 103479 | 1579 | parking | - |
+| 103480 | 1580 | parking | - |
+| 103481 | 1581 | parking | - |
+| 103482 | 1582 | parking | - |
+| 103483 | 1583 | parking | - |
+| 103484 | 1584 | parking | - |
+| 103485 | 1585 | parking | - |
+| 103486 | 1586 | parking | - |
+| 103487 | 1587 | parking | - |
+| 103488 | 1588 | parking | - |
+| 103489 | 1589 | parking | - |
+| 103490 | 1590 | parking | - |
+| 103491 | 1591 | parking | - |
+| 103492 | 1592 | parking | - |
+| 103493 | 1593 | parking | - |
+| 103494 | 1594 | parking | - |
+| 103495 | 1595 | parking | - |
+| 103496 | 1596 | parking | - |
+| 103497 | 1597 | parking | - |
+| 103498 | 1598 | parking | - |
+| 103499 | 1599 | parking | - |
+| 103500 | 1600 | parking | - |
+| 103501 | 1601 | parking | - |
+| 103502 | 1602 | parking | - |
+| 103503 | 1603 | parking | - |
+| 103504 | 1604 | parking | - |
+| 103505 | 1605 | parking | - |
+| 103506 | 1606 | parking | - |
+| 103507 | 1607 | parking | - |
+| 103508 | 1608 | parking | - |
+| 103509 | 1609 | parking | - |
+| 103510 | 1610 | parking | - |
+| 103511 | 1611 | parking | - |
+| 103512 | 1612 | parking | - |
+| 103513 | 1613 | parking | - |
+| 103514 | 1614 | parking | - |
+| 103515 | 1615 | parking | - |
+| 103516 | 1616 | parking | - |
+| 103517 | 1617 | parking | - |
+| 103518 | 1618 | parking | - |
+| 103519 | 1619 | parking | - |
+| 103520 | 1620 | parking | - |
+| 103521 | 1621 | parking | - |
+| 103522 | 1622 | parking | - |
+| 103523 | 1623 | parking | - |
+| 103524 | 1624 | parking | - |
+| 103525 | 1625 | parking | - |
+| 103526 | 1626 | parking | - |
 
 ## Ramp connectivity
 
@@ -309,17 +383,17 @@ No traps: every node inside the bbox can reach and be reached from the main netw
 
 ## Junction clusters
 
-- 33 merged junctions; each road keeps its own line through them. Largest arm offsets from the centroid:
-  - c100666 (OSM 100666, 100865): 4.988 m
-  - c100766 (OSM 100766, 100767): 4.249 m
-  - c100412 (OSM 100412, 100460): 2.744 m
-  - c100828 (OSM 100828, 100829): 2.394 m
-  - c100903 (OSM 100903, 100904): 2.238 m
-  - c100587 (OSM 100587, 100588): 2.155 m
-  - c100589 (OSM 100589, 100590): 1.672 m
-  - c100720 (OSM 100720, 100721): 1.6 m
-  - c100582 (OSM 100582, 100583): 0.0 m
-  - c100679 (OSM 100679, 100680): 0.0 m
+- 48 merged junctions; each road keeps its own line through them. Largest arm offsets from the centroid:
+  - c101885 (OSM 101885, 101886): 5.988 m
+  - c101832 (OSM 101832, 101834): 5.814 m
+  - c101848 (OSM 101848, 101850): 5.343 m
+  - c100378 (OSM 100378, 100379): 4.769 m
+  - c101951 (OSM 101951, 101953): 4.742 m
+  - c100521 (OSM 100521, 100522): 4.649 m
+  - c100667 (OSM 100667, 100668): 4.201 m
+  - c102093 (OSM 102093, 102094): 4.146 m
+  - c101920 (OSM 101920, 101922): 4.04 m
+  - c101994 (OSM 101994, 101996): 3.662 m
 
 ## Water
 
@@ -327,30 +401,30 @@ No traps: every node inside the bbox can reach and be reached from the main netw
 
 ## Barriers
 
-- median 4, soundwall 8, guardrail 12, parapet 10, curb 8, roadblock 1
+- parapet 44, curb 22, median 4, soundwall 10, guardrail 33
 
 ## Retaining walls
 
-- 0 walls, 0 m in all, the tallest 0.0 m (0 of 47224 edge stations)
+- 4 walls, 200.4 m in all, the tallest 6.09 m (111 of 60696 edge stations)
 
 ## Buildings
 
-- Footprints written: 2518; height from tag/levels/default: {'levels': 2497, 'default': 6, 'tag': 15}
-- With an entrance: 2518; by source: {'osm': 104, 'house_hint': 1869, 'storefront': 210, 'street': 335, 'override': 0}
+- Footprints written: 3446; height from tag/levels/default: {'levels': 3434, 'default': 6, 'tag': 6}
+- With an entrance: 3446; by source: {'osm': 407, 'house_hint': 2398, 'storefront': 468, 'street': 173, 'override': 0}
 - Without an entrance: 0
-- Reserved wall spans by kind: {'garage_portal': 0, 'entrance': 2518, 'storefront': 551}
-- Overlapping spans trimmed or dropped (warning): 210
-- Facade styles: brick_row 209, stone_heritage 0, apartment_block 104, office_glass 3, office_precast 315, institutional 3, industrial 15, house 1869
-- Facade sources: tag 0, use 2517, place 1, override 0, default 0
+- Reserved wall spans by kind: {'garage_portal': 2, 'entrance': 3446, 'storefront': 1111}
+- Overlapping spans trimmed or dropped (warning): 468
+- Facade styles: brick_row 380, stone_heritage 143, apartment_block 375, office_glass 38, office_precast 42, institutional 41, industrial 29, house 2398
+- Facade sources: tag 627, use 2818, place 1, override 0, default 0
 
 ## Elevation
 
-- Road height range: 56.555 m to 70.083 m
-- Bridge/tunnel (fixed) vertices: 230; approach vertices raised or lowered to meet them: 54
+- Road height range: 56.186 m to 70.958 m
+- Bridge/tunnel (fixed) vertices: 493; approach vertices raised or lowered to meet them: 249
 - Conflicting bridge constraints: 0; bridge chains without a ground anchor: 0
-- Vertices under a bridge footprint refilled from neighbours (DTM keeps decks): 34
+- Vertices under a bridge footprint refilled from neighbours (DTM keeps decks): 126
 - Worst residual grade: 0.08; edges still over their class limit: 0
-- Shared heights: 225 deck and 6 ground vertices; largest step before 0.665 m, left after 0.269 m
+- Shared heights: 481 deck and 38 ground vertices; largest step before 0.848 m, left after 0.097 m
 - Span chains raised again for clearance after sharing: 0
 - Decks short of their clearance over a road: 0
 - Bridges inferred from untagged crossings: 0

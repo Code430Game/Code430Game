@@ -1,65 +1,59 @@
 {
  "bays": [
   {
-   "edge": "w1015.0",
+   "edge": "w1008.0",
    "orientation": "parallel",
-   "osm_way_id": 1015,
+   "osm_way_id": 1008,
    "side": "right"
   },
   {
-   "edge": "w1015.1",
+   "edge": "w1008.1",
    "orientation": "parallel",
-   "osm_way_id": 1015,
+   "osm_way_id": 1008,
    "side": "right"
   },
   {
-   "edge": "w1015.2",
+   "edge": "w1008.2",
    "orientation": "parallel",
-   "osm_way_id": 1015,
+   "osm_way_id": 1008,
    "side": "right"
   },
   {
-   "edge": "w1015.3",
+   "edge": "w1008.3",
    "orientation": "parallel",
-   "osm_way_id": 1015,
+   "osm_way_id": 1008,
    "side": "right"
   },
   {
-   "edge": "w1015.4",
+   "edge": "w1008.4",
    "orientation": "parallel",
-   "osm_way_id": 1015,
+   "osm_way_id": 1008,
    "side": "right"
   },
   {
-   "edge": "w1015.5",
+   "edge": "w1008.5",
    "orientation": "parallel",
-   "osm_way_id": 1015,
+   "osm_way_id": 1008,
    "side": "right"
   },
   {
-   "edge": "w1015.6",
+   "edge": "w1008.6",
    "orientation": "parallel",
-   "osm_way_id": 1015,
-   "side": "right"
-  },
-  {
-   "edge": "w1015.7",
-   "orientation": "parallel",
-   "osm_way_id": 1015,
+   "osm_way_id": 1008,
    "side": "right"
   }
  ],
  "garages": [
   {
    "access": null,
-   "building": "w20043.0",
+   "building": "w20009.0",
    "capacity": null,
-   "ceiling_y": 67.18,
+   "ceiling_y": 70.66,
    "entrances": [
     {
      "at": [
       -370.45,
-      67.48,
+      70.96,
       -349.68
      ],
      "dir": [
@@ -67,23 +61,23 @@
       -0.0001
      ],
      "facade": null,
-     "osm_id": 101227,
+     "osm_id": 103131,
      "ramp": [
       [
        -370.45,
-       67.48,
+       70.96,
        -349.68
       ],
       [
        -391.78,
-       64.28,
+       67.76,
        -349.68
       ]
      ]
     }
    ],
    "fee": null,
-   "floor_y": 64.28,
+   "floor_y": 67.76,
    "footprint": "building",
    "id": "g0",
    "name": "Cross Garage",
@@ -128,68 +122,123 @@
     ]
    ],
    "tier": "garage"
+  },
+  {
+   "access": "customers",
+   "building": "w20010.0",
+   "capacity": 80,
+   "ceiling_y": 66.13,
+   "entrances": [
+    {
+     "at": [
+      -257.32,
+      66.43,
+      -90.22
+     ],
+     "dir": [
+      -1.0,
+      -0.0
+     ],
+     "facade": "w20010.0",
+     "osm_id": 103132,
+     "ramp": [
+      [
+       -257.32,
+       66.43,
+       -90.22
+      ],
+      [
+       -278.65,
+       63.23,
+       -90.22
+      ]
+     ]
+    }
+   ],
+   "fee": null,
+   "floor_y": 63.23,
+   "footprint": "building",
+   "id": "g1",
+   "name": "Market Garage",
+   "rings": [
+    [
+     [
+      -261.32,
+      -60.28
+     ],
+     [
+      -261.32,
+      -120.15
+     ],
+     [
+      -306.38,
+      -120.15
+     ],
+     [
+      -306.39,
+      -60.28
+     ]
+    ]
+   ],
+   "tier": "garage"
+  },
+  {
+   "access": "private",
+   "building": "w20011.0",
+   "capacity": null,
+   "ceiling_y": 61.74,
+   "entrances": [
+    {
+     "at": [
+      350.42,
+      62.04,
+      -484.4
+     ],
+     "dir": [
+      0.0001,
+      1.0
+     ],
+     "facade": "w20011.0",
+     "osm_id": 103133,
+     "ramp": [
+      [
+       350.42,
+       62.04,
+       -484.4
+      ],
+      [
+       350.42,
+       60.84,
+       -476.4
+      ]
+     ]
+    }
+   ],
+   "fee": null,
+   "floor_y": 58.84,
+   "footprint": "none",
+   "id": "g2",
+   "name": null,
+   "rings": [],
+   "tier": "door"
   }
  ],
  "lots": [
   {
    "access": null,
-   "aisles": [],
-   "capacity": 30,
-   "entrances": [
-    [
-     690.93,
-     62.76,
-     473.57
-    ]
-   ],
-   "fee": null,
-   "ground_y": 62.74,
-   "id": "w40000.0",
-   "kind": "surface",
-   "name": "Cross Plaza Lot",
-   "operator": null,
-   "orientation": null,
-   "osm_id": 40000,
-   "rings": [
-    [
-     [
-      660.89,
-      465.59
-     ],
-     [
-      660.89,
-      437.65
-     ],
-     [
-      720.97,
-      437.64
-     ],
-     [
-      720.97,
-      465.58
-     ]
-    ]
-   ],
-   "stall_dir": [
-    1.0,
-    -0.0001
-   ]
-  },
-  {
-   "access": null,
    "aisles": [
-    "w1084.0"
+    "w1283.0"
    ],
    "capacity": 40,
    "entrances": [],
    "fee": null,
-   "ground_y": 63.67,
-   "id": "w40001.0",
+   "ground_y": 66.04,
+   "id": "w40000.0",
    "kind": "surface",
    "name": "Loop Lot",
    "operator": null,
    "orientation": null,
-   "osm_id": 40001,
+   "osm_id": 40000,
    "rings": [
     [
      [
@@ -221,13 +270,13 @@
    "capacity": 200,
    "entrances": [],
    "fee": null,
-   "ground_y": 67.0,
-   "id": "w40002.0",
+   "ground_y": 70.68,
+   "id": "w40001.0",
    "kind": "multi-storey",
    "name": "Cross Garage",
    "operator": null,
    "orientation": null,
-   "osm_id": 40002,
+   "osm_id": 40001,
    "rings": [
     [
      [
@@ -259,36 +308,80 @@
    "capacity": null,
    "entrances": [],
    "fee": null,
-   "ground_y": 59.11,
+   "ground_y": 62.0,
+   "id": "w40002.0",
+   "kind": "surface",
+   "name": "Parade Shops Parking",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40002,
+   "rings": [
+    [
+     [
+      572.8,
+      763.98
+     ],
+     [
+      572.79,
+      732.04
+     ],
+     [
+      636.88,
+      732.03
+     ],
+     [
+      636.89,
+      763.97
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    -0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": 30,
+   "entrances": [
+    [
+     690.93,
+     62.0,
+     473.57
+    ]
+   ],
+   "fee": null,
+   "ground_y": 61.99,
    "id": "w40003.0",
    "kind": "surface",
-   "name": null,
+   "name": "Cross Plaza Lot",
    "operator": null,
    "orientation": null,
    "osm_id": 40003,
    "rings": [
     [
      [
-      -773.95,
-      -302.82
+      660.89,
+      465.59
      ],
      [
-      -773.94,
-      -326.77
+      660.89,
+      437.65
      ],
      [
-      -745.91,
-      -326.76
+      720.97,
+      437.64
      ],
      [
-      -745.91,
-      -302.81
+      720.97,
+      465.58
      ]
     ]
    ],
    "stall_dir": [
     1.0,
-    0.0001
+    -0.0001
    ]
   },
   {
@@ -297,7 +390,7 @@
    "capacity": null,
    "entrances": [],
    "fee": null,
-   "ground_y": 65.99,
+   "ground_y": 68.46,
    "id": "w40004.0",
    "kind": "surface",
    "name": null,
@@ -307,26 +400,26 @@
    "rings": [
     [
      [
-      -301.87,
-      -437.49
+      -438.53,
+      -481.41
      ],
      [
-      -301.86,
-      -459.44
+      -460.55,
+      -481.41
      ],
      [
-      -271.82,
-      -459.44
+      -460.55,
+      -511.35
      ],
      [
-      -271.82,
-      -437.49
+      -438.52,
+      -511.35
      ]
     ]
    ],
    "stall_dir": [
-    1.0,
-    0.0
+    -0.0001,
+    1.0
    ]
   },
   {
@@ -335,7 +428,7 @@
    "capacity": null,
    "entrances": [],
    "fee": null,
-   "ground_y": 63.53,
+   "ground_y": 67.57,
    "id": "w40005.0",
    "kind": "surface",
    "name": null,
@@ -345,26 +438,64 @@
    "rings": [
     [
      [
-      -133.66,
-      -437.49
+      -180.21,
+      -456.65
      ],
      [
-      -133.66,
-      -459.44
+      -180.21,
+      -426.71
      ],
      [
-      -103.63,
-      -459.44
+      -202.24,
+      -426.71
      ],
      [
-      -103.63,
-      -437.49
+      -202.24,
+      -456.65
+     ]
+    ]
+   ],
+   "stall_dir": [
+    -0.0,
+    1.0
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 68.51,
+   "id": "w40006.0",
+   "kind": "surface",
+   "name": null,
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40006,
+   "rings": [
+    [
+     [
+      -529.22,
+      -437.51
+     ],
+     [
+      -529.21,
+      -459.46
+     ],
+     [
+      -499.18,
+      -459.45
+     ],
+     [
+      -499.18,
+      -437.5
      ]
     ]
    ],
    "stall_dir": [
     1.0,
-    0.0
+    0.0001
    ]
   }
  ],

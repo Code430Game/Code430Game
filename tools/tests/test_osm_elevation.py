@@ -4,7 +4,13 @@ import pytest
 
 from osm_import.cluster import cluster_junctions
 from osm_import.config import load_config
-from osm_import.elevation import FlatSource, GridSource, SyntheticSource, apply_elevation
+from osm_import.elevation import (
+    RAIL_CLEARANCE_M,
+    FlatSource,
+    GridSource,
+    SyntheticSource,
+    apply_elevation,
+)
 from osm_import.filter import filter_ways
 from osm_import.graph import build_graph
 from osm_import.projection import Projector
@@ -62,6 +68,26 @@ def test_bridge_on_flat_ground_rises_by_clearance_and_approaches_ramp():
         far_end = e.polyline[0] if eid == "w1.0" else e.polyline[-1]
         assert far_end[1] == pytest.approx(10.0)  # 370 m is enough to return to ground
     assert stats.bound_conflicts == 0 and stats.edges_over_grade == []
+
+
+@pytest.mark.parametrize("anchored", [True, False])
+@pytest.mark.parametrize(
+    ("source", "track"),
+    [
+        (FlatSource(10.0), 10.0),
+        # A hill between the deck's two ends: neither end's ground shows the track's height.
+        (SyntheticSource(base=0.0, slope_x=0.0, hill_height=5.0, hill_radius=15.0), 5.0),
+    ],
+)
+def test_a_bridge_clears_a_surface_railway(source, track, anchored):
+    data = make_data(OVERPASS[:3] if anchored else OVERPASS[1:2])
+    fr = filter_ways(data, CFG)
+    g = build_graph(data, fr.drivable, fr.pedestrian, Projector.for_bbox(BBOX), CFG)
+    g.railways = [[(0.0, -300.0), (0.0, 300.0)]]
+    apply_elevation(g, source, CFG)
+    deck = g.edges["w2.0"].polyline
+    at = next(i for i in range(len(deck) - 1) if deck[i][0] <= 0.0 <= deck[i + 1][0])
+    assert min(deck[at][1], deck[at + 1][1]) >= track + RAIL_CLEARANCE_M - 0.05
 
 
 def test_bridge_over_a_trench_stays_level_with_its_abutments():

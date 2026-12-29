@@ -4,7 +4,150 @@
  "elements": [
   {
    "type": "way",
-   "id": 20023,
+   "id": 20000,
+   "center": {
+    "lat": 45.0020661,
+    "lon": -75.0052722
+   },
+   "tags": {
+    "amenity": "police"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20001,
+   "center": {
+    "lat": 45.0030093,
+    "lon": -75.0032395
+   },
+   "tags": {
+    "amenity": "hospital"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20002,
+   "center": {
+    "lat": 45.0031441,
+    "lon": -74.996824
+   },
+   "tags": {
+    "amenity": "fire_station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20003,
+   "center": {
+    "lat": 45.0021919,
+    "lon": -75.0036588
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20004,
+   "center": {
+    "lat": 45.0021919,
+    "lon": -75.0032776
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20005,
+   "center": {
+    "lat": 45.0021919,
+    "lon": -75.0028965
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20006,
+   "center": {
+    "lat": 45.0021919,
+    "lon": -75.0025154
+   },
+   "tags": {
+    "shop": "hardware"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20010,
+   "center": {
+    "lat": 45.0008085,
+    "lon": -75.0036016
+   },
+   "tags": {
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20012,
+   "center": {
+    "lat": 44.9935232,
+    "lon": -74.9925072
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20013,
+   "center": {
+    "lat": 44.9935232,
+    "lon": -74.9923598
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20014,
+   "center": {
+    "lat": 44.9935232,
+    "lon": -74.9922124
+   },
+   "tags": {
+    "shop": "laundry"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20015,
+   "center": {
+    "lat": 44.9935232,
+    "lon": -74.9920651
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20016,
+   "center": {
+    "lat": 44.9935232,
+    "lon": -74.9919177
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20018,
    "center": {
     "lat": 44.9961822,
     "lon": -74.9915423
@@ -16,7 +159,7 @@
   },
   {
    "type": "way",
-   "id": 20024,
+   "id": 20019,
    "center": {
     "lat": 44.9961822,
     "lon": -74.9911866
@@ -28,7 +171,7 @@
   },
   {
    "type": "way",
-   "id": 20025,
+   "id": 20020,
    "center": {
     "lat": 44.9961822,
     "lon": -74.9908309
@@ -40,7 +183,7 @@
   },
   {
    "type": "way",
-   "id": 20026,
+   "id": 20021,
    "center": {
     "lat": 44.9959396,
     "lon": -74.9907006
@@ -51,7 +194,7 @@
   },
   {
    "type": "way",
-   "id": 20029,
+   "id": 20024,
    "center": {
     "lat": 44.9952928,
     "lon": -74.9908023
@@ -62,54 +205,87 @@
   },
   {
    "type": "way",
-   "id": 20030,
+   "id": 20025,
    "center": {
-    "lat": 45.0020661,
-    "lon": -75.0052722
+    "lat": 44.9965325,
+    "lon": -74.9908976
    },
    "tags": {
-    "amenity": "police"
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20028,
+   "center": {
+    "lat": 45.000539,
+    "lon": -75.0019437
+   },
+   "tags": {
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20031,
    "center": {
-    "lat": 45.0030093,
-    "lon": -75.0032395
+    "lat": 45.000539,
+    "lon": -75.0042559
    },
    "tags": {
-    "amenity": "hospital"
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20032,
    "center": {
-    "lat": 45.0031441,
-    "lon": -74.996824
+    "lat": 45.000539,
+    "lon": -75.0044083
    },
    "tags": {
-    "amenity": "fire_station"
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20033,
    "center": {
-    "lat": 45.0021919,
-    "lon": -75.0036588
+    "lat": 45.000539,
+    "lon": -75.0045607
    },
    "tags": {
-    "shop": "bakery"
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 20034,
+   "id": 20035,
    "center": {
-    "lat": 45.0021919,
-    "lon": -75.0032776
+    "lat": 45.000539,
+    "lon": -75.0052087
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20038,
+   "center": {
+    "lat": 45.000539,
+    "lon": -75.0061996
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20039,
+   "center": {
+    "lat": 45.000539,
+    "lon": -75.006352
    },
    "tags": {
     "shop": "clothes"
@@ -117,32 +293,32 @@
   },
   {
    "type": "way",
-   "id": 20035,
+   "id": 20043,
    "center": {
-    "lat": 45.0021919,
-    "lon": -75.0028965
+    "lat": 45.0008007,
+    "lon": -75.0073204
    },
    "tags": {
-    "shop": "books"
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 20036,
+   "id": 20044,
    "center": {
-    "lat": 45.0021919,
-    "lon": -75.0025154
+    "lat": 45.0009177,
+    "lon": -75.0074453
    },
    "tags": {
-    "shop": "hardware"
+    "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 20092,
+   "id": 20045,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0110652
+    "lat": 45.0010489,
+    "lon": -75.0075397
    },
    "tags": {
     "shop": "bakery"
@@ -150,10 +326,329 @@
   },
   {
    "type": "way",
+   "id": 20046,
+   "center": {
+    "lat": 45.001404,
+    "lon": -75.0076224
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20047,
+   "center": {
+    "lat": 45.0015118,
+    "lon": -75.0076224
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20048,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.0013085
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20049,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.001461
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20051,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.002363
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20054,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.0033031
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20056,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.0037477
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20057,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.0043067
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20059,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.0048021
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20060,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.0052087
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20061,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.0053611
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20065,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0076224
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20066,
+   "center": {
+    "lat": 45.0038907,
+    "lon": -75.00762
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20067,
+   "center": {
+    "lat": 45.0040087,
+    "lon": -75.0076021
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20069,
+   "center": {
+    "lat": 45.0043249,
+    "lon": -75.0074158
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20071,
+   "center": {
+    "lat": 45.0045724,
+    "lon": -75.0070238
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20073,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.0062721
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20074,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.0057639
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20075,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.0056115
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20079,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.003871
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20081,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.0034264
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20082,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.003274
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20083,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.0031215
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20084,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.0029691
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20085,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.0028166
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20087,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.002372
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20089,
+   "center": {
+    "lat": 45.0046712,
+    "lon": -75.0016732
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20090,
+   "center": {
+    "lat": 45.0046588,
+    "lon": -75.0012089
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20091,
+   "center": {
+    "lat": 45.0046321,
+    "lon": -75.0010467
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
    "id": 20093,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0109128
+    "lat": 45.0044388,
+    "lon": -75.0005978
    },
    "tags": {
     "shop": "electronics"
@@ -163,85 +658,41 @@
    "type": "way",
    "id": 20094,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0107603
+    "lat": 45.0040623,
+    "lon": -75.0002913
    },
    "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20095,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0106079
-   },
-   "tags": {
-    "shop": "hairdresser"
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20096,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0104554
+    "lat": 45.0034353,
+    "lon": -75.0002541
    },
    "tags": {
-    "shop": "florist"
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20097,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.010303
+    "lat": 45.0033275,
+    "lon": -75.0002541
    },
    "tags": {
-    "shop": "books"
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 20098,
+   "id": 20100,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0101505
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20099,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0099981
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20102,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0092358
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20103,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0090834
+    "lat": 45.0037549,
+    "lon": -75.0081306
    },
    "tags": {
     "shop": "bakery"
@@ -251,173 +702,74 @@
    "type": "way",
    "id": 20104,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0089309
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20105,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0087785
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20106,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.008626
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20107,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0084736
+    "lat": 45.0050305,
+    "lon": -75.0054591
    },
    "tags": {
     "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20108,
+   "center": {
+    "lat": 45.0050305,
+    "lon": -75.00443
+   },
+   "tags": {
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20109,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0075589
+    "lat": 45.0050305,
+    "lon": -75.003871
    },
    "tags": {
-    "shop": "florist"
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20110,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0074065
+    "lat": 45.0050305,
+    "lon": -75.0037186
    },
    "tags": {
     "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20112,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0069491
-   },
-   "tags": {
-    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20113,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0067967
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20114,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0066442
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20115,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0064918
+    "lat": 45.0050305,
+    "lon": -75.0029818
    },
    "tags": {
     "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20116,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0063393
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20117,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0061869
-   },
-   "tags": {
-    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20118,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0057295
+    "lat": 45.0040468,
+    "lon": -74.9997685
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20119,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0055771
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20120,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0054246
-   },
-   "tags": {
-    "shop": "electronics"
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20121,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0052722
+    "lat": 45.0032107,
+    "lon": -74.9997459
    },
    "tags": {
     "shop": "florist"
@@ -425,123 +777,13 @@
   },
   {
    "type": "way",
-   "id": 20122,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0051197
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
    "id": 20123,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0049673
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20124,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0048148
+    "lat": 45.0028963,
+    "lon": -74.9997459
    },
    "tags": {
     "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20125,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0046624
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20126,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0045099
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20127,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0043575
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20128,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0037477
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20129,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0035952
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20130,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0034428
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20131,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0032903
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20132,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0031379
-   },
-   "tags": {
-    "shop": "convenience"
    }
   },
   {
@@ -549,10 +791,10 @@
    "id": 20133,
    "center": {
     "lat": 45.001087,
-    "lon": -75.0029854
+    "lon": -75.0067331
    },
    "tags": {
-    "shop": "clothes"
+    "shop": "electronics"
    }
   },
   {
@@ -560,10 +802,10 @@
    "id": 20134,
    "center": {
     "lat": 45.001087,
-    "lon": -75.002833
+    "lon": -75.0065807
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "convenience"
    }
   },
   {
@@ -571,40 +813,7 @@
    "id": 20135,
    "center": {
     "lat": 45.001087,
-    "lon": -75.0026806
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20136,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0025281
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20137,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0107603
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20138,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0106079
+    "lon": -75.0064282
    },
    "tags": {
     "shop": "florist"
@@ -612,21 +821,10 @@
   },
   {
    "type": "way",
-   "id": 20139,
+   "id": 20136,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0104554
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20140,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.010303
+    "lat": 45.001087,
+    "lon": -75.0062758
    },
    "tags": {
     "shop": "clothes"
@@ -634,10 +832,43 @@
   },
   {
    "type": "way",
+   "id": 20138,
+   "center": {
+    "lat": 45.001087,
+    "lon": -75.0055136
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20139,
+   "center": {
+    "lat": 45.001087,
+    "lon": -75.0053611
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20140,
+   "center": {
+    "lat": 45.001087,
+    "lon": -75.0052087
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
    "id": 20141,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0101505
+    "lat": 45.001087,
+    "lon": -75.0048021
    },
    "tags": {
     "shop": "hairdresser"
@@ -647,19 +878,19 @@
    "type": "way",
    "id": 20142,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0096932
+    "lat": 45.001087,
+    "lon": -75.0046497
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20143,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0095407
+    "lat": 45.001087,
+    "lon": -75.0044972
    },
    "tags": {
     "shop": "books"
@@ -669,19 +900,19 @@
    "type": "way",
    "id": 20144,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0093883
+    "lat": 45.001087,
+    "lon": -75.0043448
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20145,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0092358
+    "lat": 45.001087,
+    "lon": -75.0029219
    },
    "tags": {
     "shop": "florist"
@@ -691,8 +922,8 @@
    "type": "way",
    "id": 20146,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0090834
+    "lat": 45.001087,
+    "lon": -75.0027695
    },
    "tags": {
     "shop": "hairdresser"
@@ -702,85 +933,8 @@
    "type": "way",
    "id": 20147,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.008626
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20148,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0084736
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20149,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0083211
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20150,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0081687
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20151,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0075589
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20152,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0074065
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20153,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.007254
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20154,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0066442
+    "lat": 45.001087,
+    "lon": -75.002617
    },
    "tags": {
     "shop": "electronics"
@@ -788,10 +942,21 @@
   },
   {
    "type": "way",
-   "id": 20155,
+   "id": 20148,
+   "center": {
+    "lat": 45.001087,
+    "lon": -75.0024646
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20149,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0064918
+    "lon": -75.011205
    },
    "tags": {
     "shop": "convenience"
@@ -799,13 +964,24 @@
   },
   {
    "type": "way",
-   "id": 20156,
+   "id": 20151,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0063393
+    "lon": -75.0104427
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20153,
+   "center": {
+    "lat": 45.0014283,
+    "lon": -75.0096805
+   },
+   "tags": {
+    "shop": "convenience"
    }
   },
   {
@@ -813,10 +989,10 @@
    "id": 20157,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0061869
+    "lon": -75.0083593
    },
    "tags": {
-    "shop": "bakery"
+    "shop": "florist"
    }
   },
   {
@@ -824,29 +1000,7 @@
    "id": 20158,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0057295
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20159,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0055771
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20160,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0054246
+    "lon": -75.0074446
    },
    "tags": {
     "shop": "convenience"
@@ -854,13 +1008,24 @@
   },
   {
    "type": "way",
-   "id": 20161,
+   "id": 20159,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0052722
+    "lon": -75.0072921
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20160,
+   "center": {
+    "lat": 45.0014283,
+    "lon": -75.0067331
+   },
+   "tags": {
+    "shop": "books"
    }
   },
   {
@@ -868,7 +1033,7 @@
    "id": 20162,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0051197
+    "lon": -75.0063266
    },
    "tags": {
     "shop": "bakery"
@@ -879,10 +1044,10 @@
    "id": 20163,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0049673
+    "lon": -75.0061742
    },
    "tags": {
-    "shop": "electronics"
+    "shop": "florist"
    }
   },
   {
@@ -890,21 +1055,10 @@
    "id": 20164,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0048148
+    "lon": -75.0057676
    },
    "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20165,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0046624
-   },
-   "tags": {
-    "shop": "clothes"
+    "shop": "books"
    }
   },
   {
@@ -912,10 +1066,10 @@
    "id": 20166,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0045099
+    "lon": -75.0053611
    },
    "tags": {
-    "shop": "convenience"
+    "shop": "electronics"
    }
   },
   {
@@ -923,7 +1077,7 @@
    "id": 20167,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0043575
+    "lon": -75.0052087
    },
    "tags": {
     "shop": "bakery"
@@ -934,10 +1088,10 @@
    "id": 20168,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0037477
+    "lon": -75.0048021
    },
    "tags": {
-    "shop": "florist"
+    "shop": "clothes"
    }
   },
   {
@@ -945,29 +1099,7 @@
    "id": 20169,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0035952
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20170,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0034428
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20171,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0032903
+    "lon": -75.0046497
    },
    "tags": {
     "shop": "convenience"
@@ -975,13 +1107,35 @@
   },
   {
    "type": "way",
+   "id": 20170,
+   "center": {
+    "lat": 45.0014283,
+    "lon": -75.0044972
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20171,
+   "center": {
+    "lat": 45.0014283,
+    "lon": -75.0043448
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
    "id": 20172,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0031379
+    "lon": -75.0038366
    },
    "tags": {
-    "shop": "electronics"
+    "shop": "hairdresser"
    }
   },
   {
@@ -989,7 +1143,7 @@
    "id": 20173,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0029854
+    "lon": -75.0036842
    },
    "tags": {
     "shop": "florist"
@@ -1000,10 +1154,10 @@
    "id": 20174,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.002833
+    "lon": -75.0035317
    },
    "tags": {
-    "shop": "books"
+    "shop": "convenience"
    }
   },
   {
@@ -1011,10 +1165,10 @@
    "id": 20175,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0026806
+    "lon": -75.0033793
    },
    "tags": {
-    "shop": "florist"
+    "shop": "hairdresser"
    }
   },
   {
@@ -1022,54 +1176,43 @@
    "id": 20176,
    "center": {
     "lat": 45.0014283,
-    "lon": -75.0025281
+    "lon": -75.0029219
    },
    "tags": {
-    "shop": "books"
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20177,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.0108048
+    "lat": 45.0014283,
+    "lon": -75.0027695
    },
    "tags": {
-    "shop": "clothes"
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20178,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.0106523
+    "lat": 45.0014283,
+    "lon": -75.002617
    },
    "tags": {
-    "shop": "books"
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20179,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.0104999
+    "lat": 45.0014283,
+    "lon": -75.0024646
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20180,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.0103474
-   },
-   "tags": {
-    "shop": "florist"
+    "shop": "electronics"
    }
   },
   {
@@ -1077,29 +1220,7 @@
    "id": 20181,
    "center": {
     "lat": 45.0022548,
-    "lon": -75.010195
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20182,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.0095852
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20183,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.0094327
+    "lon": -75.0109001
    },
    "tags": {
     "shop": "florist"
@@ -1107,21 +1228,10 @@
   },
   {
    "type": "way",
-   "id": 20184,
+   "id": 20182,
    "center": {
     "lat": 45.0022548,
-    "lon": -75.0092803
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20185,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.0091279
+    "lon": -75.0104427
    },
    "tags": {
     "shop": "clothes"
@@ -1131,33 +1241,11 @@
    "type": "way",
    "id": 20186,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.0086705
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20187,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.0085181
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20188,
-   "center": {
     "lat": 45.0025961,
-    "lon": -75.0111097
+    "lon": -75.011205
    },
    "tags": {
-    "shop": "convenience"
+    "shop": "clothes"
    }
   },
   {
@@ -1165,10 +1253,10 @@
    "id": 20189,
    "center": {
     "lat": 45.0025961,
-    "lon": -75.0109572
+    "lon": -75.0101378
    },
    "tags": {
-    "shop": "books"
+    "shop": "clothes"
    }
   },
   {
@@ -1176,10 +1264,10 @@
    "id": 20190,
    "center": {
     "lat": 45.0025961,
-    "lon": -75.0108048
+    "lon": -75.0096805
    },
    "tags": {
-    "shop": "florist"
+    "shop": "clothes"
    }
   },
   {
@@ -1187,29 +1275,18 @@
    "id": 20191,
    "center": {
     "lat": 45.0025961,
-    "lon": -75.0106523
+    "lon": -75.009528
    },
    "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20192,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0104999
-   },
-   "tags": {
-    "shop": "convenience"
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20193,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0103474
+    "lat": 45.0022548,
+    "lon": -75.006695
    },
    "tags": {
     "shop": "florist"
@@ -1219,52 +1296,19 @@
    "type": "way",
    "id": 20194,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.010195
+    "lat": 45.0022548,
+    "lon": -75.0065426
    },
    "tags": {
-    "shop": "clothes"
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20195,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0095852
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20196,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0094327
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20197,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0092803
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20198,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0091279
+    "lat": 45.0022548,
+    "lon": -75.0063901
    },
    "tags": {
     "shop": "convenience"
@@ -1272,13 +1316,46 @@
   },
   {
    "type": "way",
+   "id": 20196,
+   "center": {
+    "lat": 45.0022548,
+    "lon": -75.0062377
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20197,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.006695
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20198,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0065426
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
    "id": 20199,
    "center": {
     "lat": 45.0025961,
-    "lon": -75.0086705
+    "lon": -75.0063901
    },
    "tags": {
-    "shop": "books"
+    "shop": "convenience"
    }
   },
   {
@@ -1286,18 +1363,7 @@
    "id": 20200,
    "center": {
     "lat": 45.0025961,
-    "lon": -75.0085181
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20201,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.0072222
+    "lon": -75.0062377
    },
    "tags": {
     "shop": "books"
@@ -1305,10 +1371,21 @@
   },
   {
    "type": "way",
+   "id": 20201,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0057803
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
    "id": 20202,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.0066125
+    "lat": 45.0025961,
+    "lon": -75.0056279
    },
    "tags": {
     "shop": "hairdresser"
@@ -1318,8 +1395,8 @@
    "type": "way",
    "id": 20203,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.00646
+    "lat": 45.0025961,
+    "lon": -75.0054754
    },
    "tags": {
     "shop": "electronics"
@@ -1329,30 +1406,8 @@
    "type": "way",
    "id": 20204,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.0063076
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20205,
-   "center": {
     "lat": 45.0025961,
-    "lon": -75.0072222
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20206,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0066125
+    "lon": -75.005323
    },
    "tags": {
     "shop": "florist"
@@ -1360,10 +1415,32 @@
   },
   {
    "type": "way",
+   "id": 20205,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0051705
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20206,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0050181
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
    "id": 20207,
    "center": {
     "lat": 45.0025961,
-    "lon": -75.00646
+    "lon": -75.0048656
    },
    "tags": {
     "shop": "books"
@@ -1374,62 +1451,7 @@
    "id": 20208,
    "center": {
     "lat": 45.0025961,
-    "lon": -75.0063076
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20209,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0111287
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20210,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0109763
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20211,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0108238
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20212,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0106714
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20213,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0105189
+    "lon": -75.0047132
    },
    "tags": {
     "shop": "hairdresser"
@@ -1437,21 +1459,10 @@
   },
   {
    "type": "way",
-   "id": 20214,
+   "id": 20209,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0103665
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20215,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.010214
+    "lat": 45.0025961,
+    "lon": -75.0045607
    },
    "tags": {
     "shop": "electronics"
@@ -1459,21 +1470,87 @@
   },
   {
    "type": "way",
-   "id": 20216,
+   "id": 20210,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0096043
+    "lat": 45.0025961,
+    "lon": -75.0044083
    },
    "tags": {
-    "shop": "bakery"
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20211,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0042559
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20212,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0038493
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20213,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0036969
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20214,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0035444
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20215,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.003392
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20216,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0032395
+   },
+   "tags": {
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20217,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0094518
+    "lat": 45.0025961,
+    "lon": -75.0030871
    },
    "tags": {
     "shop": "convenience"
@@ -1483,55 +1560,44 @@
    "type": "way",
    "id": 20218,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0092994
+    "lat": 45.0025961,
+    "lon": -75.0029346
    },
    "tags": {
-    "shop": "florist"
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20219,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0091469
+    "lat": 45.0025961,
+    "lon": -75.0027822
    },
    "tags": {
-    "shop": "clothes"
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20220,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0086896
+    "lat": 45.0025961,
+    "lon": -75.0026297
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20221,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0085371
+    "lat": 45.0025961,
+    "lon": -75.0024773
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20222,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0083847
-   },
-   "tags": {
-    "shop": "bakery"
+    "shop": "convenience"
    }
   },
   {
@@ -1539,29 +1605,7 @@
    "id": 20223,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0073175
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20224,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0071651
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20225,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0067077
+    "lon": -75.0104427
    },
    "tags": {
     "shop": "bakery"
@@ -1572,21 +1616,10 @@
    "id": 20226,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0065553
+    "lon": -75.0093756
    },
    "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20227,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0064028
-   },
-   "tags": {
-    "shop": "electronics"
+    "shop": "bakery"
    }
   },
   {
@@ -1594,10 +1627,10 @@
    "id": 20228,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0062504
+    "lon": -75.0086642
    },
    "tags": {
-    "shop": "florist"
+    "shop": "clothes"
    }
   },
   {
@@ -1605,21 +1638,10 @@
    "id": 20229,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0048784
+    "lon": -75.0085117
    },
    "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20230,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0047259
-   },
-   "tags": {
-    "shop": "convenience"
+    "shop": "florist"
    }
   },
   {
@@ -1627,10 +1649,10 @@
    "id": 20231,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0045735
+    "lon": -75.0076478
    },
    "tags": {
-    "shop": "electronics"
+    "shop": "florist"
    }
   },
   {
@@ -1638,10 +1660,10 @@
    "id": 20232,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.004421
+    "lon": -75.0074954
    },
    "tags": {
-    "shop": "books"
+    "shop": "hairdresser"
    }
   },
   {
@@ -1649,10 +1671,10 @@
    "id": 20233,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0042686
+    "lon": -75.0073429
    },
    "tags": {
-    "shop": "electronics"
+    "shop": "clothes"
    }
   },
   {
@@ -1660,7 +1682,7 @@
    "id": 20234,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0038112
+    "lon": -75.0071905
    },
    "tags": {
     "shop": "bakery"
@@ -1671,10 +1693,10 @@
    "id": 20235,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0036588
+    "lon": -75.0067331
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "books"
    }
   },
   {
@@ -1682,10 +1704,10 @@
    "id": 20236,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0035063
+    "lon": -75.0065807
    },
    "tags": {
-    "shop": "florist"
+    "shop": "books"
    }
   },
   {
@@ -1693,10 +1715,10 @@
    "id": 20237,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0033539
+    "lon": -75.0064282
    },
    "tags": {
-    "shop": "florist"
+    "shop": "convenience"
    }
   },
   {
@@ -1704,10 +1726,10 @@
    "id": 20238,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0032014
+    "lon": -75.0062758
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "florist"
    }
   },
   {
@@ -1715,10 +1737,10 @@
    "id": 20239,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.003049
+    "lon": -75.0048529
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "books"
    }
   },
   {
@@ -1726,10 +1748,10 @@
    "id": 20240,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0028965
+    "lon": -75.0047005
    },
    "tags": {
-    "shop": "electronics"
+    "shop": "convenience"
    }
   },
   {
@@ -1737,10 +1759,10 @@
    "id": 20241,
    "center": {
     "lat": 45.0034226,
-    "lon": -75.0027441
+    "lon": -75.004548
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "florist"
    }
   },
   {
@@ -1748,18 +1770,18 @@
    "id": 20242,
    "center": {
     "lat": 45.0034226,
-    "lon": -74.9995427
+    "lon": -75.0043956
    },
    "tags": {
-    "shop": "hairdresser"
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20243,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0111287
+    "lat": 45.0034226,
+    "lon": -75.0038366
    },
    "tags": {
     "shop": "hairdresser"
@@ -1769,8 +1791,8 @@
    "type": "way",
    "id": 20244,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0109763
+    "lat": 45.0034226,
+    "lon": -75.0036842
    },
    "tags": {
     "shop": "clothes"
@@ -1780,19 +1802,19 @@
    "type": "way",
    "id": 20245,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0108238
+    "lat": 45.0034226,
+    "lon": -75.0035317
    },
    "tags": {
-    "shop": "electronics"
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20246,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0106714
+    "lat": 45.0034226,
+    "lon": -75.0033793
    },
    "tags": {
     "shop": "convenience"
@@ -1802,184 +1824,85 @@
    "type": "way",
    "id": 20247,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0105189
+    "lat": 45.0034226,
+    "lon": -75.0032268
    },
    "tags": {
-    "shop": "florist"
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20248,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0103665
+    "lat": 45.0034226,
+    "lon": -75.0030744
    },
    "tags": {
-    "shop": "convenience"
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20249,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.010214
+    "lat": 45.0034226,
+    "lon": -75.0029219
    },
    "tags": {
-    "shop": "electronics"
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20250,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0100616
+    "lat": 45.0034226,
+    "lon": -75.0027695
    },
    "tags": {
-    "shop": "books"
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20251,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0099092
+    "lat": 45.0034226,
+    "lon": -75.002617
    },
    "tags": {
-    "shop": "florist"
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20252,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0097567
+    "lat": 45.0034226,
+    "lon": -74.9995172
    },
    "tags": {
-    "shop": "electronics"
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20253,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0096043
+    "lat": 45.0034226,
+    "lon": -74.9993648
    },
    "tags": {
-    "shop": "florist"
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20254,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0094518
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20255,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0092994
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20256,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0091469
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20257,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0089945
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20258,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.008842
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20259,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0086896
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20260,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0085371
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20261,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0083847
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20262,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0082322
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20263,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0076224
+    "lat": 45.0034226,
+    "lon": -74.9992123
    },
    "tags": {
     "shop": "bakery"
@@ -1987,32 +1910,10 @@
   },
   {
    "type": "way",
-   "id": 20264,
+   "id": 20302,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.00747
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20265,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0073175
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20266,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0071651
+    "lat": 45.0034315,
+    "lon": -74.9880074
    },
    "tags": {
     "shop": "convenience"
@@ -2020,10 +1921,21 @@
   },
   {
    "type": "way",
-   "id": 20267,
+   "id": 20308,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.0070126
+    "lon": -75.0109001
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20309,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0104427
    },
    "tags": {
     "shop": "convenience"
@@ -2031,21 +1943,10 @@
   },
   {
    "type": "way",
-   "id": 20268,
+   "id": 20311,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.0068602
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20269,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0067077
+    "lon": -75.0096805
    },
    "tags": {
     "shop": "hairdresser"
@@ -2053,32 +1954,10 @@
   },
   {
    "type": "way",
-   "id": 20270,
+   "id": 20313,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.0065553
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20271,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0064028
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20272,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0062504
+    "lon": -75.0092231
    },
    "tags": {
     "shop": "bakery"
@@ -2086,76 +1965,10 @@
   },
   {
    "type": "way",
-   "id": 20273,
+   "id": 20315,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.0050308
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20274,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0042686
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20275,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0038112
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20276,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0036588
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20277,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0035063
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20278,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0033539
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20279,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0032014
+    "lon": -75.0083593
    },
    "tags": {
     "shop": "books"
@@ -2163,10 +1976,21 @@
   },
   {
    "type": "way",
-   "id": 20280,
+   "id": 20316,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.003049
+    "lon": -75.0074446
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20317,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0072921
    },
    "tags": {
     "shop": "bakery"
@@ -2174,21 +1998,10 @@
   },
   {
    "type": "way",
-   "id": 20281,
+   "id": 20318,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.0028965
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20282,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0027441
+    "lon": -75.0067331
    },
    "tags": {
     "shop": "electronics"
@@ -2196,43 +2009,21 @@
   },
   {
    "type": "way",
-   "id": 20283,
+   "id": 20319,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.0025916
+    "lon": -75.0065807
    },
    "tags": {
-    "shop": "bakery"
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 20284,
+   "id": 20320,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.0024392
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20285,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0018294
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20286,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0016769
+    "lon": -75.0064282
    },
    "tags": {
     "shop": "clothes"
@@ -2240,10 +2031,32 @@
   },
   {
    "type": "way",
-   "id": 20287,
+   "id": 20321,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.0015245
+    "lon": -75.0062758
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20322,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0038366
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20323,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0036842
    },
    "tags": {
     "shop": "bakery"
@@ -2251,10 +2064,98 @@
   },
   {
    "type": "way",
-   "id": 20288,
+   "id": 20324,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.001372
+    "lon": -75.0035317
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20325,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0033793
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20326,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0032268
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20327,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0030744
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20328,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0029219
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20329,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0027695
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20330,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.002617
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20331,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0024646
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20332,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0019564
    },
    "tags": {
     "shop": "books"
@@ -2262,43 +2163,10 @@
   },
   {
    "type": "way",
-   "id": 20289,
+   "id": 20333,
    "center": {
     "lat": 45.0037639,
-    "lon": -75.0007622
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20290,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0006098
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20291,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0004573
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20292,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0003049
+    "lon": -75.001804
    },
    "tags": {
     "shop": "florist"
@@ -2306,10 +2174,43 @@
   },
   {
    "type": "way",
-   "id": 20293,
+   "id": 20334,
    "center": {
     "lat": 45.0037639,
-    "lon": -74.9996951
+    "lon": -75.0016515
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20335,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0014991
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20336,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0013466
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20337,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0011942
    },
    "tags": {
     "shop": "hairdresser"
@@ -2317,10 +2218,32 @@
   },
   {
    "type": "way",
-   "id": 20294,
+   "id": 20338,
    "center": {
     "lat": 45.0037639,
-    "lon": -74.9995427
+    "lon": -75.0007368
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20339,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0005844
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20340,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -74.9995172
    },
    "tags": {
     "shop": "clothes"
@@ -2328,13 +2251,2840 @@
   },
   {
    "type": "way",
-   "id": 22517,
+   "id": 20341,
    "center": {
-    "lat": 44.9965325,
-    "lon": -74.9908976
+    "lat": 45.0037639,
+    "lon": -74.9993648
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20342,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -74.9992123
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20353,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -74.9955917
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20354,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -74.9953884
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20379,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -74.9905482
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20389,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -74.9889221
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20425,
+   "center": {
+    "lat": 45.0020661,
+    "lon": -75.0096805
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20426,
+   "center": {
+    "lat": 45.0027488,
+    "lon": -75.0096805
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20427,
+   "center": {
+    "lat": 45.0028566,
+    "lon": -75.0096805
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20429,
+   "center": {
+    "lat": 45.0015631,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20430,
+   "center": {
+    "lat": 45.0018505,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20431,
+   "center": {
+    "lat": 45.0019583,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20433,
+   "center": {
+    "lat": 45.0031441,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20434,
+   "center": {
+    "lat": 45.0032878,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20436,
+   "center": {
+    "lat": 45.003216,
+    "lon": -75.0116623
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20439,
+   "center": {
+    "lat": 45.0022817,
+    "lon": -75.0116623
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20440,
+   "center": {
+    "lat": 45.0021739,
+    "lon": -75.0116623
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20443,
+   "center": {
+    "lat": 45.0016349,
+    "lon": -75.0116623
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20446,
+   "center": {
+    "lat": 45.0028566,
+    "lon": -75.011205
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20480,
+   "center": {
+    "lat": 45.0024254,
+    "lon": -74.9972432
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20483,
+   "center": {
+    "lat": 45.0015271,
+    "lon": -74.9976752
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20484,
+   "center": {
+    "lat": 45.0019583,
+    "lon": -74.9976752
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20489,
+   "center": {
+    "lat": 45.0023626,
+    "lon": -74.9976752
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20491,
+   "center": {
+    "lat": 45.0030632,
+    "lon": -74.9976752
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20504,
+   "center": {
+    "lat": 45.0028387,
+    "lon": -74.9947024
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20535,
+   "center": {
+    "lat": 45.0019583,
+    "lon": -74.9925935
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20552,
+   "center": {
+    "lat": 45.0024344,
+    "lon": -74.9896208
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20556,
+   "center": {
+    "lat": 45.0021919,
+    "lon": -74.9900527
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20593,
+   "center": {
+    "lat": 45.0038987,
+    "lon": -74.9972432
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20609,
+   "center": {
+    "lat": 45.0047699,
+    "lon": -74.9951344
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20618,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -74.9976752
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20716,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -75.0091079
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20720,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -75.0084757
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20723,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -75.0076457
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20732,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -75.0059305
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20745,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -75.002954
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20752,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -75.0015285
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20759,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -74.9996026
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20765,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -74.9978882
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20808,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -74.9870771
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20811,
+   "center": {
+    "lat": 44.9976015,
+    "lon": -74.9866324
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20903,
+   "center": {
+    "lat": 44.996263,
+    "lon": -74.9894958
    },
    "tags": {
     "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20904,
+   "center": {
+    "lat": 44.996263,
+    "lon": -74.9893179
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20923,
+   "center": {
+    "lat": 44.9965505,
+    "lon": -74.9927872
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20926,
+   "center": {
+    "lat": 44.9965505,
+    "lon": -74.9919742
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20929,
+   "center": {
+    "lat": 44.9965505,
+    "lon": -74.9907546
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20931,
+   "center": {
+    "lat": 44.9965505,
+    "lon": -74.9899034
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20932,
+   "center": {
+    "lat": 44.9965505,
+    "lon": -74.9894715
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21082,
+   "center": {
+    "lat": 44.9949156,
+    "lon": -74.9922124
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21083,
+   "center": {
+    "lat": 44.9949156,
+    "lon": -74.9920346
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21084,
+   "center": {
+    "lat": 44.9949156,
+    "lon": -74.9914603
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21085,
+   "center": {
+    "lat": 44.9949156,
+    "lon": -74.9912825
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21088,
+   "center": {
+    "lat": 44.9949156,
+    "lon": -74.9902662
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21106,
+   "center": {
+    "lat": 44.995203,
+    "lon": -74.9902408
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21108,
+   "center": {
+    "lat": 44.995203,
+    "lon": -74.9894912
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21122,
+   "center": {
+    "lat": 44.9935591,
+    "lon": -75.0105698
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21129,
+   "center": {
+    "lat": 44.9935591,
+    "lon": -75.0090725
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21135,
+   "center": {
+    "lat": 44.9935591,
+    "lon": -75.0077717
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21143,
+   "center": {
+    "lat": 44.9935591,
+    "lon": -75.0059064
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21154,
+   "center": {
+    "lat": 44.9935591,
+    "lon": -75.0034783
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21182,
+   "center": {
+    "lat": 44.9935591,
+    "lon": -74.9962096
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21184,
+   "center": {
+    "lat": 44.9938645,
+    "lon": -75.0105698
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21192,
+   "center": {
+    "lat": 44.9938645,
+    "lon": -75.0088558
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21199,
+   "center": {
+    "lat": 44.9938645,
+    "lon": -75.0067672
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21214,
+   "center": {
+    "lat": 44.9938645,
+    "lon": -75.0038459
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21225,
+   "center": {
+    "lat": 44.9938645,
+    "lon": -75.0012525
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21236,
+   "center": {
+    "lat": 44.9938645,
+    "lon": -74.9986804
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21259,
+   "center": {
+    "lat": 44.9935591,
+    "lon": -74.990039
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21272,
+   "center": {
+    "lat": 44.9935591,
+    "lon": -74.9863713
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21297,
+   "center": {
+    "lat": 44.9938645,
+    "lon": -74.9876461
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21298,
+   "center": {
+    "lat": 44.9938645,
+    "lon": -74.9870744
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21537,
+   "center": {
+    "lat": 44.9955729,
+    "lon": -74.993216
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21538,
+   "center": {
+    "lat": 44.9954112,
+    "lon": -74.993216
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21554,
+   "center": {
+    "lat": 44.9955641,
+    "lon": -74.9902687
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21618,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9995808
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21619,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9990091
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21621,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9984755
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21628,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9941688
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21629,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9939021
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21631,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9931144
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21637,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9908531
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21639,
+   "center": {
+    "lat": 45.0028566,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21641,
+   "center": {
+    "lat": 45.0018865,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21643,
+   "center": {
+    "lat": 45.0030722,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21644,
+   "center": {
+    "lat": 45.0029644,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21647,
+   "center": {
+    "lat": 45.0022817,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21649,
+   "center": {
+    "lat": 45.0019583,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21651,
+   "center": {
+    "lat": 45.0016349,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21672,
+   "center": {
+    "lat": 45.0018685,
+    "lon": -75.0109001
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21673,
+   "center": {
+    "lat": 45.0018685,
+    "lon": -75.0104427
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21684,
+   "center": {
+    "lat": 45.0032878,
+    "lon": -74.9887823
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21690,
+   "center": {
+    "lat": 45.0023266,
+    "lon": -74.9887823
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21696,
+   "center": {
+    "lat": 45.0014014,
+    "lon": -74.9887823
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21697,
+   "center": {
+    "lat": 45.0012217,
+    "lon": -74.9887823
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21721,
+   "center": {
+    "lat": 45.0016439,
+    "lon": -74.9956679
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21754,
+   "center": {
+    "lat": 45.0019493,
+    "lon": -74.9934447
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21757,
+   "center": {
+    "lat": 45.0019493,
+    "lon": -74.9920219
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21764,
+   "center": {
+    "lat": 45.0019493,
+    "lon": -74.9882107
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21769,
+   "center": {
+    "lat": 45.0025422,
+    "lon": -74.9972305
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21770,
+   "center": {
+    "lat": 45.0025422,
+    "lon": -74.9970273
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21791,
+   "center": {
+    "lat": 45.0025422,
+    "lon": -74.9908912
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21793,
+   "center": {
+    "lat": 45.0025422,
+    "lon": -74.9903576
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22189,
+   "center": {
+    "lat": 45.000539,
+    "lon": -74.9990472
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22190,
+   "center": {
+    "lat": 45.000539,
+    "lon": -74.9993013
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22193,
+   "center": {
+    "lat": 45.000539,
+    "lon": -75.0007495
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22194,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -75.0003811
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22195,
+   "center": {
+    "lat": 45.0018685,
+    "lon": -75.0076224
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22199,
+   "center": {
+    "lat": 45.0028926,
+    "lon": -75.0081306
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22200,
+   "center": {
+    "lat": 45.0030004,
+    "lon": -75.0081306
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22202,
+   "center": {
+    "lat": 45.0028476,
+    "lon": -75.0119672
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22209,
+   "center": {
+    "lat": 45.003171,
+    "lon": -75.0094772
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22210,
+   "center": {
+    "lat": 45.003171,
+    "lon": -75.0093248
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22212,
+   "center": {
+    "lat": 45.0019943,
+    "lon": -75.0104427
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22213,
+   "center": {
+    "lat": 45.002102,
+    "lon": -75.0104427
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22221,
+   "center": {
+    "lat": 45.0038987,
+    "lon": -75.0109001
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22222,
+   "center": {
+    "lat": 45.0040065,
+    "lon": -75.0109001
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22224,
+   "center": {
+    "lat": 45.0046533,
+    "lon": -75.0109001
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22227,
+   "center": {
+    "lat": 45.0052282,
+    "lon": -75.0109001
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22237,
+   "center": {
+    "lat": 45.0046443,
+    "lon": -74.9989583
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22238,
+   "center": {
+    "lat": 45.0046635,
+    "lon": -74.999226
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22266,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0104173
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22267,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0101505
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22270,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0091469
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22272,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0084101
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22273,
+   "center": {
+    "lat": 45.0037639,
+    "lon": -75.0116623
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22275,
+   "center": {
+    "lat": 45.0025961,
+    "lon": -75.0118656
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22276,
+   "center": {
+    "lat": 45.0022548,
+    "lon": -75.0118656
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22278,
+   "center": {
+    "lat": 45.0038987,
+    "lon": -75.011205
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22280,
+   "center": {
+    "lat": 45.0042221,
+    "lon": -75.011205
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22281,
+   "center": {
+    "lat": 45.0043299,
+    "lon": -75.011205
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22282,
+   "center": {
+    "lat": 45.0046533,
+    "lon": -75.011205
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22283,
+   "center": {
+    "lat": 45.004761,
+    "lon": -75.011205
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22285,
+   "center": {
+    "lat": 45.0050844,
+    "lon": -75.011205
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22288,
+   "center": {
+    "lat": 45.0043299,
+    "lon": -75.0116623
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22291,
+   "center": {
+    "lat": 45.0050844,
+    "lon": -75.0116623
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22299,
+   "center": {
+    "lat": 45.0038987,
+    "lon": -75.0096805
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22302,
+   "center": {
+    "lat": 45.0046533,
+    "lon": -75.0096805
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22309,
+   "center": {
+    "lat": 45.0050844,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22310,
+   "center": {
+    "lat": 45.0009522,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22312,
+   "center": {
+    "lat": 45.0004492,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22313,
+   "center": {
+    "lat": 45.0003414,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22314,
+   "center": {
+    "lat": 45.0002336,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22316,
+   "center": {
+    "lat": 45.0007366,
+    "lon": -75.0096805
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22317,
+   "center": {
+    "lat": 45.0004492,
+    "lon": -75.0096805
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22319,
+   "center": {
+    "lat": 45.0038987,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22324,
+   "center": {
+    "lat": 45.0050844,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22325,
+   "center": {
+    "lat": 45.0052282,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22327,
+   "center": {
+    "lat": 45.0041143,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22329,
+   "center": {
+    "lat": 45.0046533,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22331,
+   "center": {
+    "lat": 45.0049766,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22332,
+   "center": {
+    "lat": 45.0050844,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22334,
+   "center": {
+    "lat": 45.0004492,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22337,
+   "center": {
+    "lat": 45.0004492,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22341,
+   "center": {
+    "lat": 45.0043299,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22346,
+   "center": {
+    "lat": 45.0047001,
+    "lon": -75.0083591
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22350,
+   "center": {
+    "lat": 45.0004222,
+    "lon": -75.0094772
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22351,
+   "center": {
+    "lat": 45.0004222,
+    "lon": -75.0084609
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22353,
+   "center": {
+    "lat": 45.0007456,
+    "lon": -75.011205
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22358,
+   "center": {
+    "lat": 45.0007456,
+    "lon": -75.0091723
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22362,
+   "center": {
+    "lat": 45.0038987,
+    "lon": -74.9986407
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22388,
+   "center": {
+    "lat": 45.0040514,
+    "lon": -75.0036334
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22389,
+   "center": {
+    "lat": 45.0040514,
+    "lon": -75.0034809
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22390,
+   "center": {
+    "lat": 45.0040514,
+    "lon": -75.0033285
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22391,
+   "center": {
+    "lat": 45.0040514,
+    "lon": -75.003176
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22392,
+   "center": {
+    "lat": 45.0040514,
+    "lon": -75.0030236
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22393,
+   "center": {
+    "lat": 45.0040514,
+    "lon": -75.0028711
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22394,
+   "center": {
+    "lat": 45.0043927,
+    "lon": -75.0036334
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22395,
+   "center": {
+    "lat": 45.0043927,
+    "lon": -75.0034809
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22396,
+   "center": {
+    "lat": 45.0043927,
+    "lon": -75.0033285
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22397,
+   "center": {
+    "lat": 45.0043927,
+    "lon": -75.003176
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22398,
+   "center": {
+    "lat": 45.0043927,
+    "lon": -75.0030236
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22399,
+   "center": {
+    "lat": 45.0043927,
+    "lon": -75.0028711
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22407,
+   "center": {
+    "lat": 45.0010505,
+    "lon": -74.9985844
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22436,
+   "center": {
+    "lat": 45.000804,
+    "lon": -74.9988662
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22442,
+   "center": {
+    "lat": 45.0017575,
+    "lon": -74.9990726
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22443,
+   "center": {
+    "lat": 45.0019012,
+    "lon": -74.9990726
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22481,
+   "center": {
+    "lat": 45.0025422,
+    "lon": -74.9980563
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22509,
+   "center": {
+    "lat": 45.0043388,
+    "lon": -74.9918186
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22534,
+   "center": {
+    "lat": 45.0042894,
+    "lon": -74.986345
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22535,
+   "center": {
+    "lat": 45.0041445,
+    "lon": -74.9862429
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22556,
+   "center": {
+    "lat": 45.0046443,
+    "lon": -74.9938512
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22579,
+   "center": {
+    "lat": 45.0046443,
+    "lon": -74.988325
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22582,
+   "center": {
+    "lat": 45.0046443,
+    "lon": -74.9874611
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22583,
+   "center": {
+    "lat": 45.0046443,
+    "lon": -74.9872578
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22591,
+   "center": {
+    "lat": 45.0041056,
+    "lon": -74.9858096
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22600,
+   "center": {
+    "lat": 45.0023266,
+    "lon": -74.9862415
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22601,
+   "center": {
+    "lat": 45.0021829,
+    "lon": -74.9862415
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22608,
+   "center": {
+    "lat": 45.0011678,
+    "lon": -74.9862415
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22627,
+   "center": {
+    "lat": 45.0019224,
+    "lon": -74.9858096
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22635,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -74.9865337
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22649,
+   "center": {
+    "lat": 45.0016439,
+    "lon": -74.9865972
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22653,
+   "center": {
+    "lat": 45.0023176,
+    "lon": -74.9959728
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22654,
+   "center": {
+    "lat": 45.0030004,
+    "lon": -74.9959728
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22663,
+   "center": {
+    "lat": 45.0015361,
+    "lon": -74.9964048
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22697,
+   "center": {
+    "lat": 45.0049946,
+    "lon": -74.9964048
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22737,
+   "center": {
+    "lat": 45.0055426,
+    "lon": -74.9955155
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22738,
+   "center": {
+    "lat": 45.0055426,
+    "lon": -74.9953122
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22755,
+   "center": {
+    "lat": 45.0055426,
+    "lon": -74.9908531
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22771,
+   "center": {
+    "lat": 45.0038987,
+    "lon": -74.9936734
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22772,
+   "center": {
+    "lat": 45.0040065,
+    "lon": -74.9936734
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22773,
+   "center": {
+    "lat": 45.0041143,
+    "lon": -74.9936734
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22774,
+   "center": {
+    "lat": 45.0038627,
+    "lon": -74.9941307
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22775,
+   "center": {
+    "lat": 45.0039705,
+    "lon": -74.9941307
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22776,
+   "center": {
+    "lat": 45.0040783,
+    "lon": -74.9941307
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22777,
+   "center": {
+    "lat": 45.0041861,
+    "lon": -74.9941307
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22778,
+   "center": {
+    "lat": 45.0042939,
+    "lon": -74.9941307
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22793,
+   "center": {
+    "lat": 45.0041592,
+    "lon": -74.9883504
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22798,
+   "center": {
+    "lat": 45.0040155,
+    "lon": -74.9887823
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22805,
+   "center": {
+    "lat": 45.0041322,
+    "lon": -74.9875119
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22826,
+   "center": {
+    "lat": 45.004797,
+    "lon": -74.9921616
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22829,
+   "center": {
+    "lat": 45.0049953,
+    "lon": -74.9900527
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22840,
+   "center": {
+    "lat": 45.0049138,
+    "lon": -74.9925935
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22841,
+   "center": {
+    "lat": 45.0050575,
+    "lon": -74.9925935
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22861,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22862,
+   "center": {
+    "lat": 45.0002875,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22863,
+   "center": {
+    "lat": 45.0003953,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22864,
+   "center": {
+    "lat": 45.0005031,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22865,
+   "center": {
+    "lat": 45.0020841,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22866,
+   "center": {
+    "lat": 45.0021919,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22867,
+   "center": {
+    "lat": 45.0022997,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22868,
+   "center": {
+    "lat": 45.0024075,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22869,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22870,
+   "center": {
+    "lat": 45.0002875,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22871,
+   "center": {
+    "lat": 45.0003953,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22872,
+   "center": {
+    "lat": 45.0005031,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22873,
+   "center": {
+    "lat": 45.0019404,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22874,
+   "center": {
+    "lat": 45.0020481,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22875,
+   "center": {
+    "lat": 45.0021559,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22876,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22877,
+   "center": {
+    "lat": 45.0023715,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22878,
+   "center": {
+    "lat": 45.0024793,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22880,
+   "center": {
+    "lat": 45.0007366,
+    "lon": -74.9951344
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22890,
+   "center": {
+    "lat": 45.0000988,
+    "lon": -74.9925935
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22894,
+   "center": {
+    "lat": 45.0003593,
+    "lon": -74.9913231
+   },
+   "tags": {
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22895,
+   "center": {
+    "lat": 45.0005929,
+    "lon": -74.9908912
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22897,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -74.9908912
+   },
+   "tags": {
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22909,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9896208
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22911,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9890872
+   },
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23014,
+   "center": {
+    "lat": 44.9953378,
+    "lon": -75.0080417
+   },
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23015,
+   "center": {
+    "lat": 44.9958947,
+    "lon": -75.0080417
+   },
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23016,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.008499
+   },
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23017,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.0088801
+   },
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23018,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.0099219
+   },
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23019,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.010303
+   },
+   "tags": {
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23020,
+   "center": {
+    "lat": 44.9962361,
+    "lon": -75.0110144
+   },
+   "tags": {
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23021,
+   "center": {
+    "lat": 44.9959666,
+    "lon": -75.0110144
+   },
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23022,
+   "center": {
+    "lat": 44.9956971,
+    "lon": -75.0110144
+   },
+   "tags": {
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23023,
+   "center": {
+    "lat": 44.9954276,
+    "lon": -75.0110144
+   },
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23024,
+   "center": {
+    "lat": 44.9949066,
+    "lon": -75.0104046
+   },
+   "tags": {
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23025,
+   "center": {
+    "lat": 44.9949066,
+    "lon": -75.0100235
+   },
+   "tags": {
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23026,
+   "center": {
+    "lat": 44.9949066,
+    "lon": -75.0091342
+   },
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23395,
+   "center": {
+    "lat": 44.9958026,
+    "lon": -74.989913
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23404,
+   "center": {
+    "lat": 44.9961497,
+    "lon": -74.9895065
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23408,
+   "center": {
+    "lat": 44.9953143,
+    "lon": -74.9895065
+   },
+   "tags": {
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23442,
+   "center": {
+    "lat": 44.9974847,
+    "lon": -74.9944102
+   },
+   "tags": {
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23443,
+   "center": {
+    "lat": 44.9973769,
+    "lon": -74.9944102
+   },
+   "tags": {
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23444,
+   "center": {
+    "lat": 44.9974847,
+    "lon": -74.9939021
+   },
+   "tags": {
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 23445,
+   "center": {
+    "lat": 44.9973769,
+    "lon": -74.9939021
+   },
+   "tags": {
+    "shop": "florist"
    }
   }
  ]

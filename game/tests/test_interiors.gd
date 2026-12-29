@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## Vacant storefront placement, back room geometry, and the on-foot round trip.
 
 const PACK_ID := "code430.proving-ground"
-const PARK_ROAD_BAY := "w22517.0/3/0"
+const PARK_ROAD_BAY := "w20025.0/3/0"
 const PLAYER_SCENE := preload("res://actors/player/player.tscn")
 const EPSILON := 0.001
 

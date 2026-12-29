@@ -1,17 +1,21 @@
 {
   "name": "proving-ground",
   "bbox": [
-    44.9928135,
+    44.9910169,
     -75.0152448,
     45.0071865,
     -74.9847552
   ],
+  "origin": {
+    "lat": 44.9999964,
+    "lon": -75.0
+  },
   "pack_id": "code430.proving-ground",
   "pack_name": "Double Cross",
   "dem": "synthetic",
   "synthetic": {
-    "base": 60.0,
-    "slope_x": 0.004,
+    "base": 62.0,
+    "slope_x": 0.0,
     "hill_height": 9.0,
     "hill_radius": 320.0,
     "hill_x": -380.0,

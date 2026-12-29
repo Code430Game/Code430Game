@@ -240,7 +240,9 @@ DEFAULTS = {
     "shop_building_m": 15.0,
     "inside_m": 20.0,
     "facing_deg": 45.0,
-    "party_wall_probe_m": 1.0,
+    # Another building at any of these distances in front of a face: a party wall, or a gap too
+    # narrow for a shop window and door.
+    "wall_probes_m": (1.0, 2.5),
     "cluster_gap_m": 60.0,
     "cluster_offset_m": 30.0,
     "fallback_road_m": 250.0,
@@ -499,7 +501,7 @@ def _street_segs(graph: RoadGraph) -> list[StreetSeg]:
 def _faces(buildings, grid: _SegGrid, r: dict, covered) -> dict[str, list[Face]]:
     """Every outer-ring edge of each building, with its nearest street in front of it: the
     direction to the street within `facing_deg` of the face's outward normal. A face whose
-    outside is another building (a party wall) has no street.
+    outside is another building (a party wall, or a gap too narrow for a door) has no street.
     Faces are oriented so the outside (the street) is on the right of a -> b in x-east,
     z-south coordinates."""
     out: dict[str, list[Face]] = {}
@@ -525,8 +527,7 @@ def _faces(buildings, grid: _SegGrid, r: dict, covered) -> dict[str, list[Face]]
             mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
             best, best_d = None, math.inf
             facing = math.cos(math.radians(r["facing_deg"]))
-            step = r["party_wall_probe_m"]
-            if not covered(mx + nx * step, mz + nz * step, bld.id):
+            if not any(covered(mx + nx * m, mz + nz * m, bld.id) for m in r["wall_probes_m"]):
                 for s in grid.near(mx, mz, reach):
                     d, (px, pz) = _closest_on_seg(mx, mz, s)
                     if d >= best_d or d > reach or d == 0.0:

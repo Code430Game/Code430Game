@@ -229,6 +229,20 @@ def test_party_walls_and_side_walls_are_not_frontage():
         assert b.face.a[1] == b.face.b[1] == 5.0, "only the walls facing Bank Street"
 
 
+def test_a_shop_does_not_front_a_gap_too_narrow_for_a_door():
+    # The shop's nearest street is Bank Street, but a house stands 2 m off that wall.
+    ring = [(0.0, 9.0), (10.0, 9.0), (10.0, 19.0), (0.0, 19.0)]
+    shop = SimpleNamespace(id="s", osm_id=1, kind="retail", rings=[ring])
+    house = SimpleNamespace(
+        id="h", osm_id=2, kind="house", rings=[[(0.0, 4.5), (10.0, 4.5), (10.0, 7.0), (0.0, 7.0)]]
+    )
+    node = [_node(1, 5.0, 14.0, {"shop": "clothes"})]
+    alone = _run(node, BANK, SimpleNamespace(buildings=[shop]))
+    assert [b.face.a[1] for b in alone.bays if b.face.a[1] == b.face.b[1]] == [9.0]
+    beside = _run(node, BANK, SimpleNamespace(buildings=[shop, house]))
+    assert not any(b.face.a[1] == b.face.b[1] == 9.0 and b.face.seg for b in beside.bays)
+
+
 def test_a_pedestrian_street_is_a_shop_street():
     sparks = SimpleNamespace(
         id="p1",

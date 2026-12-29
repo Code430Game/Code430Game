@@ -6,6 +6,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
+from osm_import import tags as T
 from osm_import.border import BorderResult, clip_graph
 from osm_import.cluster import ClusterStats, cluster_junctions
 from osm_import.config import DEFAULT_CONFIG_PATH, ImportConfig, load_config
@@ -42,6 +43,22 @@ class PipelineResult:
     border: BorderResult | None = None  # the district border's cut and crossings (border.py)
 
 
+RAIL_KINDS = ("rail", "light_rail", "tram")
+
+
+def surface_railways(data: OsmData, proj: Projector) -> list[list[tuple[float, float]]]:
+    """Railway lines at ground level, as local (x, z) lines a road bridge must clear."""
+    out = []
+    for wid in sorted(data.ways):
+        way = data.ways[wid]
+        raised = T.is_truthy(way.tags.get("bridge")) or T.is_truthy(way.tags.get("tunnel"))
+        if way.tags.get("railway") not in RAIL_KINDS or raised:
+            continue
+        nodes = [data.nodes[n] for n in way.nodes if n in data.nodes]
+        out.append([proj.to_local(n.lat, n.lon) for n in nodes])
+    return [line for line in out if len(line) >= 2]
+
+
 def run_pipeline(
     data: OsmData,
     bbox: BBox,
@@ -66,6 +83,7 @@ def run_pipeline(
     )
     proj = proj or Projector.for_bbox(bbox)
     graph = build_graph(data, fr.drivable, fr.pedestrian, proj, cfg)
+    graph.railways = surface_railways(data, proj)
     log.info("graph: %d nodes, %d edges before clustering", len(graph.nodes), len(graph.edges))
     stats = cluster_junctions(graph, cfg)
     log.info(
