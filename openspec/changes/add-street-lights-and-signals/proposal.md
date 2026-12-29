@@ -26,7 +26,7 @@ Both are simple shapes, so they are built in code like the vehicles and building
     centred over the lane;
   - on smaller approaches, a head on a post at the far right corner, plus a second head at the
     far left when the road is wide enough to lose it (`signal_far_left_min_m`);
-  - each head is a dark housing with a backplate and **three lenses** (red over amber over
+  - each head is a one-piece yellow body with **three lenses** (red over amber over
     green); only the current light's lens glows, the others are dark glass;
   - the arm's length follows the lanes it spans, capped at `signal_arm_max_m`; past the cap the
     outer lanes get a post-mounted head instead.
@@ -39,19 +39,19 @@ Both are simple shapes, so they are built in code like the vehicles and building
   - on the right-hand side of each edge, both sides on roads with four or more lanes (staggered);
   - at the back of the curb, kept clear of junction mouths, crossings, driveways and garage
     entrances, bridges' joints and tunnels (tunnels have their own lights);
-  - the luminaire glows after dusk with the day-night `night` value, and an additive light pool
-    on the ground below (the traffic headlight pools' shader) lights the road and sidewalk;
+  - the luminaire glows after dusk with the day-night `night` value, and a light pool
+    on the ground below lights the road and sidewalk;
   - the nearest `street_light_real` lamps (preset: 0 on the Deck, 8 on high) also carry a real
     omni light without shadows.
 - **Tone.** The share of lamps that are out, and of those left that flicker, comes from the
   tone's definition (`lamps_out_share`, `lamps_flicker_share`): none in clean, a few in gritty,
   many in dystopia. No tone `if`s in the builders.
-- **Drawing.** Masts, heads, walk heads and lamps are MultiMeshes per 256 m chunk, built with the
-  chunk and freed with it, each with a LOD1 mesh (no lenses or backplate, a box luminaire) and a
+- **Drawing.** Masts, heads, walk heads and lamps are MultiMeshes per 256 m chunk (placed once
+  at load, culled by visibility range; see design.md), each with a LOD1 mesh (no separate lenses, a box luminaire) and a
   visibility range. Signal state is written to instance custom data, refreshed a few times a
   second for chunks within `signal_refresh_m` of a player only. Stop signs stay as they are.
-- **Presets.** Same geometry in `deck` and `high`; `deck` has no real lamp lights and a shorter
-  LOD0 range (`street_props_lod0_m`).
+- **Presets.** Same geometry and ranges in `deck` and `high`; `deck` has no real lamp lights
+  (`street_light_real`: 0 on the Deck, 8 on high).
 - **Authority (co-op).** Static dressing built from the road graph, the same on every peer.
   The lights show each peer's own `SignalController`, which already runs from the shared clock;
   nothing new is replicated.

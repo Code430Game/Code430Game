@@ -103,6 +103,27 @@ func test_proving_ground_places_billboards_with_base_ads() -> void:
 	assert_array(sources).contains([PackLoader.BASE_ID])
 
 
+## add-street-lights-and-signals: the proving ground's streets get lamps, and its signalised
+## junctions get heads (one per incoming lane on the wide approaches) on the far side.
+func test_proving_ground_has_street_lights_and_signal_heads() -> void:
+	var lights: StreetLights = _bed.get("_street_lights")
+	assert_object(lights).is_not_null()
+	if lights == null:
+		return
+	assert_int(lights.lamps.size()).is_greater(20)
+	var traffic: TrafficManager = _bed.get("_traffic")
+	assert_object(traffic).is_not_null()
+	if traffic == null:
+		return
+	assert_object(traffic.heads).is_not_null()
+	if traffic.heads == null:
+		return
+	assert_int(traffic.heads.count()).is_greater(0)  # the proving ground has signalised junctions
+	assert_int(traffic.heads.head_count()).is_greater_equal(traffic.heads.count())
+	# The tone picks the heads' style; gritty's is round.
+	assert_str(traffic.heads.style()).is_equal(String(ContentMode.mode().get("world", {}).get("signal_style", SignalHeads.STYLE_ROUND)))
+
+
 func test_lap_readout_shows_on_the_loop_starts_at_the_line_and_hides_off_it() -> void:
 	var label := _lap_label()
 	assert_object(label).is_not_null()
