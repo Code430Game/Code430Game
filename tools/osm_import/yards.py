@@ -411,13 +411,26 @@ def _rear_lines(boxes: list, polys: list, tree: STRtree, sides: list) -> list[li
     # From the street, which is what a row has in common.
     deep = [None if b is None else _back_room(i, boxes, polys, tree) for i, b in enumerate(boxes)]
     deep = [None if d is None else d + b.setback for d, b in zip(deep, boxes, strict=True)]
-    found = [d is not None for d in deep]
-    for i, b in enumerate(boxes):
-        if b is None or found[i]:
-            continue
-        near = [deep[s[0]] for s in sides[i] if s is not None and found[s[0]]]
-        most = b.depth + LOT_REACH_M + b.setback
-        deep[i] = min(sum(near) / len(near), most) if near else most
+    # A house with none behind it takes its neighbours' line, and hands it on along the row.
+    missing = [i for i, b in enumerate(boxes) if b is not None and deep[i] is None]
+    while missing:
+        known = {}
+        for i in missing:
+            near = [deep[s[0]] for s in sides[i] if s is not None and deep[s[0]] is not None]
+            if near:
+                known[i] = sum(near) / len(near)
+        if not known:
+            break
+        for i, d in known.items():
+            deep[i] = d
+        missing = [i for i in missing if i not in known]
+    for i in missing:
+        deep[i] = LOT_REACH_M + boxes[i].depth + boxes[i].setback
+    # Never deeper than a lot may reach.
+    deep = [
+        None if b is None else min(d, b.depth + LOT_REACH_M + b.setback)
+        for d, b in zip(deep, boxes, strict=True)
+    ]
     out = []
     for i, b in enumerate(boxes):
         ends = []
@@ -694,7 +707,17 @@ def build_yards(
 
     def divided(g: int, lot) -> list:
         row = groups[g]
-        return [lot] if len(row) == 1 else _divide(lot, row, group_boxes[g], houses)
+        if len(row) == 1:
+            return [lot]
+        # Houses that overlap along the row leave part of one in the other's strip.
+        return [
+            _polygonal(
+                shapely.difference(
+                    piece, unary_union([polys[j] for j in row if j != i]), grid_size=GRID_M
+                )
+            )
+            for i, piece in zip(row, _divide(lot, row, group_boxes[g], houses), strict=True)
+        ]
 
     def too_small(g: int, lot) -> bool:
         """Whether any house of the group gets a yard under its FAIR_SHARE."""
@@ -706,6 +729,8 @@ def build_yards(
     shared, by_distance = _share_out(group_boxes, whole, nearest, too_small)
     result.by_distance = sum(len(groups[g]) for g in by_distance)
     lots: list = [None] * len(houses)
+    # Land a house can't use (across a lane) is free for the others.
+    shared = [usable(lot, house) for lot, house in zip(shared, whole, strict=True)]
     for g, lot in enumerate(_with_leftovers(shared, nearest)):
         # Where no square lot fitted the row, each house keeps its own nearest land too.
         pieces = [own[i] for i in groups[g]] if g in by_distance else divided(g, lot)
@@ -713,7 +738,11 @@ def build_yards(
             lots[i] = piece
     for i, b in enumerate(houses):
         h = b.house
-        lot = usable(lots[i], polys[i])
+        lot = lots[i]
+        if lot is not None:
+            near = polys[i].buffer(LOT_REACH_M)
+            lot = _polygonal(shapely.intersection(lot, near, grid_size=GRID_M))
+        lot = usable(lot, polys[i])
         if lot.is_empty:
             continue
         ring = b.rings[0]

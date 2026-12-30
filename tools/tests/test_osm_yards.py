@@ -6,10 +6,19 @@ from dataclasses import replace
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from osm_import.yards import END_BACK_M, SIMPLIFY_M, _is_square, _obstacles, build_yards
+from osm_import import yards
+from osm_import.yards import (
+    END_BACK_M,
+    LOT_REACH_M,
+    SIMPLIFY_M,
+    _is_square,
+    _obstacles,
+    build_yards,
+)
 from tests.test_osm_houses import LANE, STREET, _build, _house, ll
 
 SCHEMA = Path(__file__).parents[2] / "docs" / "pack-format" / "yards.schema.v0.json"
@@ -340,3 +349,48 @@ def test_no_house_of_a_terrace_loses_its_yard_to_a_house_behind_it():
         y = by[f"w{170 + k}.0"]
         assert sum(p.area for p in y.front + y.back + y.side) > 30, y.house
     _no_overlaps(by)
+
+
+def test_a_gap_in_the_row_behind_does_not_step_the_rear_line():
+    # Four houses in a row, one house behind the first: all four take its middle-of-block line.
+    def box(x, z, n):
+        return yards._Box((x, z), (0.0, n), (-n, 0.0), -6.0, 6.0, 11.0, 9.0, 8.0)
+
+    boxes = [box(x, 10.0, -1.0) for x in (0.0, 16.0, 32.0, 48.0)] + [box(0.0, 64.0, 1.0)]
+    polys = [Polygon([b.world(*c) for c in ((-6, 0), (6, 0), (6, -11), (-6, -11))]) for b in boxes]
+    tree = STRtree(polys)
+    rear = yards._rear_lines(boxes, polys, tree, yards._side_lines(boxes, tree))
+    assert all(back == rear[0][0] for ends in rear[:4] for back in ends), rear
+
+
+def test_no_yard_reaches_past_the_limit_or_under_a_house():
+    row = [
+        _house(190, -12, 8, 0, 20, building="terrace"),
+        _house(191, -1, 9, 11, 19, building="terrace"),  # overlaps its neighbour by a metre
+    ]
+    result, _, _, by = _yards(row, BLOCK)
+    polys = {b.id: Polygon(b.rings[0]) for b in result.buildings}
+    for house, y in by.items():
+        lot = _union(y.front + y.back + y.side)
+        far = max(
+            Point(c).distance(polys[house]) for p in (*y.back, *y.side) for c in p.exterior.coords
+        )
+        assert far < LOT_REACH_M + 0.2, (house, far)
+        other = next(p for h, p in polys.items() if h != house)
+        assert lot.intersection(other.difference(polys[house])).area < 0.5, house
+
+
+def test_land_across_a_lane_is_free_for_the_house_there():
+    # Both houses face the street in the north; a lane runs between them.
+    ways = [
+        (1, [(-60.0, 0.0), (60.0, 0.0)], {"highway": "residential", "name": "North Street"}),
+        (2, [(-60.0, 30.0), (60.0, 30.0)], {"highway": "service"}),
+    ]
+    houses = [
+        _house(200, -5, 10, 5, 20, building="detached"),
+        _house(201, -5, 40, 5, 50, building="detached"),
+    ]
+    _, _, _, by = _yards(houses, ways)
+    lawn = _union(by["w201.0"].front)
+    assert lawn.contains(Point(0.0, 36.0)), "the land between the lane and its front wall"
+    assert by["w201.0"].path
