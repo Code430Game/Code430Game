@@ -284,3 +284,20 @@ def test_every_house_on_a_triangular_block_has_a_yard():
     assert set(by) == {"w110.0", "w111.0", "w112.0"}
     assert all(sum(p.area for p in y.front + y.back + y.side) > 40 for y in by.values())
     _no_overlaps(by)
+
+
+def test_uneven_houses_share_one_rear_line():
+    # The north row's houses stand 6 to 12 m from the street; the block's middle stays at z 37.
+    fronts = [8, 14, 9, 13]
+    xs = [-36, -20, -4, 12]
+    north = [
+        _house(120 + k, x, z, x + 12, z + 11, building="detached")
+        for k, (x, z) in enumerate(zip(xs, fronts, strict=True))
+    ]
+    south = [_house(130 + k, x, 53, x + 12, 64, building="detached") for k, x in enumerate(xs)]
+    _, _, _, by = _yards(north + south, BLOCK)
+    rear = [_union(by[f"w{120 + k}.0"].back).bounds[3] for k in range(4)]
+    # (The corner lots also take what is left beside them.)
+    assert abs(rear[1] - rear[2]) < 0.5, rear
+    assert all(abs(z - 37.0) < 1.5 for z in rear), rear
+    _no_overlaps(by)

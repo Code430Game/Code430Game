@@ -2,7 +2,8 @@
 
 Approach: OSM has almost no parcels, so lots are drawn from the street in (update-yard-lots). Houses
 that face the same way side by side make a row. A house's side lines stand halfway to its
-neighbours in the row, square to the row, and its rear line halfway to the house behind. Where two
+neighbours in the row, square to the row, and its rear line in the middle of the block, halfway
+between the two streets, so a row shares one rear line however unevenly its houses stand. Where two
 rows meet at a block's corner the shorter one (the block's end) keeps shallow lots and the longer
 row's lots stop against them, so no lot is a wedge. A house no row rule fits (a triangular block, no
 street, or its neighbours' lots leave it too little) gets the land closer to it than to any other house instead (a Voronoi diagram of points
@@ -64,6 +65,7 @@ STREET_OVER_M = 1.0  # a lot runs this far over its street's edge, for a bend; t
 # A yard under this share of the land within SIDE_REACH_M nearest the house is too small.
 FAIR_SHARE = 0.4
 FIRST_ROUNDS = 4  # how often short houses may choose their lots before the others
+REAR_STEP_M = 8.0  # neighbours whose rear lines differ more than this keep the step
 MIN_BACK_M = 3.0  # a rear line nearer than this to the house: no square lot fits
 FRONTAGE_REACH_M = 0.5  # front-lawn edge this close to a street or sidewalk is frontage
 
@@ -213,7 +215,8 @@ class _Box:
     lo: float
     hi: float
     depth: float
-    street: float  # from the front wall out to the street's edge
+    street: float  # from the front wall to where the lot ends, just over the street's edge
+    setback: float  # from the front wall to the street's edge
 
     def local(self, x: float, z: float) -> tuple[float, float]:
         """(along the front wall, out towards the street)."""
@@ -230,7 +233,7 @@ class _Box:
 def _box(ring, hint: dict) -> _Box:
     a, n = _frame(ring, hint)
     street = min((hint.get("setback_m") or 0.0) + STREET_OVER_M, LOT_REACH_M)
-    box = _Box(a, n, (-n[1], n[0]), 0.0, 0.0, 0.0, street)
+    box = _Box(a, n, (-n[1], n[0]), 0.0, 0.0, 0.0, street, hint.get("setback_m") or 0.0)
     pts = [box.local(v[0], v[1]) for v in ring]
     box.lo, box.hi = min(p[0] for p in pts), max(p[0] for p in pts)
     box.depth = max(-min(p[1] for p in pts), 0.0)
@@ -289,12 +292,15 @@ def _rows(sides: list[list[tuple | None]]) -> list[int]:
     return [max(n, 1) for n in size]
 
 
-def _back_room(i: int, boxes: list[_Box | None], polys: list[Polygon], tree: STRtree) -> float:
-    """How far behind its front wall house `i`'s lot goes: half way to the front wall of the
-    nearest house behind it that faces the other way, or LOT_REACH_M behind the house."""
+def _back_room(
+    i: int, boxes: list[_Box | None], polys: list[Polygon], tree: STRtree
+) -> float | None:
+    """How far behind its front wall the middle of the block is: half way between house `i`'s
+    street and the street of the nearest house behind it that faces the other way. Measured from
+    the streets, so houses set back unevenly still share one rear line. None: no house behind."""
     b = boxes[i]
     reach = b.depth + LOT_REACH_M
-    best = reach
+    best = None
     strip = Polygon(
         [
             b.world(b.lo, -b.depth),
@@ -310,11 +316,37 @@ def _back_room(i: int, boxes: list[_Box | None], polys: list[Polygon], tree: STR
         middle = strip.intersection(polys[j]).centroid
         if middle.is_empty:
             continue
-        # From wall to wall, so two rows with the same setback share one rear line.
         far = o.local(middle.x, middle.y)[1]
         gap = -b.local(middle.x, middle.y)[1] - far
-        best = min(best, gap / 2.0)
+        back = (gap + o.setback - b.setback) / 2.0
+        best = back if best is None else min(best, back)
     return best
+
+
+def _rear_lines(boxes: list, polys: list, tree: STRtree, sides: list) -> list[list[float]]:
+    """Per house how far behind its front wall the rear line crosses its two side lines. Neighbours
+    in a row meet at the same point, so the row's rear line has no steps; a house with none
+    behind it takes its neighbours' line."""
+    # From the street, which is what a row has in common.
+    deep = [None if b is None else _back_room(i, boxes, polys, tree) for i, b in enumerate(boxes)]
+    deep = [None if d is None else d + b.setback for d, b in zip(deep, boxes, strict=True)]
+    found = [d is not None for d in deep]
+    for i, b in enumerate(boxes):
+        if b is None or found[i]:
+            continue
+        near = [deep[s[0]] for s in sides[i] if s is not None and found[s[0]]]
+        most = b.depth + LOT_REACH_M + b.setback
+        deep[i] = min(sum(near) / len(near), most) if near else most
+    out = []
+    for i, b in enumerate(boxes):
+        ends = []
+        for s in sides[i]:
+            if b is None:
+                break
+            shared = s is not None and abs(deep[s[0]] - deep[i]) <= REAR_STEP_M
+            ends.append((deep[i] + deep[s[0]]) / 2.0 - b.setback if shared else deep[i] - b.setback)
+        out.append(ends)
+    return out
 
 
 def _square_lots(houses: list, polys: list[Polygon], first: set[int]) -> list[Polygon | None]:
@@ -327,6 +359,7 @@ def _square_lots(houses: list, polys: list[Polygon], first: set[int]) -> list[Po
     tree = STRtree(polys)
     sides = _side_lines(boxes, tree)
     rows = _rows(sides)
+    rear = _rear_lines(boxes, polys, tree, sides)
     lots: list[Polygon | None] = []
     crossing: list[list[int]] = []
     for i, b in enumerate(boxes):
@@ -334,7 +367,7 @@ def _square_lots(houses: list, polys: list[Polygon], first: set[int]) -> list[Po
             lots.append(None)
             crossing.append([])
             continue
-        back = _back_room(i, boxes, polys, tree)
+        backs = rear[i]
         around = polys[i].buffer(LOT_REACH_M)
         # Houses at right angles nearby: another row round the block's corner.
         cross = [
@@ -346,14 +379,14 @@ def _square_lots(houses: list, polys: list[Polygon], first: set[int]) -> list[Po
         ]
         crossing.append(cross)
         if i in first or any(rows[j] > rows[i] for j in cross):
-            back = min(back, b.depth + END_BACK_M)
-        if back < b.depth + MIN_BACK_M:
+            backs = [min(back, b.depth + END_BACK_M) for back in backs]
+        if min(backs) < b.depth + MIN_BACK_M:
             lots.append(None)
             continue
         # The side lines run from the street to the rear line: the row's own, or square to it.
         ends = []
         for side, edge in ((0, b.lo - SIDE_REACH_M), (1, b.hi + SIDE_REACH_M)):
-            for out in (b.street, -back):
+            for out in (b.street, -backs[side]):
                 if sides[i][side] is None:
                     ends.append(b.world(edge, out))
                     continue

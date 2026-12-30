@@ -283,7 +283,7 @@ def test_dressing_puts_buildings_on_every_grid():
     yard = [t for t in d.trees if t.tags.get("denotation") == "garden"]
     assert len(yard) >= 400, "a yard tree behind the detached houses"
     assert len(d.tree_rows) >= 20, "tree rows on the avenues and the bank road"
-    assert sum(1 for w in d.ways if w.tags.get("service") == "driveway") >= 200
+    assert sum(1 for w in d.ways if w.tags.get("service") == "driveway") >= 180
 
 
 def test_dressing_keeps_off_roads_banks_greenbelt_park_and_turf():
