@@ -29,9 +29,10 @@ The layout is `layout.png` (streets as data in `layout.json`).
 - **The railway keeps a road bridge and a level crossing**, on a new small loop south of the tracks.
 - **Three footbridges**: over the river, and over the main road to each station. The importer
   already builds a deck for a footbridge; it skips low ones over water, which is fixed separately.
-- **The gang leaves the suburbs.** Its turf moves to the mill streets west of the downtown roundabout,
-  Pair Street South to Hollow Avenue and Pair Street's west side to the loop (site to be confirmed by
-  the human): nine small blocks full of buildings instead of one open block. One of them becomes its
+- **The gang leaves the suburbs.** Its turf moves downtown, to the old streets west of the
+  roundabout, between the two main roads that come from it and from the loop (x -960 to -700, z -400
+  to -270). The human wanted a main road as its border. Eight small blocks full of buildings replace
+  one open block; the area looks run down (empty shops, warehouses, alleys). One of them becomes its
   hideout when `add-gang-hideouts` is built.
 
 ## What stays
