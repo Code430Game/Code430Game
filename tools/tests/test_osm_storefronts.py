@@ -310,3 +310,16 @@ def test_a_shop_in_a_courtyard_building_belongs_to_that_building():
         SimpleNamespace(buildings=[ring, inner]),
     )
     assert [b.face.building for b in res.bays] == ["inner"]
+
+
+def test_a_shop_between_two_streets_opens_on_the_one_in_its_address():
+    # Front Street is nearer, but the shop's address is Back Lane.
+    graph = _graph(
+        _street("Front Street", (-100.0, 0.0), (100.0, 0.0)),
+        _street("Back Lane", (-100.0, 32.0), (100.0, 32.0), "living_street", 2),
+    )
+    buildings = _buildings(("a", 0.0, 15.0, 8.0))
+    for address, street in (("Back Lane", "Back Lane"), (None, "Front Street")):
+        tags = {"shop": "books"} | ({"addr:street": address} if address else {})
+        res = _run([_node(1, 0.0, 14.0, tags)], graph, buildings)
+        assert [b.face.seg.name for b in res.bays if b.kind == "mapped"] == [street]

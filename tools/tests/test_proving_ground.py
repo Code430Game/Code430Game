@@ -9,6 +9,9 @@ from collections import Counter, defaultdict
 from itertools import pairwise
 from pathlib import Path
 
+from shapely.geometry import LineString, Polygon
+from shapely.ops import unary_union
+
 from osm_import.facades import SOURCES, STYLES
 from proving_ground import dressing, emit, layout
 from proving_ground.layout import build
@@ -430,3 +433,96 @@ def test_vacant_shop_is_across_park_road_from_the_turf_block() -> None:
     assert shop.tags["building:levels"] == "1"
     assert turf_west <= west < east <= turf_east
     assert 0.0 < turf_north - south <= 15.0
+
+
+def test_inlet_streets_add_shops_inside_a_block_and_leave_its_outside_built():
+    d = build()
+    for name, a, b in layout.plan()["inlets"]:
+        lane = LineString([a, b])
+        shops = [x for x in d.buildings if x.tags.get("addr:street") == name]
+        assert all(x.tags.get("shop") for x in shops)
+        north = sum(1 for x in shops if Polygon(x.ring).centroid.y < a[1])
+        assert min(north, len(shops) - north) >= 3, name
+        assert max(Polygon(x.ring).distance(lane) for x in shops) < 10.0
+    # The block Weaver Court goes into keeps its shops on Station Avenue.
+    outside = [
+        x
+        for x in d.buildings
+        if x.tags.get("addr:street") == "Station Avenue"
+        and Polygon(layout.rect(-780.0, -430.0, -700.0, -400.0)).contains(Polygon(x.ring))
+    ]
+    assert len(outside) >= 4
+
+
+def test_city_lots_have_a_way_in_and_no_building_on_them():
+    d = build()
+    buildings = [Polygon(b.ring) for b in d.buildings if b.tags.get("name") != "Cross Garage"]
+    drives = [LineString(w.points) for w in d.ways if w.tags.get("highway") in LOT_WAYS]
+    for name, box, _ in layout.plan()["city_lots"]:
+        lot = Polygon(layout.rect(*box))
+        assert not any(lot.buffer(-0.1).intersects(b) for b in buildings), name
+        assert any(lot.distance(w) < 0.1 for w in drives), name
+
+
+LOT_WAYS = ("service", "living_street")
+HOLLOW_M = 15.0  # a circle of this radius with nothing in it is a hollow
+
+
+def test_no_block_west_of_the_loop_has_a_hollow_middle():
+    d = build()
+    streets = [LineString(w.points).buffer(8.0) for w in d.ways if w.tags.get("highway") in STREETS]
+    filled = [Polygon(a.ring) for a in (*d.buildings, *d.parking)]
+    ground = Polygon(layout.rect(-955.0, -590.0, -645.0, 0.0)).difference(
+        unary_union([*streets, *filled])
+    )
+    hollow = ground.buffer(-HOLLOW_M)
+    assert hollow.is_empty, hollow.representative_point().wkt
+
+
+STREETS = ("secondary", "tertiary", "residential", "living_street", "service")
+
+
+BESIDE_M = 20.0  # past the platforms' ends
+
+
+def test_shops_face_the_downtown_station():
+    station = next(s for s in layout.plan()["rail"]["stations"] if s["name"] == "Downtown")
+    _, z0, _, z1 = station["rect"]
+    facing = [
+        b
+        for b in build().buildings
+        if b.tags.get("addr:street") == station["street"]
+        and b.tags.get("shop")
+        and z0 - BESIDE_M <= sum(p[1] for p in b.ring) / len(b.ring) <= z1 + BESIDE_M
+    ]
+    assert len(facing) >= 3
+
+
+def test_downtown_shops_stand_at_a_sidewalk():
+    d = build()
+    walks = unary_union(
+        [
+            LineString(w.points).buffer(float(w.tags["width"]) / 2.0, cap_style="flat")
+            for w in d.ways
+            if w.tags.get("footway") == "sidewalk"
+        ]
+    )
+    roads = unary_union(
+        [
+            LineString(w.points)
+            for w in d.ways
+            if w.tags.get("highway") in MAIN and "tunnel" not in w.tags
+        ]
+    )
+    shops = [
+        Polygon(b.ring)
+        for b in d.buildings
+        if b.tags.get("addr:street") in ("Station Avenue", "Circle Avenue") and b.tags.get("shop")
+    ]
+    downtown = [s for s in shops if s.centroid.x < -20.0]
+    assert len(downtown) > 60
+    assert all(s.distance(walks) < 2.5 for s in downtown)
+    assert walks.distance(roads) > 3.4, "no sidewalk on the roadway"
+
+
+MAIN = ("secondary", "tertiary")

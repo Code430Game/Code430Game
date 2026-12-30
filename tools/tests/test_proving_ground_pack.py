@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, MultiLineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
 from shapely.prepared import prep
 from shapely.strtree import STRtree
@@ -33,6 +33,13 @@ REGION = REPO / "regions" / "proving-ground.json"
 HEIGHT_STEPS = 2  # 16-bit height steps any terrain sample may be off by
 HEIGHT_OUTLIERS = 4  # samples per chunk that may be off by more
 CELL_COUNT_SLACK = 0.001  # share a terrain cell count over the whole map may differ by
+# A corner right at the square limit counts either way, depending on the machine's last bit.
+YARD_SLACK = {
+    ".summary.yards.back_square": 3,
+    ".summary.yards.back_angled": 3,
+    ".summary.yards.fence_km": 0.02,
+}
+FENCE_POINT_M = 0.15  # yards are stored to 0.1 m, so a tie can move a point that far
 YARD_AREA_M2 = 5.0  # how far a yard's pieces may differ in area
 
 
@@ -46,7 +53,7 @@ def _close_enough(rel: Path, fresh: bytes, committed: bytes) -> bool:
         return int((d > HEIGHT_STEPS).sum()) <= HEIGHT_OUTLIERS
     if rel.name == "yards.v0.json":
         ya, yb = json.loads(fresh), json.loads(committed)
-        if ya["fences"] != yb["fences"] or len(ya["yards"]) != len(yb["yards"]):
+        if not _same_fences(ya["fences"], yb["fences"]) or len(ya["yards"]) != len(yb["yards"]):
             return False
         for x, y in zip(ya["yards"], yb["yards"]):
             if x.keys() != y.keys():
@@ -54,10 +61,29 @@ def _close_enough(rel: Path, fresh: bytes, committed: bytes) -> bool:
             for k in x:
                 if x[k] == y[k]:
                     continue
-                if not isinstance(x[k], list) or abs(_area(x[k]) - _area(y[k])) > YARD_AREA_M2:
+                if k in ("path", "frontage"):
+                    if not _same_lines(x[k], y[k]):
+                        return False
+                elif not isinstance(x[k], list) or abs(_area(x[k]) - _area(y[k])) > YARD_AREA_M2:
                     return False
         return True
     return False
+
+
+def _same_lines(fresh: list, committed: list) -> bool:
+    """A yard's path (one line) or frontage (several), nowhere further apart than a stored step."""
+    if not fresh or not committed:
+        return fresh == committed
+    if not isinstance(fresh[0][0], list):
+        fresh, committed = [fresh], [committed]
+    return MultiLineString(fresh).hausdorff_distance(MultiLineString(committed)) <= FENCE_POINT_M
+
+
+def _same_fences(fresh: list, committed: list) -> bool:
+    """The same fences, nowhere further apart than one step of the stored decimals."""
+    return [f["id"] for f in fresh] == [f["id"] for f in committed] and all(
+        _same_lines(f["points"], g["points"]) for f, g in zip(fresh, committed, strict=True)
+    )
 
 
 def _report_differences(fresh: object, committed: object, at: str = "") -> list[str]:
@@ -72,6 +98,8 @@ def _report_differences(fresh: object, committed: object, at: str = "") -> list[
         at.startswith(".summary.terrain.cells_")
         and abs(fresh - committed) <= CELL_COUNT_SLACK * committed
     ):
+        return []
+    if at in YARD_SLACK and abs(fresh - committed) <= YARD_SLACK[at]:
         return []
     return [] if fresh == committed else [f"{at}: {fresh} != {committed}"[:200]]
 
@@ -94,6 +122,12 @@ def test_pack_has_a_vacant_storefront_on_park_road() -> None:
     """The proving ground import preserves a For Lease bay on the turf's street."""
     bays = _load("storefronts.v0.json")["bays"]
     assert any(bay["kind"] == "vacant" and bay.get("street") == "Park Road" for bay in bays)
+
+
+def test_the_inlet_street_shops_open_on_it() -> None:
+    """Their buildings reach through to the next street, but their address is the inlet."""
+    bays = _load("storefronts.v0.json")["bays"]
+    assert len({b["building"] for b in bays if b.get("street") == "Weaver Court"}) >= 6
 
 
 def test_pack_reserves_entrances_for_houses_and_storefronts() -> None:

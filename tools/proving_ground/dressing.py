@@ -37,10 +37,17 @@ CLEARANCE = {
     "path": 4.0,
     "steps": 3.0,
 }
+ALLEY_M = 3.5  # an alley squeezes between the backs of two rows
 # Where a lot's front edge sits, measured from its own street's centreline.
 FRONT_M = {"secondary": 12.0, "tertiary": 11.0, "residential": 10.0}
 MEWS_FRONT_M = 6.5  # a lane has no sidewalk: its buildings stand close
+INLETS = {name for name, *_ in L.plan()["inlets"]}
+STATION_Z = (-335.0, -195.0)  # Harbour Street beside the downtown station
 END_MARGIN_M = 12.0  # frontage left clear at each end of a street
+CITY_ZONES = ("west", "main")  # downtown: gaps in a row are filled with narrower buildings
+INFILL_M = (16.0, 12.0, 8.0)
+INFILL_LEVELS = 4
+INFILL_STEP_M = 1.0
 RETRY_M = 4.0  # how far the walk moves on when a lot does not fit
 ROW_OFFSET_M = 9.0  # tree rows this far off an avenue's centreline
 ROW_END_MARGIN_M = 15.0  # rows stop this far short of a street's end (signal heads, stop lines)
@@ -156,6 +163,10 @@ class _Exclusions:
         self.index = _Index()
         for w in d.ways:
             clearance = CLEARANCE.get(w.tags.get("highway", ""), 0.0)
+            if w.tags.get("footway") in ("sidewalk", "crossing"):
+                continue  # buildings stand right at a sidewalk
+            if w.tags.get("service") == "alley":
+                clearance = ALLEY_M
             if clearance > 0.0:
                 for a, b in zip(w.points, w.points[1:]):
                     self.index.add(a, b, clearance)
@@ -247,6 +258,8 @@ def frontage(street: str, cls: str, kerb: Point, n: Point) -> str:
         return "suburb avenue" if cls == "tertiary" else "houses"
     if street == L.LOOP_ROAD:
         return "offices"
+    if street == "Harbour Street" and STATION_Z[0] <= z <= STATION_Z[1]:
+        return "shops" if n[0] > 0.0 else "none"  # across from the station
     if street == "Harbour Street":
         return "sheds" if n[0] > 0.0 else "none"
     if street == "Terrace Avenue" and zone != "city":
@@ -255,10 +268,14 @@ def frontage(street: str, cls: str, kerb: Point, n: Point) -> str:
         return "lofts" if n[1] < 0.0 else "none"
     if street.endswith(L.MEWS_SUFFIX):
         return "mews"
+    if street in INLETS:
+        return "inlet shops"
     if zone == "main":
         return "shops" if cls == "tertiary" else "downtown"
     if zone == "west":
-        return "flats over shops"
+        if cls == "tertiary":
+            return "shops"
+        return "west flats"
     if street == "Tenth Street":
         return "shops"
     return "flats" if street == "Riverside Avenue" else "residential"
@@ -283,10 +300,12 @@ def _pick(style: str, rng: random.Random) -> tuple[int, float, float, float, dic
             return (1, 20.0, 18.0, 4.0, office)
         kind = "commercial" if roll < 0.6 else "apartments"
         return (1, 18.0, 16.0, 4.0, {**flats, "building": kind})
-    if style == "flats over shops":
-        if roll < 0.35:
+    if style == "west flats":
+        if roll < 0.2:
             return (1, 12.0, 16.0, 0.0, shop)
-        return (1, 20.0, 16.0, 4.0, flats)
+        return (1, 20.0, 16.0, 3.0, flats)
+    if style == "inlet shops":
+        return (1, 9.0, 13.5, 0.0, shop)
     if style == "flats":
         return (1, 22.0, 16.0, 6.0, flats)
     if style == "residential":
@@ -408,19 +427,25 @@ def build_dressing(d: District) -> None:
     numbers: Counter[str] = Counter()
     towers = 0
     detached = 0
-    for w in sorted(d.ways, key=lambda w: w.id):
+    # The inlets' shops first, or the streets round the block would take their room.
+    for w in sorted(d.ways, key=lambda w: (w.tags.get("name") not in INLETS, w.id)):
         cls = w.tags.get("highway", "")
-        mews = w.tags.get("name", "").endswith(L.MEWS_SUFFIX)
-        if (cls not in FRONT_M and not mews) or w.tags.get("bridge") or w.tags.get("tunnel"):
+        street = w.tags.get("name", "")
+        mews = street.endswith(L.MEWS_SUFFIX)
+        if (
+            (cls not in FRONT_M and not mews and street not in INLETS)
+            or w.tags.get("bridge")
+            or w.tags.get("tunnel")
+        ):
             continue
         if w.tags.get("junction") == "roundabout":
             continue
-        street = w.tags.get("name", "")
-        front = MEWS_FRONT_M if mews else FRONT_M[cls]
+        front = FRONT_M.get(cls, MEWS_FRONT_M)
         walk = _Walk(w.points)  # the street as it is before driveways add vertices
         for side in (1.0, -1.0):
             s = END_MARGIN_M
-            while s < walk.length - END_MARGIN_M:
+            last = walk.length - (END_MARGIN_M if street not in INLETS else 0.0)
+            while s < last:
                 kerb, u = walk.frame(s, 12.0)
                 n = (-u[1] * side, u[0] * side)
                 zone = zone_of(kerb)
@@ -440,12 +465,23 @@ def build_dressing(d: District) -> None:
                     tags = {"building": rng.choice(("office", "apartments"))}
                     tags["building:levels"] = str(rng.randint(10, 16))
                 width = units * unit_w
-                kerb, u = walk.frame(s + width / 2.0, width)
-                n = (-u[1] * side, u[0] * side)
-                lot = Lot(kerb, u, n, width, front, depth)
-                if s + width > walk.length - END_MARGIN_M or ex.rejects(lot.corners()):
-                    s += RETRY_M
+                infill = zone in CITY_ZONES and units == 1 and "building" in tags
+                for narrow in (width, *(INFILL_M if infill else ())):
+                    if narrow > width:
+                        continue
+                    kerb, u = walk.frame(s + narrow / 2.0, narrow)
+                    n = (-u[1] * side, u[0] * side)
+                    lot = Lot(kerb, u, n, narrow, front, depth)
+                    if s + narrow <= last and not ex.rejects(lot.corners()):
+                        break
+                else:
+                    s += INFILL_STEP_M if infill else RETRY_M
                     continue
+                if narrow < width and "building:levels" in tags:
+                    levels = min(int(tags["building:levels"]), INFILL_LEVELS)
+                    tags = {**tags, "building:levels": str(levels)}
+                width = narrow
+                unit_w = width / units
                 ex.claim(lot.corners())
                 s += width + gap
                 if "amenity" in tags and "building" not in tags:
