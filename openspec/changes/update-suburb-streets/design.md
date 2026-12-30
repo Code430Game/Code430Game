@@ -23,5 +23,7 @@ C was chosen by the human.
   radius) at each end. The first drive decides whether it needs to move.
 - Curved streets give curved rows of houses; `update-yard-lots` fans their side lines. Its counts in
   the validation report show how many houses fell back to an irregular yard.
+- The riverside path passes close to where three road bridges come down. Where there is no headroom
+  it gets a crosswalk.
 - The plan is checked on paper only. The first import may move junctions by a few metres.
 - One PR is large. Streets (1), dressing (2) and the gang (3) are separate PRs if it grows too big.

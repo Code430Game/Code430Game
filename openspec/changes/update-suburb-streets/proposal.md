@@ -17,11 +17,13 @@ The layout is `layout.png` (streets as data in `layout.json`).
   and 2010s areas. They differ in street pattern, lot width and house type, so a player knows where
   they are without the map.
 - **Main roads carry the traffic; residential streets bend and have two ends.** Loops of several
-  sizes: 3.8 km (River Road and Concession Road), 2.9 km (its east half), 1.4 km (the village), 0.9 km (over
+  sizes: 4.0 km (River Road and Concession Road), 3.2 km (its east half), 1.4 km (the village), 0.9 km (over
   the railway) and the one-way ring round Regent Park.
 - **A third road bridge in the middle.** Tenth Street, which already comes down past the highway's
   city ramps, goes on over the river to Cross Boulevard. Until now only Mill Bridge and East Bridge,
   1.4 km apart, crossed the river besides the highway.
+- **The suburbs reach the river.** River Road runs along the water behind a green strip about 30 m
+  wide with a continuous path; its old line stays as Old River Road.
 - **Old Cross is about 60 m across**, in line with the trumpet's exit road, so the ramp piece the
   human wants on its island has a straight run-up and a clear landing.
 - **Houses stand only on a block's two long sides**, their yards meeting on one line in the middle
