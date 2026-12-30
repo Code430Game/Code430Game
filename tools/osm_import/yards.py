@@ -55,7 +55,11 @@ SQUARE_COS = 0.21  # a corner within about 12 degrees of a right angle counts as
 MIN_YARD_M2 = 4.0
 MIN_FENCE_M = 1.0
 SIMPLIFY_M = 0.1
-GRID_M = 0.01  # overlays snap to this grid, so near-coincident Voronoi edges stay robust
+# Overlays snap to this grid, so near-coincident Voronoi edges stay robust. House corners are whole
+# centimetres, so a line halfway between two is on this grid, not midway between two of its steps,
+# where the last bit of a sum (it differs from machine to machine) would pick the side.
+GRID_M = 0.005
+MIN_PATH_M = 0.9  # a shorter front lawn gets no path; lawns are often exactly 1 m deep
 FENCE_SIMPLIFY_M = 1.0  # fences run straight between their bends, not along every Voronoi kink
 ROW_COS = 0.94  # side by side houses facing within about 20 degrees are one row
 ROW_SETBACK_M = 8.0  # and with front walls no further apart than this, front to back
@@ -738,7 +742,7 @@ def build_yards(
             pieces = [g for g in _lines(ray.intersection(front_u)) if g.distance(door) < 0.1]
             if pieces:
                 end = max(pieces[0].coords, key=lambda q: Point(q).distance(door))
-                if Point(end).distance(door) >= 1.0:
+                if Point(end).distance(door) >= MIN_PATH_M:
                     yard.path = [tuple(h["door"]), (float(end[0]), float(end[1]))]
             if street_tree is not None:
                 near = [streets[j] for j in street_tree.query(front_u.buffer(FRONTAGE_REACH_M))]

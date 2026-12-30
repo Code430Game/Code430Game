@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from osm_import.yards import END_BACK_M, _is_square, _obstacles, build_yards
+from osm_import.yards import END_BACK_M, SIMPLIFY_M, _is_square, _obstacles, build_yards
 from tests.test_osm_houses import LANE, STREET, _build, _house, ll
 
 SCHEMA = Path(__file__).parents[2] / "docs" / "pack-format" / "yards.schema.v0.json"
@@ -182,7 +182,8 @@ def _no_overlaps(by):
     lots = [_union(y.front + y.back + y.side) for y in by.values()]
     for i, a in enumerate(lots):
         for b in lots[i + 1 :]:
-            assert a.intersection(b).area < 1.0  # outlines are simplified one by one
+            # Outlines are simplified one by one, so two may cross by that much and no more.
+            assert a.buffer(-SIMPLIFY_M).intersection(b.buffer(-SIMPLIFY_M)).area < 0.05
 
 
 def test_two_rows_back_to_back_get_square_yards_and_one_rear_line():

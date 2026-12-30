@@ -2308,14 +2308,14 @@
    "skipped": []
   },
   "yards": {
-   "back_angled": 721,
-   "back_square": 1091,
-   "fence_km": 32.21,
-   "fences": 2341,
+   "back_angled": 719,
+   "back_square": 1093,
+   "fence_km": 32.19,
+   "fences": 2343,
    "lots_by_distance": 73,
    "with_back": 1802,
    "with_front": 1883,
-   "with_path": 1833,
+   "with_path": 1834,
    "yards": 1883
   }
  }

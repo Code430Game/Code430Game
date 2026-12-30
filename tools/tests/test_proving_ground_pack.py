@@ -33,6 +33,7 @@ REGION = REPO / "regions" / "proving-ground.json"
 HEIGHT_STEPS = 2  # 16-bit height steps any terrain sample may be off by
 HEIGHT_OUTLIERS = 4  # samples per chunk that may be off by more
 CELL_COUNT_SLACK = 0.001  # share a terrain cell count over the whole map may differ by
+FENCE_POINT_M = 0.15  # yards are stored to 0.1 m, so a tie can move a point that far
 YARD_AREA_M2 = 5.0  # how far a yard's pieces may differ in area
 
 
@@ -46,7 +47,7 @@ def _close_enough(rel: Path, fresh: bytes, committed: bytes) -> bool:
         return int((d > HEIGHT_STEPS).sum()) <= HEIGHT_OUTLIERS
     if rel.name == "yards.v0.json":
         ya, yb = json.loads(fresh), json.loads(committed)
-        if ya["fences"] != yb["fences"] or len(ya["yards"]) != len(yb["yards"]):
+        if not _same_fences(ya["fences"], yb["fences"]) or len(ya["yards"]) != len(yb["yards"]):
             return False
         for x, y in zip(ya["yards"], yb["yards"]):
             if x.keys() != y.keys():
@@ -58,6 +59,17 @@ def _close_enough(rel: Path, fresh: bytes, committed: bytes) -> bool:
                     return False
         return True
     return False
+
+
+def _same_fences(fresh: list, committed: list) -> bool:
+    """The same fences, their points no further apart than one step of the stored decimals."""
+    return [(f["id"], len(f["points"])) for f in fresh] == [
+        (f["id"], len(f["points"])) for f in committed
+    ] and all(
+        math.dist(p, q) <= FENCE_POINT_M
+        for f, g in zip(fresh, committed, strict=True)
+        for p, q in zip(f["points"], g["points"], strict=True)
+    )
 
 
 def _report_differences(fresh: object, committed: object, at: str = "") -> list[str]:
