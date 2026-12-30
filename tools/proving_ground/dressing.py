@@ -59,8 +59,6 @@ CITY_X = 60.0  # downtown ends and downtown residential begins here
 # 2026-12-29): four houses in five face the two long streets, back to back; a short end has about
 # two, shallow and wide with some 10 m behind them, or none and the corner yards run to the street.
 SUBURB_X = (-850.0, 1100.0)  # beyond these streets there is no block behind the houses
-BLOCK_END_SHARE = 0.6  # of the short ends that have houses
-BLOCK_END_KEY_M = 75.0  # ends along one street are told apart by this much of its length
 TURF_SIDE = (535.0, 380.0, 860.0, 600.0)  # the lock-ups and sheds round the turf
 
 
@@ -244,9 +242,8 @@ def frontage(street: str, cls: str, kerb: Point, n: Point) -> str:
         if px0 <= x <= px1 and pz0 <= z <= pz1:
             return "cafes"  # outside the ring; the park fills the inside
         if abs(n[0]) > abs(n[1]) and SUBURB_X[0] <= x + n[0] <= SUBURB_X[1]:
-            # A side street passes the short ends of its blocks.
-            end = random.Random(f"{street}/{n[0] > 0.0}/{z // BLOCK_END_KEY_M}")
-            return "block end" if end.random() < BLOCK_END_SHARE else "none"
+            # A side street passes the short ends of its blocks: only the corner lots' side yards.
+            return "none"
         return "suburb avenue" if cls == "tertiary" else "houses"
     if street == L.LOOP_ROAD:
         return "offices"
@@ -318,9 +315,6 @@ def _pick(style: str, rng: random.Random) -> tuple[int, float, float, float, dic
         cafe = {"building": "retail", "building:levels": "1"}
         cafe["amenity"] = "ice_cream" if roll < 0.3 else "cafe"
         return (1, 14.0, 12.0, 16.0, cafe)
-    if style == "block end":
-        house = {"building": "house", "building:levels": "2"}
-        return (1, rng.uniform(12.0, 14.0), rng.uniform(8.0, 9.0), 3.0, house)
     if style == "suburb avenue" and roll < 0.12:
         return (1, 12.0, 12.0, 5.0, {**shop, "building:levels": "2"})
     if roll < 0.15:
@@ -407,13 +401,6 @@ class _Walk:
         return self.at(s), ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
 
 
-def _passes_block_ends(w: Way) -> bool:
-    """Whether a street runs north to south through the suburbs, past its blocks' short ends: its
-    houses take what the long streets' rows leave."""
-    (x0, z0), (x1, z1) = w.points[0], w.points[-1]
-    return zone_of(w.points[0]) == "south" and abs(z1 - z0) > abs(x1 - x0)
-
-
 def build_dressing(d: District) -> None:
     """Buildings along every street, then trees; call after the streets and services."""
     ex = _Exclusions(d)
@@ -421,7 +408,7 @@ def build_dressing(d: District) -> None:
     numbers: Counter[str] = Counter()
     towers = 0
     detached = 0
-    for w in sorted(d.ways, key=lambda w: (_passes_block_ends(w), w.id)):
+    for w in sorted(d.ways, key=lambda w: w.id):
         cls = w.tags.get("highway", "")
         mews = w.tags.get("name", "").endswith(L.MEWS_SUFFIX)
         if (cls not in FRONT_M and not mews) or w.tags.get("bridge") or w.tags.get("tunnel"):
