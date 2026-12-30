@@ -254,6 +254,8 @@ DEFAULTS = {
 
 KINDS = ("mapped", "filler", "vacant")
 GRID_M = 50.0
+PROBE_SHARES = (0.25, 0.5, 0.75)  # where along a face its front is checked for a neighbour
+MIDDLE_PROBE = 1  # a neighbour here: the face has no street at all
 
 
 def storefronts_query(bbox: BBox) -> str:
@@ -501,7 +503,8 @@ def _street_segs(graph: RoadGraph) -> list[StreetSeg]:
 def _faces(buildings, grid: _SegGrid, r: dict, covered) -> dict[str, list[Face]]:
     """Every outer-ring edge of each building, with its nearest street in front of it: the
     direction to the street within `facing_deg` of the face's outward normal. A face whose
-    outside is another building (a party wall, or a gap too narrow for a door) has no street.
+    outside is another building (a party wall, or a gap too narrow for a door) has no street; one
+    a neighbour covers in part keeps its street, for a shop mapped there, but is no street face.
     Faces are oriented so the outside (the street) is on the right of a -> b in x-east,
     z-south coordinates."""
     out: dict[str, list[Face]] = {}
@@ -527,7 +530,14 @@ def _faces(buildings, grid: _SegGrid, r: dict, covered) -> dict[str, list[Face]]
             mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
             best, best_d = None, math.inf
             facing = math.cos(math.radians(r["facing_deg"]))
-            if not any(covered(mx + nx * m, mz + nz * m, bld.id) for m in r["wall_probes_m"]):
+            walled = [
+                any(
+                    covered(a[0] + dx * t + nx * m, a[1] + dz * t + nz * m, bld.id)
+                    for m in r["wall_probes_m"]
+                )
+                for t in PROBE_SHARES
+            ]
+            if not walled[MIDDLE_PROBE]:
                 for s in grid.near(mx, mz, reach):
                     d, (px, pz) = _closest_on_seg(mx, mz, s)
                     if d >= best_d or d > reach or d == 0.0:
@@ -536,7 +546,10 @@ def _faces(buildings, grid: _SegGrid, r: dict, covered) -> dict[str, list[Face]]
                         continue  # the street is behind or beside this face
                     best, best_d = s, d
             street_face = (
-                best is not None and best_d <= r["face_road_m"] and length >= r["min_face_m"]
+                best is not None
+                and best_d <= r["face_road_m"]
+                and length >= r["min_face_m"]
+                and not any(walled)
             )
             faces.append(
                 Face(

@@ -30,6 +30,7 @@ CLEARANCE = {
     "tertiary": 10.0,
     "tertiary_link": 9.0,
     "residential": 9.0,
+    "living_street": 6.0,
     "service": 5.0,
     "footway": 4.0,
     "cycleway": 4.0,
@@ -38,6 +39,7 @@ CLEARANCE = {
 }
 # Where a lot's front edge sits, measured from its own street's centreline.
 FRONT_M = {"secondary": 12.0, "tertiary": 11.0, "residential": 10.0}
+MEWS_FRONT_M = 6.5  # a lane has no sidewalk: its buildings stand close
 END_MARGIN_M = 12.0  # frontage left clear at each end of a street
 RETRY_M = 4.0  # how far the walk moves on when a lot does not fit
 ROW_OFFSET_M = 9.0  # tree rows this far off an avenue's centreline
@@ -53,6 +55,12 @@ YARD_SPECIES = ("Acer saccharum", "Tilia americana", "Quercus rubra", "Betula pa
 SEEDS = {"south": 7, "main": 11, "west": 17, "city": 13}
 WEST_X = -640.0  # west of the lap, north of the river: the blocks down to Harbour Street
 CITY_X = 60.0  # downtown ends and downtown residential begins here
+# How the suburbs' blocks are laid out, measured on Ottawa's (Glebe, Hintonburg and Centretown,
+# 2026-12-29): four houses in five face the two long streets, back to back; a short end has about
+# two, shallow and wide with some 10 m behind them, or none and the corner yards run to the street.
+SUBURB_X = (-850.0, 1100.0)  # beyond these streets there is no block behind the houses
+BLOCK_END_SHARE = 0.6  # of the short ends that have houses
+BLOCK_END_KEY_M = 75.0  # ends along one street are told apart by this much of its length
 TURF_SIDE = (535.0, 380.0, 860.0, 600.0)  # the lock-ups and sheds round the turf
 
 
@@ -235,6 +243,10 @@ def frontage(street: str, cls: str, kerb: Point, n: Point) -> str:
         px0, pz0, px1, pz1 = L.PARK
         if px0 <= x <= px1 and pz0 <= z <= pz1:
             return "cafes"  # outside the ring; the park fills the inside
+        if abs(n[0]) > abs(n[1]) and SUBURB_X[0] <= x + n[0] <= SUBURB_X[1]:
+            # A side street passes the short ends of its blocks.
+            end = random.Random(f"{street}/{n[0] > 0.0}/{z // BLOCK_END_KEY_M}")
+            return "block end" if end.random() < BLOCK_END_SHARE else "none"
         return "suburb avenue" if cls == "tertiary" else "houses"
     if street == L.LOOP_ROAD:
         return "offices"
@@ -244,6 +256,8 @@ def frontage(street: str, cls: str, kerb: Point, n: Point) -> str:
         return "flats" if n[1] > 0.0 else "none"
     if street == "River Lane":
         return "lofts" if n[1] < 0.0 else "none"
+    if street.endswith(L.MEWS_SUFFIX):
+        return "mews"
     if zone == "main":
         return "shops" if cls == "tertiary" else "downtown"
     if zone == "west":
@@ -282,6 +296,13 @@ def _pick(style: str, rng: random.Random) -> tuple[int, float, float, float, dic
         if roll < 0.1:
             return (1, 12.0, 14.0, 4.0, shop)
         return (1, 20.0, 16.0, 6.0, flats) if roll < 0.7 else terrace
+    if style == "mews":
+        if roll < 0.2:
+            workshop = {"building": "warehouse", "building:levels": "1"}
+            return (1, 14.0, 12.0, 2.0, workshop)
+        if roll < 0.6:
+            return (3, 6.0, 11.0, 2.0, {"building": "terrace", "building:levels": "3"})
+        return (1, 15.0, 13.0, 2.0, {**flats, "building:levels": low})
     if style == "lofts":
         cafe = {"building": "retail", "amenity": "restaurant", "building:levels": "2"}
         return (1, 16.0, 14.0, 5.0, cafe if roll < 0.35 else flats)
@@ -297,6 +318,9 @@ def _pick(style: str, rng: random.Random) -> tuple[int, float, float, float, dic
         cafe = {"building": "retail", "building:levels": "1"}
         cafe["amenity"] = "ice_cream" if roll < 0.3 else "cafe"
         return (1, 14.0, 12.0, 16.0, cafe)
+    if style == "block end":
+        house = {"building": "house", "building:levels": "2"}
+        return (1, rng.uniform(12.0, 14.0), rng.uniform(8.0, 9.0), 3.0, house)
     if style == "suburb avenue" and roll < 0.12:
         return (1, 12.0, 12.0, 5.0, {**shop, "building:levels": "2"})
     if roll < 0.15:
@@ -383,6 +407,13 @@ class _Walk:
         return self.at(s), ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
 
 
+def _passes_block_ends(w: Way) -> bool:
+    """Whether a street runs north to south through the suburbs, past its blocks' short ends: its
+    houses take what the long streets' rows leave."""
+    (x0, z0), (x1, z1) = w.points[0], w.points[-1]
+    return zone_of(w.points[0]) == "south" and abs(z1 - z0) > abs(x1 - x0)
+
+
 def build_dressing(d: District) -> None:
     """Buildings along every street, then trees; call after the streets and services."""
     ex = _Exclusions(d)
@@ -390,13 +421,15 @@ def build_dressing(d: District) -> None:
     numbers: Counter[str] = Counter()
     towers = 0
     detached = 0
-    for w in sorted(d.ways, key=lambda w: w.id):
+    for w in sorted(d.ways, key=lambda w: (_passes_block_ends(w), w.id)):
         cls = w.tags.get("highway", "")
-        if cls not in FRONT_M or w.tags.get("bridge") or w.tags.get("tunnel"):
+        mews = w.tags.get("name", "").endswith(L.MEWS_SUFFIX)
+        if (cls not in FRONT_M and not mews) or w.tags.get("bridge") or w.tags.get("tunnel"):
             continue
         if w.tags.get("junction") == "roundabout":
             continue
         street = w.tags.get("name", "")
+        front = MEWS_FRONT_M if mews else FRONT_M[cls]
         walk = _Walk(w.points)  # the street as it is before driveways add vertices
         for side in (1.0, -1.0):
             s = END_MARGIN_M
@@ -422,7 +455,7 @@ def build_dressing(d: District) -> None:
                 width = units * unit_w
                 kerb, u = walk.frame(s + width / 2.0, width)
                 n = (-u[1] * side, u[0] * side)
-                lot = Lot(kerb, u, n, width, FRONT_M[cls], depth)
+                lot = Lot(kerb, u, n, width, front, depth)
                 if s + width > walk.length - END_MARGIN_M or ex.rejects(lot.corners()):
                     s += RETRY_M
                     continue

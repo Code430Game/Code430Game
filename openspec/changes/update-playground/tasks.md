@@ -16,8 +16,11 @@
   - 2026-12-29: highway, roundabout, ring road and tunnel driven. Ground hung into the tunnel in two places (fixed). Blocks still have empty middles: section 1b
 
 ## 1b. Fill the blocks (own PR)
-- [ ] 1b.1 Buildings, yards and car parks in the empty middles of blocks; the existing buildings keep their places and ids
-- [ ] 1b.2 Share of each block left empty before and after, and the Deck loop benchmark
+- [x] 1b.1 A lane with buildings either side through each hollow block of downtown residential; suburb blocks laid out as Ottawa's are (two rows back to back, a few shallow, wide lots at the ends); seven small parks in the suburbs
+- [ ] 1b.1a Car parks and the market under and beside the raised highway
+- [x] 1b.2 Share of land left empty before and after, and the Deck loop benchmark
+  - 2026-12-29, open ground more than 20 m wide: downtown residential 41 % -> 20 %, suburbs 46 % -> 57 % (parks and back yards)
+  - Deck, `deck` preset, first 240 s of the loop, medians of 2 runs, before -> after: frame 14.74 -> 14.98 ms, p99 25.83 -> 26.92 ms (runs 28.81 and 25.03), first play 4.4 -> 4.3 s
 
 ## 2. Tests (second PR)
 - [ ] 2.1 List the suites that load a real map as moving, staying or splitting, with the reason
