@@ -6,9 +6,13 @@ A house's lot SHALL have side lines square to its front wall and a rear line alo
 - **WHEN** a row of detached houses backs onto another row
 - **THEN** every back yard has four corners of about 90 degrees and shares one straight rear fence line
 
+#### Scenario: Leftover land
+- **WHEN** a corner or a strip between two rows is covered by no lot
+- **THEN** it joins the yard of the house nearest it, even where that corner is not square
+
 #### Scenario: The corner of a block
 - **WHEN** houses facing two crossing streets meet at a block's corner
-- **THEN** the lots of one street end in a straight line against the lots of the other, and none is a wedge
+- **THEN** the lots of one street end against the lots of the other, and every house keeps a yard
 
 #### Scenario: A triangular block
 - **WHEN** a block is too narrow or angled for square lots

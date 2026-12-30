@@ -6,7 +6,8 @@ neighbours in the row, square to the row, and its rear line halfway to the house
 rows meet at a block's corner the shorter one (the block's end) keeps shallow lots and the longer
 row's lots stop against them, so no lot is a wedge. A house no row rule fits (a triangular block, no
 street, or its neighbours' lots leave it too little) gets the land closer to it than to any other house instead (a Voronoi diagram of points
-sampled along the outlines). A lot reaches at most LOT_REACH_M from its house. It is
+sampled along the outlines). Land no
+lot covers then goes to the house nearest it. A lot reaches at most LOT_REACH_M from its house. It is
 minus everything that is not yard: roads with their sidewalks,
 footpaths, driveways, other buildings, parking lots and water. The lot is split by the house's
 front wall (from houses.py): the front lawn lies on the street side of that wall's line, the
@@ -436,6 +437,21 @@ def _share_out(houses: list, polys: list, nearest: list, usable) -> tuple[list, 
     return lots, by_distance
 
 
+def _with_leftovers(lots: list, nearest: list) -> list:
+    """The lots with the land no lot covers (corners, strips between two rear lines) given to the
+    house nearest it, so a block is all yards."""
+    tree = STRtree([lot if lot is not None else Polygon() for lot in lots])
+    out = []
+    for lot, near in zip(lots, nearest, strict=True):
+        if lot is None or near.is_empty:
+            out.append(lot)
+            continue
+        taken = shapely.union_all([lots[j] for j in tree.query(near)], grid_size=GRID_M)
+        rest = _polygonal(shapely.difference(near, taken, grid_size=GRID_M))
+        out.append(_polygonal(shapely.union(lot, rest, grid_size=GRID_M)))
+    return out
+
+
 def _is_square(poly: Polygon) -> bool:
     """Whether every corner is within about 12 degrees of a right angle."""
     ring = list(poly.simplify(FENCE_SIMPLIFY_M / 2.0).exterior.coords)[:-1]
@@ -558,6 +574,7 @@ def build_yards(
     ]
     lots, by_distance = _share_out(houses, polys, nearest, usable)
     result.by_distance = len(by_distance)
+    lots = _with_leftovers(lots, nearest)
     for i, b in enumerate(houses):
         h = b.house
         lot = usable(i, lots[i])

@@ -8,6 +8,8 @@
   - Ottawa Centretown, 2026-12-29: 6868 yards (6867 before, none lost); back yards 6206 (6482 before), 74 % of the pieces square; 728 houses keep the land nearest them
   - Rive-Nord riverfront: 270 yards, none lost; the 65 houses with a street all follow the new rule. The other 205 have no street within reach (most stand 700 m or more from the map's roads) and keep the land nearest them
 
+- [x] 1.5 The human's review of the maps (2026-12-29): the playground's suburb houses stand only on a block's two long sides, their yards meeting on one centre line; land no lot covers joins the nearest yard. Straight property lines matter, exactly square corners do not, so the 85 % target no longer applies
+
 ## 2. Check
-- [x] 2.1 `scripts/ci-local.sh`
+- [ ] 2.1 `scripts/ci-local.sh`
 - [ ] 2.2 **Stop: the human looks at the suburbs on the Deck**
