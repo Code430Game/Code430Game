@@ -10,6 +10,9 @@
 
 - [x] 1.5 The human's review of the maps (2026-12-29): the playground's suburb houses stand only on a block's two long sides, their yards meeting on one centre line; land no lot covers joins the nearest yard. Straight property lines matter, exactly square corners do not, so the 85 % target no longer applies
 
+- [x] 1.6 One rear line per row, halfway between the two streets (the human: lots "all meet along a line behind the houses which will be shared")
+- [x] 1.7 Attached houses get one lot as a whole, divided at the party walls afterwards (the human's rule); every house of a row must keep its share. Ottawa: 6868 yards, none lost; attached houses' back yards 7.1 corners on average (8.1 before the change)
+
 ## 2. Check
-- [ ] 2.1 `scripts/ci-local.sh`
+- [x] 2.1 `scripts/ci-local.sh`
 - [ ] 2.2 **Stop: the human looks at the suburbs on the Deck**

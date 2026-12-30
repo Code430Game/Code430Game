@@ -301,3 +301,41 @@ def test_uneven_houses_share_one_rear_line():
     assert abs(rear[1] - rear[2]) < 0.5, rear
     assert all(abs(z - 37.0) < 1.5 for z in rear), rear
     _no_overlaps(by)
+
+
+def test_a_terrace_is_divided_after_it_got_its_lot_as_a_whole():
+    # A terrace whose houses step back and vary in depth, between two detached houses.
+    steps = [(8, 19), (9, 18), (8, 21), (9.5, 19)]
+    row = [
+        _house(140 + k, -12 + 6 * k, z0, -6 + 6 * k, z1, building="terrace")
+        for k, (z0, z1) in enumerate(steps)
+    ]
+    beside = [
+        _house(150, -30, 9, -19, 20, building="detached"),
+        _house(151, 19, 9, 30, 20, building="detached"),
+    ]
+    south = [
+        _house(160 + k, x, 53, x + 12, 64, building="detached") for k, x in enumerate((-30, -8, 14))
+    ]
+    _, _, yards, by = _yards(row + beside + south, BLOCK)
+    for k in range(4):
+        y = by[f"w{140 + k}.0"]
+        x0, _, x1, z1 = _union(y.back).bounds
+        assert abs((x1 - x0) - 6.0) < 1.0 or k in (0, 3), y.house  # as wide as the house
+        assert abs(z1 - 37.0) < 1.5, y.house  # and as deep as the whole row's lot
+    pairs = {f.houses for f in yards.fences}
+    assert all((f"w{140 + k}.0", f"w{141 + k}.0") in pairs for k in range(3))
+    _no_overlaps(by)
+
+
+def test_no_house_of_a_terrace_loses_its_yard_to_a_house_behind_it():
+    # A house standing sideways behind the terrace: its lot covers the land behind three of the
+    # six, while the row as a whole still has plenty.
+    terrace = [
+        _house(170 + k, -18 + 6 * k, 8, -12 + 6 * k, 18, building="terrace") for k in range(6)
+    ]
+    _, _, _, by = _yards([*terrace, _turned(180, 14, 32, 75)], BLOCK)
+    for k in range(6):
+        y = by[f"w{170 + k}.0"]
+        assert sum(p.area for p in y.front + y.back + y.side) > 30, y.house
+    _no_overlaps(by)

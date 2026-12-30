@@ -5,7 +5,8 @@ that face the same way side by side make a row. A house's side lines stand halfw
 neighbours in the row, square to the row, and its rear line in the middle of the block, halfway
 between the two streets, so a row shares one rear line however unevenly its houses stand. Where two
 rows meet at a block's corner the shorter one (the block's end) keeps shallow lots and the longer
-row's lots stop against them, so no lot is a wedge. A house no row rule fits (a triangular block, no
+row's lots stop against them, so no lot is a wedge. A row of attached
+houses gets one lot as a whole, which is then divided at the party walls. A house no row rule fits (a triangular block, no
 street, or its neighbours' lots leave it too little) gets the land closer to it than to any other house instead (a Voronoi diagram of points
 sampled along the outlines). Land no
 lot covers then goes to the house nearest it. A lot reaches at most LOT_REACH_M from its house. It is
@@ -22,7 +23,8 @@ frontage is the part of the front lawn's edge along the street, where a hedge ca
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from itertools import pairwise
 
 import shapely
 from shapely import STRtree, make_valid
@@ -66,6 +68,8 @@ STREET_OVER_M = 1.0  # a lot runs this far over its street's edge, for a bend; t
 FAIR_SHARE = 0.4
 FIRST_ROUNDS = 4  # how often short houses may choose their lots before the others
 REAR_STEP_M = 8.0  # neighbours whose rear lines differ more than this keep the step
+PARTY_GAP_M = 0.6  # houses this close side by side are one building (as in houses.py)
+MIN_PARTY_M = 2.0  # and at least this much wall is shared
 MIN_BACK_M = 3.0  # a rear line nearer than this to the house: no square lot fits
 FRONTAGE_REACH_M = 0.5  # front-lawn edge this close to a street or sidewalk is frontage
 
@@ -240,6 +244,79 @@ def _box(ring, hint: dict) -> _Box:
     return box
 
 
+def _groups(boxes: list[_Box | None], polys: list[Polygon]) -> list[list[int]]:
+    """Houses that share a wall side by side and face the same way (a terrace, a semi), in order
+    along the row; every other house alone. A group gets one lot, divided afterwards."""
+    root = list(range(len(boxes)))
+
+    def find(i: int) -> int:
+        while root[i] != i:
+            i = root[i]
+        return i
+
+    tree = STRtree(polys)
+    for i, b in enumerate(boxes):
+        if b is None or polys[i].is_empty:
+            continue
+        beside = polys[i].buffer(PARTY_GAP_M)
+        for j in tree.query(beside):
+            o = boxes[j]
+            if j <= i or o is None or b.n[0] * o.n[0] + b.n[1] * o.n[1] < ROW_COS:
+                continue
+            if beside.intersection(polys[j]).area < PARTY_GAP_M * MIN_PARTY_M / 2.0:
+                continue
+            ends = [b.local(*o.world(v, 0.0))[0] for v in (o.lo, o.hi)]
+            overlap = min(b.hi, max(ends)) - max(b.lo, min(ends))
+            # Not one behind the other.
+            if overlap < 0.5 * min(b.hi - b.lo, o.hi - o.lo):
+                root[find(int(j))] = find(i)
+    members: dict[int, list[int]] = {}
+    for i in range(len(boxes)):
+        members.setdefault(find(i), []).append(i)
+    out = []
+    for row in members.values():
+        lead = boxes[row[0]]
+        if len(row) > 1:
+            row.sort(
+                key=lambda i: lead.local(*boxes[i].world((boxes[i].lo + boxes[i].hi) / 2.0, 0.0))[0]
+            )
+        out.append(row)
+    return out
+
+
+def _group_box(row: list[int], boxes: list, houses: list) -> _Box | None:
+    """One box round a whole row, in the frame of its widest house."""
+    if len(row) == 1:
+        return boxes[row[0]]
+    wide = max(row, key=lambda i: (boxes[i].hi - boxes[i].lo, -i))
+    box = replace(boxes[wide])
+    pts = [box.local(v[0], v[1]) for i in row for v in houses[i].rings[0]]
+    box.lo, box.hi = min(p[0] for p in pts), max(p[0] for p in pts)
+    box.depth = max(-min(p[1] for p in pts), 0.0)
+    return box
+
+
+def _divide(lot, row: list[int], box: _Box, houses: list) -> list:
+    """A row's lot cut at its party walls, square to the row: one piece per house."""
+    spans = []
+    for i in row:
+        along = [box.local(v[0], v[1])[0] for v in houses[i].rings[0]]
+        spans.append((min(along), max(along)))
+    big = 10.0 * LOT_REACH_M
+    cuts = [(a[1] + b[0]) / 2.0 for a, b in pairwise(spans)]
+    edges = [box.lo - big, *cuts, box.hi + big]
+    out = []
+    for lo, hi in pairwise(edges):
+        if hi <= lo:
+            out.append(Polygon())
+            continue
+        strip = Polygon(
+            [box.world(lo, big), box.world(lo, -big), box.world(hi, -big), box.world(hi, big)]
+        )
+        out.append(_polygonal(shapely.intersection(lot, strip, grid_size=GRID_M)))
+    return out
+
+
 def _side_lines(boxes: list[_Box | None], tree: STRtree) -> list[list[tuple | None]]:
     """Per house its two side lines [towards -t, towards +t]: (neighbour, point, direction), shared
     exactly with that neighbour, or None where the row ends. Only houses that are each other's
@@ -349,13 +426,9 @@ def _rear_lines(boxes: list, polys: list, tree: STRtree, sides: list) -> list[li
     return out
 
 
-def _square_lots(houses: list, polys: list[Polygon], first: set[int]) -> list[Polygon | None]:
+def _square_lots(boxes: list, polys: list[Polygon], first: set[int]) -> list[Polygon | None]:
     """A square-cornered lot per house, not yet cut by roads and other obstacles, or None. The
     houses in `first` choose before the others, but only shallow lots."""
-    boxes = [
-        None if p.is_empty or b.house.get("street") is None else _box(b.rings[0], b.house)
-        for b, p in zip(houses, polys, strict=True)
-    ]
     tree = STRtree(polys)
     sides = _side_lines(boxes, tree)
     rows = _rows(sides)
@@ -420,34 +493,24 @@ def _square_lots(houses: list, polys: list[Polygon], first: set[int]) -> list[Po
     return out
 
 
-def _share_out(houses: list, polys: list, nearest: list, usable) -> tuple[list, set[int]]:
+def _share_out(boxes: list, polys: list, nearest: list, too_small) -> tuple[list, set[int]]:
     """(the lot of every house, the houses given the land nearest them). A house is short when its
-    square lot leaves it a yard under FAIR_SHARE of the land close round it and nearest it (its
-    neighbours' lots cover it: block corners, terraces at odd angles). Short houses first get to
+    square lot is `too_small` (its neighbours' lots cover it: block corners, terraces at odd
+    angles). Short houses first get to
     choose before the others; one still short gets the land nearest it, and the square lots
     around it give way."""
-    fair = [
-        usable(i, lot.intersection(house.buffer(SIDE_REACH_M))).area
-        for i, (lot, house) in enumerate(zip(nearest, polys, strict=True))
-    ]
 
     def short(among, lots) -> set[int]:
-        return {
-            i
-            for i in among
-            if lots[i] is not None
-            and fair[i] >= MIN_YARD_M2
-            and usable(i, lots[i]).area < FAIR_SHARE * fair[i]
-        }
+        return {i for i in among if lots[i] is not None and too_small(i, lots[i])}
 
     everyone = range(len(polys))
     first: set[int] = set()
-    lots = _square_lots(houses, polys, first)
+    lots = _square_lots(boxes, polys, first)
     lacking = short(everyone, lots)
     for _ in range(FIRST_ROUNDS):
         if not lacking - first:
             break
-        again = _square_lots(houses, polys, first | lacking)
+        again = _square_lots(boxes, polys, first | lacking)
         still = short(everyone, again)
         if len(still) >= len(lacking):
             break
@@ -583,34 +646,70 @@ def build_yards(
         by_house[owner[k]].append(cell)
     backs: list[Polygon | None] = [None] * len(houses)
 
-    def usable(i: int, lot):
-        """The part of `lot` that can be house i's yard: no obstacles, touching the house."""
-        if lot is None or lot.is_empty or polys[i].is_empty:
+    def usable(lot, house):
+        """The part of `lot` that can be `house`'s yard: no obstacles, touching the house."""
+        if lot is None or lot.is_empty or house.is_empty:
             return Polygon()
-        cut = [obstacles[j] for j in obstacle_tree.query(lot)] + [polys[i]]
+        cut = [obstacles[j] for j in obstacle_tree.query(lot)] + [house]
         # A cut can leave a line or a point where two outlines touch, and the next overlay
         # refuses a collection of mixed dimension: polygons only then.
         lot = _polygonal(
             shapely.difference(lot, shapely.union_all(cut, grid_size=GRID_M), grid_size=GRID_M)
         )
         # Keep only the pieces touching the house (not land across a lane or behind a shed).
-        reach = polys[i].buffer(0.3)
+        reach = house.buffer(0.3)
         return unary_union([p for p in _polygons(lot) if p.intersects(reach)])
 
-    nearest = [
+    boxes = [
+        None if p.is_empty or b.house.get("street") is None else _box(b.rings[0], b.house)
+        for b, p in zip(houses, polys, strict=True)
+    ]
+    # A row of attached houses gets its lot as one building, then the lot is divided.
+    groups = _groups(boxes, polys)
+    whole = [
+        polys[row[0]] if len(row) == 1 else _polygonal(unary_union([polys[i] for i in row]))
+        for row in groups
+    ]
+    group_boxes = [_group_box(row, boxes, houses) for row in groups]
+    own = [
         _polygonal(
             shapely.intersection(
-                _polygonal(_cells_union(by_house[i])), house.buffer(LOT_REACH_M), grid_size=GRID_M
+                _polygonal(_cells_union(cells)), house.buffer(LOT_REACH_M), grid_size=GRID_M
             )
         )
-        for i, house in enumerate(polys)
+        for cells, house in zip(by_house, polys, strict=True)
     ]
-    lots, by_distance = _share_out(houses, polys, nearest, usable)
-    result.by_distance = len(by_distance)
-    lots = _with_leftovers(lots, nearest)
+    nearest = [
+        own[row[0]] if len(row) == 1 else _polygonal(unary_union([own[i] for i in row]))
+        for row in groups
+    ]
+    fair = [
+        usable(land.intersection(house.buffer(SIDE_REACH_M)), house).area
+        for land, house in zip(own, polys, strict=True)
+    ]
+
+    def divided(g: int, lot) -> list:
+        row = groups[g]
+        return [lot] if len(row) == 1 else _divide(lot, row, group_boxes[g], houses)
+
+    def too_small(g: int, lot) -> bool:
+        """Whether any house of the group gets a yard under its FAIR_SHARE."""
+        return any(
+            fair[i] >= MIN_YARD_M2 and usable(piece, polys[i]).area < FAIR_SHARE * fair[i]
+            for i, piece in zip(groups[g], divided(g, lot), strict=True)
+        )
+
+    shared, by_distance = _share_out(group_boxes, whole, nearest, too_small)
+    result.by_distance = sum(len(groups[g]) for g in by_distance)
+    lots: list = [None] * len(houses)
+    for g, lot in enumerate(_with_leftovers(shared, nearest)):
+        # Where no square lot fitted the row, each house keeps its own nearest land too.
+        pieces = [own[i] for i in groups[g]] if g in by_distance else divided(g, lot)
+        for i, piece in zip(groups[g], pieces, strict=True):
+            lots[i] = piece
     for i, b in enumerate(houses):
         h = b.house
-        lot = usable(i, lots[i])
+        lot = usable(lots[i], polys[i])
         if lot.is_empty:
             continue
         ring = b.rings[0]
