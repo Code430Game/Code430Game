@@ -12,6 +12,7 @@
 
 - [x] 1.6 One rear line per row, halfway between the two streets (the human: lots "all meet along a line behind the houses which will be shared")
 - [x] 1.7 Attached houses get one lot as a whole, divided at the party walls afterwards (the human's rule); every house of a row must keep its share. Ottawa: 6868 yards, none lost; attached houses' back yards 7.1 corners on average (8.1 before the change)
+- [x] 1.8 Review fixes: a row's rear line carries on past a gap in the row behind, no yard under a neighbour's house or past 30 m, land across a lane goes to the house there; results no longer depend on the machine's last bit
 
 ## 2. Check
 - [x] 2.1 `scripts/ci-local.sh`
