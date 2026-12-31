@@ -387,6 +387,7 @@ def build_one(graph: RoadGraph, node_id: str, eids: list[str]) -> JunctionSurfac
         )
     arms.sort(key=lambda arm: arm["bearing"])
     merged_into: dict[str, str] = {}
+    dropped_arms: dict[str, dict] = {}
     slot = 0
     while len(arms) > 1 and slot < len(arms):
         a = arms[slot]
@@ -397,6 +398,7 @@ def build_one(graph: RoadGraph, node_id: str, eids: list[str]) -> JunctionSurfac
             drop = b if keep is a else a
             _widen_to_cover(keep, drop)
             merged_into[drop["edge"]] = keep["edge"]
+            dropped_arms[drop["edge"]] = drop
             arms = [arm for arm in arms if arm is not drop]
             continue
         slot += 1
@@ -475,7 +477,9 @@ def build_one(graph: RoadGraph, node_id: str, eids: list[str]) -> JunctionSurfac
     for dropped, kept in merged_into.items():
         while kept in merged_into:
             kept = merged_into[kept]
-        trims[dropped] = trims[kept]
+        for arm in arms:
+            if arm["edge"] == kept:
+                trims[dropped] = _shared_trim(dropped_arms[dropped], arm, trims[kept])
     polygon, heights = _walk(graph, node_id, arms, trims, corners, kinds, behind)
     if not _usable(polygon) and ALONG in kinds:
         plain = [STRAIGHT if k == ALONG else k for k in kinds]
@@ -509,6 +513,33 @@ def _cap(arm: dict, trims: dict, side: float) -> Vec:
     return _add(
         _add(arm["origin"], _mul(d, trims[arm["edge"]])), _mul(_normal(d), arm["hw"] * side)
     )
+
+
+def _notch(a: dict, b: dict, trims: dict) -> Vec | None:
+    """Where the ends of two trimmed ribbons cross, or None when they do not."""
+    p, p2 = _cap(a, trims, -1.0), _cap(a, trims, 1.0)
+    q, q2 = _cap(b, trims, -1.0), _cap(b, trims, 1.0)
+    r, s, w = _sub(p2, p), _sub(q2, q), _sub(q, p)
+    cross = r[0] * s[1] - r[1] * s[0]
+    if abs(cross) < 1e-9:
+        return None
+    t = (w[0] * s[1] - w[1] * s[0]) / cross
+    u = (w[0] * r[1] - w[1] * r[0]) / cross
+    if not (0.0 <= t <= 1.0 and 0.0 <= u <= 1.0):
+        return None
+    return _add(p, _mul(r, t))
+
+
+def _shared_trim(dropped: dict, kept: dict, kept_trim: float) -> float:
+    """The trim that brings the whole end of `dropped`, an arm sharing `kept`'s slot, back to the
+    end of the slot."""
+    d, dk = dropped["dir"], kept["dir"]
+    end = _add(kept["origin"], _mul(dk, kept_trim))
+    trim = MAX_TRIM_M
+    for side in (-1.0, 1.0):
+        corner = _add(dropped["origin"], _mul(_normal(d), dropped["hw"] * side))
+        trim = min(trim, _dot(_sub(end, corner), dk) / _dot(d, dk))
+    return max(trim, 0.0)
 
 
 def _walk(
@@ -560,7 +591,13 @@ def _walk(
         db = b["dir"]
         nb = _normal(db)
         next_cap_minus = _sub(_add(b["origin"], _mul(db, t_next)), _mul(nb, b["hw"]))
-        if kinds[i] in (STRAIGHT, PAIR):
+        if kinds[i] == PAIR:
+            notch = _notch(a, b, trims)
+            if notch is not None:
+                polygon.append(notch)
+                heights.append((h + h_next) * 0.5)
+            continue
+        if kinds[i] == STRAIGHT:
             continue
         if kinds[i] == ALONG:
             end_a = _add(o, _mul(n, a["hw"]))

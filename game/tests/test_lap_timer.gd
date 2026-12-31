@@ -60,10 +60,37 @@ func test_off_the_loop_hides_and_resets() -> void:
 	_drive(LINE_X, -200.0, -160.0, 2.0)
 	assert_bool(_timer.visible).is_true()
 	# Into the main city grid, well away from any loop road.
-	_timer.update(Vector3(-320.0, 62.0, -270.0), _pack.graph, 0.1)
+	_timer.update(Vector3(-320.0, 62.0, -270.0), _pack.graph, LapTimer.OFF_LOOP_GRACE_S + 0.1)
 	assert_bool(_timer.visible).is_false()
 	assert_float(_timer.current_s).is_equal(-1.0)
 	assert_str(_timer.readout()).starts_with("LAP  --:--.-")
+
+
+func test_a_lap_counts_the_other_way_round_too() -> void:
+	# The northbound half of the highway: the loop driven the other way, as traffic there runs.
+	_drive(-LINE_X, -150.0, -200.0, 2.0)
+	assert_float(_timer.current_s).is_between(0.0, 2.0)
+	_timer.update(Vector3(-LINE_X, LINE_Y, -210.0), _pack.graph, 90.0)
+	_drive(-LINE_X, -150.0, -200.0, 2.0)
+	assert_float(_timer.best_s).is_between(90.0, 95.0)
+
+
+func test_against_traffic_and_turning_back_do_not_finish_a_lap() -> void:
+	_drive(LINE_X, -150.0, -200.0, 2.0)  # north on the southbound half
+	assert_float(_timer.current_s).is_equal(-1.0)
+	_drive(LINE_X, -200.0, -160.0, 2.0)
+	_timer.update(Vector3(LINE_X, LINE_Y, -150.0), _pack.graph, 30.0)
+	_drive(-LINE_X, -150.0, -200.0, 2.0)  # turned round: a new lap, not the end of this one
+	assert_float(_timer.best_s).is_equal(INF)
+	assert_float(_timer.current_s).is_between(0.0, 2.0)
+
+
+func test_a_few_seconds_off_the_loop_keep_the_lap() -> void:
+	_drive(LINE_X, -200.0, -160.0, 2.0)
+	_timer.update(Vector3(-320.0, 62.0, -120.0), _pack.graph, LapTimer.OFF_LOOP_GRACE_S - 1.0)
+	assert_bool(_timer.visible).is_true()
+	_timer.update(Vector3(LINE_X, LINE_Y, -150.0), _pack.graph, 0.1)
+	assert_float(_timer.current_s).is_greater(LapTimer.OFF_LOOP_GRACE_S - 1.0)
 
 
 func test_the_street_under_the_viaduct_does_not_end_the_lap() -> void:
