@@ -55,6 +55,7 @@ from osm_import.region import (
     check_siblings,
     projector_for,
 )
+from osm_import.ribbons import clear_road_surfaces
 from osm_import.services import build_services, services_query
 from osm_import.storefronts import build_storefronts, storefronts_query
 from osm_import.validation import render_markdown
@@ -345,6 +346,8 @@ def _import(args: argparse.Namespace) -> int:
         tstats["cells_cut_under_paths"] += cut_under_deep_paths(
             chunks, result.graph, ChunkSampler(chunks).sample
         )
+        # The road beds follow centrelines; the drawn surface is wider and bends, so check it too.
+        tstats["cells_lowered_under_road_surfaces"] = clear_road_surfaces(chunks, result.graph)
         # Retaining walls where the finished terrain rises steeply beside a road (add-retaining-
         # walls): the ground in front of each is held at the road's or sidewalk's level and
         # the ground behind raised to its top, so the step up to the bank is the wall's face.
