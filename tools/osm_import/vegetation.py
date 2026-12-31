@@ -235,6 +235,7 @@ class _Exclusion:
         buildings: BuildingsResult | None,
         water: WaterResult | None,
         rules: dict,
+        lots: list | None = None,
     ) -> None:
         hard, soft = [], []
         for e in graph.edges.values():
@@ -267,6 +268,10 @@ class _Exclusion:
                     p = p if p.is_valid else p.buffer(0)
                     hard.append(p)
                     soft.append(p)
+        # Nothing grows wild through a parking lot's asphalt; a mapped tree there is on an island.
+        for lot in lots or []:
+            if lot.kind == "surface":
+                soft.append(Polygon(lot.rings[0], lot.rings[1:]).buffer(rules["walk_margin_m"], 2))
         self.hard, self.soft = hard, soft
         self.hard_tree, self.soft_tree = STRtree(hard), STRtree(soft)
 
@@ -354,12 +359,13 @@ def build_vegetation(
     water: WaterResult | None,
     ground,  # sample(x, z)
     rules: dict | None = None,
+    lots: list | None = None,
 ) -> VegetationResult:
     cfg = dict(DEFAULTS)
     cfg.update(rules or {})
     res = VegetationResult()
     clip = box(*proj.bbox_local(bbox))
-    excl = _Exclusion(graph, buildings, water, cfg)
+    excl = _Exclusion(graph, buildings, water, cfg, lots)
 
     def skip(reason: str) -> None:
         res.skipped[reason] = res.skipped.get(reason, 0) + 1

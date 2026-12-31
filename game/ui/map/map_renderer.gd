@@ -8,7 +8,7 @@ extends RefCounted
 ## world_to_pixel / pixel_to_world are pure so they can be tested headless.
 
 const DEFAULT_METRES_PER_PIXEL := 2.0
-const ROAD_WIDTH_PX := {"motorway": 4.0, "trunk": 4.0, "primary": 3.0, "secondary": 2.5, "tertiary": 2.0}
+const ROAD_WIDTH_PX := {"motorway": 4.0, "trunk": 4.0, "primary": 3.0, "secondary": 2.5, "tertiary": 2.0, "raceway": 4.0}
 const DEFAULT_ROAD_WIDTH_PX := 1.5
 const BACKGROUND := Color(0.09, 0.10, 0.12)
 const WATER := Color(0.16, 0.32, 0.45)

@@ -26,7 +26,7 @@ from osm_import.bridges import BridgesResult
 from osm_import.buildings import BuildingsResult
 from osm_import.config import ImportConfig
 from osm_import.elevation import (
-    HRDEM_ATTRIBUTION,
+    DEM_SOURCES,
     ElevationSource,
     apply_pedestrian_elevation,
     split_pedestrian_under_bridges,
@@ -1323,7 +1323,6 @@ def write_pack(
 
 
 def elevation_attribution_for(source: ElevationSource) -> str | None:
-    kind = source.describe().get("kind")
-    if kind == "hrdem":
-        return HRDEM_ATTRIBUTION
-    return None
+    """The credit the pack manifest owes the region's elevation source."""
+    entry = DEM_SOURCES.get(source.describe().get("kind", ""))
+    return entry.attribution if entry else None

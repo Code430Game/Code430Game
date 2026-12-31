@@ -34,6 +34,7 @@ const CLASS_COLORS := {
 	"unclassified": Color(0.40, 0.40, 0.42),
 	"residential": Color(0.42, 0.42, 0.44),
 	"living_street": Color(0.46, 0.44, 0.42),
+	"raceway": Color(0.25, 0.25, 0.27),
 	"service": Color(0.48, 0.48, 0.48),
 	"parking": Color(0.36, 0.36, 0.37),  # near the lot asphalt, so aisles do not read as pale stripes
 }

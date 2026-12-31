@@ -18,9 +18,16 @@ from pathlib import Path
 from osm_import.barriers import build_barriers
 from osm_import.bridges import bridges_query, build_bridges
 from osm_import.buildings import build_buildings, buildings_query
-from osm_import.elevation import FlatSource, SyntheticSource, hrdem_source
+from osm_import.circuits import (
+    build_facilities,
+    facilities_query,
+    has_raceway,
+    showroom_lots,
+    stalls_estimate,
+)
+from osm_import.elevation import DEM_SOURCES, FlatSource, SyntheticSource, hrdem_source
 from osm_import.entrances import build_entrances, entrances_query, mapped_doors
-from osm_import.export import edges_to_list, pedestrian_to_list
+from osm_import.export import dump_json, edges_to_list, pedestrian_to_list
 from osm_import.facades import build_facades
 from osm_import.fetch import DEFAULT_CACHE_DIR, fetch_bbox, fetch_query
 from osm_import.garages import build_garages
@@ -55,6 +62,8 @@ from osm_import.walls import build_walls, shape_ground_at_walls
 from osm_import.water import build_water, water_query
 from osm_import.yards import build_yards
 from pack_tools.validate import ADS_NAME, GENERATED, OVERRIDES_SCHEMA_PATH, REPO_ROOT, load_schema
+
+VEHICLES_PATH = REPO_ROOT / "game" / "actors" / "vehicles" / "vehicles.v0.json"
 
 
 def _previous_pack(args: argparse.Namespace) -> tuple[Path | None, dict]:
@@ -191,6 +200,7 @@ def _import(args: argparse.Namespace) -> int:
             ("storefronts", "storefronts_json"),
             ("entrances", "entrances_json"),
             ("vegetation", "vegetation_json"),
+            ("facilities", "facilities_json"),
         ):
             rel = region.get("inputs", {}).get(layer)
             if rel and getattr(args, attr) is None:
@@ -227,14 +237,24 @@ def _import(args: argparse.Namespace) -> int:
         data = OsmData.load(args.osm_json)
     else:
         data = fetch_bbox(bbox, cache_dir=args.cache_dir)
-    if args.dem == "hrdem":
-        elevation = hrdem_source(bbox, proj, args.cache_dir)
+    if args.dem in DEM_SOURCES:
+        elevation = hrdem_source(bbox, proj, args.cache_dir, kind=args.dem)
     elif args.dem == "synthetic":
         elevation = SyntheticSource(**(getattr(args, "synthetic", None) or {}))
     elif args.dem == "flat":
         elevation = FlatSource()
     else:
         elevation = None
+    # Motorsport facilities name the raceways inside them (add-race-tracks): looked up only when
+    # the map has a raceway, and never over the network for a region with its own map inputs.
+    f_payload, f_source = {}, None
+    if has_raceway(data):
+        if args.facilities_json:
+            f_payload = json.loads(args.facilities_json.read_text(encoding="utf-8"))
+            f_source = _source("facilities", None, args.facilities_json)
+        elif not args.osm_json:
+            f_payload, meta = fetch_query(facilities_query(bbox), bbox, args.cache_dir)
+            f_source = _source("facilities", meta)
     result = run_pipeline(
         data,
         bbox,
@@ -244,6 +264,7 @@ def _import(args: argparse.Namespace) -> int:
         proj,
         border_chunks=border,
         finalize_sidewalk_joins=args.pack_out is None,
+        facilities=build_facilities(f_payload, proj),
     )
     title = args.title or bbox.overpass()
     if args.pack_out:
@@ -251,6 +272,8 @@ def _import(args: argparse.Namespace) -> int:
             parser_error("--pack-out needs an elevation source (use --dem flat for a test pack)")
         sources = result.graph_dict["meta"]["sources"]
         sources[:] = [_source("roads", src) for src in sources]
+        if f_source:
+            sources.append(f_source)
         water = None
         if args.water:
             if args.water_json:
@@ -348,6 +371,14 @@ def _import(args: argparse.Namespace) -> int:
                 cfg.parking.get("garages"),
             )
             result.report.summary["parking"] = parking.counts()
+        showroom = showroom_lots(result.circuits, parking.lots if parking else [])
+        if showroom:
+            shown = [lot for lot in parking.lots if lot.id in showroom]
+            result.report.summary["showroom"] = {
+                "lots": len(showroom),
+                "stalls_estimate": stalls_estimate(shown),
+                "base_vehicles": len(json.loads(VEHICLES_PATH.read_text("utf-8"))["vehicles"]),
+            }
         # Yards after parking: lots, like roads and other buildings, are not yard.
         yards = None
         if buildings is not None:
@@ -362,7 +393,14 @@ def _import(args: argparse.Namespace) -> int:
             v_payload, meta = fetch_query(vegetation_query(bbox), bbox, args.cache_dir)
             sources.append(_source("vegetation", meta))
         vegetation = build_vegetation(
-            v_payload, bbox, proj, result.graph, buildings, water, ChunkSampler(chunks)
+            v_payload,
+            bbox,
+            proj,
+            result.graph,
+            buildings,
+            water,
+            ChunkSampler(chunks),
+            lots=parking.lots if parking else None,
         )
         result.report.summary["vegetation"] = vegetation.counts()
         if args.services_json:
@@ -497,6 +535,12 @@ def _import(args: argparse.Namespace) -> int:
                 if key in previous_manifest
             },
         )
+        if result.circuits.laps:
+            paths["lap"] = args.pack_out / "lap.v0.json"
+            dump_json(result.circuits.laps_dict(), paths["lap"])
+        if showroom:
+            paths["showroom"] = args.pack_out / "showroom.v0.json"
+            dump_json({"schema_version": 0, "lots": showroom}, paths["showroom"])
         if previous is not None:
             _carry_extras(previous, args.pack_out, paths, required)
         # Pack extras the importer does not produce (a lap timer, a gang's turf) ride along.
@@ -643,12 +687,17 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="Read this Overpass vegetation JSON instead of fetching",
     )
+    imp.add_argument(
+        "--facilities-json",
+        type=Path,
+        help="Read this Overpass motorsport-facility JSON instead of fetching",
+    )
     imp.add_argument("--config", type=Path, help="Road class defaults JSON")
     imp.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE_DIR)
     imp.add_argument("--title", help="Title for the Markdown report")
     imp.add_argument(
         "--dem",
-        choices=["hrdem", "synthetic", "flat", "none"],
+        choices=[*DEM_SOURCES, "synthetic", "flat", "none"],
         default="hrdem",
         help="Elevation source (default hrdem)",
     )

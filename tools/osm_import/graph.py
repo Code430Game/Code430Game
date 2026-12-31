@@ -75,6 +75,7 @@ class RoadEdge:
     cut: list[bool] = field(
         default_factory=list
     )  # per segment: the terrain is cut open (portals, thin cover)
+    circuit: str = ""  # the motorsport facility a raceway lies in (add-race-tracks)
     opened: bool = (
         False  # a tunnel with too little cover: flattened like an open road (not exported)
     )

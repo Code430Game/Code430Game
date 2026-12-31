@@ -1,0 +1,21 @@
+{
+  "name": "calabogie",
+  "bbox": [
+    45.2978,
+    -76.6819,
+    45.3106,
+    -76.6628
+  ],
+  "origin": {
+    "lat": 45.3042,
+    "lon": -76.67235
+  },
+  "pack_id": "code430.calabogie",
+  "pack_name": "Calabogie Motorsports Park",
+  "dem": "hrdem-1m",
+  "spawn": {
+    "x": 243.0,
+    "z": 345.0,
+    "heading_deg": 0
+  }
+}

@@ -1541,6 +1541,8 @@ func _setup_net() -> void:
 	_world_sync.parked = _parked
 	if _parked != null:
 		_parked.stall_taken.connect(_world_sync.announce_stall_taken)
+		_parked.stall_restored.connect(_world_sync.announce_stall_restored)
+		_parked.restores = not Session.is_client()
 	_world_sync.player_sync = _player_sync
 	_world_sync.day_night = _day_night
 	_world_sync.weather = _weather
@@ -1844,7 +1846,7 @@ func _setup_parked_cars() -> void:
 	if _day_night != null:
 		_parked.hour = _day_night.hour
 	add_child(_parked)
-	_parked.setup(_pack.parking_lots)
+	_parked.setup(_pack.parking_lots, _pack.showroom_lots)
 	print("parking: %d lots, %d parked cars at %.0f:00" % [_pack.parking_lots.size(), _parked.cars.size(), _parked.hour])
 
 

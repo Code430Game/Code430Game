@@ -11,7 +11,7 @@
     "polyline": {"type": "array", "items": {"$ref": "#/$defs/point"}, "minItems": 2},
     "node_id": {"type": "string", "pattern": "^[ncb][0-9]+$", "description": "n: an OSM node, c: a merged junction, b: a dead end on the district border (add-district-stitching)."},
     "road_class": {
-      "enum": ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "living_street", "service", "parking"]
+      "enum": ["motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "living_street", "service", "parking", "raceway"]
     }
   },
   "properties": {
@@ -89,6 +89,7 @@
           "top": {"type": "array", "items": {"type": "number"}, "description": "with profile tunnel: the cover (wall top) height at each polyline point"},
           "cut": {"type": "array", "items": {"type": "boolean"}, "description": "with profile tunnel: per segment, whether the terrain is cut open over it (portals, thin cover); elsewhere the ground stays as the roof"},
           "name": {"type": ["string", "null"]},
+          "circuit": {"type": "string", "description": "add-race-tracks: the motorsport facility a raceway lies in"},
           "osm_way_id": {"type": "integer"},
           "defaulted_fields": {"type": "array", "items": {"enum": ["lanes", "width", "speed_kph", "oneway", "bridge"]}},
           "access": {"type": ["string", "null"]},

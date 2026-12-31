@@ -99,6 +99,7 @@ def edges_to_list(graph: RoadGraph) -> list[dict]:
                 **({"top": [round(t, 2) for t in e.top]} if e.top else {}),
                 **({"cut": list(e.cut)} if e.cut else {}),
                 "name": e.name,
+                **({"circuit": e.circuit} if e.circuit else {}),
                 "osm_way_id": e.osm_way_id,
                 "defaulted_fields": sorted(e.defaulted_fields),
                 "access": e.access,

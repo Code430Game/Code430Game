@@ -125,7 +125,7 @@
     "motorway", "motorway_link", "trunk", "trunk_link",
     "primary", "primary_link", "secondary", "secondary_link",
     "tertiary", "tertiary_link", "unclassified", "residential",
-    "living_street", "service"
+    "living_street", "service", "raceway"
   ],
   "pedestrian_classes": ["footway", "path", "pedestrian", "steps", "cycleway", "living_street", "track"],
   "excluded_highway_values": ["construction", "proposed", "abandoned", "razed", "platform", "bus_stop", "elevator", "corridor"],
@@ -145,7 +145,7 @@
     }
   },
   "excluded_access_values": ["no", "private"],
-  "implied_oneway_classes": ["motorway", "motorway_link"],
+  "implied_oneway_classes": ["motorway", "motorway_link", "raceway"],
   "major_classes": ["motorway", "trunk", "primary", "secondary", "tertiary"],
   "likely_real_dead_end_classes": ["service", "residential", "living_street", "unclassified"],
   "defaults": {
@@ -163,6 +163,7 @@
     "residential":    {"lanes": 2, "lanes_oneway": 1, "speed_kph": 40,  "cluster_radius_m": 10.0, "max_grade": 0.08},
     "living_street":  {"lanes": 2, "lanes_oneway": 1, "speed_kph": 20,  "cluster_radius_m": 8.0,  "max_grade": 0.10},
     "service":        {"lanes": 2, "lanes_oneway": 1, "speed_kph": 20,  "cluster_radius_m": 4.0,  "max_grade": 0.12},
-    "parking":        {"lanes": 2, "lanes_oneway": 1, "speed_kph": 15,  "cluster_radius_m": 3.0,  "max_grade": 0.12}
+    "parking":        {"lanes": 2, "lanes_oneway": 1, "speed_kph": 15,  "cluster_radius_m": 3.0,  "max_grade": 0.12},
+    "raceway":        {"lanes": 3, "lanes_oneway": 3, "speed_kph": 200, "cluster_radius_m": 4.0, "max_grade": 0.20}
   }
 }

@@ -153,3 +153,11 @@ func test_fast_taper_moves_both_edge_lines_inward() -> void:
 				if absf(v.x - 140.0) < 0.01:
 					outer = maxf(outer, v.z * side)
 		assert_float(outer).is_equal_approx(expected + float(b.rules["line_width_m"]) * 0.5, 0.01)
+
+
+func test_a_race_track_has_no_lane_paint() -> void:
+	var e := RoadGraph.RoadEdge.new()
+	e.road_class = "raceway"
+	e.lanes_forward = 3
+	e.width_m = 10.5
+	assert_array(MarkingBuilder.new().lines_for(e)).is_empty()

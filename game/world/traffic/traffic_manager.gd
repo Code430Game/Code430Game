@@ -44,6 +44,7 @@ var headlight_lights: int = 6  # from the preset's `traffic_headlights`
 var _pool_mmi: MultiMeshInstance3D
 var _beams: Array[SpotLight3D] = []
 var max_agents: int = 150
+var _road_room: int = 150  # cars the roads near the players have room for
 var agents: Array[TrafficAgent] = []
 var rng := RandomNumberGenerator.new()
 var enabled: bool = true
@@ -237,8 +238,9 @@ func _physics_process(delta: float) -> void:
 	if _spawn_timer <= 0.0:
 		_spawn_timer = float(config["spawn_interval_s"])
 		_despawn_far()
+		_road_room = _cars_that_fit()
 		for i in range(int(config["spawns_per_interval"])):
-			if agents.size() >= max_agents:
+			if agents.size() >= mini(max_agents, _road_room):
 				break
 			_spawn_one()
 	var t1 := Time.get_ticks_usec()
@@ -877,6 +879,27 @@ func clear_agents() -> void:
 		_leave_junction(a)
 		_release_body(a)
 	agents.clear()
+
+
+## How many cars the roads near the players have room for: a city's hold the cap many times over,
+## a country road and a paddock would be one long queue (add-race-tracks).
+func _cars_that_fit() -> int:
+	var per_agent := float(config.get("min_lane_m_per_agent", 0.0))
+	if per_agent <= 0.0:
+		return max_agents
+	var weights: Dictionary = config["class_weights"]  # a busy class has room for more
+	var enough := per_agent * max_agents
+	var metres := 0.0
+	var counted := {}
+	for anchor in anchors:
+		for lp in lanes_near(anchor, float(config["spawn_radius_m"])):
+			if lp.tunnel or lp.parking_only or lp.is_connector or counted.has(lp.id):
+				continue
+			counted[lp.id] = true
+			metres += lp.length * float(weights.get(lp.road_class, 0.5))
+			if metres >= enough:
+				return max_agents
+	return int(metres / per_agent)
 
 
 ## Lane paths within radius of a position, via the cell index.

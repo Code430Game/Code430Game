@@ -8,6 +8,7 @@ from pathlib import Path
 
 from osm_import import tags as T
 from osm_import.border import BorderResult, clip_graph
+from osm_import.circuits import Circuits, Facility, build_circuits
 from osm_import.cluster import ClusterStats, cluster_junctions
 from osm_import.config import DEFAULT_CONFIG_PATH, ImportConfig, load_config
 from osm_import.crossings import infer_bridges
@@ -40,6 +41,7 @@ class PipelineResult:
     cluster_stats: ClusterStats
     graph_dict: dict
     elevation_stats: ElevationStats | None = None
+    circuits: Circuits | None = None  # raceway loops and their laps (circuits.py)
     border: BorderResult | None = None  # the district border's cut and crossings (border.py)
 
 
@@ -69,6 +71,7 @@ def run_pipeline(
     border_chunks: tuple[int, int, int, int] | None = None,
     *,
     finalize_sidewalk_joins: bool = True,
+    facilities: list[Facility] | None = None,
 ) -> PipelineResult:
     """Filter, project, build, cluster, elevate, validate. Does not touch disk. `proj`
     defaults to a frame on the bbox centre. With `border_chunks` (a district on the city's
@@ -131,7 +134,14 @@ def run_pipeline(
         border = clip_graph(graph, border_chunks, CHUNK_SIZE_M)
         bounds = border.rect
         log.info("border: %s", border.counts())
+    # After the border: a loop it cuts open is no lap.
+    circuits = build_circuits(graph, data, proj, cfg, facilities or [])
     report = validate(graph, cfg, bounds, fr.dropped_by_node())
+    if circuits.loops:
+        report.summary["circuits"] = [
+            {"name": lp.name, "length_m": round(lp.length_m, 1), "edges": len(lp.steps)}
+            for lp in circuits.loops
+        ]
     report.junction_clusters = stats.to_list()
     if elev_stats is not None:
         report.elevation = elev_stats.to_dict()
@@ -150,7 +160,7 @@ def run_pipeline(
             )
     sources = [dict(sorted(data.source.items()))]
     gd = graph_to_dict(graph, bbox, proj.frame, sources, config_name, elev_meta)
-    return PipelineResult(graph, report, fr, stats, gd, elev_stats, border)
+    return PipelineResult(graph, report, fr, stats, gd, elev_stats, circuits, border)
 
 
 def write_outputs(result: PipelineResult, out_dir: Path, title: str) -> dict[str, Path]:

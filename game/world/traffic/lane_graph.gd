@@ -14,6 +14,8 @@ const THROUGH_COS := 0.85  # within about 32 degrees: carrying straight on, not 
 const HANDOFF_COS := cos(deg_to_rad(5.0))
 const MIN_CURVE_HANDLE_M := 0.05
 const REVERSAL_COS := cos(deg_to_rad(150.0))
+## Roads traffic never enters: parking aisles and driveways, and race tracks (add-race-tracks).
+const PLAYER_ONLY_CLASSES := ["parking", "raceway"]
 const HIGHWAY_CLASSES := ["motorway", "motorway_link", "trunk", "trunk_link"]
 const CONNECTOR_STEPS := 6
 const MIN_PATH_LENGTH_M := 1.0
@@ -145,7 +147,7 @@ static func build(graph: RoadGraph, junctions: Dictionary, garage_access: Dictio
 			var lp := lg._add_lane(edge, index, points, edge.from_node if forward else edge.to_node,
 				edge.to_node if forward else edge.from_node)
 			lp.bus_only = edge.bus == "only" or (forward and edge.bus == "lane" and k == edge.bus_lane)
-			lp.parking_only = edge.road_class == "parking" or garage_access.has(eid)
+			lp.parking_only = PLAYER_ONLY_CLASSES.has(edge.road_class) or garage_access.has(eid)
 			var partner := end_partner if forward else start_partner
 			if partner != null:
 				var node_id := edge.to_node if forward else edge.from_node

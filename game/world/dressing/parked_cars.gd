@@ -15,6 +15,8 @@ extends Node3D
 
 ## Emitted when a car is taken from a stall here (the host tells the other peers).
 signal stall_taken(key: String)
+## Emitted when a showroom car is put back in its stall here (the host tells the other peers).
+signal stall_restored(key: String)
 
 const CONFIG_PATH := "res://world/dressing/parking_config.json"
 const BODY_SCENE := preload("res://world/traffic/traffic_car.tscn")
@@ -22,6 +24,10 @@ const TAIL_SHADER := preload("res://actors/vehicles/car_tail.gdshader")
 ## Cell size of the lookup grid: the per-tick body check and the draw pass only visit the cells
 ## near a player instead of every parked car in the city (thousands in a big pack).
 const CELL_M := 32.0
+## A taken showroom car is back in its stall once every player is this far from it.
+const SHOWROOM_RETURN_M := 100.0
+const SHOWROOM_OVERHANG_M := 0.5  # a car this much longer than its stall still parks in it
+const SHOWROOM_GAP_M := 1.0  # room left along the aisle round a vehicle standing across stalls
 
 class Parked:
 	extends RefCounted
@@ -33,6 +39,8 @@ class Parked:
 	var chunk: Vector2i
 	var moved: Transform3D  # where its body left it after a knock (IDENTITY when untouched)
 	var moved_set: bool = false
+	var sideways: bool = false  # too long for a stall: it stands across several, along the aisle
+	var centre := Vector2.INF  # the middle of the stalls it stands across
 	var body: TrafficCar = null
 	var agent: TrafficAgent = null  # for the body (take and hit handling read it)
 
@@ -43,7 +51,11 @@ class Parked:
 			return Vector2(body.global_position.x, body.global_position.z)
 		if moved_set:
 			return Vector2(moved.origin.x, moved.origin.z)
-		return stall.centre
+		return home()
+
+	## The middle of its stall, or of the stalls a long vehicle stands across.
+	func home() -> Vector2:
+		return centre if centre.is_finite() else stall.centre
 
 	## The stall's own floor height (asphalt or garage deck), wherever the car has been pushed.
 	func ground_y() -> float:
@@ -63,11 +75,17 @@ class Parked:
 			return moved
 		var y := stall.y if not is_nan(stall.y) else lot.ground_y
 		var f := Vector3(stall.facing.x, 0.0, stall.facing.y)
-		return Transform3D(Basis.looking_at(f, Vector3.UP), Vector3(stall.centre.x, y, stall.centre.y))
+		if sideways:
+			f = Vector3(-f.z, 0.0, f.x)
+		return Transform3D(Basis.looking_at(f, Vector3.UP), Vector3(home().x, y, home().y))
 
 
 var config: Dictionary = {}
 var lots: Array = []  # ParkingLotBuilder.Lot
+## Lots that show every vehicle in the catalogue once, in this order (add-race-tracks).
+var showroom := PackedStringArray()
+## False on a co-op guest: only the host decides when a showroom car goes back.
+var restores: bool = true
 ## Positions cars are drawn around (the players). Set each frame by the scene.
 var anchors: PackedVector3Array = PackedVector3Array()
 ## Clock hour (0..24), set by the scene; occupancy follows it in blocks of `hour_bucket`.
@@ -84,6 +102,7 @@ var _grid: Dictionary = {}  # Vector2i cell -> Array[Parked]
 ## Cars a knock moved off their stall: the grid indexes stalls, so _near checks these too.
 var _displaced: Dictionary = {}  # Parked -> true
 var _by_key: Dictionary = {}  # Parked.key -> Parked
+var _showroom_cars: Dictionary = {}  # Parked.key -> Parked, taken or not
 var taken: Dictionary = {}  # Parked.key -> true for the session
 var _bucket: int = -1
 var _meshes: Dictionary = {}  # "vehicle_id:lod" -> MultiMeshInstance3D
@@ -103,8 +122,9 @@ func _ready() -> void:
 
 
 ## Takes the pack's lots and builds the meshes and body pool.
-func setup(pack_lots: Array) -> void:
+func setup(pack_lots: Array, showroom_lots: PackedStringArray = PackedStringArray()) -> void:
 	lots = pack_lots
+	showroom = showroom_lots
 	setup_hour = hour
 	var preset: Dictionary = Settings.presets.get(Settings.current_preset_name, {})
 	per_chunk_cap = int(preset.get("parked_cars_per_chunk", per_chunk_cap))
@@ -116,7 +136,12 @@ func setup(pack_lots: Array) -> void:
 	## Parked cars are switched off: their headlights keep the lamp colour but never glow.
 	_lamp_material = VehicleMesh.light_material().duplicate()
 	_lamp_material.emission_enabled = false
-	for id: String in (config.get("vehicle_weights", {}) as Dictionary):
+	var drawn: Array = (config.get("vehicle_weights", {}) as Dictionary).keys()
+	if not showroom.is_empty():
+		for id in VehicleCatalogue.ids():
+			if not drawn.has(id):
+				drawn.append(id)
+	for id: String in drawn:
 		if not VehicleCatalogue.has(id):
 			continue
 		var size := VehicleMesh.box_size(VehicleCatalogue.entry(id))
@@ -187,6 +212,8 @@ func fill() -> void:
 	var choices_by_size := {}
 	var mid_hour := (_bucket + 0.5) * float(config.get("hour_bucket", 3))
 	for lot: ParkingLotBuilder.Lot in lots:
+		if showroom.has(lot.id):
+			continue
 		var share := occupancy(lot, mid_hour)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(lot.id) ^ (_bucket * 7919)
@@ -221,21 +248,105 @@ func fill() -> void:
 				if pick <= 0.0:
 					id = candidate
 					break
-			var palette: Array = VehicleCatalogue.livery(id).get("colors", VehicleCatalogue.entry(id).get("colors", [[1, 1, 1]]))
-			var col: Array = palette[colour_roll % palette.size()]
-			var p := Parked.new()
-			p.lot = lot
-			p.stall = s
-			p.key = key
-			p.vehicle_id = id
-			p.color = Color(float(col[0]), float(col[1]), float(col[2]))
-			p.chunk = RoadGeometry.chunk_of(Vector3(s.centre.x, 0.0, s.centre.y))
-			cars.append(p)
-			_by_key[key] = p
-			var cell := _cell_of(s.centre)
-			if not _grid.has(cell):
-				_grid[cell] = []
-			(_grid[cell] as Array).append(p)
+			_add(_parked(lot, s, id, colour_roll))
+	_fill_showroom()
+
+
+func _parked(lot: ParkingLotBuilder.Lot, s: ParkingLotBuilder.Stall, id: String, colour_roll: int) -> Parked:
+	var palette: Array = VehicleCatalogue.livery(id).get("colors", VehicleCatalogue.entry(id).get("colors", [[1, 1, 1]]))
+	var col: Array = palette[colour_roll % palette.size()]
+	var p := Parked.new()
+	p.lot = lot
+	p.stall = s
+	p.key = "%s#%d" % [lot.id, s.index]
+	p.vehicle_id = id
+	p.color = Color(float(col[0]), float(col[1]), float(col[2]))
+	p.chunk = RoadGeometry.chunk_of(Vector3(s.centre.x, 0.0, s.centre.y))
+	return p
+
+
+func _add(p: Parked) -> void:
+	cars.append(p)
+	_by_key[p.key] = p
+	var cell := _cell_of(p.home())
+	if not _grid.has(cell):
+		_grid[cell] = []
+	(_grid[cell] as Array).append(p)
+
+
+## Every vehicle in the catalogue once, in catalogue order, along the showroom lots' stalls. One
+## longer than a stall stands across several, along the aisle. The same at every hour and on
+## every peer; a taken car's stall stays empty until `_restore_showroom` puts it back.
+func _fill_showroom() -> void:
+	_showroom_cars.clear()
+	var stalls: Array = []  # [lot, stall], in filling order
+	for id in showroom:
+		for lot: ParkingLotBuilder.Lot in lots:
+			if lot.id == id:
+				for s in lot.stalls:
+					stalls.append([lot, s])
+	if stalls.is_empty():
+		return
+	var at := 0
+	var left_out := PackedStringArray()
+	for id in VehicleCatalogue.ids():
+		var size: Vector2 = _vehicle_footprints.get(id, Vector2.ZERO)
+		var run := _next_run(stalls, at, size)
+		if run.is_empty():
+			left_out.append(id)
+			continue
+		at = run[1]
+		var first: Array = stalls[run[0]]
+		var last: Array = stalls[at - 1]
+		var p := _parked(first[0], first[1], id, hash(id))
+		p.sideways = at - run[0] > 1
+		p.centre = ((first[1] as ParkingLotBuilder.Stall).centre + (last[1] as ParkingLotBuilder.Stall).centre) * 0.5
+		_showroom_cars[p.key] = p
+		if not taken.has(p.key):
+			_add(p)
+	if not left_out.is_empty():
+		push_warning("showroom: no stall left for %s" % ", ".join(left_out))
+
+
+## [first, one past the last] of the next stalls from `from` that hold a vehicle of `size`
+## (width, length): one stall, or a row side by side for a vehicle longer than a stall. [] if none.
+func _next_run(stalls: Array, from: int, size: Vector2) -> Array:
+	for i in range(from, stalls.size()):
+		var s: ParkingLotBuilder.Stall = stalls[i][1]
+		if size.y <= s.depth + SHOWROOM_OVERHANG_M:
+			return [i, i + 1]
+		var needed := ceili((size.y + SHOWROOM_GAP_M) / s.width)
+		if i + needed > stalls.size():
+			return []
+		var row := true
+		for k in range(i + 1, i + needed):
+			var a: ParkingLotBuilder.Stall = stalls[k - 1][1]
+			var b: ParkingLotBuilder.Stall = stalls[k][1]
+			var step := b.centre - a.centre
+			if a.facing.dot(b.facing) < 0.99 or absf(step.dot(a.facing)) > 0.2 or absf(step.length() - s.width) > 0.2:
+				row = false
+				break
+		if row:
+			return [i, i + needed]
+	return []
+
+
+## Puts taken showroom cars back once every player is well away, so the lineup is never short.
+func _restore_showroom() -> void:
+	for key: String in _showroom_cars:
+		if taken.has(key) and _distance((_showroom_cars[key] as Parked).home()) > SHOWROOM_RETURN_M:
+			restore(key)
+			stall_restored.emit(key)
+
+
+## Any peer: the showroom car of stall `key` is back.
+func restore(key: String) -> void:
+	if not taken.erase(key) or not _showroom_cars.has(key):
+		return
+	var p: Parked = _showroom_cars[key]
+	p.moved_set = false
+	_add(p)
+	render()
 
 
 static func _cell_of(p: Vector2) -> Vector2i:
@@ -280,6 +391,8 @@ func _physics_process(delta: float) -> void:
 	_refresh_left -= delta
 	if _refresh_left <= 0.0:
 		_refresh_left = float(config.get("refresh_s", 0.5))
+		if restores and not _showroom_cars.is_empty():
+			_restore_showroom()
 		render()
 
 
@@ -298,7 +411,7 @@ func visible_cars() -> Array[Parked]:
 	for pair: Array in near:
 		var c: Parked = pair[1]
 		var n := int(per_chunk.get(c.chunk, 0))
-		if n >= per_chunk_cap:
+		if n >= per_chunk_cap and not _showroom_cars.has(c.key):
 			continue
 		per_chunk[c.chunk] = n + 1
 		out.append(c)
@@ -309,7 +422,7 @@ func render() -> void:
 	var groups := {}
 	for c in visible_cars():
 		var t := c.transform() if c.body == null else c.body.global_transform
-		var lod := VehicleMesh.Lod.LOD0 if _distance(c.stall.centre) <= lod0_m else VehicleMesh.Lod.LOD1
+		var lod := VehicleMesh.Lod.LOD0 if _distance(c.home()) <= lod0_m else VehicleMesh.Lod.LOD1
 		var key := "%s:%d" % [c.vehicle_id, lod]
 		if not _meshes.has(key):
 			continue
@@ -472,5 +585,5 @@ func _forget(c: Parked) -> void:
 	cars.erase(c)
 	_by_key.erase(c.key)
 	_displaced.erase(c)  # a woken car (beside one just taken) is listed here too: left, it was drawn and solid again under the car that replaced it (#424)
-	var cell: Array = _grid.get(_cell_of(c.stall.centre), [])
+	var cell: Array = _grid.get(_cell_of(c.home()), [])
 	cell.erase(c)

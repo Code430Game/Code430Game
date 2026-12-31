@@ -8,6 +8,7 @@ const ARROW_SPACING_M := 30.0
 const ARROW_SIZE_M := 2.0
 const JUNCTION_MARK_M := 1.5
 const DEBUG_COLORS := {
+	"raceway": Color(1.0, 0.3, 0.6),
 	"motorway": Color(1.0, 0.2, 0.2),
 	"motorway_link": Color(1.0, 0.55, 0.2),
 	"trunk": Color(1.0, 0.3, 0.3),

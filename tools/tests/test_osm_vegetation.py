@@ -124,3 +124,17 @@ def test_mapped_trees_come_first_in_their_chunk_and_output_is_repeatable():
     assert a.to_dict() == b.to_dict()
     same_chunk = [t for t in a.trees if t.x >= 0 and t.z >= 0]
     assert same_chunk[0].source == "tagged"
+
+
+def test_no_tree_grows_wild_in_a_parking_lot():
+    from types import SimpleNamespace
+
+    wood = _way(
+        31, [(-100, 20), (100, 20), (100, 120), (-100, 120), (-100, 20)], {"natural": "wood"}
+    )
+    ring = [(-40, 40), (40, 40), (40, 100), (-40, 100)]
+    lot = SimpleNamespace(kind="surface", rings=[ring])
+    g = _graph([ROAD, SIDEWALK])
+    v = build_vegetation({"elements": [wood]}, BBOX, PROJ, g, None, None, Flat(), lots=[lot])
+    assert len(v.trees) > 20
+    assert not any(-40 < t.x < 40 and 40 < t.z < 100 for t in v.trees)
