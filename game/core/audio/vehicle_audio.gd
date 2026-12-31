@@ -16,6 +16,9 @@ var _tyre_lp: float = 0.0
 var _impact_left: float = 0.0  # seconds of thump remaining
 var _impact_gain: float = 0.0
 var muted: bool = false
+var kerb: float = 0.0  # loudness of the buzz of a kerb under the wheels (KerbFeel)
+var kerb_ridge_m: float = 0.5  # its pitch is the speed over this
+var _kerb_phase: float = 0.0
 
 
 func _ready() -> void:
@@ -130,9 +133,13 @@ func _fill_tyres(speed: float) -> void:
 	var buf := PackedVector2Array()
 	buf.resize(frames)
 	var cutoff := 0.04 + 0.2 * gain  # brighter hiss at speed
+	var kerb_step := speed / maxf(kerb_ridge_m, 0.1) / Synth.MIX_RATE
 	for i in range(frames):
 		_tyre_lp += (Synth.noise(_noise_state) - _tyre_lp) * cutoff
 		var s := _tyre_lp * gain * 1.5
+		if kerb > 0.0:
+			_kerb_phase = fmod(_kerb_phase + kerb_step, 1.0)
+			s += (_tyre_lp * 2.0 + 0.5) * (1.0 - 2.0 * _kerb_phase) * kerb
 		buf[i] = Vector2(s, s)
 	pb.push_buffer(buf)
 
