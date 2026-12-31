@@ -174,3 +174,87 @@ def test_the_taper_matches_the_games():
     games = {m[1]: float(m[2]) for m in re.finditer(r"const (TAPER_\w+) := ([\d.]+)", source)}
     assert rules["taper_m"] == [games["TAPER_MIN_M"], games["TAPER_MAX_M"]]
     assert rules["taper_kph"] == [games["TAPER_SLOW_KPH"], games["TAPER_FAST_KPH"]]
+
+
+def test_each_direction_takes_the_width_of_its_own_lanes():
+    g = _highway_end()
+    trunk = g.edges["w3.0"]  # two lanes toward the highway, one back
+    trunk.width_m, trunk.lanes_forward, trunk.lanes_backward = 10.5, 2, 1
+    shape_splits(g, load_config())
+    leave, arrive = g.edges["w1.1"], g.edges["w2.1"]
+    assert (leave.lanes_forward, leave.width_m) == (2, 7.0)
+    assert (arrive.lanes_forward, arrive.width_m) == (1, 3.5)
+    # Outer edges on the street's edges (5.25 m out), inner edges on its centre line.
+    assert math.isclose(leave.polyline[0][2], 5.25 - 3.5, abs_tol=0.03)
+    assert math.isclose(arrive.polyline[-1][2], -(5.25 - 1.75), abs_tol=0.03)
+
+
+def test_narrowing_adds_no_lanes():
+    g = _highway_end()
+    trunk = g.edges["w3.0"]
+    trunk.width_m, trunk.lanes_forward, trunk.lanes_backward = 14.0, 3, 1
+    g.edges["w1.0"].width_m = 12.0  # two lanes with wide shoulders, against three
+    shape_splits(g, load_config())
+    assert (g.edges["w1.1"].lanes_forward, g.edges["w1.1"].width_m) == (2, 7.0)
+
+
+def test_a_busway_stays_one_and_a_lost_bus_lane_is_dropped():
+    g = _highway_end()
+    g.edges["w1.0"].bus = "only"
+    g.edges["w2.0"].bus, g.edges["w2.0"].bus_lane = "lane", 1
+    shape_splits(g, load_config())
+    assert g.edges["w1.1"].bus == "only"
+    assert (g.edges["w2.1"].bus, g.edges["w2.1"].bus_lane) == ("", -1)
+    assert (g.edges["w2.0"].bus, g.edges["w2.0"].bus_lane) == ("lane", 1)
+
+
+def test_bus_stops_follow_the_piece_they_stand_on():
+    g = _highway_end()
+    g.bus_stops = [
+        {"id": "s1", "position": (5.0, 0.0, 0.5), "edge": "w1.0"},
+        {"id": "s2", "position": (90.0, 0.0, 6.0), "edge": "w1.0"},
+        {"id": "s3", "position": (5.0, 0.0, -0.5), "edge": "w2.0"},
+    ]
+    shape_splits(g, load_config())
+    assert [s["edge"] for s in g.bus_stops] == ["w1.1", "w1.0", "w2.1"]
+
+
+def test_a_road_curving_on_past_the_other_ones_end_stays_put():
+    g = _highway_end()
+    bend = [(60.0, 0.0, 6.0)]
+    for deg in range(5, 95, 5):  # a right-hand curve of 150 m radius
+        t = math.radians(deg)
+        bend.append((60.0 + 150.0 * math.sin(t), 0.0, 6.0 + 150.0 * (1.0 - math.cos(t))))
+    g.edges["w1.0"].polyline = [(0.0, 0.0, 0.0), *bend]
+    g.edges["w2.0"].polyline = [(60.0, 0.0, -6.0), (0.0, 0.0, 0.0)]
+    shape_splits(g, load_config())
+    assert all(p in g.edges["w1.0"].polyline for p in bend[1:])
+
+
+def test_two_nodes_on_one_spot_do_not_stop_the_import():
+    g = _highway_end()
+    g.edges["w1.0"].polyline = [(0.0, 0.0, 0.0), (0.0, 0.0, 0.0)]
+    assert shape_splits(g, load_config()).splits == 0
+
+
+def test_a_crossing_soon_after_leaves_room_for_a_shorter_taper():
+    near, far = _highway_end(length=70.0), _highway_end(length=70.0)
+    for n in ("x", "y"):  # the far ends of one are crossings, which the game trims back to
+        near.nodes[n] = RoadNode(n, (70.0, 0.0, 90.0), [9])
+        end = "l" if n == "x" else "r"
+        near.edges[f"w{len(near.edges) + 1}.0"] = _edge(
+            f"w{len(near.edges) + 1}.0", end, n, [(70.0, 0.0, 6.0), (70.0, 0.0, 90.0)], False, 7.0
+        )
+        near.edges[f"w{len(near.edges) + 1}.0"] = _edge(
+            f"w{len(near.edges) + 1}.0", end, n, [(70.0, 0.0, 6.0), (90.0, 0.0, 90.0)], False, 7.0
+        )
+    for g in (near, far):
+        shape_splits(g, load_config())
+
+    def apart(g):
+        def z(e):
+            return next(p[2] for p in g.edges[e].polyline if abs(p[0] - 25.0) < 6.0)
+
+        return z("w1.0") - z("w2.0")
+
+    assert apart(near) > apart(far) + 0.5

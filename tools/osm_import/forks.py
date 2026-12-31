@@ -133,6 +133,8 @@ def shape_splits(graph: RoadGraph, cfg: ImportConfig) -> SplitStats:
         a, b = (graph.edges[eid] for eid in one_way)
         if (a.from_node == nid) == (b.from_node == nid):
             continue  # both leave or both arrive: not the two halves of one road
+        if min(polyline_length(a.polyline), polyline_length(b.polyline)) < 0.01:
+            continue  # two OSM nodes on one spot: no road to shape
         da = _unit_from_node(a.polyline, a.from_node == nid)
         db = _unit_from_node(b.polyline, b.from_node == nid)
         if da[0] * db[0] + da[1] * db[1] < cos_split:
@@ -160,10 +162,12 @@ def shape_splits(graph: RoadGraph, cfg: ImportConfig) -> SplitStats:
         ends = []
         for edge in (leaving, arriving):
             wide = edge
-            if edge.width_m > hw_t + 0.05:
-                forward = (trunk.to_node == nid) == (edge is leaving)
-                lanes = trunk.lanes_forward if forward else trunk.lanes_backward
-                edge = _narrow_end(graph, edge, nid, hw_t, max(lanes, 1), rules)
+            side, lanes = _side(trunk, (trunk.to_node == nid) == (edge is leaving))
+            if edge.width_m > side + 0.05:
+                if edge.lanes_forward < lanes:  # fewer lanes on wider ground: none are added
+                    side *= edge.lanes_forward / lanes
+                    lanes = edge.lanes_forward
+                edge = _narrow_end(graph, edge, nid, side, lanes, rules)
                 stats.narrowed += 1
             ends.append(_End(edge, wide, nid, max(hw_t - edge.width_m / 2.0, 0.0)))
         _spread(graph, ends[0], ends[1], rules, blend)
@@ -188,6 +192,15 @@ class _End:
     shift: float  # sideways move that puts its outer edge on the two-way road's edge
 
 
+def _side(road: RoadEdge, forward: bool) -> tuple[float, int]:
+    """The width and lane count of one direction of a two-way road, its shoulder included."""
+    lanes = max(road.lanes_forward if forward else road.lanes_backward, 1)
+    total = max(road.lanes_forward, 1) + max(road.lanes_backward, 1)
+    shoulders = road.shoulder_left_m + road.shoulder_right_m
+    shoulder = road.shoulder_right_m if forward else road.shoulder_left_m
+    return (road.width_m - shoulders) / total * lanes + shoulder, lanes
+
+
 def _narrow_end(
     graph: RoadGraph, edge: RoadEdge, nid: str, width: float, lanes: int, rules: dict
 ) -> RoadEdge:
@@ -201,9 +214,9 @@ def _narrow_end(
         "width_m": width,
         "shoulder_left_m": 0.0,
         "shoulder_right_m": 0.0,
-        "bus": "",
-        "bus_lane": -1,
     }
+    if edge.bus == "lane" and (lanes == 1 or edge.bus_lane >= lanes):
+        slim |= {"bus": "", "bus_lane": -1}  # the reserved lane ends; a busway stays one
     total = polyline_length(edge.polyline)
     if total < throat * 3.0:
         for key, value in slim.items():
@@ -223,6 +236,12 @@ def _narrow_end(
     end.length_m = polyline_length(end.polyline)
     edge.length_m = polyline_length(edge.polyline)
     graph.edges[end.id] = end
+    for stop in graph.bus_stops:
+        if stop["edge"] == edge.id:
+            near = [_nearest(e.polyline, stop["position"])[0] for e in (edge, end)]
+            away = [math.dist(q[::2], stop["position"][::2]) for q in near]
+            if away[1] < away[0]:
+                stop["edge"] = end.id
     return end
 
 
@@ -240,12 +259,14 @@ def _spread(graph: RoadGraph, a: _End, b: _End, rules: dict, blend: float) -> No
     """Pushes two opposing carriageways apart, each to the right of its own travel, until their
     ribbons clear each other: by their half widths at every station (the game's taper included)
     plus a median that opens up over the taper."""
-    paths = [_path(end, rules) for end in (a, b)]
+    paths = [_path(graph, end, rules) for end in (a, b)]
     moved = []
     for n, end in enumerate((a, b)):
         pts, own, joint, half = paths[n]
         other, _own, _joint, other_half = paths[1 - n]
         total = _walked(pts)[-1]
+        # Past the other carriageway's end there is nothing to keep clear of.
+        beside = _walked(other)[-1]
         out, at = [], 0
         for i, (p, s) in enumerate(zip(pts, _walked(pts), strict=True)):
             q = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
@@ -258,7 +279,10 @@ def _spread(graph: RoadGraph, a: _End, b: _End, rules: dict, blend: float) -> No
             gap = (p[0] - near[0]) * rx + (p[2] - near[2]) * rz
             median = float(rules.get("median_gap_m", 1.0)) * min(s / blend, 1.0)
             need = half(s) + other_half(station) + median
-            push = max((need - gap) / 2.0, end.shift * max(1.0 - s / blend, 0.0), 0.0)
+            lined = max(1.0 - s / blend, 0.0)  # onto the two-way road's edge, fading out
+            short = max(need - gap - (a.shift + b.shift) * lined, 0.0)
+            short *= min(max(beside - s, 0.0) / min(blend, beside / 3.0), 1.0)
+            push = end.shift * lined + short / 2.0
             # The far end stays where the map has it.
             push *= min((total - s) / min(blend, total / 3.0), 1.0)
             if i == joint:
@@ -270,7 +294,7 @@ def _spread(graph: RoadGraph, a: _End, b: _End, rules: dict, blend: float) -> No
         _set_path(graph, end, pts, at)
 
 
-def _path(end: _End, rules: dict):
+def _path(graph: RoadGraph, end: _End, rules: dict):
     """The carriageway from the node outward: its points about `spread_step_m` apart, which of
     them are the road's own, the index of the throat's far end, and the half width at a distance
     from the node, as the game draws it."""
@@ -291,7 +315,9 @@ def _path(end: _End, rules: dict):
         if n == last:
             joint = len(dense) - 1
     narrow, wide = end.edge.width_m / 2.0, end.wide.width_m / 2.0
-    taper = _taper_m(end.wide, rules)
+    far = end.wide.to_node if end.edge.from_node == end.node else end.wide.from_node
+    crossing = len(graph.incident()[far]) > 2 and graph.nodes[far].junction_type == "junction"
+    taper = _taper_m(end.wide, rules, crossing)
 
     def half(s: float) -> float:
         if end.wide is end.edge or s <= throat:
@@ -301,12 +327,16 @@ def _path(end: _End, rules: dict):
     return dense, own, joint, half
 
 
-def _taper_m(edge: RoadEdge, rules: dict) -> float:
-    """How long the game takes to narrow this road (`RoadMeshBuilder.taper_length_for_speed`)."""
+def _taper_m(edge: RoadEdge, rules: dict, crossing: bool) -> float:
+    """How long the game takes to narrow this road (`RoadMeshBuilder.taper_length_for_speed`):
+    at most half of what a crossing at its far end leaves of it, which is not known yet."""
     low, high = rules.get("taper_m", [25.0, 80.0])
     slow, fast = rules.get("taper_kph", [50.0, 100.0])
     t = min(max((edge.speed_kph - slow) / (fast - slow), 0.0), 1.0)
-    return min(low + (high - low) * t, polyline_length(edge.polyline) / 2.0)
+    left = polyline_length(edge.polyline)
+    if crossing:
+        left = max(left - float(rules.get("trim_allowance_m", 20.0)), left / 4.0)
+    return min(low + (high - low) * t, left / 2.0)
 
 
 def _far_node(end: _End) -> str:
