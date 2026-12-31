@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 31  # passage roofs drawn as terrain (alpha 0), overlapping tunnel cuts
+const GENERATOR_VERSION := 32  # curb faces
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts
@@ -146,6 +146,9 @@ static func import_chunk_parts(path: String, materials: Dictionary, tier: int) -
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			elif role == "underpasses_lod0":
 				mi.material_override = materials.get("underpass") if materials.get("underpass") != null else UnderpassBuilder.material()
+			elif role == "curb_faces_lod0":  # drawn only, never in the collision list below
+				mi.material_override = materials.get("barrier") if materials.get("barrier") != null else BarrierBuilder.material()
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			elif role == "barriers_lod0" or role.begins_with("yards"):
 				mi.material_override = materials.get("barrier") if materials.get("barrier") != null else BarrierBuilder.material()
 			else:
@@ -187,7 +190,7 @@ static func _ranges_for(role: String) -> Vector2:
 			return Vector2(0.0, 350.0)
 		"sidewalks_lod0", "underpasses_lod0", "tunnel_lights":
 			return Vector2(0.0, SidewalkBuilder.VISIBLE_TO_M)
-		"barriers_lod0":
+		"barriers_lod0", "curb_faces_lod0":
 			return Vector2(0.0, MapPack.ROAD_LOD0_END_M)
 		"buildings_lod0":
 			return Vector2(0.0, MapPack.BUILDING_LOD0_END_M)
