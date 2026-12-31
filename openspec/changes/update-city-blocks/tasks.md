@@ -11,4 +11,4 @@
 ## 2. Check
 - [x] 2.1 Pictures of the inlet and the blocks in the game
 - [x] 2.2 Deck benchmark (2026-12-31, commit 9a5d93c, loop 240 s, median of 2: avg 14.59, p99 24.17 ms, cpu 2.50, gpu 12.62, physics 9.96 ms; before 1.3c); again on 5774795, with 1.3c: avg 14.70, p99 24.57 ms
-- [ ] 2.3 Deck look by the human
+- [x] 2.3 Deck look by the human (2026-12-31: yes, merge it)
