@@ -76,6 +76,11 @@ def test_a_pair_drawn_on_the_wrong_sides_is_left_alone():
     assert g.edges["leave"].polyline[0] == (0.0, 0.0, 0.0)
 
 
+def test_carriageways_that_part_quickly_are_still_a_split():
+    g = _split(angle_deg=19.5)  # Cross Boulevard in the proving ground: 39 degrees between them
+    assert shape_splits(g, load_config()).splits == 1
+
+
 def test_a_two_way_road_meeting_two_two_way_roads_is_not_a_split():
     g = _split(arrive_oneway=False)
     assert shape_splits(g, load_config()).splits == 0

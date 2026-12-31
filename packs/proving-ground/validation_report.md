@@ -1,6 +1,6 @@
 # Road network validation: Double Cross
 
-- Nodes: 844, edges: 1145, total length: 69.928 km
+- Nodes: 844, edges: 1145, total length: 69.93 km
 - Connected components: 1 (largest has 844 nodes)
 - Largest strongly connected component: 844 nodes
 - Dead ends: bbox_edge 0, declared_noexit 0, likely_real 0, suspicious 0, parking 194
@@ -270,7 +270,7 @@ No traps: every node inside the bbox can reach and be reached from the main netw
 
 ## Barriers
 
-- parapet 44, curb 22, median 3, soundwall 9, guardrail 42
+- parapet 44, curb 24, median 3, soundwall 9, guardrail 42
 
 ## Retaining walls
 
