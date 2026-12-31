@@ -2,18 +2,23 @@ class_name LapTimer
 extends RefCounted
 ## Times laps across a map pack's start lines (`lap.v0.json`, add-proving-ground).
 ##
-## Approach: each lap has a start point, a direction of travel and a half width. Every update
-## takes the player's signed distance along the direction from the start point; a crossing is
-## that distance going from behind the line to past it while the player is within the half
-## width sideways, with a re-arm delay so a reverse over the line does not count twice. The
-## first crossing starts a lap, each later one ends it and starts the next, and the best of
-## the session is kept. Off the loop (no road with one of the lap's names nearby) the timer
-## resets and the readout hides. Local to each player; nothing is replicated.
+## Approach: each lap has a start point, a line direction and a half width. Every update takes
+## the player's signed distance along the direction from the start point; a crossing is that
+## distance changing sign while the player is within the half width sideways, with a re-arm
+## delay so a reverse over the line does not count twice. A crossing counts the way traffic runs
+## on the road under the player: one way on a one-way road, either way on a two-way road or the
+## two halves of a divided one. The first crossing starts a lap; the next one the same way ends
+## it and starts another; one the other way starts afresh. The best of the session is kept. A
+## few seconds off the loop (a wide corner, a pavement) do not end a lap; longer resets the
+## timer and hides the readout. It follows the player, not a vehicle, so changing cars is fine.
+## Local to each player; nothing is replicated.
 
 const LOOP_NEAR_M := 20.0
 ## A road more than this far above or below the player is another level (the street under
 ## the viaduct), not the one they are on.
 const LOOP_LEVEL_M := 4.0
+## A lap survives this long away from the loop's roads.
+const OFF_LOOP_GRACE_S := 10.0
 const FILE_NAME := "lap.v0.json"
 
 var laps: Array[Dictionary] = []
@@ -26,6 +31,8 @@ var last_s: float = -1.0
 ## True while the player is on a loop road: the HUD shows the readout only then.
 var visible: bool = false
 var _prev_along: Dictionary = {}  # lap id -> last signed distance along the direction
+var _way: float = 0.0  # the running lap's way over the line: 1 along its direction, -1 against
+var _off_s: float = 0.0  # seconds since the player was last on the loop
 var _rearm: Dictionary = {}  # lap id -> seconds left before the line counts again
 
 
@@ -57,7 +64,9 @@ func update(position: Vector3, graph: RoadGraph, delta: float) -> void:
 	if laps.is_empty():
 		visible = false
 		return
-	visible = _on_loop(position, graph)
+	var edge_hit := _loop_edge(position, graph)
+	_off_s = 0.0 if not edge_hit.is_empty() else _off_s + delta
+	visible = not edge_hit.is_empty() or (current_s >= 0.0 and _off_s <= OFF_LOOP_GRACE_S)
 	if not visible:
 		current_s = -1.0
 		for lap in laps:
@@ -72,13 +81,31 @@ func update(position: Vector3, graph: RoadGraph, delta: float) -> void:
 		_prev_along[id] = along
 		_rearm[id] = maxf(float(_rearm.get(id, 0.0)) - delta, 0.0)
 		var half := float(lap.get("half_width_m", 16.0))
-		if prev < 0.0 and along >= 0.0 and absf(_across(lap, position)) <= half and float(_rearm[id]) <= 0.0:
-			_cross(lap)
+		if (prev < 0.0) == (along < 0.0) or absf(_across(lap, position)) > half or float(_rearm[id]) > 0.0:
+			continue
+		var way := 1.0 if along >= 0.0 else -1.0
+		if _with_traffic(edge_hit, _direction(lap) * way):
+			_cross(lap, way)
 
 
-func _cross(lap: Dictionary) -> void:
+## True when traffic on the road under the player may run along `travel`.
+static func _with_traffic(hit: Dictionary, travel: Vector2) -> bool:
+	if hit.is_empty():
+		return false
+	var edge: RoadGraph.RoadEdge = hit["edge"]
+	if not edge.oneway:
+		return true
+	var i: int = hit["segment"]
+	var a := edge.polyline[i]
+	var b := edge.polyline[i + 1]
+	return Vector2(b.x - a.x, b.z - a.z).dot(travel) > 0.0
+
+
+func _cross(lap: Dictionary, way: float) -> void:
 	_rearm[str(lap["id"])] = float(lap.get("rearm_s", 10.0))
-	if current_s >= 0.0:
+	var same_way := way == _way
+	_way = way
+	if current_s >= 0.0 and same_way:
 		last_s = current_s
 		best_s = minf(best_s, current_s)
 	current_s = 0.0
@@ -104,18 +131,19 @@ func _direction(lap: Dictionary) -> Vector2:
 	return d.normalized() if d.length_squared() > 0.0 else Vector2(0.0, 1.0)
 
 
-func _on_loop(position: Vector3, graph: RoadGraph) -> bool:
+## The loop road under the player, as RoadGraph.nearest_edge gives it, or {}.
+func _loop_edge(position: Vector3, graph: RoadGraph) -> Dictionary:
 	if graph == null:
-		return false
+		return {}
 	var hit := graph.nearest_edge(position, LOOP_NEAR_M, LOOP_LEVEL_M)
 	if hit.is_empty():
-		return false
+		return {}
 	var name: String = hit["edge"].name
 	for lap in laps:
 		for n in lap.get("loop_names", []):
 			if str(n) == name:
-				return true
-	return false
+				return hit
+	return {}
 
 
 ## "LAP 0:42.3   BEST 1:31.0", or the current lap alone before any lap is complete.
