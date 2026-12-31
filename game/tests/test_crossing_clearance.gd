@@ -179,6 +179,39 @@ func test_clipping_preserves_the_two_levels_and_the_kerb() -> void:
 		assert_float(centre.y - float(surface.heights(centre).max())).is_equal_approx(lift, TRIANGLE_EPS)
 
 
+## The curb beside a road has an upright face down to it; the side away from the road has none,
+## and cars never touch the face.
+func test_a_cut_sidewalk_and_kerb_get_a_face_along_the_road() -> void:
+	var roads := RoadMeshBuilder.Result.new()
+	var road := roads.get_bucket(roads.roads, Vector2i.ZERO)
+	road.add_quad(Vector3(10, 0, 10), Vector3(10, 0, 17), Vector3(60, 0, 10), Vector3(60, 0, 17), Color.BLACK)
+	var walk := RoadGraph.PedestrianWay.new()
+	walk.kind = "sidewalk"
+	walk.width_m = 3.0
+	walk.polyline = PackedVector3Array([Vector3(12, 0.12, 18.4), Vector3(58, 0.12, 18.4)])  # 0.1 m over the road
+	var ribbons: Array[RoadGraph.PedestrianWay] = [walk]
+	var pack := MapPack.new()
+	pack.sidewalk_chunks = SidewalkBuilder.build(ribbons)
+	var detail := pack.build_pedestrian_detail(Vector2i.ZERO, roads)
+	var faces := detail.curb_faces
+	assert_int(faces.vertices.size()).is_greater(0)
+	var length := 0.0
+	for i in range(0, faces.vertices.size(), 3):
+		var a := faces.vertices[i]
+		var b := faces.vertices[i + 1]
+		var c := faces.vertices[i + 2]
+		var n := (c - a).cross(b - a)
+		assert_float(n.normalized().z).is_equal_approx(-1.0, 0.001)  # it looks at the road
+		length += n.length() / (0.12 + SidewalkBuilder.SURFACE_LIFT_M + PavementSurface.CURB_FACE_BED_M) * 0.5
+		for v: Vector3 in [a, b, c]:
+			assert_float(v.z).is_equal_approx(17.0, 0.02)
+			assert_float(v.y).is_between(-0.03, 0.15)
+	assert_float(length).is_equal_approx(46.0, 0.5)
+	assert_int(detail.sidewalks.vertices.size() % 3).is_equal(0)
+	for i in range(0, detail.sidewalks.vertices.size()):
+		assert_float(detail.sidewalks.vertices[i].y).is_greater(0.1)  # the walked surface is unchanged
+
+
 ## A high ribbon needs deck support and headroom to count as a separated level.
 func test_overhead_ribbon_requires_support_and_vehicle_clearance() -> void:
 	var deck := BridgeBuilder.Deck.new()

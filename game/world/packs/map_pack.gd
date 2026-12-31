@@ -1111,6 +1111,7 @@ func _build_barriers() -> void:
 class PedestrianDetail:
 	var sidewalks: RoadMeshBuilder.ChunkTriangles
 	var curbs: RoadMeshBuilder.ChunkTriangles
+	var curb_faces := RoadMeshBuilder.ChunkTriangles.new()  # drawn, never collided with
 	var paint: RoadMeshBuilder.ChunkTriangles
 
 
@@ -1133,8 +1134,10 @@ func build_pedestrian_detail(coord: Vector2i, roads: RoadMeshBuilder.Result) -> 
 	var pavement := PavementSurface.new(roads, bounds)
 	if walks != null:
 		detail.sidewalks = pavement.clear_pedestrian_surface(walks)
+		pavement.add_curb_faces(detail.sidewalks, detail.curb_faces)
 	if curbs != null:
 		detail.curbs = pavement.clear_pedestrian_surface(curbs)
+		pavement.add_curb_faces(detail.curbs, detail.curb_faces)
 	if paint != null:
 		detail.paint = pavement.drape_markings(paint, _crossing_paint_lift_m)
 	return detail
@@ -1197,9 +1200,10 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
 			chunk.add_child(markings_mi)
 		var barrier_faces := _combine_plain_chunks(barrier_chunks.get(coord), detail.curbs)
 		if barrier_faces != null and not barrier_faces.is_empty():
-			var mbar := barrier_faces.to_mesh()
-			chunk.add_child(_mesh_instance("barriers_lod0", mbar, barrier_material, 0.0, ROAD_LOD0_END_M))
-			collision_meshes.append(mbar)
+			collision_meshes.append(barrier_faces.to_mesh())
+		var drawn := _combine_plain_chunks(barrier_faces, detail.curb_faces)
+		if drawn != null and not drawn.is_empty():
+			chunk.add_child(_mesh_instance("barriers_lod0", drawn.to_mesh(), barrier_material, 0.0, ROAD_LOD0_END_M))
 	_add_chunk_plants(chunk, collision_meshes, coord, near, heights)
 	if near and garage_chunks.has(coord):
 		var mg: ArrayMesh = garage_chunks[coord].to_mesh()
