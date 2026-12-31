@@ -134,10 +134,14 @@ func test_lap_readout_shows_on_the_loop_starts_at_the_line_and_hides_off_it() ->
 	for z in range(-200, -150, 5):
 		await _place(-6.0, float(z))
 	assert_str(label.text).starts_with("LAP  0:0")
-	# Into the main city grid, off every loop road: the readout hides and the lap resets.
+	# Into the main city grid, off every loop road: the lap runs on for the grace, then the
+	# readout hides and the lap resets.
+	await _place(-320.0, -270.0)
+	assert_bool(label.visible).is_true()
+	var timer: LapTimer = _bed.get("_lap")
+	timer.set("_off_s", LapTimer.OFF_LOOP_GRACE_S)
 	await _place(-320.0, -270.0)
 	assert_bool(label.visible).is_false()
-	var timer: LapTimer = _bed.get("_lap")
 	assert_float(timer.current_s).is_equal(-1.0)
 
 
