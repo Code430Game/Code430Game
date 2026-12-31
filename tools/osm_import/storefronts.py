@@ -10,6 +10,7 @@ Rules (design.md):
 - Street faces are outer-ring edges of at least `min_face_m` with a street within
   `face_road_m` in front of them (within `facing_deg` of straight out), and not against
   another building. A building with no such face uses its one face nearest a street.
+- A mapped shop goes to the face nearest it, among those on its address's street if there are any.
 - A face under 12 m is one bay; a longer one splits into equal bays whose width is closest to
   8 m (always 6-10 m). When a face holds more mapped shops at its frontage (within
   `inside_m`) than bays, it splits into one bay per shop, however narrow, and the validation
@@ -699,11 +700,16 @@ def build_storefronts(
                 continue
             cands = [min(with_road, key=lambda f: (f.road_d, f.index))]
             res.fallback_faces += 1
-
+        # A shop in a building between two streets opens on the one in its address.
+        # It keeps its place at the frontage (not deep inside, like a mall's shop) when it moves.
+        inside_by = min(_face_distance(f, x, z)[0] for f in cands)
+        address = tags.get("addr:street")
+        if address:
+            cands = [f for f in cands if f.seg.name == address] or cands
         face = min(cands, key=lambda f, x=x, z=z: _face_distance(f, x, z))
         category, kind = got
         shops_on_face.setdefault((bld.id, face.index), []).append(
-            (face.t_of(x, z), category, kind, chain_of(tags), _face_distance(face, x, z)[0])
+            (face.t_of(x, z), category, kind, chain_of(tags), inside_by)
         )
 
     # 2. Bays per street face (and per fallback face holding shops).

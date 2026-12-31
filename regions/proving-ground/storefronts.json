@@ -10,6 +10,7 @@
     "lon": -75.0052722
    },
    "tags": {
+    "addr:street": "Circle Avenue",
     "amenity": "police"
    }
   },
@@ -21,6 +22,7 @@
     "lon": -75.0032395
    },
    "tags": {
+    "addr:street": "Station Avenue",
     "amenity": "hospital"
    }
   },
@@ -32,6 +34,7 @@
     "lon": -74.996824
    },
    "tags": {
+    "addr:street": "Station Avenue",
     "amenity": "fire_station"
    }
   },
@@ -43,6 +46,7 @@
     "lon": -75.0036588
    },
    "tags": {
+    "addr:street": "Circle Avenue",
     "shop": "bakery"
    }
   },
@@ -54,6 +58,7 @@
     "lon": -75.0032776
    },
    "tags": {
+    "addr:street": "Circle Avenue",
     "shop": "clothes"
    }
   },
@@ -65,6 +70,7 @@
     "lon": -75.0028965
    },
    "tags": {
+    "addr:street": "Circle Avenue",
     "shop": "books"
    }
   },
@@ -76,6 +82,7 @@
     "lon": -75.0025154
    },
    "tags": {
+    "addr:street": "Circle Avenue",
     "shop": "hardware"
    }
   },
@@ -87,6 +94,7 @@
     "lon": -75.0036016
    },
    "tags": {
+    "addr:street": "Second Street",
     "shop": "supermarket"
    }
   },
@@ -98,6 +106,7 @@
     "lon": -74.9925072
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "convenience"
    }
   },
@@ -109,6 +118,7 @@
     "lon": -74.9923598
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "hairdresser"
    }
   },
@@ -120,6 +130,7 @@
     "lon": -74.9922124
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "laundry"
    }
   },
@@ -131,6 +142,7 @@
     "lon": -74.9920651
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "electronics"
    }
   },
@@ -142,6 +154,7 @@
     "lon": -74.9919177
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "bakery"
    }
   },
@@ -153,6 +166,7 @@
     "lon": -74.9915423
    },
    "tags": {
+    "addr:street": "Park Road",
     "amenity": "fast_food",
     "cuisine": "burger"
    }
@@ -165,6 +179,7 @@
     "lon": -74.9911866
    },
    "tags": {
+    "addr:street": "Park Road",
     "amenity": "fast_food",
     "cuisine": "pizza"
    }
@@ -177,6 +192,7 @@
     "lon": -74.9908309
    },
    "tags": {
+    "addr:street": "Park Road",
     "amenity": "fast_food",
     "cuisine": "chicken"
    }
@@ -189,6 +205,7 @@
     "lon": -74.9907006
    },
    "tags": {
+    "addr:street": "9 Lane",
     "shop": "variety_store"
    }
   },
@@ -200,6 +217,7 @@
     "lon": -74.9908023
    },
    "tags": {
+    "addr:street": "Mid Road",
     "shop": "convenience"
    }
   },
@@ -211,171 +229,343 @@
     "lon": -74.9908976
    },
    "tags": {
+    "addr:street": "Park Road",
     "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20026,
+   "center": {
+    "lat": 45.0051294,
+    "lon": -75.0095026
+   },
+   "tags": {
+    "addr:street": "Loom Avenue",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20027,
+   "center": {
+    "lat": 45.0041614,
+    "lon": -75.009077
+   },
+   "tags": {
+    "addr:street": "Weaver Court",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20028,
    "center": {
-    "lat": 45.000539,
-    "lon": -75.0019437
+    "lat": 45.0041614,
+    "lon": -75.0091914
    },
    "tags": {
+    "addr:street": "Weaver Court",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20029,
+   "center": {
+    "lat": 45.0041614,
+    "lon": -75.0093057
+   },
+   "tags": {
+    "addr:street": "Weaver Court",
     "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20030,
+   "center": {
+    "lat": 45.0041614,
+    "lon": -75.00942
+   },
+   "tags": {
+    "addr:street": "Weaver Court",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20031,
    "center": {
-    "lat": 45.000539,
-    "lon": -75.0042559
+    "lat": 45.0039234,
+    "lon": -75.009077
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Weaver Court",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20032,
    "center": {
-    "lat": 45.000539,
-    "lon": -75.0044083
+    "lat": 45.0039234,
+    "lon": -75.0091914
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Weaver Court",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20033,
    "center": {
-    "lat": 45.000539,
-    "lon": -75.0045607
+    "lat": 45.0039234,
+    "lon": -75.0093057
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Weaver Court",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20034,
+   "center": {
+    "lat": 45.0039234,
+    "lon": -75.00942
+   },
+   "tags": {
+    "addr:street": "Weaver Court",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20035,
    "center": {
-    "lat": 45.000539,
-    "lon": -75.0052087
+    "lat": 45.0009455,
+    "lon": -75.0052023
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Dyer Court",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20036,
+   "center": {
+    "lat": 45.0009455,
+    "lon": -75.0053166
+   },
+   "tags": {
+    "addr:street": "Dyer Court",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20037,
+   "center": {
+    "lat": 45.0009455,
+    "lon": -75.005431
+   },
+   "tags": {
+    "addr:street": "Dyer Court",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20038,
    "center": {
-    "lat": 45.000539,
-    "lon": -75.0061996
+    "lat": 45.0009455,
+    "lon": -75.0055453
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Dyer Court",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20039,
    "center": {
-    "lat": 45.000539,
-    "lon": -75.006352
+    "lat": 45.0007074,
+    "lon": -75.0052023
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Dyer Court",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20040,
+   "center": {
+    "lat": 45.0007074,
+    "lon": -75.0053166
+   },
+   "tags": {
+    "addr:street": "Dyer Court",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20041,
+   "center": {
+    "lat": 45.0007074,
+    "lon": -75.005431
+   },
+   "tags": {
+    "addr:street": "Dyer Court",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20042,
+   "center": {
+    "lat": 45.0007074,
+    "lon": -75.0055453
+   },
+   "tags": {
+    "addr:street": "Dyer Court",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20043,
    "center": {
-    "lat": 45.0008007,
-    "lon": -75.0073204
+    "lat": 45.0009455,
+    "lon": -75.0042495
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Carder Court",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20044,
    "center": {
-    "lat": 45.0009177,
-    "lon": -75.0074453
+    "lat": 45.0009455,
+    "lon": -75.0043638
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Carder Court",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20045,
    "center": {
-    "lat": 45.0010489,
-    "lon": -75.0075397
+    "lat": 45.0009455,
+    "lon": -75.0044782
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Carder Court",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20046,
    "center": {
-    "lat": 45.001404,
-    "lon": -75.0076224
+    "lat": 45.0009455,
+    "lon": -75.0045925
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Carder Court",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20047,
    "center": {
-    "lat": 45.0015118,
-    "lon": -75.0076224
+    "lat": 45.0007074,
+    "lon": -75.0042495
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Carder Court",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20048,
    "center": {
-    "lat": 45.0001797,
-    "lon": -75.0013085
+    "lat": 45.0007074,
+    "lon": -75.0043638
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Carder Court",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20049,
    "center": {
-    "lat": 45.0001797,
-    "lon": -75.001461
+    "lat": 45.0007074,
+    "lon": -75.0044782
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Carder Court",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20050,
+   "center": {
+    "lat": 45.0007074,
+    "lon": -75.0045925
+   },
+   "tags": {
+    "addr:street": "Carder Court",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20051,
    "center": {
-    "lat": 45.0001797,
-    "lon": -75.002363
+    "lat": 45.0009455,
+    "lon": -75.0023439
    },
    "tags": {
+    "addr:street": "Spinner Court",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20052,
+   "center": {
+    "lat": 45.0009455,
+    "lon": -75.0024582
+   },
+   "tags": {
+    "addr:street": "Spinner Court",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20053,
+   "center": {
+    "lat": 45.0009455,
+    "lon": -75.0025726
+   },
+   "tags": {
+    "addr:street": "Spinner Court",
     "shop": "clothes"
    }
   },
@@ -383,10 +573,23 @@
    "type": "way",
    "id": 20054,
    "center": {
-    "lat": 45.0001797,
-    "lon": -75.0033031
+    "lat": 45.0009455,
+    "lon": -75.0026869
    },
    "tags": {
+    "addr:street": "Spinner Court",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20055,
+   "center": {
+    "lat": 45.0007074,
+    "lon": -75.0023439
+   },
+   "tags": {
+    "addr:street": "Spinner Court",
     "shop": "clothes"
    }
   },
@@ -394,340 +597,539 @@
    "type": "way",
    "id": 20056,
    "center": {
-    "lat": 45.0001797,
-    "lon": -75.0037477
+    "lat": 45.0007074,
+    "lon": -75.0024582
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Spinner Court",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20057,
    "center": {
-    "lat": 45.0001797,
-    "lon": -75.0043067
+    "lat": 45.0007074,
+    "lon": -75.0025726
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Spinner Court",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20058,
+   "center": {
+    "lat": 45.0007074,
+    "lon": -75.0026869
+   },
+   "tags": {
+    "addr:street": "Spinner Court",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20059,
    "center": {
-    "lat": 45.0001797,
-    "lon": -75.0048021
+    "lat": 45.0021851,
+    "lon": -75.0061551
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Shuttle Court",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20060,
    "center": {
-    "lat": 45.0001797,
-    "lon": -75.0052087
+    "lat": 45.0021851,
+    "lon": -75.0062694
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Shuttle Court",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20061,
    "center": {
-    "lat": 45.0001797,
-    "lon": -75.0053611
+    "lat": 45.0021851,
+    "lon": -75.0063838
    },
    "tags": {
+    "addr:street": "Shuttle Court",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20062,
+   "center": {
+    "lat": 45.0021851,
+    "lon": -75.0064981
+   },
+   "tags": {
+    "addr:street": "Shuttle Court",
     "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20063,
+   "center": {
+    "lat": 45.0019471,
+    "lon": -75.0061551
+   },
+   "tags": {
+    "addr:street": "Shuttle Court",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20064,
+   "center": {
+    "lat": 45.0019471,
+    "lon": -75.0062694
+   },
+   "tags": {
+    "addr:street": "Shuttle Court",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20065,
    "center": {
-    "lat": 45.0037549,
-    "lon": -75.0076224
+    "lat": 45.0019471,
+    "lon": -75.0063838
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Shuttle Court",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20066,
    "center": {
-    "lat": 45.0038907,
-    "lon": -75.00762
+    "lat": 45.0019471,
+    "lon": -75.0064981
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Shuttle Court",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20067,
    "center": {
-    "lat": 45.0040087,
-    "lon": -75.0076021
+    "lat": 45.0017225,
+    "lon": -75.0087086
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Bobbin Court",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20068,
+   "center": {
+    "lat": 45.0017225,
+    "lon": -75.0085943
+   },
+   "tags": {
+    "addr:street": "Bobbin Court",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20069,
    "center": {
-    "lat": 45.0043249,
-    "lon": -75.0074158
+    "lat": 45.0017225,
+    "lon": -75.0084799
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Bobbin Court",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20070,
+   "center": {
+    "lat": 45.0017225,
+    "lon": -75.0083656
+   },
+   "tags": {
+    "addr:street": "Bobbin Court",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20071,
    "center": {
-    "lat": 45.0045724,
-    "lon": -75.0070238
+    "lat": 45.0019606,
+    "lon": -75.0087086
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Bobbin Court",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20072,
+   "center": {
+    "lat": 45.0019606,
+    "lon": -75.0085943
+   },
+   "tags": {
+    "addr:street": "Bobbin Court",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20073,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.0062721
+    "lat": 45.0019606,
+    "lon": -75.0084799
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Bobbin Court",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20074,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.0057639
+    "lat": 45.0019606,
+    "lon": -75.0083656
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Bobbin Court",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20075,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.0056115
+    "lat": 45.003043,
+    "lon": -75.0087086
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Fuller Court",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20076,
+   "center": {
+    "lat": 45.003043,
+    "lon": -75.0085943
+   },
+   "tags": {
+    "addr:street": "Fuller Court",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20077,
+   "center": {
+    "lat": 45.003043,
+    "lon": -75.0084799
+   },
+   "tags": {
+    "addr:street": "Fuller Court",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20078,
+   "center": {
+    "lat": 45.003043,
+    "lon": -75.0083656
+   },
+   "tags": {
+    "addr:street": "Fuller Court",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20079,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.003871
+    "lat": 45.0032811,
+    "lon": -75.0087086
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Fuller Court",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20080,
+   "center": {
+    "lat": 45.0032811,
+    "lon": -75.0085943
+   },
+   "tags": {
+    "addr:street": "Fuller Court",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20081,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.0034264
+    "lat": 45.0032811,
+    "lon": -75.0084799
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Fuller Court",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20082,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.003274
+    "lat": 45.0032811,
+    "lon": -75.0083656
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Fuller Court",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20083,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.0031215
+    "lat": 45.0020055,
+    "lon": -75.0071079
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Spool Court",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20084,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.0029691
+    "lat": 45.0020055,
+    "lon": -75.0072222
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Spool Court",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20085,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.0028166
+    "lat": 45.0020055,
+    "lon": -75.0073366
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Spool Court",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20086,
+   "center": {
+    "lat": 45.0020055,
+    "lon": -75.0074446
+   },
+   "tags": {
+    "addr:street": "Spool Court",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20087,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.002372
+    "lat": 45.0017674,
+    "lon": -75.0071079
    },
    "tags": {
+    "addr:street": "Spool Court",
     "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20088,
+   "center": {
+    "lat": 45.0017674,
+    "lon": -75.0072222
+   },
+   "tags": {
+    "addr:street": "Spool Court",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20089,
    "center": {
-    "lat": 45.0046712,
-    "lon": -75.0016732
+    "lat": 45.0017674,
+    "lon": -75.0073366
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Spool Court",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20090,
    "center": {
-    "lat": 45.0046588,
-    "lon": -75.0012089
+    "lat": 45.0017674,
+    "lon": -75.0074446
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20091,
-   "center": {
-    "lat": 45.0046321,
-    "lon": -75.0010467
-   },
-   "tags": {
+    "addr:street": "Spool Court",
     "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 20093,
+   "id": 20092,
    "center": {
-    "lat": 45.0044388,
-    "lon": -75.0005978
+    "lat": 45.000521,
+    "lon": -75.0015372
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Double Cross Loop",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20094,
    "center": {
-    "lat": 45.0040623,
-    "lon": -75.0002913
+    "lat": 45.000521,
+    "lon": -75.0019437
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20096,
    "center": {
-    "lat": 45.0034353,
-    "lon": -75.0002541
+    "lat": 45.000521,
+    "lon": -75.002617
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Double Cross Loop",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20097,
    "center": {
-    "lat": 45.0033275,
-    "lon": -75.0002541
+    "lat": 45.000521,
+    "lon": -75.0027695
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 20100,
+   "id": 20098,
    "center": {
-    "lat": 45.0037549,
-    "lon": -75.0081306
+    "lat": 45.000521,
+    "lon": -75.0028965
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Double Cross Loop",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 20104,
+   "id": 20101,
    "center": {
-    "lat": 45.0050305,
-    "lon": -75.0054591
+    "lat": 45.000521,
+    "lon": -75.0047767
    },
    "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20108,
-   "center": {
-    "lat": 45.0050305,
-    "lon": -75.00443
-   },
-   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "hairdresser"
    }
   },
   {
    "type": "way",
-   "id": 20109,
+   "id": 20102,
    "center": {
-    "lat": 45.0050305,
-    "lon": -75.003871
+    "lat": 45.000521,
+    "lon": -75.0052214
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20105,
+   "center": {
+    "lat": 45.000521,
+    "lon": -75.0061742
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20106,
+   "center": {
+    "lat": 45.000521,
+    "lon": -75.0063266
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20107,
+   "center": {
+    "lat": 45.0005232,
+    "lon": -75.0065316
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "clothes"
    }
   },
@@ -735,153 +1137,191 @@
    "type": "way",
    "id": 20110,
    "center": {
-    "lat": 45.0050305,
-    "lon": -75.0037186
+    "lat": 45.0005763,
+    "lon": -75.0068936
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "bakery"
    }
   },
   {
    "type": "way",
-   "id": 20113,
+   "id": 20111,
    "center": {
-    "lat": 45.0050305,
-    "lon": -75.0029818
+    "lat": 45.0006091,
+    "lon": -75.0069997
    },
    "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20118,
-   "center": {
-    "lat": 45.0040468,
-    "lon": -74.9997685
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20121,
-   "center": {
-    "lat": 45.0032107,
-    "lon": -74.9997459
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20123,
-   "center": {
-    "lat": 45.0028963,
-    "lon": -74.9997459
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20133,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0067331
-   },
-   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 20134,
+   "id": 20112,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0065807
+    "lat": 45.0006491,
+    "lon": -75.0071007
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20114,
+   "center": {
+    "lat": 45.0007554,
+    "lon": -75.007292
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20117,
+   "center": {
+    "lat": 45.0009658,
+    "lon": -75.0075136
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20119,
+   "center": {
+    "lat": 45.001404,
+    "lon": -75.0076478
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20120,
+   "center": {
+    "lat": 45.0015118,
+    "lon": -75.0076478
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20124,
+   "center": {
+    "lat": 45.0001976,
+    "lon": -75.002363
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20125,
+   "center": {
+    "lat": 45.0001976,
+    "lon": -75.0025154
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20128,
+   "center": {
+    "lat": 45.0001976,
+    "lon": -75.0033158
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20129,
+   "center": {
+    "lat": 45.0001976,
+    "lon": -75.0034682
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20131,
+   "center": {
+    "lat": 45.0001976,
+    "lon": -75.0042686
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20135,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0064282
+    "lat": 45.0001976,
+    "lon": -75.0054754
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Double Cross Loop",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
-   "id": 20136,
+   "id": 20137,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0062758
+    "lat": 45.0001976,
+    "lon": -75.0061742
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20138,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0055136
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20139,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0053611
-   },
-   "tags": {
-    "shop": "clothes"
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20140,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0052087
+    "lat": 45.001404,
+    "lon": -75.0081052
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20141,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0048021
+    "lat": 45.0015118,
+    "lon": -75.0081052
    },
    "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20142,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.0046497
-   },
-   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "books"
    }
   },
@@ -889,274 +1329,203 @@
    "type": "way",
    "id": 20143,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0044972
+    "lat": 45.003908,
+    "lon": -75.0076441
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20144,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0043448
+    "lat": 45.0039896,
+    "lon": -75.007632
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Double Cross Loop",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20145,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0029219
+    "lat": 45.0040695,
+    "lon": -75.0076088
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Double Cross Loop",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20146,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0027695
+    "lat": 45.0041475,
+    "lon": -75.0075744
    },
    "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20147,
-   "center": {
-    "lat": 45.001087,
-    "lon": -75.002617
-   },
-   "tags": {
-    "shop": "electronics"
+    "addr:street": "Double Cross Loop",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20148,
    "center": {
-    "lat": 45.001087,
-    "lon": -75.0024646
+    "lat": 45.0043021,
+    "lon": -75.0074668
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Double Cross Loop",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20149,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.011205
+    "lat": 45.0043761,
+    "lon": -75.0073926
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20151,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0104427
+    "lat": 45.0044991,
+    "lon": -75.0072219
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Double Cross Loop",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20153,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0096805
+    "lat": 45.0045943,
+    "lon": -75.0070188
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20156,
+   "center": {
+    "lat": 45.0046757,
+    "lon": -75.0066797
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20157,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0083593
+    "lat": 45.0046892,
+    "lon": -75.0062721
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Double Cross Loop",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 20158,
+   "id": 20161,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0074446
+    "lat": 45.0046892,
+    "lon": -75.0048111
    },
    "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20159,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0072921
-   },
-   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20160,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0067331
-   },
-   "tags": {
-    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20162,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0063266
+    "lat": 45.0046892,
+    "lon": -75.0046587
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Double Cross Loop",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20163,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0061742
+    "lat": 45.0046892,
+    "lon": -75.0045062
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Double Cross Loop",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 20164,
+   "id": 20165,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0057676
+    "lat": 45.0046892,
+    "lon": -75.0038583
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20166,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0053611
+    "lat": 45.0046892,
+    "lon": -75.0037059
    },
    "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20167,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0052087
-   },
-   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20168,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0048021
-   },
-   "tags": {
-    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20169,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0046497
+    "lat": 45.0046892,
+    "lon": -75.0030453
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20170,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0044972
-   },
-   "tags": {
-    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20171,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0043448
+    "lat": 45.0046892,
+    "lon": -75.0026388
    },
    "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20172,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0038366
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20173,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0036842
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20174,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0035317
-   },
-   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "convenience"
    }
   },
@@ -1164,153 +1533,119 @@
    "type": "way",
    "id": 20175,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0033793
+    "lat": 45.0046791,
+    "lon": -75.0012272
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20176,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0029219
+    "lat": 45.0046632,
+    "lon": -75.001114
    },
    "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20177,
-   "center": {
-    "lat": 45.0014283,
-    "lon": -75.0027695
-   },
-   "tags": {
-    "shop": "electronics"
+    "addr:street": "Double Cross Loop",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20178,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.002617
+    "lat": 45.0046042,
+    "lon": -75.0008851
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Double Cross Loop",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20179,
    "center": {
-    "lat": 45.0014283,
-    "lon": -75.0024646
+    "lat": 45.0045598,
+    "lon": -75.0007729
    },
    "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20181,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.0109001
-   },
-   "tags": {
-    "shop": "florist"
+    "addr:street": "Double Cross Loop",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20182,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.0104427
+    "lat": 45.004393,
+    "lon": -75.0005032
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Double Cross Loop",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20184,
+   "center": {
+    "lat": 45.0039933,
+    "lon": -75.0002453
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20185,
+   "center": {
+    "lat": 45.0039118,
+    "lon": -75.0002327
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20186,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.011205
+    "lat": 45.0038123,
+    "lon": -75.0002287
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 20189,
+   "id": 20188,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0101378
+    "lat": 45.0032646,
+    "lon": -75.0002287
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20190,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0096805
+    "lat": 45.0029772,
+    "lon": -75.0002287
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20191,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.009528
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20193,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.006695
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20194,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.0065426
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20195,
-   "center": {
-    "lat": 45.0022548,
-    "lon": -75.0063901
-   },
-   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "convenience"
    }
   },
@@ -1318,76 +1653,35 @@
    "type": "way",
    "id": 20196,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.0062377
+    "lat": 45.0050126,
+    "lon": -75.0055099
    },
    "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20197,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.006695
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20198,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0065426
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20199,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0063901
-   },
-   "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20200,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0062377
+    "lat": 45.0050126,
+    "lon": -75.0045952
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20201,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0057803
-   },
-   "tags": {
-    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20202,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0056279
+    "lat": 45.0050126,
+    "lon": -75.0038583
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "hairdresser"
    }
   },
@@ -1395,76 +1689,23 @@
    "type": "way",
    "id": 20203,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0054754
+    "lat": 45.0050126,
+    "lon": -75.0037059
    },
    "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20204,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.005323
-   },
-   "tags": {
-    "shop": "florist"
+    "addr:street": "Double Cross Loop",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20205,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0051705
+    "lat": 45.0050126,
+    "lon": -75.0032994
    },
    "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20206,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0050181
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20207,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0048656
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20208,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0047132
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20209,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0045607
-   },
-   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "electronics"
    }
   },
@@ -1472,10 +1713,11 @@
    "type": "way",
    "id": 20210,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0044083
+    "lat": 45.0050126,
+    "lon": -75.0019527
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "hairdresser"
    }
   },
@@ -1483,54 +1725,23 @@
    "type": "way",
    "id": 20211,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0042559
+    "lat": 45.0050126,
+    "lon": -75.0018003
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20212,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0038493
+    "lat": 45.0050126,
+    "lon": -75.0016478
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20213,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0036969
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20214,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0035444
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20215,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.003392
-   },
-   "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "florist"
    }
   },
@@ -1538,76 +1749,95 @@
    "type": "way",
    "id": 20216,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0032395
+    "lat": 45.0037228,
+    "lon": -74.9997713
    },
    "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20217,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0030871
-   },
-   "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20218,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0029346
+    "lat": 45.0032646,
+    "lon": -74.9997713
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Double Cross Loop",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20219,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0027822
+    "lat": 45.0031568,
+    "lon": -74.9997713
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20220,
-   "center": {
-    "lat": 45.0025961,
-    "lon": -75.0026297
-   },
-   "tags": {
-    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20221,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0024773
+    "lat": 45.0028874,
+    "lon": -74.9997713
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20222,
+   "center": {
+    "lat": 45.0010959,
+    "lon": -75.0112304
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20223,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0104427
+    "lat": 45.0010959,
+    "lon": -75.0110779
    },
    "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20224,
+   "center": {
+    "lat": 45.0010959,
+    "lon": -75.0109255
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20225,
+   "center": {
+    "lat": 45.0010959,
+    "lon": -75.010773
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
     "shop": "bakery"
    }
   },
@@ -1615,197 +1845,203 @@
    "type": "way",
    "id": 20226,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0093756
+    "lat": 45.0010959,
+    "lon": -75.0106206
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Mill Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20227,
+   "center": {
+    "lat": 45.0010959,
+    "lon": -75.0104681
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20228,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0086642
+    "lat": 45.0010959,
+    "lon": -75.0103157
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Mill Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20229,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0085117
+    "lat": 45.0010959,
+    "lon": -75.0101632
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Mill Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20230,
+   "center": {
+    "lat": 45.0010959,
+    "lon": -75.0097059
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20231,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0076478
+    "lat": 45.0010959,
+    "lon": -75.0095534
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Mill Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20232,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0074954
+    "lat": 45.0010959,
+    "lon": -75.009401
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Mill Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20233,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0073429
+    "lat": 45.0010959,
+    "lon": -75.0092485
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20234,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0071905
+    "lat": 45.0010959,
+    "lon": -75.0090961
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Mill Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20235,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0067331
+    "lat": 45.0010959,
+    "lon": -75.0086896
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20236,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0065807
+    "lat": 45.0010959,
+    "lon": -75.0085371
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Mill Avenue",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20237,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0064282
+    "lat": 45.0010959,
+    "lon": -75.0083847
    },
    "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20238,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0062758
-   },
-   "tags": {
-    "shop": "florist"
+    "addr:street": "Mill Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20239,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0048529
+    "lat": 45.0010959,
+    "lon": -75.0073429
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Mill Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20240,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0047005
+    "lat": 45.0010959,
+    "lon": -75.0071905
    },
    "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20241,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.004548
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20242,
-   "center": {
-    "lat": 45.0034226,
-    "lon": -75.0043956
-   },
-   "tags": {
-    "shop": "bakery"
+    "addr:street": "Mill Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20243,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0038366
+    "lat": 45.0010959,
+    "lon": -75.0062123
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Mill Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20244,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0036842
+    "lat": 45.0010959,
+    "lon": -75.0057676
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Mill Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20245,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0035317
+    "lat": 45.0010959,
+    "lon": -75.0055898
    },
    "tags": {
+    "addr:street": "Mill Avenue",
     "shop": "bakery"
    }
   },
@@ -1813,65 +2049,71 @@
    "type": "way",
    "id": 20246,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0033793
+    "lat": 45.0010959,
+    "lon": -75.0054373
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Mill Avenue",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20247,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0032268
+    "lat": 45.0010959,
+    "lon": -75.0052849
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Mill Avenue",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20248,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0030744
+    "lat": 45.0010959,
+    "lon": -75.0048148
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Mill Avenue",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20249,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0029219
+    "lat": 45.0010959,
+    "lon": -75.0046624
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Mill Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20250,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.0027695
+    "lat": 45.0010959,
+    "lon": -75.0045099
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20251,
    "center": {
-    "lat": 45.0034226,
-    "lon": -75.002617
+    "lat": 45.0010959,
+    "lon": -75.0043575
    },
    "tags": {
+    "addr:street": "Mill Avenue",
     "shop": "books"
    }
   },
@@ -1879,32 +2121,479 @@
    "type": "way",
    "id": 20252,
    "center": {
-    "lat": 45.0034226,
-    "lon": -74.9995172
+    "lat": 45.0010959,
+    "lon": -75.0029092
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Mill Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20253,
    "center": {
-    "lat": 45.0034226,
-    "lon": -74.9993648
+    "lat": 45.0010959,
+    "lon": -75.0027568
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Mill Avenue",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20254,
    "center": {
-    "lat": 45.0034226,
-    "lon": -74.9992123
+    "lat": 45.0010959,
+    "lon": -75.0026043
    },
    "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20255,
+   "center": {
+    "lat": 45.0010959,
+    "lon": -75.0024519
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20256,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0112304
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20257,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0110779
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20258,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0109255
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20259,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0104681
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20260,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0103157
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20261,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0101632
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20263,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0095915
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20264,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0094264
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20265,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0092739
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20266,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20267,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0086896
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20268,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0085371
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20269,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0083847
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20270,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0082576
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20271,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.00747
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20274,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0064664
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20275,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0063139
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20276,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0061869
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20277,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0057676
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20278,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0056152
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20279,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0054627
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20280,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0053103
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20281,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0048148
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20282,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0046624
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20283,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0045099
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20284,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0043575
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20285,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.003862
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20286,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0037096
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20287,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0035571
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20288,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0034047
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20289,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0029092
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20290,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0027568
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20291,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0026043
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20292,
+   "center": {
+    "lat": 45.0014193,
+    "lon": -75.0024519
+   },
+   "tags": {
+    "addr:street": "Mill Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20293,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -75.0112304
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20294,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -75.0109255
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
     "shop": "bakery"
    }
   },
@@ -1912,142 +2601,263 @@
    "type": "way",
    "id": 20295,
    "center": {
-    "lat": 45.0034315,
-    "lon": -74.9890491
+    "lat": 45.0022637,
+    "lon": -75.0104681
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20296,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -75.0101632
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20297,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -75.0097059
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20298,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -75.0095534
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20299,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -75.009401
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20300,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -75.0092485
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20301,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -75.0090961
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20302,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0109001
+    "lat": 45.0025871,
+    "lon": -75.0112304
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Circle Avenue",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20303,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0104427
+    "lat": 45.0025871,
+    "lon": -75.0109255
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20304,
+   "center": {
+    "lat": 45.0025871,
+    "lon": -75.0104681
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20305,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0096805
+    "lat": 45.0025871,
+    "lon": -75.0101632
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20306,
+   "center": {
+    "lat": 45.0025871,
+    "lon": -75.0097059
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20307,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0092231
+    "lat": 45.0025871,
+    "lon": -75.0095534
    },
    "tags": {
+    "addr:street": "Circle Avenue",
     "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20308,
+   "center": {
+    "lat": 45.0025871,
+    "lon": -75.009401
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20309,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0083593
+    "lat": 45.0025871,
+    "lon": -75.0092485
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Circle Avenue",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20310,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0074446
+    "lat": 45.0025871,
+    "lon": -75.0090961
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20311,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0072921
+    "lat": 45.0022637,
+    "lon": -75.0067204
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20312,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0067331
+    "lat": 45.0022637,
+    "lon": -75.005793
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Circle Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20313,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0065807
+    "lat": 45.0022637,
+    "lon": -75.0042686
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20314,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0064282
+    "lat": 45.0022637,
+    "lon": -75.0038874
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Circle Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20315,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0062758
+    "lat": 45.0025871,
+    "lon": -75.0067204
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20316,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0038366
+    "lat": 45.0025871,
+    "lon": -75.006568
    },
    "tags": {
+    "addr:street": "Circle Avenue",
     "shop": "electronics"
    }
   },
@@ -2055,109 +2865,119 @@
    "type": "way",
    "id": 20317,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0036842
+    "lat": 45.0025871,
+    "lon": -75.0064155
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Circle Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20318,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0035317
+    "lat": 45.0025871,
+    "lon": -75.0062631
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20319,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0033793
+    "lat": 45.0025871,
+    "lon": -75.0057676
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20320,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0032268
+    "lat": 45.0025871,
+    "lon": -75.0056152
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20321,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0030744
+    "lat": 45.0025871,
+    "lon": -75.0054627
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20322,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0029219
+    "lat": 45.0025871,
+    "lon": -75.0053103
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Circle Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20323,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0027695
+    "lat": 45.0025871,
+    "lon": -75.0051578
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Circle Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20324,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.002617
+    "lat": 45.0025871,
+    "lon": -75.0050054
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Circle Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20325,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0024646
+    "lat": 45.0025871,
+    "lon": -75.0048529
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Circle Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20326,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0019564
+    "lat": 45.0025871,
+    "lon": -75.0047005
    },
    "tags": {
+    "addr:street": "Circle Avenue",
     "shop": "books"
    }
   },
@@ -2165,142 +2985,803 @@
    "type": "way",
    "id": 20327,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.001804
+    "lat": 45.0025871,
+    "lon": -75.004548
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Circle Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20328,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0016515
+    "lat": 45.0025871,
+    "lon": -75.0043956
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20329,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0014991
+    "lat": 45.0025871,
+    "lon": -75.0042686
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Circle Avenue",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20330,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0013466
+    "lat": 45.0025871,
+    "lon": -75.003862
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20331,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0011942
+    "lat": 45.0025871,
+    "lon": -75.0037096
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Circle Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20332,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0007368
+    "lat": 45.0025871,
+    "lon": -75.0035571
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 20333,
    "center": {
-    "lat": 45.0037639,
-    "lon": -75.0005844
+    "lat": 45.0025871,
+    "lon": -75.0034047
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Circle Avenue",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20334,
    "center": {
-    "lat": 45.0037639,
-    "lon": -74.9995172
+    "lat": 45.0025871,
+    "lon": -75.0032522
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Circle Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20335,
    "center": {
-    "lat": 45.0037639,
-    "lon": -74.9993648
+    "lat": 45.0025871,
+    "lon": -75.0030998
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Circle Avenue",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20336,
    "center": {
-    "lat": 45.0037639,
-    "lon": -74.9992123
+    "lat": 45.0025871,
+    "lon": -75.0029473
    },
    "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20337,
+   "center": {
+    "lat": 45.0025871,
+    "lon": -75.0027949
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20338,
+   "center": {
+    "lat": 45.0025871,
+    "lon": -75.0026424
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20339,
+   "center": {
+    "lat": 45.0025871,
+    "lon": -75.00249
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20340,
+   "center": {
+    "lat": 45.0025871,
+    "lon": -75.002363
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20341,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0112304
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20342,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0109255
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20343,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0104681
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20344,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0101632
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
     "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20345,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0097059
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20346,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0095534
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20347,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.009401
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20348,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0092485
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20349,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0090961
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20350,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0086896
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20351,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0085371
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20352,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0083847
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20353,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0082322
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20354,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0080798
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20355,
    "center": {
-    "lat": 45.0037549,
-    "lon": -74.9956044
+    "lat": 45.0034315,
+    "lon": -75.0076732
    },
    "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20356,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0075208
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20357,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0073683
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20358,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0072159
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20359,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0067204
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20360,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.006568
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20361,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0064155
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20362,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0062631
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
     "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20363,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.005793
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20364,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0048784
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20365,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0047259
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20366,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0045735
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20367,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.004421
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20368,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0042686
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20369,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.003862
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20370,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0037096
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20371,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0035571
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20372,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0034047
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20373,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0032522
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20374,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0030998
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20375,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0029473
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20376,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0027949
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20377,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.0026424
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20378,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -75.002363
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20379,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -74.9995681
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20380,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -74.9994156
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20381,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -74.9992632
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20386,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -74.9959601
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20391,
+   "center": {
+    "lat": 45.0034315,
+    "lon": -74.9937242
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20404,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0112304
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20405,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0109255
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20406,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0104681
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20407,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0103157
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20408,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0101632
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20409,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0097059
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20410,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0095534
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20411,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.009401
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20412,
    "center": {
-    "lat": 45.0020661,
-    "lon": -75.0096805
+    "lat": 45.0037549,
+    "lon": -75.0092485
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20413,
    "center": {
-    "lat": 45.0027488,
-    "lon": -75.0096805
+    "lat": 45.0037549,
+    "lon": -75.0090961
    },
    "tags": {
+    "addr:street": "Station Avenue",
     "shop": "books"
    }
   },
@@ -2308,76 +3789,143 @@
    "type": "way",
    "id": 20414,
    "center": {
-    "lat": 45.0028566,
-    "lon": -75.0096805
+    "lat": 45.0037549,
+    "lon": -75.0086896
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20415,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0085371
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20416,
    "center": {
-    "lat": 45.0015631,
-    "lon": -75.0101378
+    "lat": 45.0037549,
+    "lon": -75.0083847
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20417,
    "center": {
-    "lat": 45.0018505,
-    "lon": -75.0101378
+    "lat": 45.0037549,
+    "lon": -75.0074446
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Station Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 20418,
    "center": {
-    "lat": 45.0019583,
-    "lon": -75.0101378
+    "lat": 45.0037549,
+    "lon": -75.0072921
    },
    "tags": {
+    "addr:street": "Station Avenue",
     "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20419,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0067458
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20420,
    "center": {
-    "lat": 45.0031441,
-    "lon": -75.0101378
+    "lat": 45.0037549,
+    "lon": -75.0065934
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 20421,
    "center": {
-    "lat": 45.0032878,
-    "lon": -75.0101378
+    "lat": 45.0037549,
+    "lon": -75.0064409
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20422,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0062885
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 20423,
    "center": {
-    "lat": 45.003216,
-    "lon": -75.0116623
+    "lat": 45.0037549,
+    "lon": -75.0061615
    },
    "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20424,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.005793
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20425,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.003862
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
     "shop": "hairdresser"
    }
   },
@@ -2385,1000 +3933,1055 @@
    "type": "way",
    "id": 20426,
    "center": {
-    "lat": 45.0022817,
-    "lon": -75.0116623
+    "lat": 45.0037549,
+    "lon": -75.0037096
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 20427,
    "center": {
-    "lat": 45.0021739,
-    "lon": -75.0116623
+    "lat": 45.0037549,
+    "lon": -75.0035571
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Station Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20428,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0034047
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20429,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0032522
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 20430,
    "center": {
-    "lat": 45.0016349,
-    "lon": -75.0116623
+    "lat": 45.0037549,
+    "lon": -75.0030998
    },
    "tags": {
+    "addr:street": "Station Avenue",
     "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20431,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0029473
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20432,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0027949
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 20433,
    "center": {
-    "lat": 45.0028566,
-    "lon": -75.011205
+    "lat": 45.0037549,
+    "lon": -75.0026424
    },
    "tags": {
+    "addr:street": "Station Avenue",
     "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 20481,
+   "id": 20434,
    "center": {
-    "lat": 45.0028476,
-    "lon": -74.9976752
+    "lat": 45.0037549,
+    "lon": -75.00249
    },
    "tags": {
+    "addr:street": "Station Avenue",
     "shop": "books"
    }
   },
   {
    "type": "way",
-   "id": 20482,
+   "id": 20435,
    "center": {
-    "lat": 45.0029914,
-    "lon": -74.9976752
+    "lat": 45.0037549,
+    "lon": -75.002363
    },
    "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20436,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0019564
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20437,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.001804
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20438,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0016515
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
     "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 20488,
+   "id": 20439,
    "center": {
-    "lat": 45.0021919,
-    "lon": -74.9947024
+    "lat": 45.0037549,
+    "lon": -75.0014991
    },
    "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20440,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0013466
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
     "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 20489,
+   "id": 20441,
    "center": {
-    "lat": 45.0023356,
-    "lon": -74.9947024
+    "lat": 45.0037549,
+    "lon": -75.0011942
    },
    "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20442,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0007495
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20443,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0005971
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20444,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0004446
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20445,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -74.9995554
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20446,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -74.9994029
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
     "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 20526,
+   "id": 20447,
    "center": {
-    "lat": 45.0015631,
-    "lon": -74.9896208
+    "lat": 45.0037549,
+    "lon": -74.9992505
    },
    "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20479,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -74.9922378
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20480,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -74.9920346
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
     "shop": "books"
    }
   },
   {
    "type": "way",
-   "id": 20527,
+   "id": 20486,
    "center": {
-    "lat": 45.0019583,
-    "lon": -74.9896208
+    "lat": 45.0037549,
+    "lon": -74.989011
    },
    "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 20625,
-   "center": {
-    "lat": 45.0047609,
-    "lon": -74.9947024
-   },
-   "tags": {
+    "addr:street": "Station Avenue",
     "shop": "books"
    }
   },
   {
    "type": "way",
-   "id": 20626,
+   "id": 20553,
    "center": {
-    "lat": 45.0043297,
-    "lon": -74.9947024
+    "lat": 45.0019224,
+    "lon": -75.0116623
    },
    "tags": {
+    "addr:street": "Pair Street North",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20559,
+   "center": {
+    "lat": 45.0027039,
+    "lon": -75.011205
+   },
+   "tags": {
+    "addr:street": "Pair Street North",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20594,
+   "center": {
+    "lat": 45.0021829,
+    "lon": -74.9972432
+   },
+   "tags": {
+    "addr:street": "Fourth Street",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20599,
+   "center": {
+    "lat": 45.0028387,
+    "lon": -74.9972432
+   },
+   "tags": {
+    "addr:street": "Fourth Street",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20600,
+   "center": {
+    "lat": 45.00106,
+    "lon": -74.9976752
+   },
+   "tags": {
+    "addr:street": "Fourth Street",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20605,
+   "center": {
+    "lat": 45.0024254,
+    "lon": -74.9976752
+   },
+   "tags": {
+    "addr:street": "Fourth Street",
     "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 20730,
+   "id": 20683,
+   "center": {
+    "lat": 45.0030902,
+    "lon": -74.98708
+   },
+   "tags": {
+    "addr:street": "Eighth Street",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20711,
+   "center": {
+    "lat": 45.0047429,
+    "lon": -74.9951344
+   },
+   "tags": {
+    "addr:street": "Top Bend",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20740,
+   "center": {
+    "lat": 45.0047519,
+    "lon": -74.9947024
+   },
+   "tags": {
+    "addr:street": "Top Bend",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20742,
+   "center": {
+    "lat": 45.0041231,
+    "lon": -74.9947024
+   },
+   "tags": {
+    "addr:street": "Top Bend",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 20843,
    "center": {
     "lat": 44.9976015,
     "lon": -74.9984746
    },
    "tags": {
+    "addr:street": "River Road",
     "shop": "books"
    }
   },
   {
    "type": "way",
-   "id": 20733,
+   "id": 20846,
    "center": {
     "lat": 44.9976015,
     "lon": -74.9974894
    },
    "tags": {
+    "addr:street": "River Road",
     "shop": "books"
    }
   },
   {
    "type": "way",
-   "id": 20738,
+   "id": 20851,
    "center": {
     "lat": 44.9976015,
     "lon": -74.9961839
    },
    "tags": {
+    "addr:street": "River Road",
     "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 20751,
+   "id": 20864,
    "center": {
     "lat": 44.9976015,
     "lon": -74.9935024
    },
    "tags": {
+    "addr:street": "River Road",
     "shop": "bakery"
    }
   },
   {
    "type": "way",
-   "id": 20753,
+   "id": 20866,
    "center": {
     "lat": 44.9976015,
     "lon": -74.9927939
    },
    "tags": {
+    "addr:street": "River Road",
     "shop": "hairdresser"
    }
   },
   {
    "type": "way",
-   "id": 20775,
+   "id": 20888,
    "center": {
     "lat": 44.9976015,
     "lon": -74.9868582
    },
    "tags": {
+    "addr:street": "River Road",
     "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 20850,
+   "id": 20963,
    "center": {
     "lat": 44.996263,
     "lon": -74.9894812
    },
    "tags": {
+    "addr:street": "Park Road",
     "shop": "vacant"
    }
   },
   {
    "type": "way",
-   "id": 20867,
+   "id": 20980,
    "center": {
     "lat": 44.9965505,
     "lon": -74.9921369
    },
    "tags": {
+    "addr:street": "Park Road",
     "shop": "vacant"
    }
   },
   {
    "type": "way",
-   "id": 21017,
+   "id": 21130,
    "center": {
     "lat": 44.9949156,
     "lon": -74.9914603
    },
    "tags": {
+    "addr:street": "Mid Road",
     "shop": "vacant"
    }
   },
   {
    "type": "way",
-   "id": 21046,
+   "id": 21159,
    "center": {
     "lat": 44.9935591,
     "lon": -75.0092485
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 21048,
+   "id": 21161,
    "center": {
     "lat": 44.9935591,
     "lon": -75.0088417
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 21087,
+   "id": 21200,
    "center": {
     "lat": 44.9935591,
     "lon": -74.9984998
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 21088,
+   "id": 21201,
    "center": {
     "lat": 44.9935591,
     "lon": -74.9982838
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "hairdresser"
    }
   },
   {
    "type": "way",
-   "id": 21096,
+   "id": 21209,
    "center": {
     "lat": 44.9935591,
     "lon": -74.9963482
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "hairdresser"
    }
   },
   {
    "type": "way",
-   "id": 21108,
+   "id": 21221,
    "center": {
     "lat": 44.9938645,
     "lon": -75.0078235
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 21110,
+   "id": 21223,
    "center": {
     "lat": 44.9938645,
     "lon": -75.0073938
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 21136,
+   "id": 21249,
    "center": {
     "lat": 44.9938645,
     "lon": -75.0008808
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 21157,
+   "id": 21270,
    "center": {
     "lat": 44.9938645,
     "lon": -74.9974348
    },
    "tags": {
+    "addr:street": "South Road",
     "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21158,
-   "center": {
-    "lat": 44.9938645,
-    "lon": -74.9972188
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21173,
-   "center": {
-    "lat": 44.9935591,
-    "lon": -74.9894448
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21182,
-   "center": {
-    "lat": 44.9935591,
-    "lon": -74.9866388
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21202,
-   "center": {
-    "lat": 44.9938645,
-    "lon": -74.9891934
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21232,
-   "center": {
-    "lat": 44.9958947,
-    "lon": -74.993216
-   },
-   "tags": {
-    "shop": "vacant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21233,
-   "center": {
-    "lat": 44.9955893,
-    "lon": -74.993216
-   },
-   "tags": {
-    "shop": "vacant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21234,
-   "center": {
-    "lat": 44.9954635,
-    "lon": -74.993216
-   },
-   "tags": {
-    "shop": "vacant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21235,
-   "center": {
-    "lat": 44.9961193,
-    "lon": -74.9902687
-   },
-   "tags": {
-    "shop": "vacant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21237,
-   "center": {
-    "lat": 44.9949174,
-    "lon": -74.9906752
-   },
-   "tags": {
-    "shop": "vacant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21239,
-   "center": {
-    "lat": 44.9953396,
-    "lon": -74.9902687
-   },
-   "tags": {
-    "shop": "vacant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21255,
-   "center": {
-    "lat": 45.0000629,
-    "lon": -74.9995808
-   },
-   "tags": {
-    "amenity": "restaurant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21256,
-   "center": {
-    "lat": 45.0000629,
-    "lon": -74.9990091
-   },
-   "tags": {
-    "amenity": "restaurant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21259,
-   "center": {
-    "lat": 45.0000629,
-    "lon": -74.9959728
-   },
-   "tags": {
-    "amenity": "restaurant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21263,
-   "center": {
-    "lat": 45.0000629,
-    "lon": -74.9947024
-   },
-   "tags": {
-    "amenity": "restaurant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21266,
-   "center": {
-    "lat": 45.0000629,
-    "lon": -74.9939021
-   },
-   "tags": {
-    "amenity": "restaurant"
    }
   },
   {
    "type": "way",
    "id": 21271,
    "center": {
-    "lat": 45.0000629,
-    "lon": -74.9918567
+    "lat": 44.9938645,
+    "lon": -74.9972188
    },
    "tags": {
-    "amenity": "restaurant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21276,
-   "center": {
-    "lat": 45.0028566,
-    "lon": -75.0091215
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21278,
-   "center": {
-    "lat": 45.0018865,
-    "lon": -75.0091215
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21280,
-   "center": {
-    "lat": 45.0030722,
-    "lon": -75.0086642
-   },
-   "tags": {
+    "addr:street": "South Road",
     "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21281,
-   "center": {
-    "lat": 45.0029644,
-    "lon": -75.0086642
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21284,
-   "center": {
-    "lat": 45.0022817,
-    "lon": -75.0086642
-   },
-   "tags": {
-    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 21286,
    "center": {
-    "lat": 45.0019583,
-    "lon": -75.0086642
+    "lat": 44.9935591,
+    "lon": -74.9894448
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "South Road",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
-   "id": 21288,
+   "id": 21295,
    "center": {
-    "lat": 45.0016349,
-    "lon": -75.0086642
+    "lat": 44.9935591,
+    "lon": -74.9866388
    },
    "tags": {
+    "addr:street": "South Road",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21315,
+   "center": {
+    "lat": 44.9938645,
+    "lon": -74.9891934
+   },
+   "tags": {
+    "addr:street": "South Road",
     "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 21309,
+   "id": 21345,
    "center": {
-    "lat": 45.0018685,
-    "lon": -75.0109001
+    "lat": 44.9958947,
+    "lon": -74.993216
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "8 Lane",
+    "shop": "vacant"
    }
   },
   {
    "type": "way",
-   "id": 21310,
+   "id": 21346,
    "center": {
-    "lat": 45.0018685,
-    "lon": -75.0104427
+    "lat": 44.9955893,
+    "lon": -74.993216
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "8 Lane",
+    "shop": "vacant"
    }
   },
   {
    "type": "way",
-   "id": 21401,
+   "id": 21347,
    "center": {
-    "lat": 45.0019493,
-    "lon": -74.991971
+    "lat": 44.9954635,
+    "lon": -74.993216
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "8 Lane",
+    "shop": "vacant"
    }
   },
   {
    "type": "way",
-   "id": 21410,
+   "id": 21348,
    "center": {
-    "lat": 45.0019493,
+    "lat": 44.9961193,
     "lon": -74.9902687
    },
    "tags": {
+    "addr:street": "9 Lane",
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21350,
+   "center": {
+    "lat": 44.9949174,
+    "lon": -74.9906752
+   },
+   "tags": {
+    "addr:street": "9 Lane",
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21352,
+   "center": {
+    "lat": 44.9953396,
+    "lon": -74.9902687
+   },
+   "tags": {
+    "addr:street": "9 Lane",
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21368,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0042686
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21373,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.000902
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21374,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0006987
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21375,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0004955
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21378,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9989837
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21379,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9987169
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21380,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9959601
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21381,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9953884
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21382,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9946643
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21393,
+   "center": {
+    "lat": 45.0022817,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "addr:street": "Alder Street",
     "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 21412,
+   "id": 21477,
+   "center": {
+    "lat": 45.0016439,
+    "lon": -74.989354
+   },
+   "tags": {
+    "addr:street": "Quay Avenue",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21486,
    "center": {
     "lat": 45.0019493,
-    "lon": -74.988109
+    "lon": -74.994118
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Quay Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
-   "id": 21413,
+   "id": 21492,
    "center": {
     "lat": 45.0019493,
-    "lon": -74.9877025
+    "lon": -74.9908785
    },
    "tags": {
+    "addr:street": "Quay Avenue",
     "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 21421,
+   "id": 21493,
    "center": {
-    "lat": 45.0025422,
-    "lon": -74.9919075
+    "lat": 45.0019493,
+    "lon": -74.9906752
    },
    "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21432,
-   "center": {
-    "lat": 45.0028476,
-    "lon": -74.9972305
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21442,
-   "center": {
-    "lat": 45.0028476,
-    "lon": -74.9954011
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21456,
-   "center": {
-    "lat": 45.0028476,
-    "lon": -74.9890491
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21648,
-   "center": {
-    "lat": 45.000539,
-    "lon": -74.998755
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21649,
-   "center": {
-    "lat": 45.000539,
-    "lon": -74.9989075
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21651,
-   "center": {
-    "lat": 45.000539,
-    "lon": -75.0004192
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21652,
-   "center": {
-    "lat": 45.000539,
-    "lon": -75.0005717
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21653,
-   "center": {
-    "lat": 45.000539,
-    "lon": -75.0007241
-   },
-   "tags": {
+    "addr:street": "Quay Avenue",
     "shop": "bakery"
    }
   },
   {
    "type": "way",
-   "id": 21654,
-   "center": {
-    "lat": 45.0001797,
-    "lon": -74.999314
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21655,
-   "center": {
-    "lat": 45.0001797,
-    "lon": -75.0003811
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21656,
-   "center": {
-    "lat": 45.0018685,
-    "lon": -75.0076224
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21660,
-   "center": {
-    "lat": 45.0028926,
-    "lon": -75.0081306
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21662,
-   "center": {
-    "lat": 45.003207,
-    "lon": -75.0081306
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21663,
+   "id": 21524,
    "center": {
     "lat": 45.0028476,
-    "lon": -75.0119672
+    "lon": -74.989011
    },
    "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21670,
-   "center": {
-    "lat": 45.003171,
-    "lon": -75.0094772
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21671,
-   "center": {
-    "lat": 45.003171,
-    "lon": -75.0093248
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21674,
-   "center": {
-    "lat": 45.0019943,
-    "lon": -75.0104427
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21675,
-   "center": {
-    "lat": 45.002102,
-    "lon": -75.0104427
-   },
-   "tags": {
+    "addr:street": "Depot Avenue",
     "shop": "bakery"
    }
   },
   {
    "type": "way",
-   "id": 21683,
+   "id": 21720,
    "center": {
-    "lat": 45.0038987,
-    "lon": -75.0109001
+    "lat": 45.000539,
+    "lon": -74.9990472
    },
    "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21684,
-   "center": {
-    "lat": 45.0040065,
-    "lon": -75.0109001
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21686,
-   "center": {
-    "lat": 45.0046533,
-    "lon": -75.0109001
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21689,
-   "center": {
-    "lat": 45.0052282,
-    "lon": -75.0109001
-   },
-   "tags": {
-    "shop": "electronics"
+    "addr:street": "Double Cross Loop",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 21721,
    "center": {
-    "lat": 45.0000629,
-    "lon": -75.0104173
+    "lat": 45.000539,
+    "lon": -74.9993013
    },
    "tags": {
-    "amenity": "restaurant"
+    "addr:street": "Double Cross Loop",
+    "shop": "books"
    }
   },
   {
    "type": "way",
-   "id": 21722,
+   "id": 21723,
    "center": {
-    "lat": 45.0000629,
-    "lon": -75.0101505
+    "lat": 45.000521,
+    "lon": -75.0006352
    },
    "tags": {
-    "amenity": "restaurant"
+    "addr:street": "Double Cross Loop",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21724,
+   "center": {
+    "lat": 45.0001976,
+    "lon": -75.0003938
+   },
+   "tags": {
+    "addr:street": "Double Cross Loop",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 21725,
    "center": {
-    "lat": 45.0000629,
-    "lon": -75.0091469
+    "lat": 45.0001976,
+    "lon": -75.000559
    },
    "tags": {
-    "amenity": "restaurant"
+    "addr:street": "Double Cross Loop",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
-   "id": 21727,
+   "id": 21726,
    "center": {
-    "lat": 45.0000629,
-    "lon": -75.0084101
+    "lat": 45.0001976,
+    "lon": -75.0007241
    },
    "tags": {
-    "amenity": "restaurant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21728,
-   "center": {
-    "lat": 45.0037639,
-    "lon": -75.0116623
-   },
-   "tags": {
-    "shop": "books"
+    "addr:street": "Double Cross Loop",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 21730,
    "center": {
-    "lat": 45.0025961,
-    "lon": -75.0118656
+    "lat": 45.0030632,
+    "lon": -75.0076478
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
    "id": 21731,
    "center": {
-    "lat": 45.0022548,
-    "lon": -75.0118656
+    "lat": 45.003171,
+    "lon": -75.0076478
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "hairdresser"
    }
   },
   {
    "type": "way",
-   "id": 21733,
+   "id": 21734,
    "center": {
-    "lat": 45.0038987,
-    "lon": -75.011205
+    "lat": 45.0030453,
+    "lon": -75.0081052
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Double Cross Loop",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 21735,
    "center": {
-    "lat": 45.0042221,
-    "lon": -75.011205
+    "lat": 45.0032788,
+    "lon": -75.0081052
    },
    "tags": {
+    "addr:street": "Double Cross Loop",
     "shop": "bakery"
    }
   },
@@ -3386,824 +4989,743 @@
    "type": "way",
    "id": 21736,
    "center": {
-    "lat": 45.0043299,
-    "lon": -75.011205
+    "lat": 45.0022637,
+    "lon": -75.0085117
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Circle Avenue",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 21737,
    "center": {
-    "lat": 45.0046533,
-    "lon": -75.011205
+    "lat": 45.0025871,
+    "lon": -75.0085117
    },
    "tags": {
-    "shop": "florist"
+    "addr:street": "Circle Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 21738,
    "center": {
-    "lat": 45.004761,
-    "lon": -75.011205
+    "lat": 45.0028476,
+    "lon": -75.0109255
    },
    "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21740,
-   "center": {
-    "lat": 45.0050844,
-    "lon": -75.011205
-   },
-   "tags": {
+    "addr:street": "Tanner Avenue",
     "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 21743,
+   "id": 21753,
    "center": {
-    "lat": 45.0043299,
-    "lon": -75.0116623
+    "lat": 45.0038807,
+    "lon": -75.0104427
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Cooper Street",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 21746,
+   "id": 21758,
    "center": {
-    "lat": 45.0050844,
-    "lon": -75.0116623
+    "lat": 45.0051743,
+    "lon": -75.0104427
    },
    "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21754,
-   "center": {
-    "lat": 45.0038987,
-    "lon": -75.0096805
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21757,
-   "center": {
-    "lat": 45.0046533,
-    "lon": -75.0096805
-   },
-   "tags": {
+    "addr:street": "Cooper Street",
     "shop": "hairdresser"
    }
   },
   {
    "type": "way",
-   "id": 21764,
+   "id": 21761,
    "center": {
-    "lat": 45.0050844,
-    "lon": -75.0101378
+    "lat": 45.0021559,
+    "lon": -75.0109001
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Cooper Street",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 21765,
+   "id": 21762,
    "center": {
-    "lat": 45.0009522,
-    "lon": -75.0101378
+    "lat": 45.0027129,
+    "lon": -75.0109001
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Cooper Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21766,
+   "center": {
+    "lat": 45.00424,
+    "lon": -75.0109001
+   },
+   "tags": {
+    "addr:street": "Cooper Street",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 21767,
    "center": {
-    "lat": 45.0004492,
-    "lon": -75.0101378
+    "lat": 45.0043478,
+    "lon": -75.0109001
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21768,
-   "center": {
-    "lat": 45.0003414,
-    "lon": -75.0101378
-   },
-   "tags": {
-    "shop": "convenience"
+    "addr:street": "Cooper Street",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 21769,
    "center": {
-    "lat": 45.0002336,
-    "lon": -75.0101378
+    "lat": 45.0051383,
+    "lon": -75.0109001
    },
    "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21771,
-   "center": {
-    "lat": 45.0007366,
-    "lon": -75.0096805
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21772,
-   "center": {
-    "lat": 45.0004492,
-    "lon": -75.0096805
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21774,
-   "center": {
-    "lat": 45.0038987,
-    "lon": -75.0086642
-   },
-   "tags": {
+    "addr:street": "Cooper Street",
     "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 21779,
+   "id": 21812,
    "center": {
-    "lat": 45.0050844,
-    "lon": -75.0086642
+    "lat": 45.00212,
+    "lon": -75.0119672
    },
    "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21780,
-   "center": {
-    "lat": 45.0052282,
-    "lon": -75.0086642
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21782,
-   "center": {
-    "lat": 45.0041143,
-    "lon": -75.0091215
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21784,
-   "center": {
-    "lat": 45.0046533,
-    "lon": -75.0091215
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21786,
-   "center": {
-    "lat": 45.0049766,
-    "lon": -75.0091215
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21787,
-   "center": {
-    "lat": 45.0050844,
-    "lon": -75.0091215
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21789,
-   "center": {
-    "lat": 45.0004492,
-    "lon": -75.0091215
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21792,
-   "center": {
-    "lat": 45.0004492,
-    "lon": -75.0086642
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21796,
-   "center": {
-    "lat": 45.0043299,
-    "lon": -75.0101378
-   },
-   "tags": {
+    "addr:street": "Harbour Street",
     "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 21801,
+   "id": 21813,
    "center": {
-    "lat": 45.0047001,
-    "lon": -75.0083591
+    "lat": 45.0020122,
+    "lon": -75.0119672
    },
    "tags": {
+    "addr:street": "Harbour Street",
     "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21805,
-   "center": {
-    "lat": 45.0004222,
-    "lon": -75.0094772
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21806,
-   "center": {
-    "lat": 45.0004222,
-    "lon": -75.0084609
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21809,
-   "center": {
-    "lat": 45.0007456,
-    "lon": -75.011205
-   },
-   "tags": {
-    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 21814,
    "center": {
-    "lat": 45.0007456,
-    "lon": -75.0091723
+    "lat": 45.0019044,
+    "lon": -75.0119672
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21841,
-   "center": {
-    "lat": 45.0040514,
-    "lon": -75.0036334
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21842,
-   "center": {
-    "lat": 45.0040514,
-    "lon": -75.0034809
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21843,
-   "center": {
-    "lat": 45.0040514,
-    "lon": -75.0033285
-   },
-   "tags": {
+    "addr:street": "Harbour Street",
     "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 21844,
+   "id": 21815,
    "center": {
-    "lat": 45.0040514,
-    "lon": -75.003176
+    "lat": 45.0017966,
+    "lon": -75.0119672
    },
    "tags": {
-    "shop": "hairdresser"
+    "addr:street": "Harbour Street",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
-   "id": 21845,
+   "id": 21821,
    "center": {
-    "lat": 45.0040514,
-    "lon": -75.0030236
+    "lat": 45.0000629,
+    "lon": -75.0102395
    },
    "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21822,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.010087
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21824,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0094772
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21827,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21828,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0084609
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21829,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -75.0083084
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21830,
+   "center": {
+    "lat": 45.0037549,
+    "lon": -75.0116369
+   },
+   "tags": {
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21831,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -75.0118402
+   },
+   "tags": {
+    "addr:street": "Circle Avenue",
     "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21840,
+   "center": {
+    "lat": 45.0048149,
+    "lon": -75.0116623
+   },
+   "tags": {
+    "addr:street": "Pair Street North",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 21846,
    "center": {
-    "lat": 45.0040514,
-    "lon": -75.0028711
+    "lat": 45.0002605,
+    "lon": -75.0116623
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Pair Street North",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 21847,
    "center": {
-    "lat": 45.0043927,
-    "lon": -75.0036334
+    "lat": 45.0001527,
+    "lon": -75.0116623
    },
    "tags": {
+    "addr:street": "Pair Street North",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21853,
+   "center": {
+    "lat": 45.0000808,
+    "lon": -75.011205
+   },
+   "tags": {
+    "addr:street": "Pair Street North",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21861,
+   "center": {
+    "lat": 45.0048149,
+    "lon": -75.0101378
+   },
+   "tags": {
+    "addr:street": "Pair Street South",
     "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21848,
-   "center": {
-    "lat": 45.0043927,
-    "lon": -75.0034809
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21849,
-   "center": {
-    "lat": 45.0043927,
-    "lon": -75.0033285
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21850,
-   "center": {
-    "lat": 45.0043927,
-    "lon": -75.003176
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21851,
-   "center": {
-    "lat": 45.0043927,
-    "lon": -75.0030236
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21852,
-   "center": {
-    "lat": 45.0043927,
-    "lon": -75.0028711
-   },
-   "tags": {
-    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 21864,
    "center": {
-    "lat": 45.0019551,
-    "lon": -74.9986407
+    "lat": 45.0009702,
+    "lon": -75.0101378
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Pair Street South",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 21886,
+   "id": 21869,
    "center": {
-    "lat": 45.0022157,
-    "lon": -74.9990726
+    "lat": 45.0001797,
+    "lon": -75.0096805
    },
    "tags": {
-    "shop": "clothes"
+    "addr:street": "Pair Street South",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21872,
+   "center": {
+    "lat": 45.0046353,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "addr:street": "Alder Street",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21878,
+   "center": {
+    "lat": 45.0050934,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "addr:street": "Alder Street",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21879,
+   "center": {
+    "lat": 45.0009881,
+    "lon": -75.0091215
+   },
+   "tags": {
+    "addr:street": "Alder Street",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21884,
+   "center": {
+    "lat": 45.0002605,
+    "lon": -75.0086642
+   },
+   "tags": {
+    "addr:street": "Alder Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21897,
+   "center": {
+    "lat": 45.0004222,
+    "lon": -75.0110525
+   },
+   "tags": {
+    "addr:street": "Wharf Avenue",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 21899,
    "center": {
-    "lat": 45.0016439,
-    "lon": -74.9983485
+    "lat": 45.0004222,
+    "lon": -75.0097059
    },
    "tags": {
+    "addr:street": "Wharf Avenue",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21912,
+   "center": {
+    "lat": 45.0037909,
+    "lon": -74.9990726
+   },
+   "tags": {
+    "addr:street": "Arch Street",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21953,
+   "center": {
+    "lat": 45.0040604,
+    "lon": -75.0036334
+   },
+   "tags": {
+    "addr:street": "Under Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21954,
+   "center": {
+    "lat": 45.0040604,
+    "lon": -75.0034809
+   },
+   "tags": {
+    "addr:street": "Under Street",
     "shop": "florist"
    }
   },
   {
    "type": "way",
-   "id": 21900,
+   "id": 21955,
    "center": {
-    "lat": 45.0016439,
-    "lon": -74.9985517
+    "lat": 45.0040604,
+    "lon": -75.0033285
    },
    "tags": {
+    "addr:street": "Under Street",
     "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 21901,
+   "id": 21956,
    "center": {
-    "lat": 45.0028476,
-    "lon": -74.9978403
+    "lat": 45.0040604,
+    "lon": -75.003176
    },
    "tags": {
+    "addr:street": "Under Street",
     "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21903,
-   "center": {
-    "lat": 45.0025422,
-    "lon": -74.9978911
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21918,
-   "center": {
-    "lat": 45.0043388,
-    "lon": -74.9933431
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21937,
-   "center": {
-    "lat": 45.0043388,
-    "lon": -74.9902941
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 21946,
-   "center": {
-    "lat": 45.004239,
-    "lon": -74.9862847
-   },
-   "tags": {
-    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 21957,
    "center": {
-    "lat": 45.0046443,
-    "lon": -74.9953884
+    "lat": 45.0040604,
+    "lon": -75.0030236
    },
    "tags": {
-    "shop": "bakery"
+    "addr:street": "Under Street",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21958,
+   "center": {
+    "lat": 45.0040604,
+    "lon": -75.0028711
+   },
+   "tags": {
+    "addr:street": "Under Street",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21959,
+   "center": {
+    "lat": 45.0043838,
+    "lon": -75.0036588
+   },
+   "tags": {
+    "addr:street": "Under Street",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21960,
+   "center": {
+    "lat": 45.0043838,
+    "lon": -75.0035063
+   },
+   "tags": {
+    "addr:street": "Under Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21961,
+   "center": {
+    "lat": 45.0043838,
+    "lon": -75.0033539
+   },
+   "tags": {
+    "addr:street": "Under Street",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21962,
+   "center": {
+    "lat": 45.0043838,
+    "lon": -75.0032014
+   },
+   "tags": {
+    "addr:street": "Under Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21963,
+   "center": {
+    "lat": 45.0043838,
+    "lon": -75.003049
+   },
+   "tags": {
+    "addr:street": "Under Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 21964,
+   "center": {
+    "lat": 45.0043838,
+    "lon": -75.0028965
+   },
+   "tags": {
+    "addr:street": "Under Street",
+    "shop": "hairdresser"
    }
   },
   {
    "type": "way",
    "id": 21986,
    "center": {
-    "lat": 45.0046443,
-    "lon": -74.9896208
+    "lat": 45.0007456,
+    "lon": -74.9976879
    },
    "tags": {
+    "addr:street": "Arch Street",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22003,
+   "center": {
+    "lat": 45.0029343,
+    "lon": -74.9990726
+   },
+   "tags": {
+    "addr:street": "Arch Street",
     "shop": "bakery"
    }
   },
   {
    "type": "way",
-   "id": 22017,
+   "id": 22004,
    "center": {
-    "lat": 45.003771,
-    "lon": -74.9858096
+    "lat": 45.003078,
+    "lon": -74.9990726
    },
    "tags": {
-    "shop": "electronics"
+    "addr:street": "Arch Street",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 22032,
+   "id": 22011,
    "center": {
-    "lat": 45.0034315,
-    "lon": -74.9858096
+    "lat": 45.0016439,
+    "lon": -74.9983104
    },
    "tags": {
-    "shop": "convenience"
+    "addr:street": "Quay Avenue",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22029,
+   "center": {
+    "lat": 45.0043388,
+    "lon": -74.9929747
+   },
+   "tags": {
+    "addr:street": "Terrace Avenue",
+    "shop": "books"
    }
   },
   {
    "type": "way",
    "id": 22038,
    "center": {
-    "lat": 45.0027937,
-    "lon": -74.9858096
+    "lat": 45.0043388,
+    "lon": -74.9917805
    },
    "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22039,
-   "center": {
-    "lat": 45.00265,
-    "lon": -74.9858096
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22048,
-   "center": {
-    "lat": 45.0019853,
-    "lon": -74.9858096
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22050,
-   "center": {
-    "lat": 45.001608,
-    "lon": -74.9858096
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22061,
-   "center": {
-    "lat": 45.0028476,
-    "lon": -74.9863813
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22063,
-   "center": {
-    "lat": 45.0016439,
-    "lon": -74.9864321
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22064,
-   "center": {
-    "lat": 45.0019493,
-    "lon": -74.986864
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22071,
-   "center": {
-    "lat": 45.0030093,
-    "lon": -74.9959728
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22092,
-   "center": {
-    "lat": 45.00318,
-    "lon": -74.9908912
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22106,
-   "center": {
-    "lat": 45.0050305,
-    "lon": -74.9964048
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22110,
-   "center": {
-    "lat": 45.0052282,
-    "lon": -74.9908912
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22117,
-   "center": {
-    "lat": 45.0052372,
-    "lon": -74.9966715
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22130,
-   "center": {
-    "lat": 45.0055426,
-    "lon": -74.9959855
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22136,
-   "center": {
-    "lat": 45.0052372,
-    "lon": -74.9915645
-   },
-   "tags": {
-    "shop": "electronics"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22167,
-   "center": {
-    "lat": 45.0038987,
-    "lon": -74.9936734
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22168,
-   "center": {
-    "lat": 45.0040065,
-    "lon": -74.9936734
-   },
-   "tags": {
+    "addr:street": "Terrace Avenue",
     "shop": "hairdresser"
    }
   },
   {
    "type": "way",
-   "id": 22169,
+   "id": 22062,
    "center": {
-    "lat": 45.0041143,
-    "lon": -74.9936734
+    "lat": 45.0042161,
+    "lon": -74.9862677
    },
    "tags": {
+    "addr:street": "Terrace Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22067,
+   "center": {
+    "lat": 45.003807,
+    "lon": -74.9862415
+   },
+   "tags": {
+    "addr:street": "Terrace Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22093,
+   "center": {
+    "lat": 45.0046443,
+    "lon": -74.9921616
+   },
+   "tags": {
+    "addr:street": "Terrace Avenue",
     "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22103,
+   "center": {
+    "lat": 45.0046443,
+    "lon": -74.9896208
+   },
+   "tags": {
+    "addr:street": "Terrace Avenue",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22149,
+   "center": {
+    "lat": 45.0029375,
+    "lon": -74.9858096
+   },
+   "tags": {
+    "addr:street": "Bridge Street",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22155,
+   "center": {
+    "lat": 45.0022997,
+    "lon": -74.9858096
+   },
+   "tags": {
+    "addr:street": "Bridge Street",
+    "shop": "bakery"
    }
   },
   {
    "type": "way",
    "id": 22170,
    "center": {
-    "lat": 45.0042221,
-    "lon": -74.9936734
+    "lat": 45.0034315,
+    "lon": -74.9868132
    },
    "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22171,
-   "center": {
-    "lat": 45.0038987,
-    "lon": -74.9941307
-   },
-   "tags": {
-    "shop": "convenience"
+    "addr:street": "Station Avenue",
+    "shop": "electronics"
    }
   },
   {
    "type": "way",
    "id": 22172,
    "center": {
-    "lat": 45.0040065,
-    "lon": -74.9941307
+    "lat": 45.0037549,
+    "lon": -74.9864321
    },
    "tags": {
+    "addr:street": "Station Avenue",
     "shop": "clothes"
    }
   },
@@ -4211,549 +5733,791 @@
    "type": "way",
    "id": 22173,
    "center": {
-    "lat": 45.0041143,
-    "lon": -74.9941307
+    "lat": 45.0025422,
+    "lon": -74.9865083
    },
    "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22174,
-   "center": {
-    "lat": 45.0042221,
-    "lon": -74.9941307
-   },
-   "tags": {
-    "shop": "books"
+    "addr:street": "Depot Avenue",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
    "id": 22175,
    "center": {
-    "lat": 45.0043299,
-    "lon": -74.9941307
+    "lat": 45.0028476,
+    "lon": -74.9864829
    },
    "tags": {
-    "shop": "books"
+    "addr:street": "Depot Avenue",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 22215,
+   "id": 22180,
    "center": {
-    "lat": 45.0040299,
-    "lon": -74.9928811
+    "lat": 45.0019493,
+    "lon": -74.9868132
    },
    "tags": {
+    "addr:street": "Quay Avenue",
     "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 22227,
+   "id": 22193,
    "center": {
-    "lat": 45.0043306,
-    "lon": -74.9900527
+    "lat": 45.0015541,
+    "lon": -74.9964048
    },
    "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22233,
-   "center": {
-    "lat": 45.0046533,
-    "lon": -74.9925935
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22251,
-   "center": {
-    "lat": 45.0001797,
-    "lon": -74.9934066
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22252,
-   "center": {
-    "lat": 45.0002875,
-    "lon": -74.9934066
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22253,
-   "center": {
-    "lat": 45.0003953,
-    "lon": -74.9934066
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22254,
-   "center": {
-    "lat": 45.0005031,
-    "lon": -74.9934066
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22255,
-   "center": {
-    "lat": 45.0020841,
-    "lon": -74.9934066
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22256,
-   "center": {
-    "lat": 45.0021919,
-    "lon": -74.9934066
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22257,
-   "center": {
-    "lat": 45.0022997,
-    "lon": -74.9934066
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22258,
-   "center": {
-    "lat": 45.0024075,
-    "lon": -74.9934066
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22259,
-   "center": {
-    "lat": 45.0001797,
-    "lon": -74.9938894
-   },
-   "tags": {
-    "shop": "books"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22260,
-   "center": {
-    "lat": 45.0002875,
-    "lon": -74.9938894
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22261,
-   "center": {
-    "lat": 45.0003953,
-    "lon": -74.9938894
-   },
-   "tags": {
-    "shop": "hairdresser"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22262,
-   "center": {
-    "lat": 45.0005031,
-    "lon": -74.9938894
-   },
-   "tags": {
-    "shop": "convenience"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22263,
-   "center": {
-    "lat": 45.0020481,
-    "lon": -74.9938894
-   },
-   "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22264,
-   "center": {
-    "lat": 45.0021559,
-    "lon": -74.9938894
-   },
-   "tags": {
-    "shop": "florist"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22265,
-   "center": {
-    "lat": 45.0022637,
-    "lon": -74.9938894
-   },
-   "tags": {
+    "addr:street": "Ninth Street",
     "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22234,
+   "center": {
+    "lat": 45.0052372,
+    "lon": -74.9954011
+   },
+   "tags": {
+    "addr:street": "Crown Avenue",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22243,
+   "center": {
+    "lat": 45.0055426,
+    "lon": -74.9964937
+   },
+   "tags": {
+    "addr:street": "Crown Avenue",
+    "shop": "florist"
    }
   },
   {
    "type": "way",
    "id": 22266,
    "center": {
-    "lat": 45.0023715,
-    "lon": -74.9938894
+    "lat": 45.0055426,
+    "lon": -74.991628
    },
    "tags": {
-    "shop": "clothes"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22281,
-   "center": {
-    "lat": 45.0003593,
-    "lon": -74.9913231
-   },
-   "tags": {
+    "addr:street": "Crown Avenue",
     "shop": "books"
    }
   },
   {
    "type": "way",
-   "id": 22297,
+   "id": 22284,
    "center": {
-    "lat": 45.0000629,
-    "lon": -74.9900908
+    "lat": 45.0038987,
+    "lon": -74.9936734
    },
    "tags": {
-    "amenity": "restaurant"
+    "addr:street": "Tenth Street",
+    "shop": "clothes"
    }
   },
   {
    "type": "way",
-   "id": 22298,
+   "id": 22285,
    "center": {
-    "lat": 45.0000629,
-    "lon": -74.9896208
+    "lat": 45.0040065,
+    "lon": -74.9936734
    },
    "tags": {
-    "amenity": "restaurant"
+    "addr:street": "Tenth Street",
+    "shop": "convenience"
    }
   },
   {
    "type": "way",
-   "id": 22301,
+   "id": 22286,
    "center": {
-    "lat": 45.0000629,
-    "lon": -74.9881598
+    "lat": 45.0041143,
+    "lon": -74.9936734
    },
    "tags": {
-    "amenity": "restaurant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22426,
-   "center": {
-    "lat": 44.9953378,
-    "lon": -75.0080417
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22427,
-   "center": {
-    "lat": 44.9958947,
-    "lon": -75.0080417
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22428,
-   "center": {
-    "lat": 44.9965595,
-    "lon": -75.008499
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22429,
-   "center": {
-    "lat": 44.9965595,
-    "lon": -75.0088801
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22430,
-   "center": {
-    "lat": 44.9965595,
-    "lon": -75.0092612
-   },
-   "tags": {
-    "amenity": "ice_cream"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22431,
-   "center": {
-    "lat": 44.9965595,
-    "lon": -75.009744
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22432,
-   "center": {
-    "lat": 44.9965595,
-    "lon": -75.0101251
-   },
-   "tags": {
-    "amenity": "ice_cream"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22433,
-   "center": {
-    "lat": 44.9965595,
-    "lon": -75.0105062
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22434,
-   "center": {
-    "lat": 44.9962361,
-    "lon": -75.0110144
-   },
-   "tags": {
-    "amenity": "ice_cream"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22435,
-   "center": {
-    "lat": 44.9959666,
-    "lon": -75.0110144
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22436,
-   "center": {
-    "lat": 44.9956971,
-    "lon": -75.0110144
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22437,
-   "center": {
-    "lat": 44.9954276,
-    "lon": -75.0110144
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22438,
-   "center": {
-    "lat": 44.9949066,
-    "lon": -75.0105571
-   },
-   "tags": {
-    "amenity": "ice_cream"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22439,
-   "center": {
-    "lat": 44.9949066,
-    "lon": -75.0101759
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22440,
-   "center": {
-    "lat": 44.9949066,
-    "lon": -75.0097948
-   },
-   "tags": {
-    "amenity": "ice_cream"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22441,
-   "center": {
-    "lat": 44.9949066,
-    "lon": -75.0093121
-   },
-   "tags": {
-    "amenity": "cafe"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22442,
-   "center": {
-    "lat": 44.9949066,
-    "lon": -75.0089309
-   },
-   "tags": {
-    "amenity": "ice_cream"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22563,
-   "center": {
-    "lat": 44.9948777,
-    "lon": -74.9919204
-   },
-   "tags": {
-    "shop": "vacant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22618,
-   "center": {
-    "lat": 44.9960384,
-    "lon": -74.989913
-   },
-   "tags": {
-    "shop": "vacant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22621,
-   "center": {
-    "lat": 44.9954635,
-    "lon": -74.989913
-   },
-   "tags": {
-    "shop": "vacant"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22662,
-   "center": {
-    "lat": 44.9974847,
-    "lon": -74.9944102
-   },
-   "tags": {
-    "shop": "bakery"
-   }
-  },
-  {
-   "type": "way",
-   "id": 22663,
-   "center": {
-    "lat": 44.9973769,
-    "lon": -74.9944102
-   },
-   "tags": {
+    "addr:street": "Tenth Street",
     "shop": "electronics"
    }
   },
   {
    "type": "way",
-   "id": 22664,
+   "id": 22287,
    "center": {
-    "lat": 44.9974847,
-    "lon": -74.9939021
+    "lat": 45.0038987,
+    "lon": -74.9941307
    },
    "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22288,
+   "center": {
+    "lat": 45.0040065,
+    "lon": -74.9941307
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22289,
+   "center": {
+    "lat": 45.0041143,
+    "lon": -74.9941307
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22290,
+   "center": {
+    "lat": 45.0042221,
+    "lon": -74.9941307
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22291,
+   "center": {
+    "lat": 45.0043299,
+    "lon": -74.9941307
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22313,
+   "center": {
+    "lat": 45.0037909,
+    "lon": -74.9875119
+   },
+   "tags": {
+    "addr:street": "Eighth Street",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22315,
+   "center": {
+    "lat": 45.00424,
+    "lon": -74.9875119
+   },
+   "tags": {
+    "addr:street": "Eighth Street",
     "shop": "hairdresser"
    }
   },
   {
    "type": "way",
-   "id": 22665,
+   "id": 22330,
+   "center": {
+    "lat": 45.0038319,
+    "lon": -74.9930563
+   },
+   "tags": {
+    "addr:street": "Flatiron Street",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22360,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22361,
+   "center": {
+    "lat": 45.0002875,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22362,
+   "center": {
+    "lat": 45.0003953,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22363,
+   "center": {
+    "lat": 45.0005031,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22364,
+   "center": {
+    "lat": 45.0020841,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22365,
+   "center": {
+    "lat": 45.0021919,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22366,
+   "center": {
+    "lat": 45.0022997,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22367,
+   "center": {
+    "lat": 45.0024075,
+    "lon": -74.9934066
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22368,
+   "center": {
+    "lat": 45.0000719,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22369,
+   "center": {
+    "lat": 45.0001797,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "books"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22370,
+   "center": {
+    "lat": 45.0002875,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22371,
+   "center": {
+    "lat": 45.0003953,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22372,
+   "center": {
+    "lat": 45.0005031,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22373,
+   "center": {
+    "lat": 45.0019404,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22374,
+   "center": {
+    "lat": 45.0020481,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "florist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22375,
+   "center": {
+    "lat": 45.0021559,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22376,
+   "center": {
+    "lat": 45.0022637,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22377,
+   "center": {
+    "lat": 45.0023715,
+    "lon": -74.9938894
+   },
+   "tags": {
+    "addr:street": "Tenth Street",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22382,
+   "center": {
+    "lat": 45.0007366,
+    "lon": -74.9951344
+   },
+   "tags": {
+    "addr:street": "Fifth Street",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22398,
+   "center": {
+    "lat": 45.0003593,
+    "lon": -74.9913231
+   },
+   "tags": {
+    "addr:street": "Eleventh Street",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22412,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9900908
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22415,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9890872
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22417,
+   "center": {
+    "lat": 45.0000629,
+    "lon": -74.9878939
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22418,
+   "center": {
+    "lat": 45.0002466,
+    "lon": -74.9875137
+   },
+   "tags": {
+    "addr:street": "River Lane",
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22541,
+   "center": {
+    "lat": 44.9953378,
+    "lon": -75.0080417
+   },
+   "tags": {
+    "addr:street": "2 Lane",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22542,
+   "center": {
+    "lat": 44.9958947,
+    "lon": -75.0080417
+   },
+   "tags": {
+    "addr:street": "2 Lane",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22543,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.008499
+   },
+   "tags": {
+    "addr:street": "Park Road",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22544,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.0088801
+   },
+   "tags": {
+    "addr:street": "Park Road",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22545,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.0092612
+   },
+   "tags": {
+    "addr:street": "Park Road",
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22546,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.009744
+   },
+   "tags": {
+    "addr:street": "Park Road",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22547,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.0101251
+   },
+   "tags": {
+    "addr:street": "Park Road",
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22548,
+   "center": {
+    "lat": 44.9965595,
+    "lon": -75.0105062
+   },
+   "tags": {
+    "addr:street": "Park Road",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22549,
+   "center": {
+    "lat": 44.9962361,
+    "lon": -75.0110144
+   },
+   "tags": {
+    "addr:street": "1 Lane",
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22550,
+   "center": {
+    "lat": 44.9959666,
+    "lon": -75.0110144
+   },
+   "tags": {
+    "addr:street": "1 Lane",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22551,
+   "center": {
+    "lat": 44.9956971,
+    "lon": -75.0110144
+   },
+   "tags": {
+    "addr:street": "1 Lane",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22552,
+   "center": {
+    "lat": 44.9954276,
+    "lon": -75.0110144
+   },
+   "tags": {
+    "addr:street": "1 Lane",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22553,
+   "center": {
+    "lat": 44.9949066,
+    "lon": -75.0105571
+   },
+   "tags": {
+    "addr:street": "Mid Road",
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22554,
+   "center": {
+    "lat": 44.9949066,
+    "lon": -75.0101759
+   },
+   "tags": {
+    "addr:street": "Mid Road",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22555,
+   "center": {
+    "lat": 44.9949066,
+    "lon": -75.0097948
+   },
+   "tags": {
+    "addr:street": "Mid Road",
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22556,
+   "center": {
+    "lat": 44.9949066,
+    "lon": -75.0093121
+   },
+   "tags": {
+    "addr:street": "Mid Road",
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22557,
+   "center": {
+    "lat": 44.9949066,
+    "lon": -75.0089309
+   },
+   "tags": {
+    "addr:street": "Mid Road",
+    "amenity": "ice_cream"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22678,
+   "center": {
+    "lat": 44.9948777,
+    "lon": -74.9919204
+   },
+   "tags": {
+    "addr:street": "18 Lane",
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22733,
+   "center": {
+    "lat": 44.9960384,
+    "lon": -74.989913
+   },
+   "tags": {
+    "addr:street": "19 Lane",
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22736,
+   "center": {
+    "lat": 44.9954635,
+    "lon": -74.989913
+   },
+   "tags": {
+    "addr:street": "19 Lane",
+    "shop": "vacant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22777,
+   "center": {
+    "lat": 44.9974847,
+    "lon": -74.9944102
+   },
+   "tags": {
+    "addr:street": "Cross Boulevard",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22778,
+   "center": {
+    "lat": 44.9973769,
+    "lon": -74.9944102
+   },
+   "tags": {
+    "addr:street": "Cross Boulevard",
+    "shop": "electronics"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22779,
+   "center": {
+    "lat": 44.9974847,
+    "lon": -74.9939021
+   },
+   "tags": {
+    "addr:street": "Cross Boulevard",
+    "shop": "hairdresser"
+   }
+  },
+  {
+   "type": "way",
+   "id": 22780,
    "center": {
     "lat": 44.9973769,
     "lon": -74.9939021
    },
    "tags": {
+    "addr:street": "Cross Boulevard",
     "shop": "books"
    }
   }

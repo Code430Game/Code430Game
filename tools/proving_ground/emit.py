@@ -189,9 +189,8 @@ def storefronts_payload(d: District) -> dict:
     gets its signs). Names are left out; the importer never reads them."""
     elements: list[dict] = []
     for a in sorted(d.buildings, key=lambda a: a.id):
-        tags = {
-            k: v for k, v in a.tags.items() if k in ("shop", "amenity", "cuisine", "brand:wikidata")
-        }
+        kept = ("shop", "amenity", "cuisine", "brand:wikidata", "addr:street")
+        tags = {k: v for k, v in a.tags.items() if k in kept}
         if "shop" not in tags and "amenity" not in tags:
             continue
         cx = sum(p[0] for p in a.ring) / len(a.ring)
