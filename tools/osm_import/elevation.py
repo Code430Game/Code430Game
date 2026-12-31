@@ -264,9 +264,12 @@ def hrdem_source(
             win = from_bounds(
                 b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad, transform=src.transform
             )
+            # Whole cells, and past the file's edge as nodata: a read that rounds or clips the
+            # window by itself would not match the transform, and would shift the ground.
+            win = win.round_offsets().round_lengths(op="ceil")
             part = np.full_like(dst, np.nan)
             reproject(
-                source=src.read(1, window=win, boundless=len(urls) > 1, fill_value=src.nodata),
+                source=src.read(1, window=win, boundless=True, fill_value=src.nodata),
                 destination=part,
                 src_transform=src.window_transform(win),
                 src_crs=src.crs,

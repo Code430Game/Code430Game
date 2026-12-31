@@ -142,6 +142,39 @@ def test_two_loops_of_one_circuit_get_their_own_ids():
     assert [lap["id"] for lap in r.circuits.laps] == ["twin", "twin-2"]
 
 
+def test_an_id_already_used_by_a_loops_own_name_is_skipped():
+    def ring(x, z, size):
+        return [(x, z), (x + size, z), (x + size, z + size), (x, z + size), (x, z)]
+
+    ways = [
+        (1, ring(0, 0, 200), dict(RACE, name="Twin")),
+        (2, ring(220, 0, 150), dict(RACE, name="Twin")),
+        (3, ring(0, 220, 100), dict(RACE, name="Twin-2")),
+    ]
+    assert [lap["id"] for lap in run(ways).circuits.laps] == ["twin", "twin-2", "twin-2-2"]
+
+
+def test_a_straighter_pit_lane_is_not_the_loop():
+    pit = [(300, 0), (340, 0), (340, 200), (300, 200)]
+    r = run([*split_loop(), (5, pit, dict(RACE, raceway="pit_lane"))])
+    (found,) = r.circuits.loops
+    assert {eid.split(".")[0] for eid, _ in found.steps} == {"w1", "w2", "w3", "w4"}
+    # "Pit Straight" is a piece of the track, not the lane.
+    r = run([*split_loop(top="Pit Straight"), (5, pit, dict(RACE, raceway="pit_lane"))])
+    assert "Pit Straight" in r.circuits.laps[0]["loop_names"]
+
+
+def test_a_mark_on_the_road_in_is_not_the_loops_start():
+    # One way: a road in from the west, then the loop.
+    way = [(-100, 0), (-50, 0), (0, 0), (150, 0), (300, 0), (300, 200), (0, 200), (0, 0)]
+    plain = run([(1, way, RACE)]).circuits.laps[0]["start"]
+    marked = run([(1, way, RACE)], node_tags={1001: {"name": "Start/Finish"}})
+    assert marked.circuits.laps[0]["start"] == plain
+    on_loop = run([(1, way, RACE)], node_tags={1003: {"name": "Start/Finish"}})
+    at = Projector.for_bbox(BBOX).to_local(*ll(150, 0))
+    assert on_loop.circuits.laps[0]["start"]["x"] == pytest.approx(at[0], abs=0.5)
+
+
 def lot(lot_id, osm_id, x0, z0, x1, z1, kind="surface"):
     proj = Projector.for_bbox(BBOX)
     ring = [proj.to_local(*ll(*p)) for p in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]

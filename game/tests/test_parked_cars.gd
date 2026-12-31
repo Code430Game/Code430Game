@@ -348,3 +348,33 @@ func test_vehicles_past_the_last_showroom_stall_are_left_out() -> void:
 	p.setup([small], PackedStringArray(["w9.0"]))
 	assert_int(p.cars.size()).is_equal(3)
 	assert_str(p.cars[2].vehicle_id).is_equal(VehicleCatalogue.ids()[2])
+
+
+func _stall(at: Vector2, width: float, depth: float) -> Array:
+	var s := ParkingLotBuilder.Stall.new()
+	s.centre = at
+	s.facing = Vector2(0, 1)
+	s.width = width
+	s.depth = depth
+	return [null, s]
+
+
+func test_a_showroom_vehicle_wider_than_a_stall_stands_across_several() -> void:
+	var p: ParkedCars = auto_free(ParkedCars.new())
+	var row: Array = []
+	for k in 4:
+		row.append(_stall(Vector2(k * 2.6, 0), 2.6, 5.5))
+	assert_array(p._next_run(row, 0, Vector2(1.9, 4.6))).is_equal([0, 1])
+	assert_array(p._next_run(row, 0, Vector2(3.0, 4.6))).is_equal([0, 3])
+	assert_array(p._next_run(row, 0, Vector2(6.0, 4.6))).is_empty()
+
+
+func test_a_short_last_stall_does_not_hide_a_deeper_one() -> void:
+	var p: ParkedCars = auto_free(ParkedCars.new())
+	var stalls := [_stall(Vector2.ZERO, 2.6, 4.6), _stall(Vector2(40, 0), 2.6, 5.5)]
+	assert_array(p._next_run(stalls, 0, Vector2(2.0, 5.6))).is_equal([1, 2])
+
+
+func test_a_showroom_lot_in_two_districts_counts_once() -> void:
+	var joined := ParkingLotBuilder.join_showrooms([PackedStringArray(["a", "b"]), PackedStringArray(["b", "c"])])
+	assert_array(Array(joined)).is_equal(["a", "b", "c"])

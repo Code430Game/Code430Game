@@ -19,6 +19,7 @@ from osm_import.barriers import build_barriers
 from osm_import.bridges import bridges_query, build_bridges
 from osm_import.buildings import build_buildings, buildings_query
 from osm_import.circuits import (
+    RACEWAY,
     build_facilities,
     facilities_query,
     has_raceway,
@@ -114,9 +115,26 @@ def _copy_extra(source: Path, target: Path) -> None:
         print(f"carried over {target}")
 
 
-def _carry_extras(previous: Path, out: Path, paths: dict[str, Path], required: set[Path]) -> None:
-    """Copy authored files while skipping generated layers and mesh caches."""
-    generated = {p.relative_to(out) for p in paths.values()}
+def _stale_track_files(previous: Path) -> set[str]:
+    """The previous pack's files that came from its race track, to go if the new export has none:
+    the showroom always, the laps when its roads include a raceway (else they are authored)."""
+    names = {"showroom.v0.json"}
+    graph = previous / "road_graph.v0.json"
+    if graph.is_file():
+        try:
+            edges = json.loads(graph.read_text(encoding="utf-8")).get("edges", [])
+        except json.JSONDecodeError:
+            edges = []  # an unreadable old graph: keep the laps rather than lose authored ones
+        if any(e.get("class") == RACEWAY for e in edges):
+            names.add("lap.v0.json")
+    return names
+
+
+def _carry_extras(
+    previous: Path, out: Path, paths: dict[str, Path], required: set[Path], stale: set[str]
+) -> None:
+    """Copy authored files while skipping generated layers, `stale` ones and mesh caches."""
+    generated = {p.relative_to(out) for p in paths.values()} | {Path(name) for name in stale}
     generated.update(
         Path(name)
         for name, _, _ in GENERATED
@@ -185,8 +203,7 @@ def _import(args: argparse.Namespace) -> int:
         args.pack_id = region.get("pack_id", args.pack_id)
         args.pack_name = args.pack_name or region.get("pack_name") or region.get("name")
         args.title = args.title or region.get("pack_name") or region.get("name")
-        if args.dem == "hrdem" and region.get("dem"):
-            args.dem = region["dem"]
+        args.dem = args.dem or region.get("dem")
         # A region may name every layer's input file (a generated district, or a cached
         # extract), so the import runs with no network at all. Paths are relative to the file.
         base = args.region.parent
@@ -232,6 +249,8 @@ def _import(args: argparse.Namespace) -> int:
             check_origin(previous, proj.frame, args.new_origin)
         except RegionError as exc:
             parser_error(f"previous pack {previous}: {exc}")
+    args.dem = args.dem or "hrdem"
+    stale = _stale_track_files(previous) if previous is not None else set()
     cfg, cfg_name = load_cfg(args.config)
     if args.osm_json:
         data = OsmData.load(args.osm_json)
@@ -542,7 +561,12 @@ def _import(args: argparse.Namespace) -> int:
             paths["showroom"] = args.pack_out / "showroom.v0.json"
             dump_json({"schema_version": 0, "lots": showroom}, paths["showroom"])
         if previous is not None:
-            _carry_extras(previous, args.pack_out, paths, required)
+            stale -= {p.name for p in (*paths.values(), *extras)} | {str(r) for r in required}
+            for name in sorted(stale):
+                if (args.pack_out / name).is_file():
+                    (args.pack_out / name).unlink()
+                    print(f"removed {args.pack_out / name}: the map's race track no longer has one")
+            _carry_extras(previous, args.pack_out, paths, required, stale)
         # Pack extras the importer does not produce (a lap timer, a gang's turf) ride along.
         for extra in extras:
             if extra.name == overrides.name:
@@ -698,8 +722,7 @@ def main(argv: list[str] | None = None) -> int:
     imp.add_argument(
         "--dem",
         choices=[*DEM_SOURCES, "synthetic", "flat", "none"],
-        default="hrdem",
-        help="Elevation source (default hrdem)",
+        help="Elevation source (default: the region's, else hrdem)",
     )
     imp.set_defaults(func=_import)
 

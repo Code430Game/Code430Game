@@ -443,9 +443,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 			if _owner_xz(at, rects) == k:
 				garages.append(g)
 	parking_lots = []
-	showroom_lots = PackedStringArray()
-	for part in parts:
-		showroom_lots.append_array(part.showroom_lots)
+	showroom_lots = ParkingLotBuilder.join_showrooms(parts.map(func(part: MapPack) -> PackedStringArray: return part.showroom_lots))
 	for k in range(parts.size()):
 		for lot in parts[k].parking_lots:
 			if not garage_lots.has(lot) and _owner_xz(lot.bounds.get_center(), rects) == k:

@@ -21,3 +21,4 @@
 - [ ] 5.2 Gravel traps: run-off areas outside the corners (OSM `surface=gravel` areas where mapped), with grip and drag that slow a car that runs wide
 - [ ] 5.3 Tyre walls, grandstands and pit buildings beyond OSM's building outlines
 - [ ] 5.4 AI racers or a race mode; a lap leaderboard across players
+- [ ] 5.5 Terrain grids hold a cell's middle height at its corner (`GridSource`), so the ground reads half a cell (0.5-1 m) off on every map; fixing it moves every map's ground, so it goes with a re-export

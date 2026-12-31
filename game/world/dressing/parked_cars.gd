@@ -309,15 +309,16 @@ func _fill_showroom() -> void:
 
 
 ## [first, one past the last] of the next stalls from `from` that hold a vehicle of `size`
-## (width, length): one stall, or a row side by side for a vehicle longer than a stall. [] if none.
+## (width, length): one stall, or a row side by side for a vehicle longer or wider than a stall.
+## [] if none.
 func _next_run(stalls: Array, from: int, size: Vector2) -> Array:
 	for i in range(from, stalls.size()):
 		var s: ParkingLotBuilder.Stall = stalls[i][1]
-		if size.y <= s.depth + SHOWROOM_OVERHANG_M:
+		if size.y <= s.depth + SHOWROOM_OVERHANG_M and size.x <= s.width:
 			return [i, i + 1]
 		var needed := ceili((size.y + SHOWROOM_GAP_M) / s.width)
-		if i + needed > stalls.size():
-			return []
+		if i + needed > stalls.size() or size.x > s.depth:
+			continue
 		var row := true
 		for k in range(i + 1, i + needed):
 			var a: ParkingLotBuilder.Stall = stalls[k - 1][1]

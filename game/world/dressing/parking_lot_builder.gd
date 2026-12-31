@@ -87,6 +87,16 @@ static func load_showroom(dir: String) -> PackedStringArray:
 	return PackedStringArray(parsed["lots"])
 
 
+## Several districts' showroom lists as one: a lot across a border is in both, and counts once.
+static func join_showrooms(lists: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for list: PackedStringArray in lists:
+		for id in list:
+			if not out.has(id):
+				out.append(id)
+	return out
+
+
 ## Reads parking.v0.json (missing file: no lots) and lays out every drawn lot's stalls.
 static func load_lots(pack_dir: String, graph: RoadGraph) -> Array[Lot]:
 	var out: Array[Lot] = []

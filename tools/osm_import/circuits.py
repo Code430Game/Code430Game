@@ -3,7 +3,7 @@
 Approach: a facility is a named sports centre or track area, or any named area for motor sport.
 Every raceway edge whose middle lies in one carries its name as `circuit`. Loops are found by
 driving: from each raceway edge, take the one that carries on (the same OSM way first, then the
-same name, then the straightest) until the drive comes back to an edge it has driven. Every
+same name, then the straightest; a pit lane only when nothing else does) until the drive comes back to an edge it has driven. Every
 driven edge has exactly one successor, so the loops found this way never overlap, and a pit lane
 or a short cut, which leads onto a loop but not back to itself, is never part of one. Each loop
 becomes a lap for the game's lap timer, with its line at the mapped start, else where the pit
@@ -35,6 +35,7 @@ STRAIGHT_TURN_DEG = 2.0  # a straight ends where the track has turned this much
 STALL_AREA_M2 = 25.0  # lot area per stall with its share of the aisle, for the report's estimate
 START_NAME = re.compile(r"\b(start|finish|timing)\b", re.IGNORECASE)
 PIT_NAME = re.compile(r"\bpits?\b|\bpit ?lane\b|boxengasse|voie des stands", re.IGNORECASE)
+PIT_LANE_NAME = re.compile(r"\bpit ?lane\b|boxengasse|voie des stands", re.IGNORECASE)
 PIT_VALUES = ("pit_lane", "pit", "pitlane")
 
 Step = tuple[str, bool]  # an edge, and whether it is driven from its `from` node
@@ -119,19 +120,23 @@ def build_circuits(
     for e in raceways:
         middle = LineString([(p[0], p[2]) for p in e.polyline]).interpolate(0.5, normalized=True)
         e.circuit = next((f.name for f in facilities if f.area.covers(middle)), "")
-    out.loops = _find_loops(raceways)
-    ids: dict[str, int] = {}
+    out.loops = _find_loops(raceways, data)
+    ids: set[str] = set()
     for loop in out.loops:
         edges = [graph.edges[eid] for eid, _ in loop.steps]
         _name_loop(loop, edges)
         for e in edges:
             e.name = e.name or loop.name
         at, direction, width = _start_line(loop, graph, raceways, data, proj)
-        slug = _slug(loop.name)
-        ids[slug] = ids.get(slug, 0) + 1
+        slug = lap_id = _slug(loop.name)
+        for n in itertools.count(2):
+            if lap_id not in ids:
+                break
+            lap_id = f"{slug}-{n}"
+        ids.add(lap_id)
         out.laps.append(
             {
-                "id": slug if ids[slug] == 1 else f"{slug}-{ids[slug]}",
+                "id": lap_id,
                 "name": loop.name,
                 "start": {"x": round(at[0], 2), "z": round(at[1], 2)},
                 "direction": {"x": round(direction[0], 4), "z": round(direction[1], 4)},
@@ -166,7 +171,7 @@ def stalls_estimate(lots: list) -> int:
     )
 
 
-def _find_loops(raceways: list[RoadEdge]) -> list[Loop]:
+def _find_loops(raceways: list[RoadEdge], data: OsmData) -> list[Loop]:
     """Every closed loop, longest first."""
     leaving: dict[str, list[tuple[RoadEdge, bool]]] = {}
     for e in raceways:
@@ -174,10 +179,11 @@ def _find_loops(raceways: list[RoadEdge]) -> list[Loop]:
         if not e.oneway:
             leaving.setdefault(e.to_node, []).append((e, False))
     by_id = {e.id: e for e in raceways}
+    pits = {e.id for e in raceways if _is_pit_lane(e, data)}
     follows: dict[Step, Step | None] = {}
     for e in raceways:
         for forward in (True, False) if not e.oneway else (True,):
-            follows[(e.id, forward)] = _carries_on(e, forward, leaving)
+            follows[(e.id, forward)] = _carries_on(e, forward, leaving, pits)
     loops: list[Loop] = []
     taken: set[frozenset[str]] = set()
     done: set[Step] = set()
@@ -199,7 +205,7 @@ def _find_loops(raceways: list[RoadEdge]) -> list[Loop]:
     return sorted(loops, key=lambda lp: (-lp.length_m, lp.steps[0]))
 
 
-def _carries_on(e: RoadEdge, forward: bool, leaving: dict) -> Step | None:
+def _carries_on(e: RoadEdge, forward: bool, leaving: dict, pits: set[str]) -> Step | None:
     """The edge a driver staying on the track takes at the end of `e`."""
     arriving = _heading(_driven(e, forward), at_end=True)
     options = []
@@ -211,7 +217,10 @@ def _carries_on(e: RoadEdge, forward: bool, leaving: dict) -> Step | None:
         same_way = other.osm_way_id == e.osm_way_id
         same_name = e.name is not None and other.name == e.name
         options.append(
-            ((not same_way, not same_name, -straight, other.id), (other.id, other_forward))
+            (
+                (other.id in pits, not same_way, not same_name, -straight, other.id),
+                (other.id, other_forward),
+            )
         )
     return min(options)[1] if options else None
 
@@ -277,7 +286,8 @@ def _start_line(
 def _mapped_starts(
     loop: Loop, by_id: dict[str, RoadEdge], data: OsmData, proj: Projector
 ) -> list[tuple[float, float]]:
-    """Nodes of the loop's ways mapped as its start, finish or timing line."""
+    """Nodes on the loop mapped as its start, finish or timing line. A way may also hold a road
+    onto the loop: a node nearer such a piece than the loop is not the loop's."""
     nodes = {
         n
         for eid, _ in loop.steps
@@ -285,6 +295,7 @@ def _mapped_starts(
         for n in data.ways[by_id[eid].osm_way_id].nodes
         if n in data.nodes
     }
+    on_loop = {eid for eid, _ in loop.steps}
     found = []
     for nid in sorted(nodes):
         node = data.nodes[nid]
@@ -292,7 +303,15 @@ def _mapped_starts(
             (node.tags.get("name", ""), node.tags.get("raceway", "").replace("_", " "))
         )
         if START_NAME.search(words):
-            found.append(proj.to_local(node.lat, node.lon))
+            at = proj.to_local(node.lat, node.lon)
+            ways = {w.id for w in data.ways.values() if nid in w.nodes}
+            away: dict[bool, float] = {True: math.inf, False: math.inf}
+            for e in by_id.values():
+                if e.osm_way_id in ways:
+                    for a, b in itertools.pairwise(_driven(e, True)):
+                        away[e.id in on_loop] = min(away[e.id in on_loop], _onto(at, a, b)[1])
+            if away[True] <= away[False] + 1e-6:
+                found.append(at)
     return found
 
 
@@ -320,10 +339,15 @@ def _pit_exits(loop: Loop, by_id: dict[str, RoadEdge], data: OsmData) -> list[tu
 
 
 def _is_pit(e: RoadEdge, data: OsmData) -> bool:
+    return bool(PIT_NAME.search(e.name or "")) or _is_pit_lane(e, data)
+
+
+def _is_pit_lane(e: RoadEdge, data: OsmData) -> bool:
+    """Tagged or named as the lane itself: "Pit Straight" is a piece of the track."""
     way = data.ways.get(e.osm_way_id)
     tags = way.tags if way else {}
     values = (tags.get("raceway"), tags.get("service"))
-    return bool(PIT_NAME.search(e.name or "")) or any(v in PIT_VALUES for v in values)
+    return bool(PIT_LANE_NAME.search(e.name or "")) or any(v in PIT_VALUES for v in values)
 
 
 def _driven(e: RoadEdge, forward: bool) -> list[tuple[float, float]]:

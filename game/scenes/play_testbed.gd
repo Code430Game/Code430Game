@@ -1781,6 +1781,8 @@ func _set_mirror(on: bool) -> void:
 		_peds.mirror = on
 		if on:
 			_peds.clear_agents()
+	if _parked != null:
+		_parked.restores = not on  # the host says when a showroom stall fills again
 
 
 func _refresh_session_status() -> void:

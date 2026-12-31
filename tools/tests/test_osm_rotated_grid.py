@@ -2,6 +2,7 @@
 a turn is clockwise about the pinned origin, and the round trip is exact."""
 
 import json
+import math
 
 import pytest
 
@@ -154,6 +155,45 @@ def test_the_dem_grid_is_sampled_in_the_turned_frame(tmp_path):
         ux, uz = plain.to_local(lat, lon)
         expected = 0.01 * (-uz) + 0.003 * ux + 30.0
         assert grid.sample(x, z) == pytest.approx(expected, abs=0.05)
+
+
+def test_a_window_over_the_files_edge_keeps_its_place(tmp_path):
+    """The ground is the same whether the file ends just past the region or far from it."""
+    np = pytest.importorskip("numpy")
+    rasterio = pytest.importorskip("rasterio")
+    from rasterio.transform import from_origin
+
+    from osm_import.elevation import hrdem_source
+
+    region = {
+        "origin": {"lat": ORIGIN[0], "lon": ORIGIN[1]},
+        "border": {"chunks": [0, 0, 1, 1]},
+    }
+    proj, bbox = projector_for(region, None)
+    x0, z0, _, _ = proj.bbox_local(bbox)
+    res, size, samples = 2.0, 700, []
+    for cells in (3, 200):  # how far inside the file the region starts; the read is padded by 4
+        left = proj.frame.origin_easting + math.floor(x0 / res) * res - (cells + 0.4) * res
+        top = proj.frame.origin_northing - math.floor(z0 / res) * res + (cells + 0.4) * res
+        east = left + (np.arange(size) + 0.5) * res - proj.frame.origin_easting
+        tif = tmp_path / f"{cells}.tif"
+        with rasterio.open(
+            tif,
+            "w",
+            driver="GTiff",
+            width=size,
+            height=size,
+            count=1,
+            dtype="float32",
+            nodata=-32767.0,
+            crs=proj.frame.crs,
+            transform=from_origin(left, top, res, res),
+        ) as dst:
+            dst.write(np.tile(east, (size, 1)).astype("float32"), 1)  # height = metres east
+        grid = hrdem_source(bbox, proj, tmp_path / "cache", url=str(tif), res=res, margin=0.0)
+        samples.append(grid.sample(120.0, 100.0))
+    # A grid cell's value sits at its corner, so the height reads half a cell on.
+    assert samples == pytest.approx([120.0 + res / 2] * 2, abs=0.05)
 
 
 def test_siblings_with_a_bbox_must_still_share_the_rotation(tmp_path):

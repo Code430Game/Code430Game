@@ -375,7 +375,7 @@ def build_vegetation(
             skip("outside the district")
             return
         if excl.blocked(x, z, strict=source not in ("tagged", "row")):
-            skip(f"{source} on a road, sidewalk, building or water")
+            skip(f"{source} on a road, sidewalk, building, parking lot or water")
             return
         rng = random.Random(seed)
         h, crown = _size(arche, tags, rng)
