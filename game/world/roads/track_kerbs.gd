@@ -14,8 +14,10 @@ extends RefCounted
 
 const RULES_PATH := "res://world/roads/track_kerbs.json"
 const CELL_M := 8.0
+const SPACING_SLACK_M := 0.05  # clearances are checked at points up to a metre apart
 
 static var _rules: Dictionary = {}
+static var _pit_name: RegEx
 
 var chunks: Dictionary = {}  # Vector2i -> RoadMeshBuilder.ChunkTriangles
 var strips: Array[Dictionary] = []  # {"side": 1 right / -1 left, "length_m", "points": the track-side line}
@@ -89,62 +91,82 @@ static func _cell(p: Vector2) -> Vector2i:
 	return Vector2i(int(floor(p.x / CELL_M)), int(floor(p.y / CELL_M)))
 
 
-## Named raceway edges joined end to end, in a stable order.
+## Named raceway edges joined end to end, in a stable order. A piece that may be driven both ways
+## can be mapped either way round, so each step is an edge and whether it runs `from` to `to`.
 static func _chains(graph: RoadGraph) -> Array[Chain]:
-	var leaving: Dictionary = {}
-	var arriving: Dictionary = {}
+	var at_node: Dictionary = {}  # node id -> Array of steps leaving it
 	var ids: Array = graph.edges.keys()
 	ids.sort()
 	var track: Array[RoadGraph.RoadEdge] = []
 	for id in ids:
 		var e: RoadGraph.RoadEdge = graph.edges[id]
-		if e.road_class != "raceway" or e.name == "" or e.polyline.size() < 2:
+		if e.road_class != "raceway" or e.name == "" or _is_pit_lane(e.name) or e.polyline.size() < 2:
 			continue
 		track.append(e)
-		leaving.get_or_add(e.from_node, []).append(e)
-		arriving.get_or_add(e.to_node, []).append(e)
+		at_node.get_or_add(e.from_node, []).append([e, true])
+		at_node.get_or_add(e.to_node, []).append([e, false])
 	var used: Dictionary = {}
 	var out: Array[Chain] = []
 	for first in track:
 		if used.has(first.id):
 			continue
 		used[first.id] = true
-		var run: Array[RoadGraph.RoadEdge] = [first]
-		while true:
-			var next := _onward(run[-1], leaving.get(run[-1].to_node, []), used)
-			if next == null:
+		var run: Array = [[first, true]]
+		while _first_node(run[0]) != _last_node(run[-1]):
+			var next := _onward(run[-1], at_node.get(_last_node(run[-1]), []), used, true)
+			if next.is_empty():
 				break
 			run.append(next)
-		while run[0].from_node != run[-1].to_node:
-			var before := _onward(run[0], arriving.get(run[0].from_node, []), used)
-			if before == null:
+		while _first_node(run[0]) != _last_node(run[-1]):
+			var before := _onward(run[0], at_node.get(_first_node(run[0]), []), used, false)
+			if before.is_empty():
 				break
 			run.push_front(before)
 		out.append(_chain(run))
 	return out
 
 
-static func _onward(from: RoadGraph.RoadEdge, options: Array, used: Dictionary) -> RoadGraph.RoadEdge:
-	var best: RoadGraph.RoadEdge = null
-	for e: RoadGraph.RoadEdge in options:
-		if used.has(e.id):
+## A pit lane by its name, as the importer tells one: "Pit Straight" is a piece of the track.
+static func _is_pit_lane(name: String) -> bool:
+	if _pit_name == null:
+		_pit_name = RegEx.create_from_string("(?i)" + str(rules()["pit_lane_name"]))
+	return _pit_name.search(name) != null
+
+
+static func _first_node(step: Array) -> String:
+	return step[0].from_node if step[1] else step[0].to_node
+
+
+static func _last_node(step: Array) -> String:
+	return step[0].to_node if step[1] else step[0].from_node
+
+
+## The unused piece that carries on from `step` (or leads into it), the same way's first; [] if none.
+static func _onward(step: Array, options: Array, used: Dictionary, forward: bool) -> Array:
+	var best: Array = []
+	for option: Array in options:
+		var e: RoadGraph.RoadEdge = option[0]
+		# An option leaves this node when run its own way round; leading in is the reverse.
+		var runs_forward: bool = option[1] if forward else not option[1]
+		if used.has(e.id) or (e.oneway and not runs_forward):
 			continue
-		if e.osm_way_id == from.osm_way_id:
-			best = e
-			break
-		if best == null:
-			best = e
-	if best != null:
-		used[best.id] = true
+		if best.is_empty() or (e.osm_way_id == step[0].osm_way_id and best[0].osm_way_id != step[0].osm_way_id):
+			best = [e, runs_forward]
+	if not best.is_empty():
+		used[best[0].id] = true
 	return best
 
 
-static func _chain(run: Array[RoadGraph.RoadEdge]) -> Chain:
+static func _chain(run: Array) -> Chain:
 	var c := Chain.new()
-	c.closed = run[0].from_node == run[-1].to_node
-	for e in run:
+	c.closed = _first_node(run[0]) == _last_node(run[-1])
+	for step: Array in run:
+		var e: RoadGraph.RoadEdge = step[0]
 		c.edge_ids[e.id] = true
-		for p in e.polyline:
+		var line := e.polyline.duplicate()
+		if not step[1]:
+			line.reverse()
+		for p in line:
 			if not c.points.is_empty() and Vector2(p.x - c.points[-1].x, p.z - c.points[-1].z).length() < 0.01:
 				continue
 			c.at.append(0.0 if c.points.is_empty() else c.at[-1] + Vector2(p.x - c.points[-1].x, p.z - c.points[-1].z).length())
@@ -178,7 +200,7 @@ func _add_chain(c: Chain, graph: RoadGraph) -> void:
 	for side: float in marks:
 		_join_gaps(marks[side], c.closed, int(ceil(float(r["join_gap_m"]) / step)))
 		for i in range(n):
-			if marks[side][i] == 1 and _blocked(c, (i + 0.5) * step, side, graph):
+			if marks[side][i] == 1 and _blocked(c, i * step, (i + 1) * step, side, graph):
 				marks[side][i] = 0
 		for run: Vector2i in _runs(marks[side], c.closed):
 			if (run.y - run.x) * step >= float(r["min_length_m"]):
@@ -267,15 +289,22 @@ static func _join_gaps(marks: PackedByteArray, closed: bool, gap: int) -> void:
 				marks[i % marks.size()] = 1
 
 
-## True when a kerb here would lie on or near another road, or on another part of the track.
-func _blocked(c: Chain, s: float, side: float, graph: RoadGraph) -> bool:
+## True when the kerb between `from` and `to` would lie on or near another road, or on another
+## part of the track: checked across its width at both ends and the middle.
+func _blocked(c: Chain, from: float, to: float, side: float, graph: RoadGraph) -> bool:
 	var r := rules()
-	var at := c.beyond(s, side, float(r["width_m"]) * 0.5)
 	var others := func(e: RoadGraph.RoadEdge) -> bool: return not c.edge_ids.has(e.id)
-	if not graph.nearest_edge(at, 40.0, 4.0, others, float(r["clear_of_roads_m"])).is_empty():
-		return true
 	var own := func(e: RoadGraph.RoadEdge) -> bool: return c.edge_ids.has(e.id)
-	return not graph.nearest_edge(at, 40.0, 4.0, own, 0.0).is_empty()
+	for s: float in [from, (from + to) * 0.5, to]:
+		for across: float in [0.0, 0.5, 1.0]:
+			var out := across * (float(r["width_m"]) + float(r["skirt_m"][0]))
+			var at := c.beyond(s, side, out)
+			if not graph.nearest_edge(at, 40.0, 4.0, others, float(r["clear_of_roads_m"]) + SPACING_SLACK_M).is_empty():
+				return true
+			# The track's own edge is the kerb's inside: only its outside can lie on another part.
+			if out > 0.0 and not graph.nearest_edge(at, 40.0, 4.0, own, 0.0).is_empty():
+				return true
+	return false
 
 
 func _add_strip(c: Chain, side: float, from: float, to: float) -> void:

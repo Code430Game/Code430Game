@@ -72,18 +72,75 @@ func test_a_lap_in_pieces_has_kerbs_at_both_turns_and_the_same_every_time() -> v
 		assert_bool(again.chunks[coord].vertices == k.chunks[coord].vertices).is_true()
 
 
+func _side(k: TrackKerbs, side: float) -> Array:
+	return k.strips.filter(func(s: Dictionary) -> bool: return s["side"] == side)
+
+
+func test_an_s_bend_gets_kerbs_for_both_turns() -> void:
+	# The right turn, 60 m south, then a left turn back to the east.
+	var s_bend: Array = [[-200.0, 5.0, 0.0]] + _arc(0.0, 40.0, 40.0, -90.0, 0.0) + _arc(80.0, 160.0, 40.0, 180.0, 90.0) + [[280.0, 5.0, 200.0]]
+	var k := TrackKerbs.build(_graph([_edge("w1.0", "a", "b", s_bend)]))
+	var near := func(strip: Dictionary, x: float, z: float, r: float) -> bool:
+		var line: PackedVector3Array = strip["points"]
+		var m := line[line.size() / 2]
+		return absf(Vector2(m.x - x, m.z - z).length() - r) < 0.5
+	# 5 m in from each turn's centreline, on the side it bends to.
+	assert_int(_side(k, 1.0).filter(func(s: Dictionary) -> bool: return near.call(s, 0.0, 40.0, 35.0)).size()).is_equal(1)
+	assert_int(_side(k, -1.0).filter(func(s: Dictionary) -> bool: return near.call(s, 80.0, 160.0, 35.0)).size()).is_equal(1)
+
+
 func test_kerbs_stop_short_of_a_pit_lane_and_a_pit_lane_has_none() -> void:
-	# A pit lane leaves the outside of the turn's end and runs beside the track.
+	# A pit lane leaves the outside of the turn's end and runs beside the track, named or not.
 	var turn := _right_turn()
 	var bare := TrackKerbs.build(_graph([_edge("w1.0", "a", "b", turn)]))
-	var pit := _edge("w2.0", "c", "d", [[40.0, 5.0, 45.0], [52.0, 5.0, 70.0], [52.0, 5.0, 200.0]], null, 2, {"width_m": 5.0})
-	var graph := _graph([_edge("w1.0", "a", "b", turn), pit])
+	var bent: Array = [[40.0, 5.0, 62.0], [52.0, 5.0, 80.0]] + _arc(92.0, 100.0, 40.0, 180.0, 90.0)
+	for name: Variant in [null, "Pit Lane"]:
+		var graph := _graph([_edge("w1.0", "a", "b", turn), _edge("w2.0", "c", "d", bent, name, 2, {"width_m": 5.0})])
+		var k := TrackKerbs.build(graph)
+		assert_int(k.strips.size()).is_equal(2)
+		assert_array(Array(_side(k, 1.0)[0]["points"])).is_equal(Array(_side(bare, 1.0)[0]["points"]))
+		assert_float(_side(k, -1.0)[0]["length_m"]).is_less(float(_side(bare, -1.0)[0]["length_m"]))
+		assert_float(_clearance(k, graph, "w2.0")).is_greater_equal(3.0)
+	assert_bool(TrackKerbs._is_pit_lane("Pit Straight")).is_false()
+
+
+## The least distance from any kerb's surface to the paved edge of road `id`.
+func _clearance(k: TrackKerbs, graph: RoadGraph, id: String) -> float:
+	var least := INF
+	var only := func(e: RoadGraph.RoadEdge) -> bool: return e.id == id
+	for coord in k.chunks:
+		for p: Vector3 in (k.chunks[coord] as RoadMeshBuilder.ChunkTriangles).vertices:
+			var hit := graph.nearest_edge(p, 60.0, INF, only)
+			if not hit.is_empty():
+				least = minf(least, float(hit["distance"]) - graph.edges[id].width_m * 0.5)
+	return least
+
+
+func test_the_whole_strip_keeps_clear_of_a_road_beside_it() -> void:
+	# A road 2.45 m from the exit kerb's outer edge: too near, though 3 m from its middle.
+	var beside := _edge("w2.0", "c", "d", [[51.1, 5.0, 0.0], [51.1, 5.0, 240.0]], "Street", 2, {"class": "service", "width_m": 5.0})
+	var graph := _graph([_edge("w1.0", "a", "b", _right_turn()), beside])
 	var k := TrackKerbs.build(graph)
-	assert_int(k.strips.size()).is_less_equal(bare.strips.size())
-	for strip in k.strips:
-		for p: Vector3 in strip["points"]:
-			var hit := graph.nearest_edge(p, 40.0, INF, func(e: RoadGraph.RoadEdge) -> bool: return e.id == "w2.0")
-			assert_bool(hit.is_empty() or hit["distance"] > 2.5 + 1.0).is_true()
+	assert_int(_side(k, 1.0).size()).is_equal(1)
+	assert_float(_clearance(k, graph, "w2.0")).is_greater_equal(3.0)
+
+
+func test_a_two_way_lap_mapped_in_mixed_directions_has_all_its_kerbs() -> void:
+	var pieces := _lap()
+	var plain := TrackKerbs.build(_graph(pieces))
+	var turned: Array = (pieces[1]["polyline"] as Array).duplicate()
+	turned.reverse()
+	var mixed := _graph([_edge("w1.0", "a", "b", pieces[0]["polyline"], "Track", 1, {"oneway": false}), _edge("w2.0", "a", "b", turned, "Track", 2, {"oneway": false})])
+	assert_int(TrackKerbs.build(mixed).strips.size()).is_equal(plain.strips.size())
+	assert_bool(TrackKerbs._chains(mixed)[0].closed).is_true()
+
+
+func test_a_branch_off_the_start_does_not_open_the_lap() -> void:
+	var branch := _edge("w5.0", "a", "x", [[-150.0, 5.0, 0.0], [-150.0, 5.0, -200.0]], "Track", 5)
+	var chains := TrackKerbs._chains(_graph(_lap() + [branch]))
+	assert_int(chains.size()).is_equal(2)
+	assert_bool(chains[0].closed).is_true()
+	assert_int(chains[0].edge_ids.size()).is_equal(2)
 
 
 func test_other_roads_get_none() -> void:
@@ -127,7 +184,7 @@ func _coast(with_kerb: bool) -> Dictionary:
 	var kerbs := TrackKerbs.new()
 	if with_kerb:
 		var graph := _graph([_edge("w1.0", "a", "b", [[0.0, 0.0, 200.0], [0.0, 0.0, -400.0]])])
-		kerbs._add_strip(TrackKerbs._chain([graph.edges["w1.0"]] as Array[RoadGraph.RoadEdge]), 1.0, 230.0, 270.0)
+		kerbs._add_strip(TrackKerbs._chain([[graph.edges["w1.0"], true]]), 1.0, 230.0, 270.0)
 	var body := StaticBody3D.new()
 	var ground := CollisionShape3D.new()
 	var box := BoxShape3D.new()
