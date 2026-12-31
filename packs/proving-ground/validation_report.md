@@ -1,18 +1,18 @@
 # Road network validation: Double Cross
 
-- Nodes: 840, edges: 1141, total length: 69.928 km
-- Connected components: 1 (largest has 840 nodes)
-- Largest strongly connected component: 840 nodes
+- Nodes: 844, edges: 1145, total length: 69.93 km
+- Connected components: 1 (largest has 844 nodes)
+- Largest strongly connected component: 844 nodes
 - Dead ends: bbox_edge 0, declared_noexit 0, likely_real 0, suspicious 0, parking 194
 - Ramp problems: 0; one-way traps: 0 (plus 0 one-way stubs that simply dead-end, counted under dead ends)
-- Defaulted fields: lanes 203, speed_kph 203, width 1141
+- Defaulted fields: lanes 203, speed_kph 203, width 1145
 
 ## Edge classes
 
 | Class | Edges |
 |---|---|
 | living_street | 31 |
-| motorway | 27 |
+| motorway | 31 |
 | motorway_link | 32 |
 | parking | 195 |
 | residential | 621 |
@@ -270,11 +270,11 @@ No traps: every node inside the bbox can reach and be reached from the main netw
 
 ## Barriers
 
-- parapet 44, curb 22, median 4, soundwall 9, guardrail 42
+- parapet 44, curb 24, median 3, soundwall 9, guardrail 42
 
 ## Retaining walls
 
-- 4 walls, 200.4 m in all, the tallest 6.09 m (111 of 63652 edge stations)
+- 4 walls, 200.4 m in all, the tallest 6.09 m (111 of 63664 edge stations)
 
 ## Buildings
 
@@ -289,11 +289,11 @@ No traps: every node inside the bbox can reach and be reached from the main netw
 ## Elevation
 
 - Road height range: 56.186 m to 70.958 m
-- Bridge/tunnel (fixed) vertices: 493; approach vertices raised or lowered to meet them: 249
+- Bridge/tunnel (fixed) vertices: 493; approach vertices raised or lowered to meet them: 271
 - Conflicting bridge constraints: 0; bridge chains without a ground anchor: 0
 - Vertices under a bridge footprint refilled from neighbours (DTM keeps decks): 127
 - Worst residual grade: 0.08; edges still over their class limit: 0
-- Shared heights: 481 deck and 38 ground vertices; largest step before 0.848 m, left after 0.097 m
+- Shared heights: 481 deck and 58 ground vertices; largest step before 0.848 m, left after 0.097 m
 - Span chains raised again for clearance after sharing: 0
 - Decks short of their clearance over a road: 0
 - Bridges inferred from untagged crossings: 0

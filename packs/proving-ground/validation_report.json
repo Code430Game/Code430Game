@@ -3,7 +3,7 @@
   {
    "classes": {
     "living_street": 31,
-    "motorway": 27,
+    "motorway": 31,
     "motorway_link": 32,
     "parking": 195,
     "residential": 621,
@@ -12,9 +12,9 @@
     "tertiary": 182,
     "tertiary_link": 2
    },
-   "edges": 1141,
+   "edges": 1145,
    "likely_cause": "main network",
-   "nodes": 840,
+   "nodes": 844,
    "sample_names": [
     "1 Lane",
     "1 Mews",
@@ -1803,7 +1803,7 @@
   "contaminated_vertices": 127,
   "edges_over_grade": [],
   "fixed_vertices": 493,
-  "free_vertices": 2239,
+  "free_vertices": 2297,
   "inferred_bridges": [],
   "max_residual_grade": 0.08,
   "max_shared_step": 0.848,
@@ -1812,11 +1812,11 @@
   "share_followers": 82,
   "share_rounds_exhausted": false,
   "shared_deck_vertices": 481,
-  "shared_ground_vertices": 38,
-  "shared_groups": 186,
+  "shared_ground_vertices": 58,
+  "shared_groups": 191,
   "shared_step_left": 0.097,
   "tie_rounds": 3,
-  "vertices_clamped": 249
+  "vertices_clamped": 271
  },
  "junction_clusters": [
   {
@@ -2105,9 +2105,9 @@
  "ramps": [],
  "summary": {
   "barriers": {
-   "curb": 22,
+   "curb": 24,
    "guardrail": 42,
-   "median": 4,
+   "median": 3,
    "parapet": 44,
    "soundwall": 9
   },
@@ -2173,7 +2173,7 @@
   },
   "classes": {
    "living_street": 31,
-   "motorway": 27,
+   "motorway": 31,
    "motorway_link": 32,
    "parking": 195,
    "residential": 621,
@@ -2193,12 +2193,12 @@
   "defaulted_fields": {
    "lanes": 203,
    "speed_kph": 203,
-   "width": 1141
+   "width": 1145
   },
-  "edges": 1141,
-  "largest_component_nodes": 840,
-  "largest_scc_nodes": 840,
-  "nodes": 840,
+  "edges": 1145,
+  "largest_component_nodes": 844,
+  "largest_scc_nodes": 844,
+  "nodes": 844,
   "one_way_traps": 0,
   "oneway_dead_ends": 0,
   "parking": {
@@ -2218,7 +2218,7 @@
   "ramp_problems": 0,
   "retaining_walls": {
    "metres": 200.4,
-   "stations": 63652,
+   "stations": 63664,
    "tallest_m": 6.09,
    "tops_lowered": 0,
    "wall_stations": 111,
@@ -2264,7 +2264,7 @@
   "terrain": {
    "cells_carved": 8705,
    "cells_cut_under_paths": 9,
-   "cells_flattened": 78179,
+   "cells_flattened": 78190,
    "cells_held_before_walls": 72,
    "cells_lowered_for_water": 10671,
    "cells_lowered_under_decks": 21943,
@@ -2283,7 +2283,7 @@
     "uncovered": 0
    }
   },
-  "total_length_km": 69.928,
+  "total_length_km": 69.93,
   "vegetation": {
    "areas": 18,
    "bushes": 15912,
@@ -2310,7 +2310,7 @@
   "yards": {
    "back_angled": 736,
    "back_square": 1077,
-   "fence_km": 31.64,
+   "fence_km": 31.63,
    "fences": 2339,
    "lots_by_distance": 74,
    "with_back": 1802,
