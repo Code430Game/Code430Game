@@ -99,6 +99,7 @@ static func build_one(graph: RoadGraph, node_id: String) -> Junction:
 	# the narrower one is trimmed like it. Side-by-side carriageways that do not overlap keep
 	# their own slots.
 	var merged_into := {}  # dropped edge id -> kept edge id
+	var dropped_arms := {}  # dropped edge id -> its arm
 	var slot := 0
 	while arms.size() > 1 and slot < arms.size():
 		var a: Dictionary = arms[slot]
@@ -109,6 +110,7 @@ static func build_one(graph: RoadGraph, node_id: String) -> Junction:
 			var drop := b if keep == a else a
 			_widen_to_cover(keep, drop)
 			merged_into[drop["edge"]] = keep["edge"]
+			dropped_arms[drop["edge"]] = drop
 			arms.erase(drop)
 			continue  # re-check the same slot against its new neighbour
 		slot += 1
@@ -204,7 +206,9 @@ static func build_one(graph: RoadGraph, node_id: String) -> Junction:
 		var kept: String = merged_into[dropped]
 		while merged_into.has(kept):
 			kept = merged_into[kept]  # merged into an arm that was itself merged later
-		trims[dropped] = trims[kept]
+		for arm in arms:
+			if arm["edge"] == kept:
+				trims[dropped] = _shared_trim(dropped_arms[dropped], arm, trims[kept])
 	var walked := _walk(graph, node_id, arms, trims, corners, kinds, behind)
 	var polygon: PackedVector2Array = walked[0]
 	var heights: PackedFloat32Array = walked[1]
@@ -286,7 +290,15 @@ static func _walk(graph: RoadGraph, node_id: String, arms: Array[Dictionary], tr
 		var db: Vector2 = b["dir"]
 		var nb := Vector2(-db.y, db.x)
 		var next_cap_minus: Vector2 = b["origin"] + db * t_next - nb * float(b["hw"])
-		if kinds[i] == Corner.STRAIGHT or kinds[i] == Corner.PAIR:
+		if kinds[i] == Corner.PAIR:
+			# The two ribbons' ends make a shallow V: the outline goes down to its point, or the
+			# ground shows between the ribbons and a straight edge across.
+			var notch: Variant = _notch(a, b, trims)
+			if notch != null:
+				polygon.append(notch)
+				heights.append((h + h_next) * 0.5)
+			continue
+		if kinds[i] == Corner.STRAIGHT:
 			continue
 		if kinds[i] == Corner.ALONG:
 			var end_a := o + n * float(a["hw"])
@@ -331,6 +343,25 @@ static func _walk(graph: RoadGraph, node_id: String, arms: Array[Dictionary], tr
 			heights.append(h_to)
 	_dedupe(polygon, heights)
 	return [polygon, heights]
+
+
+## Where the ends of two trimmed ribbons cross, or null when they do not.
+static func _notch(a: Dictionary, b: Dictionary, trims: Dictionary) -> Variant:
+	return Geometry2D.segment_intersects_segment(_cap(a, trims, -1.0), _cap(a, trims, 1.0), _cap(b, trims, -1.0), _cap(b, trims, 1.0))
+
+
+## The trim that brings the whole end of `dropped`, an arm sharing `kept`'s slot, back to the end
+## of the slot: it leaves at a slightly different angle, so one corner would stay short of it.
+static func _shared_trim(dropped: Dictionary, kept: Dictionary, kept_trim: float) -> float:
+	var d: Vector2 = dropped["dir"]
+	var dk: Vector2 = kept["dir"]
+	var n := Vector2(-d.y, d.x)
+	var end: Vector2 = (kept["origin"] as Vector2) + dk * kept_trim
+	var trim := MAX_TRIM_M
+	for side: float in [-1.0, 1.0]:
+		var corner: Vector2 = (dropped["origin"] as Vector2) + n * float(dropped["hw"]) * side
+		trim = minf(trim, (end - corner).dot(dk) / d.dot(dk))
+	return maxf(trim, 0.0)
 
 
 ## Arm `arm`'s cap corner at its trim: side +1 counter-clockwise, -1 clockwise.
