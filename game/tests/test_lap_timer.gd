@@ -112,3 +112,27 @@ func test_format_time() -> void:
 	assert_str(LapTimer.format_time(0.0)).is_equal("0:00.0")
 	assert_str(LapTimer.format_time(91.26)).is_equal("1:31.2")
 	assert_str(LapTimer.format_time(600.0)).is_equal("10:00.0")
+
+
+## A race track as the importer writes it (add-race-tracks): a loop whose unmapped names took the
+## circuit's, and a pit lane left unnamed.
+func test_a_race_tracks_unnamed_pieces_count_and_its_pit_lane_hides_the_readout() -> void:
+	var corners := {"a": [0, 0, 0], "b": [400, 0, 0], "c": [400, 0, 300], "d": [0, 0, 300]}
+	var nodes: Array = []
+	for id: String in corners:
+		nodes.append({"id": id, "position": corners[id]})
+	var edges: Array = []
+	for pair: Array in [["a", "b", "Main Straight"], ["b", "c", "Test Park"], ["c", "d", "Test Park"], ["d", "a", "Test Park"], ["c", "a", null]]:
+		edges.append({"id": "w%d.0" % (edges.size() + 1), "from": pair[0], "to": pair[1], "name": pair[2], "class": "raceway", "oneway": true,
+			"lanes_forward": 3, "lanes_backward": 0, "width_m": 10.5, "length_m": 300.0, "speed_kph": 200, "layer": 0, "bridge": false,
+			"tunnel": false, "osm_way_id": edges.size() + 1, "polyline": [corners[pair[0]], corners[pair[1]]]})
+	var graph := RoadGraph.from_dict({"nodes": nodes, "edges": edges, "pedestrian_ways": [], "bus_stops": []})
+	var timer := LapTimer.new()
+	timer.set_laps([{"id": "test-park", "name": "Test Park", "start": {"x": 400.0, "z": 150.0}, "direction": {"x": 0.0, "z": 1.0},
+		"half_width_m": 7.25, "loop_names": ["Main Straight", "Test Park"]}] as Array[Dictionary])
+	timer.update(Vector3(400, 0, 140), graph, 0.1)
+	assert_bool(timer.visible).is_true()
+	timer.update(Vector3(400, 0, 160), graph, 0.1)  # the line is on a piece with no name of its own
+	assert_float(timer.current_s).is_equal(0.0)
+	timer.update(Vector3(200, 0, 150), graph, LapTimer.OFF_LOOP_GRACE_S + 0.1)  # the pit lane
+	assert_bool(timer.visible).is_false()

@@ -45,7 +45,7 @@ func class_rule(road_class: String) -> Dictionary:
 func lines_for(edge: RoadGraph.RoadEdge) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var lanes_total := edge.lanes_forward + edge.lanes_backward
-	if lanes_total <= 0:
+	if lanes_total <= 0 or edge.road_class == "raceway":  # a race track is bare asphalt
 		return out
 	var lane_w := edge.carriageway_m() / lanes_total
 	var half := edge.carriageway_m() * 0.5

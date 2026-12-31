@@ -196,6 +196,56 @@ def test_export_carries_authored_files(
     assert manifest["content"] == [{"type": "ads", "path": "content/more-ads.json"}]
 
 
+@pytest.mark.parametrize("raceway", [False, True])
+@pytest.mark.parametrize("in_place", [False, True])
+def test_a_tracks_old_files_go_when_the_export_has_no_track(
+    previous_export: tuple[Path, Path, list[str]], raceway: bool, in_place: bool
+):
+    """A lap file on a map with no raceway was written by hand, and stays."""
+    previous, out, argv = previous_export
+    graph = {"edges": [{"class": "raceway" if raceway else "residential"}]}
+    (previous / "road_graph.v0.json").write_text(json.dumps(graph), encoding="utf-8")
+    (previous / "lap.v0.json").write_text('{"schema_version": 0, "laps": []}', encoding="utf-8")
+    (previous / "showroom.v0.json").write_text('{"lots": ["w1.0"]}', encoding="utf-8")
+    argv.append("--new-origin")
+    if in_place:
+        argv[argv.index(str(out))] = str(previous)
+        out = previous
+    assert main(argv) == 0
+    assert not (out / "showroom.v0.json").exists()
+    assert (out / "lap.v0.json").exists() is not raceway
+
+
+@pytest.mark.parametrize(
+    ("asked", "region_dem", "used"),
+    [
+        (["--dem", "hrdem"], "hrdem-1m", "hrdem"),
+        ([], "hrdem-1m", "hrdem-1m"),
+        ([], None, "hrdem"),
+    ],
+)
+def test_an_asked_for_elevation_source_wins_over_the_regions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, asked, region_dem, used
+):
+    class Asked(Exception):
+        pass
+
+    def source(*_args, kind, **_kw):
+        raise Asked(kind)
+
+    monkeypatch.setattr(importer, "hrdem_source", source)
+    bbox = BBox(BASE_LAT - 0.001, BASE_LON - 0.0015, BASE_LAT + 0.001, BASE_LON + 0.0015)
+    _cache(tmp_path / "cache", bbox)
+    region = {"bbox": bbox.as_list(), "pack_id": "test.dem", "pack_name": "Dem"}
+    if region_dem:
+        region["dem"] = region_dem
+    path = tmp_path / "region.json"
+    path.write_text(json.dumps(region), encoding="utf-8")
+    argv = ["import", "--region", str(path), "--pack-out", str(tmp_path / "pack")]
+    with pytest.raises(Asked, match=f"^{used}$"):
+        main([*argv, "--cache-dir", str(tmp_path / "cache"), "--no-previous", *asked])
+
+
 def test_export_fails_if_indexed_content_is_missing(previous_export: tuple[Path, Path, list[str]]):
     previous, _, argv = previous_export
     (previous / "content" / "more-ads.json").unlink()

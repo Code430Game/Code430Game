@@ -42,6 +42,15 @@ def is_bus_way(tags: dict) -> bool:
     )
 
 
+CAR_SPORTS = ("motor", "karting")
+
+
+def is_car_track(tags: dict) -> bool:
+    """A raceway for cars: horses, bicycles and model cars race on raceways too."""
+    sports = [s.strip() for s in tags.get("sport", "motor").split(";")]
+    return any(s in CAR_SPORTS for s in sports)
+
+
 def filter_ways(data: OsmData, cfg: ImportConfig) -> FilterResult:
     """Classify every way. Ways with fewer than two known nodes are dropped."""
     result = FilterResult([], [])
@@ -63,8 +72,16 @@ def filter_ways(data: OsmData, cfg: ImportConfig) -> FilterResult:
             if highway == "service" and tags.get("service") in cfg.excluded_service_values:
                 _drop(result, f"service={tags.get('service')}", way)
                 continue
+            if highway == "raceway" and not is_car_track(tags):
+                _drop(result, f"raceway sport={tags.get('sport')}", way)
+                continue
             access = tags.get("motor_vehicle", tags.get("access"))
-            if access in cfg.excluded_access_values and not is_bus_way(tags):
+            # A circuit is private ground almost everywhere: its track is still for driving.
+            if (
+                highway != "raceway"
+                and access in cfg.excluded_access_values
+                and not is_bus_way(tags)
+            ):
                 _drop(result, f"access={access}", way)
                 continue
             result.drivable.append(way)

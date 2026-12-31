@@ -920,3 +920,16 @@ func test_parked_player_car_in_the_adjacent_lane_does_not_slow_traffic() -> void
 func _assert_legacy_stop(scenario: String, actual: float, reference: float) -> void:
 	print("occupancy parity %s %.8f -> %.8f m" % [scenario, reference, actual])
 	assert_float(actual).is_equal_approx(reference, 0.25)
+
+
+func test_a_country_road_is_not_one_long_queue_and_a_race_track_stays_empty() -> void:
+	var m := _manager(_graph([
+		{"id": "w1.0", "pl": [[-150, 0, 0], [150, 0, 0]], "lb": 1, "class": "service"},
+		{"id": "w2.0", "pl": [[-150, 0, 40], [150, 0, 40]], "lf": 3, "class": "raceway"},
+	]))
+	m.anchors = PackedVector3Array([Vector3(0, 0, 0)])
+	assert_int(m._cars_that_fit()).is_between(1, 4)
+	for lp in m.lanes.paths:
+		assert_bool(lp.parking_only).is_equal(lp.road_class == "raceway")
+	m.max_agents = 2
+	assert_int(m._cars_that_fit()).is_equal(2)

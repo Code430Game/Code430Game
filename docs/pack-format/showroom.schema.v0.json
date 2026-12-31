@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://code430.dev/pack-format/showroom.schema.v0.json",
+  "title": "Code 430 track showroom v0",
+  "description": "Optional file in a race track's map pack (add-race-tracks): the paddock lots that show every vehicle in the catalogue once, filled in this order.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "lots"],
+  "properties": {
+    "schema_version": {"const": 0},
+    "lots": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string"},
+      "description": "Ids of lots in parking.v0.json."
+    }
+  }
+}

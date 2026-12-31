@@ -12,7 +12,7 @@ hilly road. It shows off the driving, and players can compare lap times. Checked
 
 | Circuit | OSM | Elevation |
 |---|---|---|
-| Calabogie Motorsports Park, ON | one closed loop (way 279357480, 4,994 m, one-way), pit lane, connectors, the facility outline | NRCan HRDEM **1 m** mosaic covers it; the 2 m mosaic the importer uses today does not |
+| Calabogie Motorsports Park, ON | one closed loop (way 279357480, 4,994 m, one-way), pit lane, connectors, the facility outline | NRCan HRDEM covers it at 1 m and 2 m, in the mosaic file west of the one the importer used for Ottawa (corrected 2026-12-31) |
 | Canadian Tire Motorsport Park (Mosport), ON | 21 raceway ways: two closed loops plus named straights | HRDEM (to confirm) |
 | Circuit Gilles-Villeneuve, Montréal | one closed loop (4,362 m) and the pit lane | HRDEM (to confirm) |
 | Nürburgring, Germany | 98 raceway ways, split into named sections (Hohe Acht, Sprintstrecke, ...) | Copernicus GLO-30 has it; Rhineland-Palatinate's 1 m bare-earth model (to confirm) |
@@ -26,7 +26,10 @@ GeoTIFF that works for any such source.
 - **Raceways are roads.** `highway=raceway` joins the drivable classes. Its defaults are 3
   lanes (one-way unless tagged otherwise), 200 km/h, and the OSM `width` when tagged. Its
   `max_grade` is 0.20, so the track's hills stay: the Nordschleife has stretches of about 17%.
-  - No traffic, parked cars or pedestrians spawn on it.
+  - No traffic, parked cars or pedestrians spawn on it. Traffic on the roads round it is held to
+    what they have room for, so a paddock's access road is not one long queue.
+  - A raceway for something other than cars (horses, bicycles, model cars) is left out, and a
+    private one is kept: circuits are private ground.
   - It gets no sidewalks, lane markings or street furniture.
   - Junctions with the pit lane and service roads are built like any other junction.
 - **Every piece of a circuit is named.** OSM splits a circuit into pieces: CTMP's loop is
@@ -75,8 +78,9 @@ GeoTIFF that works for any such source.
   credit both go in the pack manifest (the existing attribution requirement asks for the
   credit). `synthetic`, `flat` and `none` stay as they are (tests and debugging); they download
   nothing and are not in the table.
-  - `hrdem` (today's NRCan 2 m mosaic, unchanged and still the default);
-  - `hrdem-1m` (NRCan's 1 m mosaic, needed for Calabogie);
+  - `hrdem` (today's NRCan 2 m mosaic, still the default) and `hrdem-1m` (its 1 m mosaic, for
+    a track's finer hills). Each is cut into 500 km files; the importer reads the ones over the
+    region instead of always Ottawa's;
   - `copernicus-30` (the global Copernicus GLO-30, free with credit). It is a *surface*
     model: trees and buildings are in its heights. Under a road the importer takes the
     lowest valid cell under the road's ribbon within 15 m along the road, not an

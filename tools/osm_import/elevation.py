@@ -2,7 +2,7 @@
 
 Approach:
 1. An ElevationSource gives ground height at local (x, z). HrdemSource reads a
-   window of NRCan's HRDEM cloud-optimized GeoTIFF, reprojects it onto a local
+   window of NRCan's HRDEM cloud-optimized GeoTIFFs (DEM_SOURCES), reprojects it onto a local
    UTM grid, and caches that grid on disk (gitignored). SyntheticSource is an
    analytic surface for tests. FlatSource is y = 0.
 2. The DTM keeps bridge decks as terrain, so vertices of lower roads inside a
@@ -47,12 +47,39 @@ log = logging.getLogger(__name__)
 Vertex = TypeVar("Vertex", str, tuple[float, float])
 PACK_MM_PER_M = 1000  # export._pt writes coordinates to millimetres
 
-HRDEM_DTM_2M_URL = (
-    "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-mosaic-2m/9_2-mosaic-2m-dtm.tif"
+HRDEM_URL = (
+    "https://canelevation-dem.s3.ca-central-1.amazonaws.com/"
+    "hrdem-mosaic-{res}/{col}_{row}-mosaic-{res}-dtm.tif"
 )
+HRDEM_CRS = "EPSG:3979"
+HRDEM_TILE_M = 500_000.0  # the mosaic is cut into squares of this size, numbered from the west
+HRDEM_COL_AT_0, HRDEM_ROW_AT_0 = 6, 3  # the tile whose south-west corner is the CRS origin
 HRDEM_LICENSE = "Open Government Licence - Canada"
 HRDEM_ATTRIBUTION = "Elevation: High Resolution Digital Elevation Model (HRDEM), Natural Resources Canada, Open Government Licence - Canada"
 DEFAULT_GRID_RES_M = 2.0
+
+
+@dataclass(frozen=True)
+class DemSource:
+    """One entry of the elevation source table (add-race-tracks)."""
+
+    label: str
+    res_m: float
+    url: str
+    license: str
+    attribution: str
+    instead: str  # what to try where it has no data
+
+
+# A source goes in only once its licence is checked to allow redistribution in a pack.
+DEM_SOURCES = {
+    "hrdem": DemSource(
+        "HRDEM 2 m", 2.0, HRDEM_URL, HRDEM_LICENSE, HRDEM_ATTRIBUTION, "--dem hrdem-1m or flat"
+    ),
+    "hrdem-1m": DemSource(
+        "HRDEM 1 m", 1.0, HRDEM_URL, HRDEM_LICENSE, HRDEM_ATTRIBUTION, "--dem hrdem or flat"
+    ),
+}
 DEFAULT_MARGIN_M = 300.0
 RAIL_CLEARANCE_M = 6.5  # road deck over the track, room for a train
 SMOOTHING_PASSES = 50
@@ -142,19 +169,34 @@ class GridSource:
         return d
 
 
+def hrdem_tiles(bounds: tuple[float, float, float, float], res_m: float) -> list[str]:
+    """The mosaic files covering (left, bottom, right, top) in HRDEM_CRS, west to east."""
+    cols = range(int(bounds[0] // HRDEM_TILE_M), int(bounds[2] // HRDEM_TILE_M) + 1)
+    rows = range(int(bounds[1] // HRDEM_TILE_M), int(bounds[3] // HRDEM_TILE_M) + 1)
+    return [
+        HRDEM_URL.format(res=f"{res_m:.0f}m", col=c + HRDEM_COL_AT_0, row=r + HRDEM_ROW_AT_0)
+        for c in cols
+        for r in rows
+    ]
+
+
 def hrdem_source(
     bbox: BBox,
     proj: Projector,
     cache_dir: Path,
-    url: str = HRDEM_DTM_2M_URL,
-    res: float = DEFAULT_GRID_RES_M,
+    url: str | None = None,
+    res: float | None = None,
     margin: float = DEFAULT_MARGIN_M,
+    kind: str = "hrdem",
 ) -> GridSource:
-    """Load (or fetch and cache) the HRDEM grid for bbox in the local frame."""
+    """Load (or fetch and cache) the elevation grid of table entry `kind` for bbox in the local
+    frame, from the mosaic files that cover it (or from `url` alone)."""
     import rasterio
     from rasterio.transform import from_origin
-    from rasterio.warp import Resampling, reproject
+    from rasterio.warp import Resampling, reproject, transform_bounds
 
+    entry = DEM_SOURCES[kind]
+    res = res or entry.res_m
     min_x, min_z, max_x, max_z = proj.bbox_local(bbox)
     min_x, min_z = (
         math.floor((min_x - margin) / res) * res,
@@ -162,8 +204,23 @@ def hrdem_source(
     )
     max_x, max_z = math.ceil((max_x + margin) / res) * res, math.ceil((max_z + margin) / res) * res
     cols, rows = int((max_x - min_x) / res), int((max_z - min_z) / res)
+    # Destination grid in UTM: x east = easting - origin_e; z south = origin_n - northing.
+    frame = proj.frame
+    corners = [proj.turn(x, z) for x in (min_x, max_x) for z in (min_z, max_z)]
+    e_lo, e_hi = min(c[0] for c in corners), max(c[0] for c in corners)
+    s_lo, s_hi = min(c[1] for c in corners), max(c[1] for c in corners)
+    utm = (
+        frame.origin_easting + e_lo,
+        frame.origin_northing - s_hi,
+        frame.origin_easting + e_hi,
+        frame.origin_northing - s_lo,
+    )
+    if url is not None:
+        urls = [url]
+    else:
+        urls = hrdem_tiles(transform_bounds(frame.crs, HRDEM_CRS, *utm), entry.res_m)
     key = hashlib.sha1(
-        f"{url}|{proj.frame.to_dict()}|{min_x},{min_z},{max_x},{max_z},{res}".encode()
+        f"{','.join(urls)}|{proj.frame.to_dict()}|{min_x},{min_z},{max_x},{max_z},{res}".encode()
     ).hexdigest()[:16]
     cache_dir.mkdir(parents=True, exist_ok=True)
     npy_path, meta_path = cache_dir / f"dem_{key}.npy", cache_dir / f"dem_{key}.meta.json"
@@ -172,8 +229,6 @@ def hrdem_source(
         log.info("using cached DEM grid %s", npy_path.name)
         return GridSource(np.load(npy_path), min_x, min_z, res, meta)
 
-    # Destination grid in UTM: x east = easting - origin_e; z south = origin_n - northing.
-    frame = proj.frame
     if frame.rotation_deg:
         # A turned grid: column steps go along grid x, row steps along grid z, both turned
         # clockwise from east/south by the rotation (see Projector.turn).
@@ -188,48 +243,54 @@ def hrdem_source(
         dst_transform = from_origin(
             frame.origin_easting + min_x, frame.origin_northing - min_z, res, res
         )
-    corners = [proj.turn(x, z) for x in (min_x, max_x) for z in (min_z, max_z)]
-    e_lo, e_hi = min(c[0] for c in corners), max(c[0] for c in corners)
-    s_lo, s_hi = min(c[1] for c in corners), max(c[1] for c in corners)
     dst = np.full((rows, cols), np.nan, dtype=np.float32)
-    log.info("fetching HRDEM window from %s", url)
-    with rasterio.open(url) as src:
-        from rasterio.warp import transform_bounds
-        from rasterio.windows import from_bounds
+    source_desc: dict = {}
+    for tile in urls:
+        log.info("fetching %s window from %s", entry.label, tile)
+        try:
+            src = rasterio.open(tile)
+        except rasterio.errors.RasterioIOError as exc:
+            # No file is kept for a square with no data. Anything else is a failed download,
+            # and must not pass for missing coverage.
+            if "404" not in str(exc):
+                raise
+            log.warning("%s has no file %s", entry.label, tile)
+            continue
+        with src:
+            from rasterio.windows import from_bounds
 
-        b = transform_bounds(
-            frame.crs,
-            src.crs,
-            frame.origin_easting + e_lo,
-            frame.origin_northing - s_hi,
-            frame.origin_easting + e_hi,
-            frame.origin_northing - s_lo,
-        )
-        pad = 4 * res
-        win = from_bounds(b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad, transform=src.transform)
-        data = src.read(1, window=win)
-        src_transform = src.window_transform(win)
-        reproject(
-            source=data,
-            destination=dst,
-            src_transform=src_transform,
-            src_crs=src.crs,
-            src_nodata=src.nodata,
-            dst_transform=dst_transform,
-            dst_crs=frame.crs,
-            dst_nodata=np.nan,
-            resampling=Resampling.bilinear,
-        )
-        source_desc = {
-            "url": url,
-            "crs": str(src.crs),
-            "native_res_m": src.res[0],
-            "nodata": src.nodata,
-        }
+            b = transform_bounds(frame.crs, src.crs, *utm)
+            pad = 4 * res
+            win = from_bounds(
+                b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad, transform=src.transform
+            )
+            # Whole cells, and past the file's edge as nodata: a read that rounds or clips the
+            # window by itself would not match the transform, and would shift the ground.
+            win = win.round_offsets().round_lengths(op="ceil")
+            part = np.full_like(dst, np.nan)
+            reproject(
+                source=src.read(1, window=win, boundless=True, fill_value=src.nodata),
+                destination=part,
+                src_transform=src.window_transform(win),
+                src_crs=src.crs,
+                src_nodata=src.nodata,
+                dst_transform=dst_transform,
+                dst_crs=frame.crs,
+                dst_nodata=np.nan,
+                resampling=Resampling.bilinear,
+            )
+            dst = np.where(np.isnan(dst), part, dst)
+            source_desc = {
+                "url": ",".join(urls),
+                "crs": str(src.crs),
+                "native_res_m": src.res[0],
+                "nodata": src.nodata,
+            }
     nan_count = int(np.isnan(dst).sum())
     if nan_count == dst.size:
         raise RuntimeError(
-            "HRDEM has no data for this region (outside its coverage); import with --dem flat"
+            f"{entry.label} ({kind}) has no data for this region (outside its coverage); "
+            f"import with {entry.instead}"
         )
     if nan_count:
         log.warning("DEM grid has %d nodata cells; filling with nearest valid value", nan_count)
@@ -237,10 +298,10 @@ def hrdem_source(
     from datetime import UTC, datetime
 
     meta = {
-        "kind": "hrdem",
+        "kind": kind,
         "source": source_desc,
-        "license": HRDEM_LICENSE,
-        "attribution": HRDEM_ATTRIBUTION,
+        "license": entry.license,
+        "attribution": entry.attribution,
         "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "nodata_filled": nan_count,
         "grid_origin_local": [min_x, min_z],
@@ -924,7 +985,7 @@ TIE_ROUNDS = 20
 ALIGN_PASSES = 3
 SHARED_DEFAULTS = {
     "ground_gap_m": 0.25,
-    "ground_classes": ["motorway", "trunk", "motorway_link", "trunk_link"],
+    "ground_classes": ["motorway", "trunk", "motorway_link", "trunk_link", "raceway"],
     "max_step_m": 0.8,
     "blend_m": 30.0,
     "align_min_m": 2.0,

@@ -54,6 +54,7 @@ FACTIONS_NAME = "factions.v0.json"
 TURF_SCHEMA_PATH = FORMAT_DIR / "turf.schema.v0.json"
 OVERRIDES_SCHEMA_PATH = FORMAT_DIR / "overrides.schema.v0.json"
 LAP_SCHEMA_PATH = FORMAT_DIR / "lap.schema.v0.json"
+SHOWROOM_SCHEMA_PATH = FORMAT_DIR / "showroom.schema.v0.json"
 PICKUPS_SCHEMA_PATH = FORMAT_DIR / "pickups.schema.v0.json"
 RADIO_SCHEMA_PATH = FORMAT_DIR / "radio.schema.v0.json"
 MUSIC_SCHEMA_PATH = FORMAT_DIR / "music.schema.v0.json"
@@ -124,6 +125,7 @@ GENERATED = [
     ("storefronts.v0.json", FORMAT_DIR / "storefronts.schema.v0.json", [("bays", "id")]),
     ("yards.v0.json", FORMAT_DIR / "yards.schema.v0.json", [("yards", "house"), ("fences", "id")]),
     ("border.v0.json", FORMAT_DIR / "border.schema.v0.json", [("crossings", "node")]),
+    ("showroom.v0.json", SHOWROOM_SCHEMA_PATH, []),
     # Pack extras a district's author writes by hand or by generator (add-proving-ground).
     ("lap.v0.json", LAP_SCHEMA_PATH, [("laps", "id")]),
     ("turf.v0.json", TURF_SCHEMA_PATH, [("turfs", "id")]),

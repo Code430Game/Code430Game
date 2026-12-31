@@ -1,6 +1,7 @@
 {
   "_comment": "Traffic tunables. Distances in metres, speeds km/h unless noted, times in seconds.",
   "max_agents": 150,
+  "min_lane_m_per_agent": 45.0,
   "spawn_radius_m": 260.0,
   "despawn_radius_m": 380.0,
   "min_spawn_distance_m": 70.0,

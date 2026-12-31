@@ -152,6 +152,18 @@ func _stall_taken(key: String) -> void:
 		parked.mark_taken(key)
 
 
+## Host: tells the guests that a showroom car is back in its stall (add-race-tracks).
+func announce_stall_restored(key: String) -> void:
+	if Session.is_host() and Session.connected:
+		_stall_restored.rpc(key)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _stall_restored(key: String) -> void:
+	if parked != null:
+		parked.restore(key)
+
+
 ## Host: a guest joined; send it the stalls already emptied this session (after its welcome,
 ## on the same reliable channel).
 func _on_peer_joined(id: int, _info: Dictionary) -> void:

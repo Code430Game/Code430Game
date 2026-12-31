@@ -284,3 +284,97 @@ func test_a_guest_take_empties_the_stall_on_every_peer() -> void:
 	for i in range(host.cars.size()):
 		assert_str(guest.cars[i].key).is_equal(host.cars[i].key)
 	assert_dict(host.release_key(key)).is_empty()  # nothing left to take there
+
+
+func test_the_showroom_shows_every_vehicle_once_at_every_hour() -> void:
+	var showroom := _lot("w9.0", Vector2(0, 0))
+	var other := _lot("w1.0", Vector2(0, 60))
+	for hour in [3.0, 12.0]:
+		var p: ParkedCars = auto_free(ParkedCars.new())
+		p.hour = hour
+		p.occupancy_override = 0.0
+		p.per_chunk_cap = 0
+		add_child(p)
+		p.setup([showroom, other], PackedStringArray(["w9.0"]))
+		var shown: Array[String] = []
+		for c in p.cars:
+			assert_str(c.lot.id).is_equal("w9.0")
+			shown.append(c.vehicle_id)
+		assert_array(shown).is_equal(Array(VehicleCatalogue.ids()))
+		p.per_chunk_cap = 0
+		p.anchors = PackedVector3Array([Vector3(60, 0, 10)])
+		assert_int(p.visible_cars().size()).is_equal(shown.size())
+
+
+func test_showroom_vehicles_do_not_overlap() -> void:
+	var p: ParkedCars = auto_free(ParkedCars.new())
+	add_child(p)
+	p.setup([_lot("w9.0", Vector2(0, 0))], PackedStringArray(["w9.0"]))
+	var outlines: Array[PackedVector2Array] = []
+	for c in p.cars:
+		var size: Vector2 = p._vehicle_footprints[c.vehicle_id] * 0.5
+		var t := c.transform()
+		var outline := PackedVector2Array()
+		for corner: Vector2 in [Vector2(-size.x, -size.y), Vector2(size.x, -size.y), Vector2(size.x, size.y), Vector2(-size.x, size.y)]:
+			var at := t * Vector3(corner.x, 0.0, corner.y)
+			outline.append(Vector2(at.x, at.z))
+		for placed in outlines:
+			assert_array(Geometry2D.intersect_polygons(outline, placed)).is_empty()
+		outlines.append(outline)
+
+
+func test_a_taken_showroom_car_comes_back_once_the_player_is_far_away() -> void:
+	var p: ParkedCars = auto_free(ParkedCars.new())
+	add_child(p)
+	p.setup([_lot("w9.0", Vector2(0, 0))], PackedStringArray(["w9.0"]))
+	var car := p.cars[0]
+	var restored: Array[String] = []
+	p.stall_restored.connect(func(key: String) -> void: restored.append(key))
+	p.mark_taken(car.key)
+	p.anchors = PackedVector3Array([Vector3(car.home().x + 90.0, 0, car.home().y)])
+	p._restore_showroom()
+	assert_vector(p.position_of(car.key)).is_equal(Vector3.INF)
+	p.anchors = PackedVector3Array([Vector3(car.home().x + 101.0, 0, car.home().y)])
+	p._restore_showroom()
+	assert_vector(p.position_of(car.key)).is_not_equal(Vector3.INF)
+	assert_array(restored).is_equal([car.key])
+
+
+func test_vehicles_past_the_last_showroom_stall_are_left_out() -> void:
+	var small := _lot("w9.0", Vector2(0, 0))
+	small.stalls = small.stalls.slice(0, 3)
+	var p: ParkedCars = auto_free(ParkedCars.new())
+	add_child(p)
+	p.setup([small], PackedStringArray(["w9.0"]))
+	assert_int(p.cars.size()).is_equal(3)
+	assert_str(p.cars[2].vehicle_id).is_equal(VehicleCatalogue.ids()[2])
+
+
+func _stall(at: Vector2, width: float, depth: float) -> Array:
+	var s := ParkingLotBuilder.Stall.new()
+	s.centre = at
+	s.facing = Vector2(0, 1)
+	s.width = width
+	s.depth = depth
+	return [null, s]
+
+
+func test_a_showroom_vehicle_wider_than_a_stall_stands_across_several() -> void:
+	var p: ParkedCars = auto_free(ParkedCars.new())
+	var row: Array = []
+	for k in 4:
+		row.append(_stall(Vector2(k * 2.6, 0), 2.6, 5.5))
+	assert_array(p._next_run(row, 0, Vector2(1.9, 4.6))).is_equal([0, 1])
+	assert_array(p._next_run(row, 0, Vector2(3.0, 4.6))).is_equal([0, 3])
+	assert_array(p._next_run(row, 0, Vector2(6.0, 4.6))).is_empty()
+
+
+func test_a_short_last_stall_does_not_hide_a_deeper_one() -> void:
+	var p: ParkedCars = auto_free(ParkedCars.new())
+	var stalls := [_stall(Vector2.ZERO, 2.6, 4.6), _stall(Vector2(40, 0), 2.6, 5.5)]
+	assert_array(p._next_run(stalls, 0, Vector2(2.0, 5.6))).is_equal([1, 2])
+
+
+func test_a_showroom_lot_in_two_districts_counts_once() -> void:
+	var joined := ParkingLotBuilder.join_showrooms([PackedStringArray(["a", "b"]), PackedStringArray(["b", "c"])])
+	assert_array(Array(joined)).is_equal(["a", "b", "c"])

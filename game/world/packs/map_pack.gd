@@ -106,6 +106,7 @@ var services: Array[Services.Place] = []  # police stations, hospitals, fire sta
 var turfs: Array[Turf] = []  # ground a faction holds (add-hostile-gang)
 var storefronts: Array = []  # storefronts.v0.json bays (add-shop-signs); ShopSigns draws them
 var parking_lots: Array[ParkingLotBuilder.Lot] = []
+var showroom_lots := PackedStringArray()  # lot ids showing every vehicle, in order (add-race-tracks)
 var parking_chunks: Dictionary = {}  # Vector2i -> Array of lots overlapping the chunk
 var yard_chunks: Dictionary = {}  # Vector2i -> {"yards", "fences"} (YardBuilder.by_chunk)
 
@@ -216,6 +217,7 @@ func load(dir: String) -> bool:
 		bridge_chunks = BridgeBuilder.build(bridges)
 	_step(0.82, "lots")
 	parking_lots = ParkingLotBuilder.load_lots(dir, graph)
+	showroom_lots = ParkingLotBuilder.load_showroom(dir)
 	parking_chunks = ParkingLotBuilder.by_chunk(parking_lots, RoadGeometry.CHUNK_SIZE_M)
 	_step(0.84, "yards")
 	yard_chunks = YardBuilder.by_chunk(YardBuilder.load_yards(dir), RoadGeometry.CHUNK_SIZE_M)
@@ -441,6 +443,7 @@ func load_districts(dirs: PackedStringArray) -> bool:
 			if _owner_xz(at, rects) == k:
 				garages.append(g)
 	parking_lots = []
+	showroom_lots = ParkingLotBuilder.join_showrooms(parts.map(func(part: MapPack) -> PackedStringArray: return part.showroom_lots))
 	for k in range(parts.size()):
 		for lot in parts[k].parking_lots:
 			if not garage_lots.has(lot) and _owner_xz(lot.bounds.get_center(), rects) == k:

@@ -36,6 +36,7 @@ const SIGN_BLUE := Color(0.12, 0.3, 0.62)
 const SIGN_POST := Color(0.35, 0.36, 0.38)
 const SIGN_SIZE_M := Vector3(0.9, 0.9, 0.08)
 const DRAWN_KINDS := ["surface", "street_side"]
+const SHOWROOM_FILE := "showroom.v0.json"
 
 
 class Stall:
@@ -71,6 +72,29 @@ class Lot:
 	## A downtown-style lot: paid or run by someone (parked cars fill it by day).
 	func is_commercial() -> bool:
 		return fee == "yes" or operator != ""
+
+
+## Ids of the lots that show every vehicle, in the order they fill (add-race-tracks). Empty for a
+## pack without the file, which is every map but a race track's.
+static func load_showroom(dir: String) -> PackedStringArray:
+	var path := dir.path_join(SHOWROOM_FILE)
+	if not FileAccess.file_exists(path):
+		return PackedStringArray()
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (parsed is Dictionary) or not (parsed.get("lots") is Array):
+		push_warning("ParkingLotBuilder: %s is not a showroom file" % path)
+		return PackedStringArray()
+	return PackedStringArray(parsed["lots"])
+
+
+## Several districts' showroom lists as one: a lot across a border is in both, and counts once.
+static func join_showrooms(lists: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for list: PackedStringArray in lists:
+		for id in list:
+			if not out.has(id):
+				out.append(id)
+	return out
 
 
 ## Reads parking.v0.json (missing file: no lots) and lays out every drawn lot's stalls.

@@ -2575,15 +2575,15 @@
   "total_length_km": 71.345,
   "vegetation": {
    "areas": 18,
-   "bushes": 14397,
+   "bushes": 14330,
    "chunks_over_400_trees": 23,
    "max_trees_in_a_chunk": 651,
    "skipped": {
-    "edge on a road, sidewalk, building or water": 47,
-    "frontage on a road, sidewalk, building or water": 7816,
-    "row on a road, sidewalk, building or water": 5,
-    "scatter on a road, sidewalk, building or water": 366,
-    "tagged on a road, sidewalk, building or water": 17
+    "edge on a road, sidewalk, building, parking lot or water": 47,
+    "frontage on a road, sidewalk, building, parking lot or water": 7883,
+    "row on a road, sidewalk, building, parking lot or water": 5,
+    "scatter on a road, sidewalk, building, parking lot or water": 366,
+    "tagged on a road, sidewalk, building, parking lot or water": 17
    },
    "trees": 16744,
    "trees_by_source": {

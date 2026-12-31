@@ -277,3 +277,14 @@ func test_walking_faces_travel_after_wasted_respawn() -> void:
 	_go_to_heading(231.0)
 	_bed.call("_caught", "wasted")
 	await _assert_forward_walk(player)
+
+
+## add-race-tracks: only the host (or a game on its own) puts showroom cars back.
+func test_a_guest_leaves_the_showroom_to_the_host() -> void:
+	var parked: ParkedCars = _bed.get("_parked")
+	assert_object(parked).is_not_null()
+	_bed.call("_set_mirror", true)
+	var as_guest := parked.restores
+	_bed.call("_set_mirror", false)
+	assert_bool(as_guest).is_false()
+	assert_bool(parked.restores).is_true()
