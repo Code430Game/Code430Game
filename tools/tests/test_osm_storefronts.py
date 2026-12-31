@@ -310,3 +310,37 @@ def test_a_shop_in_a_courtyard_building_belongs_to_that_building():
         SimpleNamespace(buildings=[ring, inner]),
     )
     assert [b.face.building for b in res.bays] == ["inner"]
+
+
+def test_a_shop_between_two_streets_opens_on_the_one_in_its_address():
+    # Front Street is nearer, but the shop's address is Back Lane.
+    graph = _graph(
+        _street("Front Street", (-100.0, 0.0), (100.0, 0.0)),
+        _street("Back Lane", (-100.0, 32.0), (100.0, 32.0), "living_street", 2),
+    )
+    buildings = _buildings(("a", 0.0, 15.0, 8.0))
+    for address, street in (("Back Lane", "Back Lane"), (None, "Front Street")):
+        tags = {"shop": "books"} | ({"addr:street": address} if address else {})
+        res = _run([_node(1, 0.0, 14.0, tags)], graph, buildings)
+        assert [b.face.seg.name for b in res.bays if b.kind == "mapped"] == [street]
+
+
+def test_a_shop_without_an_address_ignores_an_unnamed_road():
+    graph = _graph(
+        _street("Front Street", (-100.0, 0.0), (100.0, 0.0)),
+        _street(None, (-100.0, 32.0), (100.0, 32.0), "living_street", 2),
+    )
+    res = _run([_node(1, 0.0, 14.0, {"shop": "books"})], graph, _buildings(("a", 0.0, 15.0, 8.0)))
+    assert [b.face.seg.name for b in res.bays if b.kind == "mapped"] == ["Front Street"]
+
+
+def test_every_shop_moved_to_its_address_keeps_a_storefront():
+    # More shops than bays, mapped at the Front Street wall and all addressed on Back Lane.
+    graph = _graph(
+        _street("Front Street", (-100.0, 0.0), (100.0, 0.0)),
+        _street("Back Lane", (-100.0, 32.0), (100.0, 32.0), "living_street", 2),
+    )
+    tags = {"shop": "books", "addr:street": "Back Lane"}
+    nodes = [_node(k + 1, -14.0 + 4.0 * k, 1.0, tags) for k in range(8)]
+    res = _run(nodes, graph, _buildings(("a", 0.0, 16.0, 15.5)))
+    assert [b.face.seg.name for b in res.bays if b.kind == "mapped"] == ["Back Lane"] * 8

@@ -41,6 +41,12 @@
    "orientation": "parallel",
    "osm_way_id": 1008,
    "side": "right"
+  },
+  {
+   "edge": "w1008.7",
+   "orientation": "parallel",
+   "osm_way_id": 1008,
+   "side": "right"
   }
  ],
  "garages": [
@@ -61,7 +67,7 @@
       -0.0001
      ],
      "facade": null,
-     "osm_id": 103042,
+     "osm_id": 103098,
      "ramp": [
       [
        -370.45,
@@ -140,7 +146,7 @@
       -0.0
      ],
      "facade": "w20010.0",
-     "osm_id": 103043,
+     "osm_id": 103100,
      "ramp": [
       [
        -257.32,
@@ -199,7 +205,7 @@
       1.0
      ],
      "facade": "w20011.0",
-     "osm_id": 103044,
+     "osm_id": 103101,
      "ramp": [
       [
        350.42,
@@ -232,7 +238,7 @@
    "capacity": 40,
    "entrances": [],
    "fee": null,
-   "ground_y": 66.04,
+   "ground_y": 65.98,
    "id": "w40000.0",
    "kind": "surface",
    "name": "Loop Lot",
@@ -270,7 +276,7 @@
    "capacity": 200,
    "entrances": [],
    "fee": null,
-   "ground_y": 70.68,
+   "ground_y": 70.67,
    "id": "w40001.0",
    "kind": "multi-storey",
    "name": "Cross Garage",
@@ -388,32 +394,1090 @@
    "access": null,
    "aisles": [],
    "capacity": null,
-   "entrances": [],
+   "entrances": [
+    [
+     -961.18,
+     62.33,
+     -305.83
+    ]
+   ],
    "fee": null,
-   "ground_y": 68.46,
+   "ground_y": 62.54,
    "id": "w40004.0",
    "kind": "surface",
-   "name": null,
+   "name": "Station Parking",
    "operator": null,
    "orientation": null,
    "osm_id": 40004,
    "rings": [
     [
      [
-      -438.53,
-      -481.41
+      -950.16,
+      -289.86
      ],
      [
-      -460.55,
-      -481.41
+      -950.16,
+      -322.79
      ],
      [
-      -460.55,
-      -511.35
+      -915.12,
+      -322.79
      ],
      [
-      -438.52,
-      -511.35
+      -915.12,
+      -289.86
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -961.15,
+     62.28,
+     -464.5
+    ]
+   ],
+   "fee": null,
+   "ground_y": 62.47,
+   "id": "w40005.0",
+   "kind": "surface",
+   "name": "Harbour Lot North",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40005,
+   "rings": [
+    [
+     [
+      -950.14,
+      -449.53
+     ],
+     [
+      -950.13,
+      -479.47
+     ],
+     [
+      -915.1,
+      -479.46
+     ],
+     [
+      -915.1,
+      -449.53
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -961.2,
+     62.26,
+     -166.13
+    ]
+   ],
+   "fee": null,
+   "ground_y": 62.44,
+   "id": "w40006.0",
+   "kind": "surface",
+   "name": "Harbour Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40006,
+   "rings": [
+    [
+     [
+      -950.18,
+      -152.15
+     ],
+     [
+      -950.18,
+      -180.1
+     ],
+     [
+      -915.14,
+      -180.09
+     ],
+     [
+      -915.14,
+      -152.14
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -961.21,
+     62.2,
+     -103.26
+    ]
+   ],
+   "fee": null,
+   "ground_y": 62.36,
+   "id": "w40007.0",
+   "kind": "surface",
+   "name": "Harbour Lot South",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40007,
+   "rings": [
+    [
+     [
+      -950.19,
+      -88.29
+     ],
+     [
+      -950.19,
+      -118.22
+     ],
+     [
+      -915.15,
+      -118.22
+     ],
+     [
+      -915.15,
+      -88.28
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -740.88,
+     63.91,
+     -499.4
+    ]
+   ],
+   "fee": null,
+   "ground_y": 63.78,
+   "id": "w40008.0",
+   "kind": "surface",
+   "name": "Loom Market Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40008,
+   "rings": [
+    [
+     [
+      -768.92,
+      -511.38
+     ],
+     [
+      -768.91,
+      -542.31
+     ],
+     [
+      -716.85,
+      -542.3
+     ],
+     [
+      -716.85,
+      -511.38
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -841.01,
+     62.97,
+     -454.5
+    ]
+   ],
+   "fee": null,
+   "ground_y": 63.37,
+   "id": "w40009.0",
+   "kind": "surface",
+   "name": "Cooper Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40009,
+   "rings": [
+    [
+     [
+      -829.99,
+      -439.54
+     ],
+     [
+      -829.99,
+      -469.48
+     ],
+     [
+      -791.95,
+      -469.47
+     ],
+     [
+      -791.95,
+      -439.53
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -901.06,
+     62.4,
+     -550.31
+    ]
+   ],
+   "fee": null,
+   "ground_y": 62.64,
+   "id": "w40010.0",
+   "kind": "surface",
+   "name": "Pair Street Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40010,
+   "rings": [
+    [
+     [
+      -890.06,
+      -535.34
+     ],
+     [
+      -890.05,
+      -565.27
+     ],
+     [
+      -852.0,
+      -565.27
+     ],
+     [
+      -852.01,
+      -535.33
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -700.84,
+     64.85,
+     -451.49
+    ]
+   ],
+   "fee": null,
+   "ground_y": 65.46,
+   "id": "w40011.0",
+   "kind": "surface",
+   "name": "Alder Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40011,
+   "rings": [
+    [
+     [
+      -690.83,
+      -437.52
+     ],
+     [
+      -690.83,
+      -469.46
+     ],
+     [
+      -640.77,
+      -469.45
+     ],
+     [
+      -640.77,
+      -437.52
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -741.9,
+     64.5,
+     -334.74
+    ]
+   ],
+   "fee": null,
+   "ground_y": 64.52,
+   "id": "w40012.0",
+   "kind": "surface",
+   "name": "Tanner Lot North",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40012,
+   "rings": [
+    [
+     [
+      -757.93,
+      -346.72
+     ],
+     [
+      -757.92,
+      -371.67
+     ],
+     [
+      -725.88,
+      -371.66
+     ],
+     [
+      -725.88,
+      -346.71
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -741.9,
+     64.5,
+     -334.74
+    ]
+   ],
+   "fee": null,
+   "ground_y": 64.55,
+   "id": "w40013.0",
+   "kind": "surface",
+   "name": "Tanner Lot South",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40013,
+   "rings": [
+    [
+     [
+      -757.93,
+      -299.81
+     ],
+     [
+      -757.93,
+      -322.77
+     ],
+     [
+      -725.88,
+      -322.76
+     ],
+     [
+      -725.89,
+      -299.81
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -871.08,
+     62.71,
+     -190.06
+    ]
+   ],
+   "fee": null,
+   "ground_y": 62.78,
+   "id": "w40014.0",
+   "kind": "surface",
+   "name": "Hollow Lot West",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40014,
+   "rings": [
+    [
+     [
+      -890.11,
+      -168.12
+     ],
+     [
+      -890.11,
+      -178.09
+     ],
+     [
+      -852.06,
+      -178.09
+     ],
+     [
+      -852.06,
+      -168.11
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -811.01,
+     63.21,
+     -190.06
+    ]
+   ],
+   "fee": null,
+   "ground_y": 63.27,
+   "id": "w40015.0",
+   "kind": "surface",
+   "name": "Hollow Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40015,
+   "rings": [
+    [
+     [
+      -830.03,
+      -168.11
+     ],
+     [
+      -830.03,
+      -178.08
+     ],
+     [
+      -791.99,
+      -178.08
+     ],
+     [
+      -791.99,
+      -168.1
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -741.92,
+     64.07,
+     -190.05
+    ]
+   ],
+   "fee": null,
+   "ground_y": 64.06,
+   "id": "w40016.0",
+   "kind": "surface",
+   "name": "Hollow Lot East",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40016,
+   "rings": [
+    [
+     [
+      -762.95,
+      -168.1
+     ],
+     [
+      -762.95,
+      -178.07
+     ],
+     [
+      -720.9,
+      -178.07
+     ],
+     [
+      -720.9,
+      -168.09
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -741.92,
+     64.07,
+     -190.05
+    ]
+   ],
+   "fee": null,
+   "ground_y": 64.28,
+   "id": "w40017.0",
+   "kind": "surface",
+   "name": "Circle Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40017,
+   "rings": [
+    [
+     [
+      -757.94,
+      -202.02
+     ],
+     [
+      -757.94,
+      -242.94
+     ],
+     [
+      -725.89,
+      -242.93
+     ],
+     [
+      -725.9,
+      -202.02
+     ]
+    ]
+   ],
+   "stall_dir": [
+    -0.0001,
+    1.0
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -841.06,
+     62.57,
+     -65.32
+    ]
+   ],
+   "fee": null,
+   "ground_y": 62.7,
+   "id": "w40018.0",
+   "kind": "surface",
+   "name": "Wharf Lot West",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40018,
+   "rings": [
+    [
+     [
+      -867.09,
+      -76.3
+     ],
+     [
+      -867.09,
+      -106.24
+     ],
+     [
+      -815.02,
+      -106.23
+     ],
+     [
+      -815.03,
+      -76.29
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -741.94,
+     63.26,
+     -65.31
+    ]
+   ],
+   "fee": null,
+   "ground_y": 63.45,
+   "id": "w40019.0",
+   "kind": "surface",
+   "name": "Wharf Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40019,
+   "rings": [
+    [
+     [
+      -757.96,
+      -76.28
+     ],
+     [
+      -757.95,
+      -106.22
+     ],
+     [
+      -725.91,
+      -106.22
+     ],
+     [
+      -725.91,
+      -76.28
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 62.56,
+   "id": "w40020.0",
+   "kind": "surface",
+   "name": "River Lane Lot West",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40020,
+   "rings": [
+    [
+     [
+      -867.1,
+      -24.41
+     ],
+     [
+      -867.1,
+      -52.35
+     ],
+     [
+      -815.03,
+      -52.34
+     ],
+     [
+      -815.03,
+      -24.4
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 63.18,
+   "id": "w40021.0",
+   "kind": "surface",
+   "name": "River Lane Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40021,
+   "rings": [
+    [
+     [
+      -757.96,
+      -24.4
+     ],
+     [
+      -757.96,
+      -52.33
+     ],
+     [
+      -725.91,
+      -52.33
+     ],
+     [
+      -725.92,
+      -24.39
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 62.02,
+   "id": "w40022.0",
+   "kind": "surface",
+   "name": "Riverside Lot 1",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40022,
+   "rings": [
+    [
+     [
+      330.42,
+      -34.33
+     ],
+     [
+      330.41,
+      -62.28
+     ],
+     [
+      370.47,
+      -62.29
+     ],
+     [
+      370.47,
+      -34.34
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    -0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 62.01,
+   "id": "w40023.0",
+   "kind": "surface",
+   "name": "Riverside Lot 2",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40023,
+   "rings": [
+    [
+     [
+      430.54,
+      -34.34
+     ],
+     [
+      430.54,
+      -62.29
+     ],
+     [
+      470.59,
+      -62.29
+     ],
+     [
+      470.6,
+      -34.34
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    -0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 62.0,
+   "id": "w40024.0",
+   "kind": "surface",
+   "name": "Riverside Lot 3",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40024,
+   "rings": [
+    [
+     [
+      530.67,
+      -34.35
+     ],
+     [
+      530.67,
+      -62.3
+     ],
+     [
+      570.72,
+      -62.3
+     ],
+     [
+      570.72,
+      -34.35
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    -0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 62.0,
+   "id": "w40025.0",
+   "kind": "surface",
+   "name": "Riverside Lot 4",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40025,
+   "rings": [
+    [
+     [
+      630.79,
+      -34.36
+     ],
+     [
+      630.79,
+      -62.31
+     ],
+     [
+      670.85,
+      -62.31
+     ],
+     [
+      670.85,
+      -34.36
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    -0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -357.44,
+     69.4,
+     -190.01
+    ]
+   ],
+   "fee": null,
+   "ground_y": 69.12,
+   "id": "w40026.0",
+   "kind": "surface",
+   "name": "Weaver Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40026,
+   "rings": [
+    [
+     [
+      -376.47,
+      -168.06
+     ],
+     [
+      -376.47,
+      -178.04
+     ],
+     [
+      -339.42,
+      -178.04
+     ],
+     [
+      -339.42,
+      -168.06
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0001
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 66.62,
+   "id": "w40027.0",
+   "kind": "surface",
+   "name": "Third Street Lot",
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40027,
+   "rings": [
+    [
+     [
+      -158.19,
+      -205.97
+     ],
+     [
+      -158.19,
+      -239.9
+     ],
+     [
+      -120.15,
+      -239.89
+     ],
+     [
+      -120.15,
+      -205.97
+     ]
+    ]
+   ],
+   "stall_dir": [
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 69.07,
+   "id": "w40028.0",
+   "kind": "surface",
+   "name": null,
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40028,
+   "rings": [
+    [
+     [
+      -480.57,
+      -455.47
+     ],
+     [
+      -480.58,
+      -425.53
+     ],
+     [
+      -502.6,
+      -425.53
+     ],
+     [
+      -502.6,
+      -455.47
+     ]
+    ]
+   ],
+   "stall_dir": [
+    -0.0001,
+    1.0
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -320.39,
+     70.66,
+     -349.68
+    ]
+   ],
+   "fee": null,
+   "ground_y": 70.78,
+   "id": "w40029.0",
+   "kind": "surface",
+   "name": null,
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40029,
+   "rings": [
+    [
+     [
+      -330.4,
+      -343.69
+     ],
+     [
+      -330.4,
+      -313.75
+     ],
+     [
+      -352.43,
+      -313.75
+     ],
+     [
+      -352.43,
+      -343.69
      ]
     ]
    ],
@@ -428,30 +1492,68 @@
    "capacity": null,
    "entrances": [],
    "fee": null,
-   "ground_y": 67.57,
-   "id": "w40005.0",
+   "ground_y": 68.43,
+   "id": "w40030.0",
    "kind": "surface",
    "name": null,
    "operator": null,
    "orientation": null,
-   "osm_id": 40005,
+   "osm_id": 40030,
    "rings": [
     [
      [
-      -180.21,
-      -456.65
+      -577.7,
+      -373.65
      ],
      [
-      -180.21,
-      -426.71
+      -555.67,
+      -373.64
      ],
      [
-      -202.24,
-      -426.71
+      -555.67,
+      -343.71
      ],
      [
-      -202.24,
-      -456.65
+      -577.7,
+      -343.71
+     ]
+    ]
+   ],
+   "stall_dir": [
+    -0.0001,
+    1.0
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 64.14,
+   "id": "w40031.0",
+   "kind": "surface",
+   "name": null,
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40031,
+   "rings": [
+    [
+     [
+      -75.09,
+      -96.2
+     ],
+     [
+      -75.09,
+      -126.14
+     ],
+     [
+      -53.07,
+      -126.14
+     ],
+     [
+      -53.07,
+      -96.2
      ]
     ]
    ],
@@ -467,12 +1569,12 @@
    "entrances": [],
    "fee": null,
    "ground_y": 66.74,
-   "id": "w40006.0",
+   "id": "w40032.0",
    "kind": "surface",
    "name": null,
    "operator": null,
    "orientation": null,
-   "osm_id": 40006,
+   "osm_id": 40032,
    "rings": [
     [
      [
@@ -496,44 +1598,6 @@
    "stall_dir": [
     1.0,
     0.0
-   ]
-  },
-  {
-   "access": null,
-   "aisles": [],
-   "capacity": null,
-   "entrances": [],
-   "fee": null,
-   "ground_y": 65.19,
-   "id": "w40007.0",
-   "kind": "surface",
-   "name": null,
-   "operator": null,
-   "orientation": null,
-   "osm_id": 40007,
-   "rings": [
-    [
-     [
-      -74.11,
-      -233.08
-     ],
-     [
-      -76.12,
-      -262.96
-     ],
-     [
-      -54.14,
-      -264.43
-     ],
-     [
-      -52.13,
-      -234.56
-     ]
-    ]
-   ],
-   "stall_dir": [
-    0.0671,
-    0.9977
    ]
   }
  ],

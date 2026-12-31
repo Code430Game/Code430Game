@@ -124,6 +124,12 @@ def test_pack_has_a_vacant_storefront_on_park_road() -> None:
     assert any(bay["kind"] == "vacant" and bay.get("street") == "Park Road" for bay in bays)
 
 
+def test_the_inlet_street_shops_open_on_it() -> None:
+    """Their buildings reach through to the next street, but their address is the inlet."""
+    bays = _load("storefronts.v0.json")["bays"]
+    assert len({b["building"] for b in bays if b.get("street") == "Weaver Court"}) >= 6
+
+
 def test_pack_reserves_entrances_for_houses_and_storefronts() -> None:
     buildings = {b["id"]: b for b in _load("buildings.v0.json")["buildings"]}
     bays = _load("storefronts.v0.json")["bays"]

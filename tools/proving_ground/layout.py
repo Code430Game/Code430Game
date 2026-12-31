@@ -14,17 +14,31 @@ strip); `dressing.py` fills the rest with buildings and trees.
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
 
+from shapely.geometry import LineString
+from shapely.ops import polygonize, unary_union
+
 Point = tuple[float, float]
 
 HALF_W = 1200.0
 TOP_Z, BOTTOM_Z = -800.0, 1000.0
 ROADS_PATH = Path(__file__).with_name("roads.json")
+SIDEWALK_STREETS = ("secondary", "tertiary", "residential")
+BUILDING_LINE_M = 10.0  # downtown's fronts and corners stand this far from every street's middle
+SIDEWALK_M = BUILDING_LINE_M - 3.5  # from the curb of a two-lane street to the shopfronts
+SIDEWALK_MID_M = 3.5 + SIDEWALK_M / 2  # its middle, from the street's centreline
+SIGNAL_ON_STREET_M = 0.05  # lights this close to a street's line stand on it
+INLET_WALK_M = 3.0  # beside an inlet street, from its curb to the shopfronts
+INLET_WALK_MID_M = 3.5 + INLET_WALK_M / 2
+ROADWAY_M = 5.0  # a sidewalk stops this far from the middle of a street it would cross
+CROSSWALK_M = SIDEWALK_MID_M  # from the middle of the junction: in line with the sidewalks
+DOWNTOWN = (-960.0, -600.0, -5.0, 10.0)
 MEWS_SUFFIX = " Mews"  # the lanes through downtown residential's blocks
 
 TOWN = "Double Cross"
@@ -444,6 +458,89 @@ def build_mews(d: District) -> None:
         )
 
 
+def build_city_blocks(d: District) -> None:
+    """What fills the wide city blocks (update-city-blocks), as Ottawa's are filled: dead-end inlet
+    streets lined with shops, alleys between the rows, a large store, and parking lots with a
+    driveway to the street."""
+    for name, a, b in plan()["inlets"]:
+        d.way([tuple(a), tuple(b)], highway="living_street", lanes="2", maxspeed="20", name=name)
+        d.tag_node(tuple(b), noexit="yes")
+    for points in plan()["alleys"]:
+        d.way([tuple(p) for p in points], highway="service", service="alley", width="5")
+    for name, box, tags in plan()["city_buildings"]:
+        d.area("building", rect(*box), name=name, **tags)
+    for name, box, drive in plan()["city_lots"]:
+        d.area("parking", rect(*box), amenity="parking", parking="surface", name=name)
+        if drive:
+            street, kerb, edge = drive
+            insert_vertex(d, street, tuple(kerb))
+            d.way([tuple(kerb), tuple(edge)], highway="service", service="driveway")
+
+
+def build_sidewalks(d: District) -> None:
+    """A sidewalk round every downtown block, from the curb to the shopfronts, and crosswalks at
+    the traffic lights. Laid after the buildings, which keep off footpaths."""
+    streets = [
+        LineString(w.points)
+        for w in d.ways
+        if w.tags.get("highway") in SIDEWALK_STREETS and not {"bridge", "tunnel"} & w.tags.keys()
+    ]
+    roadway = unary_union([s.buffer(ROADWAY_M, cap_style="flat") for s in streets])
+    x0, z0, x1, z1 = DOWNTOWN
+    for block in sorted(polygonize(unary_union(streets)), key=lambda b: b.bounds):
+        middle = block.centroid
+        inner = block.buffer(-SIDEWALK_MID_M, join_style="mitre").simplify(0.05)
+        if not (x0 <= middle.x <= x1 and z0 <= middle.y <= z1) or inner.geom_type != "Polygon":
+            continue
+        # Open where a street runs through the block's edge: the car tunnel's way down.
+        walk = inner.normalize().exterior.difference(roadway)
+        parts = [walk] if walk.geom_type in ("LineString", "LinearRing") else list(walk.geoms)
+        for part in parts:
+            points = [(float(x), float(z)) for x, z in part.coords]
+            d.way(points, highway="footway", footway="sidewalk", width=str(SIDEWALK_M))
+    # The inlet streets: a sidewalk up one side, round the end and back down the other, from the
+    # block's own sidewalk to the shopfronts.
+    for _, mouth, end in plan()["inlets"]:
+        length = math.dist(mouth, end)
+        u = ((end[0] - mouth[0]) / length, (end[1] - mouth[1]) / length)
+        out, far = INLET_WALK_MID_M, length + INLET_WALK_MID_M
+        points = [
+            (mouth[0] + u[0] * t - u[1] * side, mouth[1] + u[1] * t + u[0] * side)
+            for t, side in ((SIDEWALK_MID_M, out), (far, out), (far, -out), (SIDEWALK_MID_M, -out))
+        ]
+        d.way(points, highway="footway", footway="sidewalk", width=str(INLET_WALK_M))
+    lights = [at for at, t in d.node_tags if t.get("highway") == "traffic_signals"]
+    for x, z in sorted(lights):
+        if not (x0 <= x <= x1 and z0 <= z <= z1):
+            continue
+        for w in list(d.ways):
+            if (
+                w.tags.get("highway") not in SIDEWALK_STREETS
+                or {"bridge", "tunnel"} & w.tags.keys()
+            ):
+                continue
+            if (x, z) not in w.points:
+                # The stitch pass has not run yet: a street through these lights may lack the vertex.
+                for i, (a, b) in enumerate(itertools.pairwise(w.points)):
+                    t, off = _project((x, z), a, b)
+                    if 0.0 <= t <= 1.0 and off <= SIGNAL_ON_STREET_M:
+                        w.points.insert(i + 1, (x, z))
+                        break
+                else:
+                    continue
+            i = w.points.index((x, z))
+            for k in (i - 1, i + 1):
+                if not 0 <= k < len(w.points) or math.dist(w.points[k], (x, z)) < CROSSWALK_M + 1:
+                    continue
+                length = math.dist(w.points[k], (x, z))
+                u = ((w.points[k][0] - x) / length, (w.points[k][1] - z) / length)
+                at = (x + u[0] * CROSSWALK_M, z + u[1] * CROSSWALK_M)
+                ends = [
+                    (at[0] - u[1] * m, at[1] + u[0] * m) for m in (-SIDEWALK_MID_M, SIDEWALK_MID_M)
+                ]
+                d.way(ends, highway="footway", footway="crossing")
+
+
 def build_turf_block(d: District) -> None:
     """The gang's turf: the block 8 Lane to 9 Lane, Park Road to Mid Road, cut off by the
     cloverleaf's ramp and the raised highway. Built up so a fight has somewhere to go
@@ -726,13 +823,14 @@ def build_strip_mall(d: District) -> None:
 
 
 def build_paths(d: District) -> None:
-    """Sidewalks on Circle Avenue with a crossing, the riverside cycleway, steps down to it, the
+    """A crossing on Circle Avenue, the riverside cycleway, steps down to it, the
     footbridge beside the crossing, and the underpass under the bank road."""
     a2 = MAIN_AVENUES[1]
-    s1, s2, s3 = MAIN_STREETS
-    for side in (-5.5, 5.5):
-        d.way(line((s1, a2 + side), (s3, a2 + side), 60.0), highway="footway", footway="sidewalk")
-    d.way(line((s2 + 30.0, a2 - 5.5), (s2 + 30.0, a2 + 5.5)), highway="footway", footway="crossing")
+    s2 = MAIN_STREETS[1]
+    walk = SIDEWALK_MID_M
+    d.way(
+        line((s2 + 30.0, a2 - walk), (s2 + 30.0, a2 + walk)), highway="footway", footway="crossing"
+    )
     bank = lambda x: river_centre(x) - RIVER_HALF_W - 8.0
     xs = [-900.0 + i * 50.0 for i in range(40)]
     d.way([(x, bank(x)) for x in xs], highway="cycleway", name="Riverside Path")
@@ -791,7 +889,9 @@ def build(town: str = TOWN) -> District:
     build_greens(d)
     build_paths(d)
     build_mews(d)
+    build_city_blocks(d)
     build_dressing(d)
+    build_sidewalks(d)
     build_spawn(d)
     stitch(d)
     build_controls(d)
