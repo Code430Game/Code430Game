@@ -2286,12 +2286,12 @@
   "total_length_km": 69.928,
   "vegetation": {
    "areas": 18,
-   "bushes": 15912,
+   "bushes": 15909,
    "chunks_over_400_trees": 23,
    "max_trees_in_a_chunk": 652,
    "skipped": {
     "edge on a road, sidewalk, building or water": 29,
-    "frontage on a road, sidewalk, building or water": 6767,
+    "frontage on a road, sidewalk, building or water": 6770,
     "row on a road, sidewalk, building or water": 5,
     "scatter on a road, sidewalk, building or water": 364,
     "tagged on a road, sidewalk, building or water": 17

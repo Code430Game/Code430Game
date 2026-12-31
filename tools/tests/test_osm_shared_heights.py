@@ -449,3 +449,12 @@ def test_a_carriageway_split_at_nodes_shares_across_them():
         for p in e.polyline:
             assert abs(p[1] - height_at(south, p[0])) < 0.02, (eid, p)
     assert stats.shared_step_left < 0.02
+
+
+def test_a_pit_lane_beside_its_track_is_level_with_it():
+    """At Calabogie the two overlapped 0.4 m apart, and every car hit the ledge (add-race-tracks)."""
+    tags = {"highway": "raceway", "sport": "motor", "oneway": "yes", "width": "10"}
+    ways = [(1, [(0, 0), (300, 0)], tags), (2, [(0, -9), (300, -9)], tags)]
+    g, _ = build(ways, Step())
+    a, b = (next(e for e in g.edges.values() if e.osm_way_id == k) for k in (1, 2))
+    assert abs(height_at(a, 150.0) - height_at(b, 150.0)) < 0.02
