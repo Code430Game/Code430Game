@@ -18,3 +18,16 @@ or inlet street with buildings along it, or a parking lot with a way in from a s
 #### Scenario: Walking to a shop
 - **WHEN** a player walks along a downtown main road
 - **THEN** there is a sidewalk from the curb to the shopfronts, not grass
+
+### Requirement: One downtown building line
+Downtown, buildings SHALL stand on one line the same distance from the middle of every street, the
+sidewalk SHALL run from the curb to that line, and every inlet street SHALL have a sidewalk on both
+sides and room for any car or truck in the catalogue to turn round.
+
+#### Scenario: A corner building
+- **WHEN** a player walks past the corner of a downtown block
+- **THEN** no building stands on the sidewalk and no strip of grass lies between it and the shopfronts
+
+#### Scenario: Turning round in a dead end
+- **WHEN** a car or truck reaches the end of an inlet street
+- **THEN** it can turn round without touching a building, a car in at most three moves

@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from itertools import pairwise
 from pathlib import Path
 
+from shapely import prepare
 from shapely.geometry import LineString, Polygon
 from shapely.ops import unary_union
 
@@ -306,7 +307,9 @@ def test_dressing_keeps_off_roads_banks_greenbelt_park_and_turf():
     ]
     assert len(placed) > 1500
     for a in placed:
-        assert not ex.rejects(a.ring), a.tags
+        # 5 cm in: a corner may touch a park's edge line.
+        inside = Polygon(a.ring).buffer(-0.05, join_style="mitre")
+        assert not ex.rejects(list(inside.exterior.coords)[:-1]), a.tags
 
 
 def test_town_name_is_a_parameter():
@@ -526,3 +529,100 @@ def test_downtown_shops_stand_at_a_sidewalk():
 
 
 MAIN = ("secondary", "tertiary")
+
+
+VEHICLES = Path(__file__).parents[2] / "game" / "actors" / "vehicles" / "vehicles.v0.json"
+
+
+def _turns_round(dims: dict, steer: float, start: tuple, walls, most_moves: int) -> int | None:
+    """Fewest forward or backward moves for a vehicle standing at `start` (x, z, heading) to face
+    the other way without touching a wall, or None. A breadth-first search over full-lock arcs."""
+    radius = dims["wheelbase_m"] / math.tan(steer)
+    nose = dims["wheelbase_m"] + dims["front_overhang_m"]
+    tail, half = nose - dims["length_m"], dims["width_m"] / 2.0 + 0.1
+    prepare(walls)
+
+    def clear(x: float, z: float, a: float) -> bool:
+        c, s = math.cos(a), math.sin(a)
+        body = [(nose, half), (nose, -half), (tail, -half), (tail, half)]
+        return not walls.intersects(
+            Polygon([(x + f * c - r * s, z + f * s + r * c) for f, r in body])
+        )
+
+    step = 0.4  # metres driven between checks
+    seen: set[tuple[int, int, int]] = set()
+    states = [start]
+    for move in range(1, most_moves + 1):
+        arrived = []
+        for state in states:
+            for way in (step, -step):
+                for lock in (1.0, -1.0, 0.0):
+                    x, z, a = state
+                    for _ in range(int(math.pi * radius / step)):
+                        x, z = x + way * math.cos(a), z + way * math.sin(a)
+                        a += lock * way / radius
+                        if not clear(x, z, a):
+                            break
+                        turned = abs(math.remainder(a - start[2], math.tau))
+                        if turned > math.radians(170):
+                            return move
+                        if lock == 0.0 and math.dist((x, z), state[:2]) > 25.0:
+                            break
+                        key = (round(x), round(z), round(math.degrees(a) / 8.0))
+                        if key not in seen:
+                            seen.add(key)
+                            arrived.append((x, z, a))
+        states = arrived
+    return None
+
+
+def test_every_car_and_truck_can_turn_round_in_the_inlet_streets():
+    d = build()
+    buildings = [Polygon(b.ring) for b in d.buildings]
+    catalogue = json.loads(VEHICLES.read_text(encoding="utf-8"))["vehicles"]
+    for name, mouth, end in layout.plan()["inlets"]:
+        near = LineString([mouth, end]).buffer(60.0)
+        walls = unary_union([b for b in buildings if b.intersects(near)])
+        heading = math.atan2(end[1] - mouth[1], end[0] - mouth[0])
+        back = 14.0  # stopped short of the end, in the right-hand lane
+        x = end[0] - back * math.cos(heading) - 1.75 * math.sin(heading)
+        z = end[1] - back * math.sin(heading) + 1.75 * math.cos(heading)
+        for v in catalogue:
+            if v["id"] == "bus":
+                continue  # no bus runs here
+            steer = v["steer_max_rad"]
+            moves = _turns_round(v["dims"], steer, (x, z, heading), walls, 5)
+            assert moves is not None, f"{v['id']} cannot turn round in {name}"
+            if v["id"] in ("sedan", "hatchback", "suv", "taxi", "police"):
+                assert moves <= 3, f"{v['id']} needs {moves} moves in {name}"
+
+
+def test_inlet_streets_have_a_sidewalk_on_both_sides():
+    d = build()
+    walks = unary_union(
+        [
+            LineString(w.points).buffer(float(w.tags["width"]) / 2.0, cap_style="flat")
+            for w in d.ways
+            if w.tags.get("footway") == "sidewalk"
+        ]
+    )
+    for name, mouth, end in layout.plan()["inlets"]:
+        street = LineString([mouth, end])
+        for side in (5.0, -5.0):
+            beside = street.offset_curve(side)
+            # All of it but the main street the inlet opens on.
+            assert beside.intersection(walks).length > beside.length - 4.0, name
+
+
+def test_no_downtown_building_stands_on_a_sidewalk():
+    d = build()
+    walks = unary_union(
+        [
+            LineString(w.points).buffer(float(w.tags["width"]) / 2.0, cap_style="flat")
+            for w in d.ways
+            if w.tags.get("footway") == "sidewalk"
+        ]
+    )
+    # A straight-sided building on a curve may reach a hand's breadth over it.
+    over = [b.tags for b in d.buildings if Polygon(b.ring).intersection(walks).area > 1.0]
+    assert not over, over[:3]

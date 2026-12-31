@@ -238,7 +238,7 @@
    "capacity": 40,
    "entrances": [],
    "fee": null,
-   "ground_y": 66.0,
+   "ground_y": 65.98,
    "id": "w40000.0",
    "kind": "surface",
    "name": "Loop Lot",
@@ -276,7 +276,7 @@
    "capacity": 200,
    "entrances": [],
    "fee": null,
-   "ground_y": 70.68,
+   "ground_y": 70.67,
    "id": "w40001.0",
    "kind": "multi-storey",
    "name": "Cross Garage",
@@ -446,7 +446,7 @@
     ]
    ],
    "fee": null,
-   "ground_y": 62.46,
+   "ground_y": 62.47,
    "id": "w40005.0",
    "kind": "surface",
    "name": "Harbour Lot North",
@@ -534,7 +534,7 @@
     ]
    ],
    "fee": null,
-   "ground_y": 62.35,
+   "ground_y": 62.36,
    "id": "w40007.0",
    "kind": "surface",
    "name": "Harbour Lot South",
@@ -578,7 +578,7 @@
     ]
    ],
    "fee": null,
-   "ground_y": 63.77,
+   "ground_y": 63.78,
    "id": "w40008.0",
    "kind": "surface",
    "name": "Loom Market Lot",
@@ -710,7 +710,7 @@
     ]
    ],
    "fee": null,
-   "ground_y": 65.45,
+   "ground_y": 65.46,
    "id": "w40011.0",
    "kind": "surface",
    "name": "Alder Lot",
@@ -798,7 +798,7 @@
     ]
    ],
    "fee": null,
-   "ground_y": 64.54,
+   "ground_y": 64.55,
    "id": "w40013.0",
    "kind": "surface",
    "name": "Tanner Lot South",
@@ -930,7 +930,7 @@
     ]
    ],
    "fee": null,
-   "ground_y": 64.05,
+   "ground_y": 64.06,
    "id": "w40016.0",
    "kind": "surface",
    "name": "Hollow Lot East",
@@ -974,7 +974,7 @@
     ]
    ],
    "fee": null,
-   "ground_y": 64.27,
+   "ground_y": 64.28,
    "id": "w40017.0",
    "kind": "surface",
    "name": "Circle Lot",
@@ -1062,7 +1062,7 @@
     ]
    ],
    "fee": null,
-   "ground_y": 63.46,
+   "ground_y": 63.45,
    "id": "w40019.0",
    "kind": "surface",
    "name": "Wharf Lot",
@@ -1410,7 +1410,7 @@
    "capacity": null,
    "entrances": [],
    "fee": null,
-   "ground_y": 64.39,
+   "ground_y": 69.07,
    "id": "w40028.0",
    "kind": "surface",
    "name": null,
@@ -1420,20 +1420,140 @@
    "rings": [
     [
      [
+      -480.57,
+      -455.47
+     ],
+     [
+      -480.58,
+      -425.53
+     ],
+     [
+      -502.6,
+      -425.53
+     ],
+     [
+      -502.6,
+      -455.47
+     ]
+    ]
+   ],
+   "stall_dir": [
+    -0.0001,
+    1.0
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [
+    [
+     -320.39,
+     70.66,
+     -349.68
+    ]
+   ],
+   "fee": null,
+   "ground_y": 70.78,
+   "id": "w40029.0",
+   "kind": "surface",
+   "name": null,
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40029,
+   "rings": [
+    [
+     [
+      -330.4,
+      -343.69
+     ],
+     [
+      -330.4,
+      -313.75
+     ],
+     [
+      -352.43,
+      -313.75
+     ],
+     [
+      -352.43,
+      -343.69
+     ]
+    ]
+   ],
+   "stall_dir": [
+    -0.0001,
+    1.0
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 68.43,
+   "id": "w40030.0",
+   "kind": "surface",
+   "name": null,
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40030,
+   "rings": [
+    [
+     [
+      -577.7,
+      -373.65
+     ],
+     [
+      -555.67,
+      -373.64
+     ],
+     [
+      -555.67,
+      -343.71
+     ],
+     [
+      -577.7,
+      -343.71
+     ]
+    ]
+   ],
+   "stall_dir": [
+    -0.0001,
+    1.0
+   ]
+  },
+  {
+   "access": null,
+   "aisles": [],
+   "capacity": null,
+   "entrances": [],
+   "fee": null,
+   "ground_y": 64.14,
+   "id": "w40031.0",
+   "kind": "surface",
+   "name": null,
+   "operator": null,
+   "orientation": null,
+   "osm_id": 40031,
+   "rings": [
+    [
+     [
       -75.09,
-      -124.14
+      -96.2
      ],
      [
       -75.09,
-      -154.08
+      -126.14
      ],
      [
       -53.07,
-      -154.08
+      -126.14
      ],
      [
       -53.07,
-      -124.14
+      -96.2
      ]
     ]
    ],
@@ -1448,112 +1568,36 @@
    "capacity": null,
    "entrances": [],
    "fee": null,
-   "ground_y": 68.88,
-   "id": "w40029.0",
+   "ground_y": 66.74,
+   "id": "w40032.0",
    "kind": "surface",
    "name": null,
    "operator": null,
    "orientation": null,
-   "osm_id": 40029,
+   "osm_id": 40032,
    "rings": [
     [
      [
-      -259.32,
-      -199.99
+      -112.14,
+      -279.82
      ],
      [
-      -289.36,
-      -199.99
+      -142.18,
+      -279.82
      ],
      [
-      -289.36,
-      -221.95
+      -142.18,
+      -301.77
      ],
      [
-      -259.32,
-      -221.95
+      -112.14,
+      -301.77
      ]
     ]
    ],
    "stall_dir": [
     1.0,
     0.0
-   ]
-  },
-  {
-   "access": null,
-   "aisles": [],
-   "capacity": null,
-   "entrances": [],
-   "fee": null,
-   "ground_y": 68.9,
-   "id": "w40030.0",
-   "kind": "surface",
-   "name": null,
-   "operator": null,
-   "orientation": null,
-   "osm_id": 40030,
-   "rings": [
-    [
-     [
-      -414.5,
-      -479.41
-     ],
-     [
-      -444.53,
-      -479.41
-     ],
-     [
-      -444.53,
-      -501.36
-     ],
-     [
-      -414.5,
-      -501.36
-     ]
-    ]
-   ],
-   "stall_dir": [
-    1.0,
-    0.0001
-   ]
-  },
-  {
-   "access": null,
-   "aisles": [],
-   "capacity": null,
-   "entrances": [],
-   "fee": null,
-   "ground_y": 64.79,
-   "id": "w40031.0",
-   "kind": "surface",
-   "name": null,
-   "operator": null,
-   "orientation": null,
-   "osm_id": 40031,
-   "rings": [
-    [
-     [
-      -650.77,
-      -555.91
-     ],
-     [
-      -650.77,
-      -525.98
-     ],
-     [
-      -672.8,
-      -525.98
-     ],
-     [
-      -672.8,
-      -555.92
-     ]
-    ]
-   ],
-   "stall_dir": [
-    -0.0001,
-    1.0
    ]
   }
  ],

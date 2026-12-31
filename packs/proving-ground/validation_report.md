@@ -303,21 +303,21 @@ No traps: every node inside the bbox can reach and be reached from the main netw
 
 ## Barriers
 
-- curb 399, parapet 44, median 4, soundwall 9, guardrail 40
+- curb 415, parapet 44, median 4, soundwall 9, guardrail 40
 
 ## Retaining walls
 
-- 4 walls, 200.4 m in all, the tallest 6.09 m (111 of 64826 edge stations)
+- 4 walls, 200.3 m in all, the tallest 6.09 m (111 of 64826 edge stations)
 
 ## Buildings
 
-- Footprints written: 3117; height from tag/levels/default: {'levels': 3100, 'default': 6, 'tag': 11}
-- With an entrance: 3117; by source: {'osm': 442, 'house_hint': 1870, 'storefront': 564, 'street': 241, 'override': 0}
+- Footprints written: 3111; height from tag/levels/default: {'levels': 3095, 'default': 6, 'tag': 10}
+- With an entrance: 3111; by source: {'osm': 482, 'house_hint': 1801, 'storefront': 570, 'street': 258, 'override': 0}
 - Without an entrance: 0
-- Reserved wall spans by kind: {'garage_portal': 2, 'entrance': 3117, 'storefront': 1420}
-- Overlapping spans trimmed or dropped (warning): 564
-- Facade styles: brick_row 435, stone_heritage 175, apartment_block 421, office_glass 42, office_precast 48, institutional 54, industrial 72, house 1870
-- Facade sources: tag 743, use 2373, place 1, override 0, default 0
+- Reserved wall spans by kind: {'garage_portal': 2, 'entrance': 3111, 'storefront': 1429}
+- Overlapping spans trimmed or dropped (warning): 570
+- Facade styles: brick_row 447, stone_heritage 197, apartment_block 441, office_glass 44, office_precast 52, institutional 58, industrial 71, house 1801
+- Facade sources: tag 788, use 2322, place 1, override 0, default 0
 
 ## Elevation
 

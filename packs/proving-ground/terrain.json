@@ -96,14 +96,14 @@
    "cx": -2,
    "cz": -3,
    "file": "terrain/chunk_-2_-3.png",
-   "max_y": 68.612,
+   "max_y": 68.613,
    "min_y": 63.166
   },
   {
    "cx": -1,
    "cz": -3,
    "file": "terrain/chunk_-1_-3.png",
-   "max_y": 67.585,
+   "max_y": 67.436,
    "min_y": 62.337
   },
   {
@@ -117,7 +117,7 @@
    "cx": 1,
    "cz": -3,
    "file": "terrain/chunk_1_-3.png",
-   "max_y": 62.108,
+   "max_y": 62.116,
    "min_y": 61.98
   },
   {
@@ -159,7 +159,7 @@
    "cx": -3,
    "cz": -2,
    "file": "terrain/chunk_-3_-2.png",
-   "max_y": 69.611,
+   "max_y": 69.654,
    "min_y": 63.544
   },
   {
@@ -173,7 +173,7 @@
    "cx": -1,
    "cz": -2,
    "file": "terrain/chunk_-1_-2.png",
-   "max_y": 69.635,
+   "max_y": 69.658,
    "min_y": 57.748
   },
   {
@@ -229,21 +229,21 @@
    "cx": -3,
    "cz": -1,
    "file": "terrain/chunk_-3_-1.png",
-   "max_y": 69.347,
+   "max_y": 69.351,
    "min_y": 62.766
   },
   {
    "cx": -2,
    "cz": -1,
    "file": "terrain/chunk_-2_-1.png",
-   "max_y": 70.694,
+   "max_y": 70.698,
    "min_y": 64.494
   },
   {
    "cx": -1,
    "cz": -1,
    "file": "terrain/chunk_-1_-1.png",
-   "max_y": 69.485,
+   "max_y": 69.491,
    "min_y": 62.627
   },
   {

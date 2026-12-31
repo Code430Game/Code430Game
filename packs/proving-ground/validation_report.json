@@ -2394,7 +2394,7 @@
  "ramps": [],
  "summary": {
   "barriers": {
-   "curb": 399,
+   "curb": 415,
    "guardrail": 40,
    "median": 4,
    "parapet": 44,
@@ -2416,48 +2416,48 @@
   },
   "buildings": {
    "entrance_sources": {
-    "house_hint": 1870,
-    "osm": 442,
+    "house_hint": 1801,
+    "osm": 482,
     "override": 0,
-    "storefront": 564,
-    "street": 241
+    "storefront": 570,
+    "street": 258
    },
    "facade_sources": {
     "default": 0,
     "override": 0,
     "place": 1,
-    "tag": 743,
-    "use": 2373
+    "tag": 788,
+    "use": 2322
    },
    "facade_styles": {
-    "apartment_block": 421,
-    "brick_row": 435,
-    "house": 1870,
-    "industrial": 72,
-    "institutional": 54,
-    "office_glass": 42,
-    "office_precast": 48,
-    "stone_heritage": 175
+    "apartment_block": 441,
+    "brick_row": 447,
+    "house": 1801,
+    "industrial": 71,
+    "institutional": 58,
+    "office_glass": 44,
+    "office_precast": 52,
+    "stone_heritage": 197
    },
-   "footprints": 3117,
+   "footprints": 3111,
    "height_sources": {
     "default": 6,
-    "levels": 3100,
-    "tag": 11
+    "levels": 3095,
+    "tag": 10
    },
    "house_types": {
     "detached": 513,
     "semi": 308,
-    "terrace": 1049
+    "terrace": 980
    },
-   "reserved_conflicts": 564,
+   "reserved_conflicts": 570,
    "reserved_spans": {
-    "entrance": 3117,
+    "entrance": 3111,
     "garage_portal": 2,
-    "storefront": 1420
+    "storefront": 1429
    },
    "skipped": [],
-   "with_entrance": 3117,
+   "with_entrance": 3111,
    "without_entrance": 0
   },
   "classes": {
@@ -2497,16 +2497,16 @@
    "garages": 3,
    "kinds": {
     "multi-storey": 1,
-    "surface": 31
+    "surface": 32
    },
-   "lots": 32,
+   "lots": 33,
    "skipped": 0,
    "with_aisles": 1,
    "with_capacity": 3
   },
   "ramp_problems": 0,
   "retaining_walls": {
-   "metres": 200.4,
+   "metres": 200.3,
    "stations": 64826,
    "tallest_m": 6.09,
    "tops_lowered": 0,
@@ -2527,25 +2527,25 @@
    "police": 1
   },
   "storefront_categories": {
-   "bakery": 100,
-   "books_gifts": 126,
+   "bakery": 123,
+   "books_gifts": 137,
    "cafe": 29,
    "clothes": 106,
-   "convenience": 128,
-   "electronics": 87,
+   "convenience": 95,
+   "electronics": 109,
    "fast_food": 3,
    "grocery": 2,
-   "hair_beauty": 128,
-   "home": 107,
-   "restaurant": 26,
+   "hair_beauty": 123,
+   "home": 87,
+   "restaurant": 31,
    "services": 1,
    "shop": 13
   },
   "storefronts": {
    "fallback_faces": 0,
-   "filler": 325,
+   "filler": 319,
    "inside": 0,
-   "mapped": 518,
+   "mapped": 527,
    "narrow_faces": 0,
    "unplaced": 0,
    "vacant": 13
@@ -2553,13 +2553,13 @@
   "terrain": {
    "cells_carved": 8705,
    "cells_cut_under_paths": 9,
-   "cells_flattened": 86681,
-   "cells_held_before_walls": 72,
+   "cells_flattened": 87052,
+   "cells_held_before_walls": 58,
    "cells_lowered_for_water": 10671,
-   "cells_lowered_under_decks": 21943,
-   "cells_raised_behind_walls": 16,
-   "cells_restored_under_roads": 691,
-   "cells_under_buildings": 30462,
+   "cells_lowered_under_decks": 21946,
+   "cells_raised_behind_walls": 19,
+   "cells_restored_under_roads": 696,
+   "cells_under_buildings": 31078,
    "chunks": 80,
    "junctions_flattened": 581,
    "path_points_lifted": 4,
@@ -2575,12 +2575,12 @@
   "total_length_km": 71.343,
   "vegetation": {
    "areas": 18,
-   "bushes": 14416,
+   "bushes": 14397,
    "chunks_over_400_trees": 23,
    "max_trees_in_a_chunk": 651,
    "skipped": {
-    "edge on a road, sidewalk, building or water": 46,
-    "frontage on a road, sidewalk, building or water": 7801,
+    "edge on a road, sidewalk, building or water": 47,
+    "frontage on a road, sidewalk, building or water": 7816,
     "row on a road, sidewalk, building or water": 5,
     "scatter on a road, sidewalk, building or water": 366,
     "tagged on a road, sidewalk, building or water": 17
@@ -2597,15 +2597,15 @@
    "skipped": []
   },
   "yards": {
-   "back_angled": 737,
-   "back_square": 1064,
-   "fence_km": 31.36,
-   "fences": 2376,
-   "lots_by_distance": 73,
-   "with_back": 1787,
-   "with_front": 1867,
-   "with_path": 1818,
-   "yards": 1870
+   "back_angled": 708,
+   "back_square": 1033,
+   "fence_km": 30.6,
+   "fences": 2257,
+   "lots_by_distance": 65,
+   "with_back": 1730,
+   "with_front": 1799,
+   "with_path": 1748,
+   "yards": 1801
   }
  }
 }

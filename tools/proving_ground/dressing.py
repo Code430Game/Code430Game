@@ -43,6 +43,7 @@ FRONT_M = {"secondary": 12.0, "tertiary": 11.0, "residential": 10.0}
 MEWS_FRONT_M = 6.5  # a lane has no sidewalk: its buildings stand close
 INLETS = {name for name, *_ in L.plan()["inlets"]}
 STATION_Z = (-335.0, -195.0)  # Harbour Street beside the downtown station
+LINE_SLACK_M = 0.05  # so a lot standing right on the building line is not too close
 END_MARGIN_M = 12.0  # frontage left clear at each end of a street
 CITY_ZONES = ("west", "main")  # downtown: gaps in a row are filled with narrower buildings
 INFILL_M = (16.0, 12.0, 8.0)
@@ -168,8 +169,17 @@ class _Exclusions:
             if w.tags.get("service") == "alley":
                 clearance = ALLEY_M
             if clearance > 0.0:
+                cls = w.tags.get("highway", "")
                 for a, b in zip(w.points, w.points[1:]):
-                    self.index.add(a, b, clearance)
+                    # Downtown every street has the same building line, so corner buildings
+                    # stand level with their neighbours and none stands on the sidewalk.
+                    city = zone_of(((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)) in CITY_ZONES
+                    if city and cls in FRONT_M:
+                        self.index.add(a, b, L.BUILDING_LINE_M - LINE_SLACK_M)
+                    elif city and w.tags.get("name") in INLETS:
+                        self.index.add(a, b, MEWS_FRONT_M - LINE_SLACK_M)
+                    else:
+                        self.index.add(a, b, clearance)
         for points, half_width in d.keep_clear:
             for a, b in itertools.pairwise(points):
                 self.index.add(a, b, half_width + 1.0)
@@ -440,11 +450,14 @@ def build_dressing(d: District) -> None:
             continue
         if w.tags.get("junction") == "roundabout":
             continue
-        front = FRONT_M.get(cls, MEWS_FRONT_M)
         walk = _Walk(w.points)  # the street as it is before driveways add vertices
         for side in (1.0, -1.0):
-            s = END_MARGIN_M
-            last = walk.length - (END_MARGIN_M if street not in INLETS else 0.0)
+            ends = [
+                L.BUILDING_LINE_M if zone_of(p) in CITY_ZONES else END_MARGIN_M
+                for p in (w.points[0], w.points[-1])
+            ]
+            s = ends[0]
+            last = walk.length - (ends[1] if street not in INLETS else 0.0)
             while s < last:
                 kerb, u = walk.frame(s, 12.0)
                 n = (-u[1] * side, u[0] * side)
@@ -464,6 +477,10 @@ def build_dressing(d: District) -> None:
                     unit_w, depth = 20.0, 20.0
                     tags = {"building": rng.choice(("office", "apartments"))}
                     tags["building:levels"] = str(rng.randint(10, 16))
+                front = FRONT_M.get(cls, MEWS_FRONT_M)
+                if zone in CITY_ZONES and "building" in tags:
+                    gap = 0.0  # downtown rows are unbroken
+                    front = L.BUILDING_LINE_M if cls in FRONT_M else front
                 width = units * unit_w
                 infill = zone in CITY_ZONES and units == 1 and "building" in tags
                 for narrow in (width, *(INFILL_M if infill else ())):

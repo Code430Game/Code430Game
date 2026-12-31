@@ -29,10 +29,13 @@ HALF_W = 1200.0
 TOP_Z, BOTTOM_Z = -800.0, 1000.0
 ROADS_PATH = Path(__file__).with_name("roads.json")
 SIDEWALK_STREETS = ("secondary", "tertiary", "residential")
-SIDEWALK_M = 6.2  # from the curb of a two-lane street to the shopfronts
-SIDEWALK_MID_M = 6.7  # its middle, from the street's centreline
+BUILDING_LINE_M = 10.0  # downtown's fronts and corners stand this far from every street's middle
+SIDEWALK_M = BUILDING_LINE_M - 3.5  # from the curb of a two-lane street to the shopfronts
+SIDEWALK_MID_M = 3.5 + SIDEWALK_M / 2  # its middle, from the street's centreline
+INLET_WALK_M = 3.0  # beside an inlet street, from its curb to the shopfronts
+INLET_WALK_MID_M = 3.5 + INLET_WALK_M / 2
 ROADWAY_M = 5.0  # a sidewalk stops this far from the middle of a street it would cross
-CROSSWALK_M = 6.7  # from the middle of the junction: in line with the sidewalks
+CROSSWALK_M = SIDEWALK_MID_M  # from the middle of the junction: in line with the sidewalks
 DOWNTOWN = (-960.0, -600.0, -5.0, 10.0)
 MEWS_SUFFIX = " Mews"  # the lanes through downtown residential's blocks
 
@@ -493,6 +496,17 @@ def build_sidewalks(d: District) -> None:
         for part in parts:
             points = [(float(x), float(z)) for x, z in part.coords]
             d.way(points, highway="footway", footway="sidewalk", width=str(SIDEWALK_M))
+    # The inlet streets: a sidewalk up one side, round the end and back down the other, from the
+    # block's own sidewalk to the shopfronts.
+    for _, mouth, end in plan()["inlets"]:
+        length = math.dist(mouth, end)
+        u = ((end[0] - mouth[0]) / length, (end[1] - mouth[1]) / length)
+        out, far = INLET_WALK_MID_M, length + INLET_WALK_MID_M
+        points = [
+            (mouth[0] + u[0] * t - u[1] * side, mouth[1] + u[1] * t + u[0] * side)
+            for t, side in ((SIDEWALK_MID_M, out), (far, out), (far, -out), (SIDEWALK_MID_M, -out))
+        ]
+        d.way(points, highway="footway", footway="sidewalk", width=str(INLET_WALK_M))
     lights = [at for at, t in d.node_tags if t.get("highway") == "traffic_signals"]
     for x, z in sorted(lights):
         if not (x0 <= x <= x1 and z0 <= z <= z1):
