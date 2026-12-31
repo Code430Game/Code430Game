@@ -75,3 +75,32 @@ func test_divided_carriageways_whose_ribbons_touch_are_both_covered() -> void:
 		["x", _at(58.0), 7.0],
 		["y", _at(148.0), 10.5],
 	]), 0.3, 0.1)
+
+
+## Points in the first metres of every ribbon that neither a ribbon nor the junction's surface covers.
+## The outer tenth is left out: arms sharing a slot fan out past its side by a hand's breadth.
+func _uncovered(graph: RoadGraph, j: JunctionBuilder.Junction) -> int:
+	var bare := 0
+	for eid: String in j.trims:
+		var pl: PackedVector3Array = graph.edges[eid].polyline
+		var half: float = graph.edges[eid].width_m * 0.5
+		var d := Vector2(pl[1].x - pl[0].x, pl[1].z - pl[0].z).normalized()
+		for i in range(1, 300):
+			for o: float in [-0.9, -0.6, -0.3, 0.0, 0.3, 0.6, 0.9]:
+				var p: Vector2 = d * (i * 0.1) + Vector2(-d.y, d.x) * half * o
+				var covered: bool = Geometry2D.is_point_in_polygon(p, j.polygon_xz)
+				for other: String in j.trims:
+					var q: PackedVector3Array = graph.edges[other].polyline
+					var e := Vector2(q[1].x - q[0].x, q[1].z - q[0].z).normalized()
+					covered = covered or (e.dot(p) >= j.trims[other] - 0.01 and absf(e.cross(p)) <= graph.edges[other].width_m * 0.5)
+				bare += 0 if covered else 1
+	return bare
+
+
+func test_two_roads_leaving_at_a_narrow_angle_leave_no_bare_ground() -> void:
+	# A pit lane joining its track (17 degrees, a narrow Y) and one closer still (8, one slot).
+	for deg: float in [17.0, 24.0, 8.0]:
+		var graph := _graph([["track", _at(0.0), 10.5], ["pit", _at(deg), 10.5], ["on", _at(188.0), 10.5]])
+		var j := JunctionBuilder.build_one(graph, "centre")
+		assert_bool(j.fallback_hull).is_false()
+		assert_int(_uncovered(graph, j)).override_failure_message("%d bare points at %d degrees" % [_uncovered(graph, j), deg]).is_equal(0)

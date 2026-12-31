@@ -112,7 +112,9 @@ func test_near_parallel_arms_share_a_slot_and_leave_no_sliver() -> void:
 	for p in j.polygon_xz:
 		assert_float(p.length()).override_failure_message("vertex %s is far from the node" % p).is_less(20.0)
 		assert_float(absf(p.y)).override_failure_message("vertex %s is off the road's edges" % p).is_less_equal(7.01)
-	assert_float(j.trims["wb.0"]).is_equal_approx(j.trims["wa.0"], 1e-4)
+	# The narrow road's whole end reaches the slot's end, so no wedge between them stays bare.
+	assert_float(j.trims["wb.0"]).is_less_equal(j.trims["wa.0"])
+	assert_float(j.trims["wb.0"]).is_greater(j.trims["wa.0"] - 0.5)
 
 
 func test_hull_junction_on_a_slope_follows_its_arms() -> void:
