@@ -8,11 +8,16 @@
     "arm_snap_m": 1.0
   },
   "forks": {
-    "_comment": "forks.py: ramps peel off the road they leave (max_link_angle_deg); a two-way road dividing into one-way carriageways within max_split_angle_deg lines them up with its own edges (update-junction-surfaces, #78).",
+    "_comment": "forks.py: ramps peel off the road they leave (max_link_angle_deg); a two-way road dividing into one-way carriageways within max_split_angle_deg lines them up with its own edges (update-junction-surfaces, #78). A carriageway wider than its side of the road drops lanes over throat_m, and the pair stays side by side. taper_m and taper_kph mirror RoadMeshBuilder's TAPER_ constants.",
     "max_link_angle_deg": 40.0,
     "max_split_angle_deg": 35.0,
     "min_through_angle_deg": 140.0,
-    "blend_m": 40.0
+    "blend_m": 40.0,
+    "throat_m": 12.0,
+    "median_gap_m": 1.0,
+    "spread_step_m": 5.0,
+    "taper_m": [25.0, 80.0],
+    "taper_kph": [50.0, 100.0]
   },
   "bridges": {
     "_comment": "add-bridge-structures: grouping, walkways on decks, piers and abutments (see bridges.py). infill_*: add-road-shoulders 1.4, a concrete floor in gaps up to infill_max_m between road decks of one layer and level (within infill_level_m), overlapping each deck by infill_overlap_m.",
