@@ -982,7 +982,7 @@ TIE_ROUNDS = 20
 ALIGN_PASSES = 3
 SHARED_DEFAULTS = {
     "ground_gap_m": 0.25,
-    "ground_classes": ["motorway", "trunk", "motorway_link", "trunk_link"],
+    "ground_classes": ["motorway", "trunk", "motorway_link", "trunk_link", "raceway"],
     "max_step_m": 0.8,
     "blend_m": 30.0,
     "align_min_m": 2.0,

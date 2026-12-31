@@ -2621,6 +2621,10 @@ func _print_benchmark() -> void:
 const AUTODRIVE_LOOKAHEAD_M := 14.0
 const AUTODRIVE_THROTTLE := 0.6
 const AUTODRIVE_STEER_GAIN := 1.4
+const AUTODRIVE_GRIP_MPS2 := 4.0  # on a race track: a careful driver's cornering
+const AUTODRIVE_BRAKING_MPS2 := 3.0
+const AUTODRIVE_SIGHT_M := 240.0  # how far ahead it looks for corners
+const AUTODRIVE_CORNER_STEP_M := 12.0
 ## Autodrive aims for this fraction of the edge's speed limit.
 const AUTODRIVE_SPEED_FRACTION := 0.9
 
@@ -2668,7 +2672,43 @@ func _autodrive_step() -> void:
 	var angle := atan2(-local.x, -local.z)  # forward is -z; positive = target is to the left
 	_car.override_steer = clampf(angle * AUTODRIVE_STEER_GAIN, -1.0, 1.0)
 	var limit_kph := float(_autodrive_edge.speed_kph) * AUTODRIVE_SPEED_FRACTION
+	if _autodrive_edge.road_class == "raceway":
+		limit_kph = minf(limit_kph, _autodrive_corner_kph(pl))
+		_car.override_brake = 0.6 if _car.speed_kph() > limit_kph + 5.0 else 0.0
 	_car.override_throttle = AUTODRIVE_THROTTLE if _car.speed_kph() < limit_kph else 0.0
+
+
+## The fastest the car may go now and still make every corner of the next stretch: each corner's own
+## speed at AUTODRIVE_GRIP_MPS2, plus what AUTODRIVE_BRAKING_MPS2 takes off on the way there.
+func _autodrive_corner_kph(pl: PackedVector3Array) -> float:
+	var ahead := PackedVector3Array()
+	var s := _autodrive_distance
+	var total := RoadGeometry.length_xz(pl)
+	var edge := _autodrive_edge
+	var reverse := _autodrive_reverse
+	while ahead.size() * AUTODRIVE_CORNER_STEP_M < AUTODRIVE_SIGHT_M:
+		if s > total:
+			var end_node := edge.from_node if reverse else edge.to_node
+			edge = _next_edge(end_node, edge)
+			if edge == null:
+				break
+			reverse = edge.to_node == end_node
+			pl = edge.polyline.duplicate()
+			if reverse:
+				pl.reverse()
+			s -= total
+			total = RoadGeometry.length_xz(pl)
+			continue
+		ahead.append(RoadGeometry.point_at(pl, s))
+		s += AUTODRIVE_CORNER_STEP_M
+	var best := INF
+	for i in range(1, ahead.size() - 1):
+		var a := Vector2(ahead[i].x - ahead[i - 1].x, ahead[i].z - ahead[i - 1].z)
+		var b := Vector2(ahead[i + 1].x - ahead[i].x, ahead[i + 1].z - ahead[i].z)
+		var bend := absf(a.angle_to(b)) / AUTODRIVE_CORNER_STEP_M  # 1 / radius
+		var corner_v2 := AUTODRIVE_GRIP_MPS2 / maxf(bend, 0.0005)
+		best = minf(best, corner_v2 + 2.0 * AUTODRIVE_BRAKING_MPS2 * float(i - 1) * AUTODRIVE_CORNER_STEP_M)
+	return sqrt(best) * 3.6
 
 
 ## The outgoing edge at a node that best continues the direction of `from`.
@@ -2683,6 +2723,8 @@ func _next_edge(node_id: String, from: RoadGraph.RoadEdge) -> RoadGraph.RoadEdge
 		if e.oneway and e.to_node == node_id:
 			continue  # would be driving against a one-way
 		var dot := arrive.dot(_pack.graph.direction_from(e, node_id))
+		if from.road_class == "raceway" and e.osm_way_id == from.osm_way_id:
+			dot += 2.0  # stay on the circuit, not its pit lane or a short cut
 		if dot > best_dot:
 			best_dot = dot
 			best = e
