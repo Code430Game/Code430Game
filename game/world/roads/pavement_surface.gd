@@ -10,6 +10,12 @@ const DRIVE_CLEARANCE_M := 2.5  # same vehicle headroom as garage approaches
 const CELL_M := 16.0
 const EDGE_MARGIN_M := 0.002  # avoid overlapping slivers at shared float32 edges
 const MIN_AREA_SQUARED := 1e-10
+const CURB_FACE_COLOR := Color(0.62, 0.62, 0.60)  # the importer's curbs
+const CURB_FACE_MAX_M := 0.5  # a road farther below an edge is another level, not its gutter
+const CURB_FACE_REACH_M := 0.05  # how far beyond an edge its road may start
+const CURB_FACE_BED_M := 0.02  # the face goes this far into the road, so no light shows under it
+const CURB_FACE_OFFSET_M := 0.003  # in front of the ground's own bank under the edge
+const CURB_FACE_STEP_M := 4.0  # a long edge is checked for a road this often
 
 
 class Face:
@@ -24,7 +30,7 @@ var _cells: Dictionary = {}
 
 ## Index built LOD0 faces near the chunk's pedestrian geometry, including overhanging faces.
 func _init(roads: RoadMeshBuilder.Result, bounds: Rect2) -> void:
-	var region := bounds.grow(EDGE_MARGIN_M)
+	var region := bounds.grow(CURB_FACE_REACH_M + EDGE_MARGIN_M)  # as far as add_curb_faces looks
 	for bucket: RoadMeshBuilder.ChunkTriangles in roads.pavement_buckets_in(region):
 		_index(bucket, region)
 
@@ -124,6 +130,79 @@ func clear_pedestrian_surface(source: RoadMeshBuilder.ChunkTriangles) -> RoadMes
 				else:
 					result.add_triangle(a, b, c, source.colors[i])
 	return result
+
+
+## The upright faces of the curbs: `surface` (a cleared sidewalk or kerb) is open where the driving
+## space was cut out of it, and the grass inside showed as a green line along the road. Every outer
+## edge of its top with a road just beyond and below gets a face down to that road. Only for
+## drawing: cars go on meeting the same shapes as before.
+func add_curb_faces(surface: RoadMeshBuilder.ChunkTriangles, out: RoadMeshBuilder.ChunkTriangles) -> void:
+	var edges := {}  # [end, end] on a millimetre grid -> [a, b, the triangle's third corner], or null when shared
+	for i in range(0, surface.vertices.size(), 3):
+		var tri := surface.vertices.slice(i, i + 3)
+		if (tri[2] - tri[0]).cross(tri[1] - tri[0]).normalized().y < 0.7:
+			continue  # a side
+		for j in range(3):
+			var a := tri[j]
+			var b := tri[(j + 1) % 3]
+			var ka := Vector3i((a * 1000.0).round())
+			var kb := Vector3i((b * 1000.0).round())
+			var key := [ka, kb] if ka < kb else [kb, ka]
+			edges[key] = null if edges.has(key) else [a, b, tri[(j + 2) % 3]]
+	for edge: Variant in edges.values():
+		if edge != null:
+			_add_curb_face(edge[0], edge[1], edge[2], out)
+
+
+func _add_curb_face(a: Vector3, b: Vector3, inner: Vector3, out: RoadMeshBuilder.ChunkTriangles) -> void:
+	var along := Vector2(b.x - a.x, b.z - a.z)
+	if along.length() < 0.01:
+		return
+	var outward := Vector3(-along.y, 0.0, along.x).normalized()
+	if outward.dot(inner - a) > 0.0:
+		outward = -outward
+	var steps := maxi(1, ceili(along.length() / CURB_FACE_STEP_M))
+	for i in range(steps):
+		var p := a.lerp(b, float(i) / steps)
+		var q := a.lerp(b, float(i + 1) / steps)
+		var reach := outward * CURB_FACE_REACH_M
+		var road := _road_below((p + q) * 0.5 + reach)
+		if road == null:
+			continue
+		# Each end goes down to the road there: the road may slope where the sidewalk does not.
+		var p_low := p + Vector3.DOWN * _face_height(p + reach, road)
+		var q_low := q + Vector3.DOWN * _face_height(q + reach, road)
+		var front := outward * CURB_FACE_OFFSET_M
+		# Clockwise as seen from the road.
+		if (q - p).cross(Vector3.DOWN).dot(outward) > 0.0:
+			out.add_quad(p + front, q + front, p_low + front, q_low + front, CURB_FACE_COLOR)
+		else:
+			out.add_quad(q + front, p + front, q_low + front, p_low + front, CURB_FACE_COLOR)
+
+
+## How tall a curb face is at `p`: down into the road there, or into `beside` carried on to `p`
+## where the road ends short of it.
+func _face_height(p: Vector3, beside: Face) -> float:
+	var here := _road_below(p)
+	var face := here if here != null else beside
+	return clampf(face.slope.dot(p - face.origin), 0.0, CURB_FACE_MAX_M) + CURB_FACE_BED_M
+
+
+## The nearest pavement below `p`, or null when there is none within CURB_FACE_MAX_M.
+func _road_below(p: Vector3) -> Face:
+	var best := INF
+	var found: Face = null
+	for face: Face in _cells.get(_cell(Vector2(p.x, p.z)), []):
+		var gap := face.slope.dot(p - face.origin)
+		if gap <= 0.0 or gap >= minf(best, CURB_FACE_MAX_M):
+			continue
+		var inside := true
+		for j in range(3):
+			inside = inside and face.edges[j].dot(p - face.points[j]) >= -EDGE_MARGIN_M
+		if inside:
+			best = gap
+			found = face
+	return found
 
 
 static func _subtract_drive_space(poly: PackedVector3Array, face: Face) -> Array[PackedVector3Array]:
