@@ -701,11 +701,15 @@ def build_storefronts(
             cands = [min(with_road, key=lambda f: (f.road_d, f.index))]
             res.fallback_faces += 1
         # A shop in a building between two streets opens on the one in its address.
-        cands = [f for f in cands if f.seg.name == tags.get("addr:street")] or cands
+        # It keeps its place at the frontage (not deep inside, like a mall's shop) when it moves.
+        inside_by = min(_face_distance(f, x, z)[0] for f in cands)
+        address = tags.get("addr:street")
+        if address:
+            cands = [f for f in cands if f.seg.name == address] or cands
         face = min(cands, key=lambda f, x=x, z=z: _face_distance(f, x, z))
         category, kind = got
         shops_on_face.setdefault((bld.id, face.index), []).append(
-            (face.t_of(x, z), category, kind, chain_of(tags), _face_distance(face, x, z)[0])
+            (face.t_of(x, z), category, kind, chain_of(tags), inside_by)
         )
 
     # 2. Bays per street face (and per fallback face holding shops).

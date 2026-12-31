@@ -10,7 +10,7 @@ from itertools import pairwise
 from pathlib import Path
 
 from shapely import prepare
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
 from osm_import.facades import SOURCES, STYLES
@@ -626,3 +626,31 @@ def test_no_downtown_building_stands_on_a_sidewalk():
     # A straight-sided building on a curve may reach a hand's breadth over it.
     over = [b.tags for b in d.buildings if Polygon(b.ring).intersection(walks).area > 1.0]
     assert not over, over[:3]
+
+
+def test_every_side_of_a_downtown_light_has_a_crosswalk():
+    d = build()
+    x0, z0, x1, z1 = layout.DOWNTOWN
+    walks = [LineString(w.points) for w in d.ways if w.tags.get("footway") == "crossing"]
+    reach = layout.CROSSWALK_M
+    missing = []
+    for at in [p for p, t in d.node_tags if t.get("highway") == "traffic_signals"]:
+        if not (x0 <= at[0] <= x1 and z0 <= at[1] <= z1):
+            continue
+        for w in d.ways:
+            tags = w.tags
+            if (
+                tags.get("highway") not in layout.SIDEWALK_STREETS
+                or {"bridge", "tunnel"} & tags.keys()
+            ):
+                continue
+            street = LineString(w.points)
+            if street.distance(Point(at)) > 0.05:
+                continue
+            here = street.project(Point(at))
+            for s in (here - reach, here + reach):
+                if 0.0 < s - 1.0 and s + 1.0 < street.length:
+                    arm = street.interpolate(s)
+                    if not any(c.distance(arm) < 1.0 for c in walks):
+                        missing.append((at, tags.get("name")))
+    assert not missing, missing

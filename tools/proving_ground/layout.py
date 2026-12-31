@@ -14,6 +14,7 @@ strip); `dressing.py` fills the rest with buildings and trees.
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 from dataclasses import dataclass, field
@@ -32,6 +33,7 @@ SIDEWALK_STREETS = ("secondary", "tertiary", "residential")
 BUILDING_LINE_M = 10.0  # downtown's fronts and corners stand this far from every street's middle
 SIDEWALK_M = BUILDING_LINE_M - 3.5  # from the curb of a two-lane street to the shopfronts
 SIDEWALK_MID_M = 3.5 + SIDEWALK_M / 2  # its middle, from the street's centreline
+SIGNAL_ON_STREET_M = 0.05  # lights this close to a street's line stand on it
 INLET_WALK_M = 3.0  # beside an inlet street, from its curb to the shopfronts
 INLET_WALK_MID_M = 3.5 + INLET_WALK_M / 2
 ROADWAY_M = 5.0  # a sidewalk stops this far from the middle of a street it would cross
@@ -512,8 +514,20 @@ def build_sidewalks(d: District) -> None:
         if not (x0 <= x <= x1 and z0 <= z <= z1):
             continue
         for w in list(d.ways):
-            if w.tags.get("highway") not in SIDEWALK_STREETS or (x, z) not in w.points:
+            if (
+                w.tags.get("highway") not in SIDEWALK_STREETS
+                or {"bridge", "tunnel"} & w.tags.keys()
+            ):
                 continue
+            if (x, z) not in w.points:
+                # The stitch pass has not run yet: a street through these lights may lack the vertex.
+                for i, (a, b) in enumerate(itertools.pairwise(w.points)):
+                    t, off = _project((x, z), a, b)
+                    if 0.0 <= t <= 1.0 and off <= SIGNAL_ON_STREET_M:
+                        w.points.insert(i + 1, (x, z))
+                        break
+                else:
+                    continue
             i = w.points.index((x, z))
             for k in (i - 1, i + 1):
                 if not 0 <= k < len(w.points) or math.dist(w.points[k], (x, z)) < CROSSWALK_M + 1:
