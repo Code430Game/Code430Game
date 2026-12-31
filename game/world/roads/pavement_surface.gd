@@ -30,7 +30,7 @@ var _cells: Dictionary = {}
 
 ## Index built LOD0 faces near the chunk's pedestrian geometry, including overhanging faces.
 func _init(roads: RoadMeshBuilder.Result, bounds: Rect2) -> void:
-	var region := bounds.grow(EDGE_MARGIN_M)
+	var region := bounds.grow(CURB_FACE_REACH_M + EDGE_MARGIN_M)  # as far as add_curb_faces looks
 	for bucket: RoadMeshBuilder.ChunkTriangles in roads.pavement_buckets_in(region):
 		_index(bucket, region)
 
@@ -165,24 +165,33 @@ func _add_curb_face(a: Vector3, b: Vector3, inner: Vector3, out: RoadMeshBuilder
 	for i in range(steps):
 		var p := a.lerp(b, float(i) / steps)
 		var q := a.lerp(b, float(i + 1) / steps)
-		var gap := _road_below((p + q) * 0.5 + outward * CURB_FACE_REACH_M)
-		if gap <= 0.0:
+		var reach := outward * CURB_FACE_REACH_M
+		var road := _road_below((p + q) * 0.5 + reach)
+		if road == null:
 			continue
+		# Each end goes down to the road there: the road may slope where the sidewalk does not.
+		var p_low := p + Vector3.DOWN * _face_height(p + reach, road)
+		var q_low := q + Vector3.DOWN * _face_height(q + reach, road)
 		var front := outward * CURB_FACE_OFFSET_M
-		var down := Vector3.DOWN * (gap + CURB_FACE_BED_M)
-		p += front
-		q += front
 		# Clockwise as seen from the road.
-		if (q - p).cross(down).dot(outward) < 0.0:
-			var swap := p
-			p = q
-			q = swap
-		out.add_quad(p, q, p + down, q + down, CURB_FACE_COLOR)
+		if (q - p).cross(Vector3.DOWN).dot(outward) > 0.0:
+			out.add_quad(p + front, q + front, p_low + front, q_low + front, CURB_FACE_COLOR)
+		else:
+			out.add_quad(q + front, p + front, q_low + front, p_low + front, CURB_FACE_COLOR)
 
 
-## How far below `p` the pavement is, or 0 when there is none within CURB_FACE_MAX_M.
-func _road_below(p: Vector3) -> float:
+## How tall a curb face is at `p`: down into the road there, or into `beside` carried on to `p`
+## where the road ends short of it.
+func _face_height(p: Vector3, beside: Face) -> float:
+	var here := _road_below(p)
+	var face := here if here != null else beside
+	return clampf(face.slope.dot(p - face.origin), 0.0, CURB_FACE_MAX_M) + CURB_FACE_BED_M
+
+
+## The nearest pavement below `p`, or null when there is none within CURB_FACE_MAX_M.
+func _road_below(p: Vector3) -> Face:
 	var best := INF
+	var found: Face = null
 	for face: Face in _cells.get(_cell(Vector2(p.x, p.z)), []):
 		var gap := face.slope.dot(p - face.origin)
 		if gap <= 0.0 or gap >= minf(best, CURB_FACE_MAX_M):
@@ -192,7 +201,8 @@ func _road_below(p: Vector3) -> float:
 			inside = inside and face.edges[j].dot(p - face.points[j]) >= -EDGE_MARGIN_M
 		if inside:
 			best = gap
-	return best if is_finite(best) else 0.0
+			found = face
+	return found
 
 
 static func _subtract_drive_space(poly: PackedVector3Array, face: Face) -> Array[PackedVector3Array]:

@@ -212,6 +212,54 @@ func test_a_cut_sidewalk_and_kerb_get_a_face_along_the_road() -> void:
 		assert_float(detail.sidewalks.vertices[i].y).is_greater(0.1)  # the walked surface is unchanged
 
 
+## A level sidewalk starting 3 cm beyond a road that slopes away: the face reaches the road at both ends.
+func test_a_curb_face_follows_a_sloping_road_a_little_way_off() -> void:
+	var roads := RoadMeshBuilder.Result.new()
+	var road := roads.get_bucket(roads.roads, Vector2i.ZERO)
+	var fall := 0.04  # metres down per metre along
+	road.add_quad(Vector3(10, 0, 10), Vector3(10, 0, 17), Vector3(20, -10 * fall, 10), Vector3(20, -10 * fall, 17), Color.BLACK)
+	var walk := RoadGraph.PedestrianWay.new()
+	walk.kind = "sidewalk"
+	walk.width_m = 3.0
+	walk.polyline = PackedVector3Array([Vector3(10.5, 0.1, 18.53), Vector3(17, 0.1, 18.53)])
+	var ribbons: Array[RoadGraph.PedestrianWay] = [walk]
+	var pack := MapPack.new()
+	pack.sidewalk_chunks = SidewalkBuilder.build(ribbons)
+	var faces := pack.build_pedestrian_detail(Vector2i.ZERO, roads).curb_faces
+	assert_int(faces.vertices.size()).is_greater(0)
+	for v in faces.vertices:
+		if v.y < 0.1:  # a lower corner
+			assert_float(v.y).is_equal_approx(-(v.x - 10.0) * fall - PavementSurface.CURB_FACE_BED_M, 0.001)
+
+
+## A chunk saved to a file and read back draws its curb faces and keeps them out of what cars hit.
+func test_curb_faces_stay_out_of_collision_in_a_cached_chunk() -> void:
+	var pack := MapPack.new()
+	assert_bool(pack.load("res://../packs/ottawa-hintonburg")).is_true()
+	for entry: Dictionary in pack.terrain_index["chunks"]:
+		var coord := Vector2i(int(entry["cx"]), int(entry["cz"]))
+		if not pack.curb_chunks.has(coord) or not pack.sidewalk_chunks.has(coord):
+			continue
+		var built := pack.build_chunk_meshes(coord, pack.terrain_heights(entry), pack.road_meshes, MapPack.Tier.NEAR, false, false)
+		var chunk: Node3D = auto_free(built["node"])
+		var drawn := chunk.get_node_or_null("curb_faces_lod0") as MeshInstance3D
+		if drawn == null:
+			continue
+		assert_array(built["collision_meshes"]).not_contains([drawn.mesh])
+		var path := "user://test_curb_faces.glb"
+		assert_int(GlbChunks.export_chunk(chunk, path)).is_equal(OK)
+		var parts := GlbChunks.import_chunk_parts(path, pack.materials(), MapPack.Tier.NEAR)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		var node: Node3D = auto_free(parts["node"])
+		var back := node.get_node("curb_faces_lod0") as MeshInstance3D
+		assert_int(back.mesh.get_faces().size()).is_equal(drawn.mesh.get_faces().size())
+		assert_object(back.material_override).is_same(pack.barrier_material)
+		assert_array(parts["collision_meshes"]).not_contains([back.mesh])
+		assert_int(parts["collision_meshes"].size()).is_greater(0)
+		return
+	fail("no chunk with curb faces")
+
+
 ## A high ribbon needs deck support and headroom to count as a separated level.
 func test_overhead_ribbon_requires_support_and_vehicle_clearance() -> void:
 	var deck := BridgeBuilder.Deck.new()

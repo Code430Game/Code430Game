@@ -1200,10 +1200,14 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
 			chunk.add_child(markings_mi)
 		var barrier_faces := _combine_plain_chunks(barrier_chunks.get(coord), detail.curbs)
 		if barrier_faces != null and not barrier_faces.is_empty():
-			collision_meshes.append(barrier_faces.to_mesh())
-		var drawn := _combine_plain_chunks(barrier_faces, detail.curb_faces)
-		if drawn != null and not drawn.is_empty():
-			chunk.add_child(_mesh_instance("barriers_lod0", drawn.to_mesh(), barrier_material, 0.0, ROAD_LOD0_END_M))
+			var mbar := barrier_faces.to_mesh()
+			chunk.add_child(_mesh_instance("barriers_lod0", mbar, barrier_material, 0.0, ROAD_LOD0_END_M))
+			collision_meshes.append(mbar)
+		if not detail.curb_faces.is_empty():
+			# A mesh of its own: cached chunks make every barrier mesh solid.
+			var faces_mi := _mesh_instance("curb_faces_lod0", detail.curb_faces.to_mesh(), barrier_material, 0.0, ROAD_LOD0_END_M)
+			faces_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			chunk.add_child(faces_mi)
 	_add_chunk_plants(chunk, collision_meshes, coord, near, heights)
 	if near and garage_chunks.has(coord):
 		var mg: ArrayMesh = garage_chunks[coord].to_mesh()
