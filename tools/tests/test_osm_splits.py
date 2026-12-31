@@ -189,6 +189,19 @@ def test_each_direction_takes_the_width_of_its_own_lanes():
     assert math.isclose(arrive.polyline[-1][2], -(5.25 - 1.75), abs_tol=0.03)
 
 
+def test_a_street_with_shoulders_keeps_its_lane_widths():
+    g = _highway_end()
+    trunk = g.edges["w3.0"]
+    trunk.width_m, trunk.lanes_forward, trunk.lanes_backward = 12.5, 2, 1
+    trunk.shoulder_left_m = trunk.shoulder_right_m = 1.0
+    shape_splits(g, load_config())
+    for eid in ("w1.1", "w2.1"):
+        e = g.edges[eid]
+        assert (e.shoulder_left_m, e.shoulder_right_m) == (0.0, 1.0)
+        lanes_m = e.width_m - e.shoulder_left_m - e.shoulder_right_m
+        assert math.isclose(lanes_m / e.lanes_forward, 3.5, abs_tol=1e-6)
+
+
 def test_narrowing_adds_no_lanes():
     g = _highway_end()
     trunk = g.edges["w3.0"]

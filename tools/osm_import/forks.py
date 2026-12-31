@@ -162,12 +162,12 @@ def shape_splits(graph: RoadGraph, cfg: ImportConfig) -> SplitStats:
         ends = []
         for edge in (leaving, arriving):
             wide = edge
-            side, lanes = _side(trunk, (trunk.to_node == nid) == (edge is leaving))
+            side, lanes, shoulder = _side(trunk, (trunk.to_node == nid) == (edge is leaving))
             if edge.width_m > side + 0.05:
                 if edge.lanes_forward < lanes:  # fewer lanes on wider ground: none are added
-                    side *= edge.lanes_forward / lanes
+                    side = (side - shoulder) * edge.lanes_forward / lanes + shoulder
                     lanes = edge.lanes_forward
-                edge = _narrow_end(graph, edge, nid, side, lanes, rules)
+                edge = _narrow_end(graph, edge, nid, side, lanes, shoulder, rules)
                 stats.narrowed += 1
             ends.append(_End(edge, wide, nid, max(hw_t - edge.width_m / 2.0, 0.0)))
         _spread(graph, ends[0], ends[1], rules, blend)
@@ -192,20 +192,26 @@ class _End:
     shift: float  # sideways move that puts its outer edge on the two-way road's edge
 
 
-def _side(road: RoadEdge, forward: bool) -> tuple[float, int]:
-    """The width and lane count of one direction of a two-way road, its shoulder included."""
+def _side(road: RoadEdge, forward: bool) -> tuple[float, int, float]:
+    """One direction of a two-way road: its width with its shoulder, its lanes, that shoulder."""
     lanes = max(road.lanes_forward if forward else road.lanes_backward, 1)
     total = max(road.lanes_forward, 1) + max(road.lanes_backward, 1)
     shoulders = road.shoulder_left_m + road.shoulder_right_m
     shoulder = road.shoulder_right_m if forward else road.shoulder_left_m
-    return (road.width_m - shoulders) / total * lanes + shoulder, lanes
+    return (road.width_m - shoulders) / total * lanes + shoulder, lanes, shoulder
 
 
 def _narrow_end(
-    graph: RoadGraph, edge: RoadEdge, nid: str, width: float, lanes: int, rules: dict
+    graph: RoadGraph,
+    edge: RoadEdge,
+    nid: str,
+    width: float,
+    lanes: int,
+    shoulder: float,
+    rules: dict,
 ) -> RoadEdge:
     """Cuts the last `throat_m` off `edge` at node `nid` as an edge of its own, `width` wide with
-    `lanes` lanes, and returns it. An edge too short to cut is narrowed whole."""
+    `lanes` lanes and an outer `shoulder`, and returns it. An edge too short to cut is narrowed whole."""
     throat = float(rules.get("throat_m", 12.0))
     at_start = edge.from_node == nid
     slim = {
@@ -213,7 +219,7 @@ def _narrow_end(
         "lanes_backward": 0,
         "width_m": width,
         "shoulder_left_m": 0.0,
-        "shoulder_right_m": 0.0,
+        "shoulder_right_m": shoulder,
     }
     if edge.bus == "lane" and (lanes == 1 or edge.bus_lane >= lanes):
         slim |= {"bus": "", "bus_lane": -1}  # the reserved lane ends; a busway stays one
