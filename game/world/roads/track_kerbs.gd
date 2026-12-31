@@ -290,14 +290,15 @@ static func _join_gaps(marks: PackedByteArray, closed: bool, gap: int) -> void:
 
 
 ## True when the kerb between `from` and `to` would lie on or near another road, or on another
-## part of the track: checked across its width at both ends and the middle.
+## part of the track: checked across its whole mesh, from
+## the lip under the asphalt to the skirt, at both ends and the middle.
 func _blocked(c: Chain, from: float, to: float, side: float, graph: RoadGraph) -> bool:
 	var r := rules()
 	var others := func(e: RoadGraph.RoadEdge) -> bool: return not c.edge_ids.has(e.id)
 	var own := func(e: RoadGraph.RoadEdge) -> bool: return c.edge_ids.has(e.id)
 	for s: float in [from, (from + to) * 0.5, to]:
 		for across: float in [0.0, 0.5, 1.0]:
-			var out := across * (float(r["width_m"]) + float(r["skirt_m"][0]))
+			var out := lerpf(float(r["profile"][0][0]), float(r["width_m"]) + float(r["skirt_m"][0]), across)
 			var at := c.beyond(s, side, out)
 			if not graph.nearest_edge(at, 40.0, 4.0, others, float(r["clear_of_roads_m"]) + SPACING_SLACK_M).is_empty():
 				return true

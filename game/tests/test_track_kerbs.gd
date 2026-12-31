@@ -123,6 +123,10 @@ func test_the_whole_strip_keeps_clear_of_a_road_beside_it() -> void:
 	var k := TrackKerbs.build(graph)
 	assert_int(_side(k, 1.0).size()).is_equal(1)
 	assert_float(_clearance(k, graph, "w2.0")).is_greater_equal(3.0)
+	# On the track's side, the kerb reaches a little way in under the asphalt.
+	var within := _edge("w2.0", "c", "d", [[39.44, 5.0, 45.0], [39.44, 5.0, 240.0]], "Street", 2, {"class": "service", "width_m": 5.0})
+	graph = _graph([_edge("w1.0", "a", "b", _right_turn()), within])
+	assert_float(_clearance(TrackKerbs.build(graph), graph, "w2.0")).is_greater_equal(3.0)
 
 
 func test_a_two_way_lap_mapped_in_mixed_directions_has_all_its_kerbs() -> void:
