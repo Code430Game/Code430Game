@@ -244,8 +244,9 @@ func _physics_process(delta: float) -> void:
 	if _spawn_timer <= 0.0:
 		_spawn_timer = float(config["spawn_interval_s"])
 		_despawn_far()
+		var room := people_that_fit()
 		for i in range(int(config["spawns_per_interval"])):
-			if agents.size() >= max_agents:
+			if agents.size() >= room:
 				break
 			_spawn_one()
 	var t1 := Time.get_ticks_usec()
@@ -548,6 +549,23 @@ func _despawn_far() -> void:
 		if _distance_to_anchors(a.position()) > far:
 			_drop(a)
 			agents.remove_at(i)
+
+
+## How many people the walkways near the players have room for: a city's hold the cap many times
+## over, but a suburb with one mapped footpath had all 120 marching along it (#498).
+func people_that_fit() -> int:
+	var per_agent := float(config["min_path_m_per_agent"])
+	var weights: Dictionary = config["kind_weights"]
+	var seen := {}
+	var metres := 0.0
+	for anchor in anchors:
+		for path in walk.paths_near(anchor, float(config["spawn_radius_m"])):
+			if not seen.has(path.id) and float(weights.get(path.kind, 0.3)) > 0.0:
+				seen[path.id] = true
+				metres += path.length
+				if metres >= per_agent * max_agents:
+					return max_agents
+	return int(metres / per_agent)
 
 
 func _spawn_one() -> void:
