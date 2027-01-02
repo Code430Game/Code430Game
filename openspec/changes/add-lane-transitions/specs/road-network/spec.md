@@ -11,6 +11,10 @@ Where a road continues through an intersection with a different number of lanes,
 - **WHEN** a lane exists only to turn at the intersection
 - **THEN** it runs to the intersection at full width, and the road beyond has no leftover lane
 
+#### Scenario: A street that divides
+- **WHEN** a street's extra lanes part onto another road at a shallow angle
+- **THEN** they run to the intersection at full width
+
 ### Requirement: Opposite Directions Kept Apart At Intersections
 The two one-way halves of a divided road SHALL NOT share ground on their approach to an intersection, however many roads meet there, except inside the intersection itself.
 
@@ -24,3 +28,10 @@ The tools SHALL report, for each map, how many places change lanes in one step a
 #### Scenario: A new export of a real map
 - **WHEN** a district of Ottawa is exported again
 - **THEN** both counts are shown beside those of the previous export
+
+### Requirement: Highway Shoulders Carry On
+A highway's paved shoulder SHALL be dropped only where it would spread over another road beside it at a different height, not because of the next piece of the same road.
+
+#### Scenario: A highway on a hill
+- **WHEN** two pieces of a highway meet end to end on a grade with no road beside them
+- **THEN** both keep their shoulders and the highway keeps its width

@@ -10,9 +10,9 @@ const TESTBED := preload("res://scenes/play_testbed.gd")
 const OTTAWA_TRAFFIC_CAP := 150
 const OTTAWA_PEDESTRIAN_CAP := 120
 # The lap's roads in driving order (tools/proving_ground/roads.json).
-const LAP_WAYS := ["w1107", "w1000", "w1108", "w1112", "w1113", "w1109", "w1001", "w1116", "w1002",
-	"w1118", "w1099", "w1100", "w1101"]
-const PARK_EDGE := "w1118.2"  # 500 m of highway with no ramps, in the south-east
+const LAP_WAYS := ["w1110", "w1000", "w1111", "w1115", "w1116", "w1112", "w1001", "w1119", "w1002",
+	"w1121", "w1102", "w1103", "w1104"]
+const PARK_EDGE := "w1121.2"  # 500 m of highway with no ramps, in the south-east
 
 
 func test_occupancy_budget_driving_the_lap() -> void:

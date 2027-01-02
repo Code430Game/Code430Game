@@ -67,6 +67,7 @@ class ValidationReport:
     traps: list[TrapEntry] = field(default_factory=list)
     elevation: dict | None = None
     junction_clusters: list[dict] = field(default_factory=list)
+    transitions: dict = field(default_factory=dict)  # transitions.measure: what is left, by place
 
     def to_dict(self) -> dict:
         return {
@@ -77,6 +78,7 @@ class ValidationReport:
             "ramps": [asdict(r) for r in self.ramps],
             "one_way_traps": [asdict(t) for t in self.traps],
             "junction_clusters": self.junction_clusters,
+            "transitions": self.transitions,
         }
 
 
@@ -298,6 +300,10 @@ def render_markdown(report: ValidationReport, title: str) -> str:
         (
             f"- Ramp problems: {s['ramp_problems']}; one-way traps: {s['one_way_traps']} "
             f"(plus {s['oneway_dead_ends']} one-way stubs that simply dead-end, counted under dead ends)"
+        ),
+        (
+            f"- Lanes changing in one step at an intersection: {len(report.transitions.get('lane_steps', []))}; "
+            f"divided roads sharing ground: {len(report.transitions.get('shared_ground', []))}"
         ),
         "- Defaulted fields: "
         + (", ".join(f"{k} {v}" for k, v in s["defaulted_fields"].items()) or "none"),

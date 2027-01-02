@@ -28,6 +28,7 @@ from osm_import.osm_data import BBox, OsmData
 from osm_import.pack import CHUNK_SIZE_M
 from osm_import.projection import Projector
 from osm_import.shoulders import trim_shoulders
+from osm_import.transitions import measure, shape_lane_changes, spread_halves
 from osm_import.validation import ValidationReport, render_markdown, validate
 
 log = logging.getLogger(__name__)
@@ -97,6 +98,8 @@ def run_pipeline(
     )
     fork_stats = shape_forks(graph, cfg)
     split_stats = shape_splits(graph, cfg)
+    lane_stats = shape_lane_changes(graph, cfg)
+    spread_halves(graph, cfg, lane_stats)
     graph.notes = {
         "filter_dropped": dict(sorted(fr.dropped.items())),
         "junction_clusters": stats.clusters,
@@ -105,6 +108,8 @@ def run_pipeline(
         "forks": fork_stats.forks,
         "merges": fork_stats.merges,
         "splits": split_stats.splits,
+        "lane_changes": lane_stats.cut + lane_stats.narrowed_whole,
+        "halves_kept_apart": lane_stats.spread,
     }
     elev_stats: ElevationStats | None = None
     elev_meta: dict | None = None
@@ -143,6 +148,7 @@ def run_pipeline(
             for lp in circuits.loops
         ]
     report.junction_clusters = stats.to_list()
+    report.transitions = measure(graph, cfg)
     if elev_stats is not None:
         report.elevation = elev_stats.to_dict()
         report.elevation["inferred_bridges"] = crossings.to_list() if crossings else []

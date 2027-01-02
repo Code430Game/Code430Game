@@ -5,16 +5,16 @@
     "motorway": 17,
     "motorway_link": 10,
     "parking": 60,
-    "residential": 44,
-    "secondary": 64,
+    "residential": 45,
+    "secondary": 68,
     "secondary_link": 3,
     "service": 14,
     "tertiary": 11,
     "tertiary_link": 3
    },
-   "edges": 226,
+   "edges": 231,
    "likely_cause": "main network",
-   "nodes": 185,
+   "nodes": 190,
    "sample_names": [
     "Argyle Avenue",
     "Cartier Street",
@@ -542,18 +542,18 @@
    "w76726915.0"
   ],
   "fixed_vertices": 26,
-  "free_vertices": 626,
+  "free_vertices": 637,
   "inferred_bridges": [],
   "max_residual_grade": 0.1649,
   "max_shared_step": 0.759,
-  "max_y": 77.358,
+  "max_y": 77.356,
   "min_y": 54.89,
   "share_followers": 5,
   "share_rounds_exhausted": false,
   "shared_deck_vertices": 21,
   "shared_ground_vertices": 14,
   "shared_groups": 13,
-  "shared_step_left": 0.595,
+  "shared_step_left": 0.596,
   "tie_rounds": 2,
   "vertices_clamped": 21
  },
@@ -693,8 +693,8 @@
    "motorway": 17,
    "motorway_link": 10,
    "parking": 60,
-   "residential": 44,
-   "secondary": 64,
+   "residential": 45,
+   "secondary": 68,
    "secondary_link": 3,
    "service": 14,
    "tertiary": 11,
@@ -710,16 +710,36 @@
   },
   "defaulted_fields": {
    "lanes": 66,
-   "speed_kph": 105,
-   "width": 225
+   "speed_kph": 106,
+   "width": 230
   },
-  "edges": 226,
-  "largest_component_nodes": 185,
-  "largest_scc_nodes": 134,
-  "nodes": 185,
+  "edges": 231,
+  "largest_component_nodes": 190,
+  "largest_scc_nodes": 139,
+  "nodes": 190,
   "one_way_traps": 0,
   "oneway_dead_ends": 1,
   "ramp_problems": 0,
-  "total_length_km": 13.634
+  "total_length_km": 13.635
+ },
+ "transitions": {
+  "lane_steps": [
+   {
+    "edge": "w76419917.2",
+    "name": "Isabella Street",
+    "node": "c10199439704"
+   },
+   {
+    "edge": "w76446037.0",
+    "name": "Elgin Street",
+    "node": "n2317854689"
+   },
+   {
+    "edge": "w667314123.1",
+    "name": "Metcalfe Street",
+    "node": "n901219074"
+   }
+  ],
+  "shared_ground": []
  }
 }
