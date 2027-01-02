@@ -17,11 +17,15 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from osm_import.osm_data import BBox
 from osm_import.pack import CHUNK_SIZE_M
 from osm_import.projection import LocalFrame, Projector
+
+BORDER_LOOK_M = 300.0  # longer than any bridge's approach: 7 m up at 5 % is 140 m
+M_PER_DEG_LAT = 111_320.0
 
 
 class RegionError(ValueError):
@@ -72,6 +76,23 @@ def border_bbox(border: tuple[int, int, int, int], proj: Projector) -> BBox:
     lats = [c[0] for c in corners]
     lons = [c[1] for c in corners]
     return BBox(round(min(lats), 7), round(min(lons), 7), round(max(lats), 7), round(max(lons), 7))
+
+
+def look_past_border(bbox: BBox, region: dict | None) -> BBox:
+    """The box to read roads and elevation from: BORDER_LOOK_M past a district's border on every
+    side, the bbox itself without one. Road heights depend on the bridges and crossings near them,
+    so two neighbours only agree on the height where they meet when both see what lies beyond
+    (#473: Highway 417 stepped 1.6 m between two districts). The graph is cut at the border after."""
+    if region is None or border_of(region) is None:
+        return bbox
+    lat_m = BORDER_LOOK_M / M_PER_DEG_LAT
+    lon_m = lat_m / math.cos(math.radians(bbox.center[0]))
+    return BBox(
+        round(bbox.south - lat_m, 7),
+        round(bbox.west - lon_m, 7),
+        round(bbox.north + lat_m, 7),
+        round(bbox.east + lon_m, 7),
+    )
 
 
 def _overlaps(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
