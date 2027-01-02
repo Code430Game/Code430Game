@@ -8,19 +8,21 @@ extends RefCounted
 ## enough. Each marks its inside around the middle of its turn (the apex) and its outside from
 ## just before its end to a little way past it (the exit). Marks that would lie on another road,
 ## near one, or on the track itself are dropped, and each remaining run becomes a sloped strip
-## along the ribbon's edge, in alternating stripes and thinning to nothing at both ends. The
+## along the ribbon's edge, in alternating stripes. Both ends slope down to the ground and are cut
+## at 45 degrees, back to the track's edge; a kerb on a corner's inside is deeper than one at its exit. The
 ## strips join the barriers' mesh, so they are solid. `contains` answers whether a wheel is on
 ## one, for the rumble. Tunables are in track_kerbs.json.
 
 const RULES_PATH := "res://world/roads/track_kerbs.json"
 const CELL_M := 8.0
+const MIN_DEPTH_M := 0.05  # the tip of a kerb's end
 const SPACING_SLACK_M := 0.05  # clearances are checked at points up to a metre apart
 
 static var _rules: Dictionary = {}
 static var _pit_name: RegEx
 
 var chunks: Dictionary = {}  # Vector2i -> RoadMeshBuilder.ChunkTriangles
-var strips: Array[Dictionary] = []  # {"side": 1 right / -1 left, "length_m", "points": the track-side line}
+var strips: Array[Dictionary] = []  # {"side": 1 right / -1 left, "length_m", "width_m", "points": the track-side line}
 var _cells: Dictionary = {}  # Vector2i -> Array of [quad PackedVector2Array, height]
 
 
@@ -189,22 +191,31 @@ func _add_chain(c: Chain, graph: RoadGraph) -> void:
 		return
 	step = c.length() / n
 	var marks := {1.0: _none(n), -1.0: _none(n)}
+	var insides := {1.0: _none(n), -1.0: _none(n)}
 	for corner in _corners(c, n, step):
 		var inside: float = corner["side"]
 		var length := float(corner["length_m"])
 		var half := clampf(length * float(r["apex_share"]), float(r["apex_min_m"]), float(r["apex_max_m"])) * 0.5
-		_mark(marks[inside], c, step, float(corner["apex"]) - half, float(corner["apex"]) + half)
+		for m: PackedByteArray in [marks[inside], insides[inside]]:
+			_mark(m, c, step, float(corner["apex"]) - half, float(corner["apex"]) + half)
 		var end := float(corner["end"])
 		var after := clampf(length * float(r["exit_after_share"]), float(r["exit_after_min_m"]), float(r["exit_after_max_m"]))
 		_mark(marks[-inside], c, step, end - length * float(r["exit_before_share"]), end + after)
 	for side: float in marks:
 		_join_gaps(marks[side], c.closed, int(ceil(float(r["join_gap_m"]) / step)))
-		for i in range(n):
-			if marks[side][i] == 1 and _blocked(c, i * step, (i + 1) * step, side, graph):
-				marks[side][i] = 0
+		# An exit kerb that runs into the next corner's inside one is as deep as that all along.
 		for run: Vector2i in _runs(marks[side], c.closed):
-			if (run.y - run.x) * step >= float(r["min_length_m"]):
-				_add_strip(c, side, run.x * step, run.y * step)
+			var width := float(r["width_m"])
+			for i in range(run.x, run.y):
+				if insides[side][i % n] == 1:
+					width = float(r["inside_width_m"])
+					break
+			var clear := _none(n)
+			for i in range(run.x, run.y):
+				clear[i % n] = 0 if _blocked(c, (i % n) * step, (i % n + 1) * step, side, graph, width) else 1
+			for part: Vector2i in _runs(clear, c.closed):
+				if (part.y - part.x) * step >= float(r["min_length_m"]):
+					_add_strip(c, side, part.x * step, part.y * step, width)
 
 
 static func _none(n: int) -> PackedByteArray:
@@ -292,13 +303,13 @@ static func _join_gaps(marks: PackedByteArray, closed: bool, gap: int) -> void:
 ## True when the kerb between `from` and `to` would lie on or near another road, or on another
 ## part of the track: checked across its whole mesh, from
 ## the lip under the asphalt to the skirt, at both ends and the middle.
-func _blocked(c: Chain, from: float, to: float, side: float, graph: RoadGraph) -> bool:
+func _blocked(c: Chain, from: float, to: float, side: float, graph: RoadGraph, width: float) -> bool:
 	var r := rules()
 	var others := func(e: RoadGraph.RoadEdge) -> bool: return not c.edge_ids.has(e.id)
 	var own := func(e: RoadGraph.RoadEdge) -> bool: return c.edge_ids.has(e.id)
 	for s: float in [from, (from + to) * 0.5, to]:
 		for across: float in [0.0, 0.5, 1.0]:
-			var out := lerpf(float(r["profile"][0][0]), float(r["width_m"]) + float(r["skirt_m"][0]), across)
+			var out := lerpf(float(r["profile"][0][0]), width + float(r["skirt_m"][0]), across)
 			var at := c.beyond(s, side, out)
 			if not graph.nearest_edge(at, 40.0, 4.0, others, float(r["clear_of_roads_m"]) + SPACING_SLACK_M).is_empty():
 				return true
@@ -308,13 +319,16 @@ func _blocked(c: Chain, from: float, to: float, side: float, graph: RoadGraph) -
 	return false
 
 
-func _add_strip(c: Chain, side: float, from: float, to: float) -> void:
+func _add_strip(c: Chain, side: float, from: float, to: float, width: float = float(rules()["width_m"])) -> void:
 	var r := rules()
 	var stripe := (to - from) / maxf(round((to - from) / float(r["stripe_m"])), 1.0)
 	# A cross-section at every stripe's ends and at every bend of the road's own edge.
 	var stops: Array[float] = []
 	for k in range(int(round((to - from) / stripe)) + 1):
 		stops.append(from + k * stripe)
+	for s: float in [from + width, to - width]:  # where the 45 degree ends reach full depth
+		if s > from + 0.05 and s < to - 0.05:
+			stops.append(s)
 	for lap in ([0.0, c.length()] if c.closed else [0.0]):
 		for s in c.at:
 			if s + lap > from + 0.05 and s + lap < to - 0.05:
@@ -329,20 +343,19 @@ func _add_strip(c: Chain, side: float, from: float, to: float) -> void:
 		if b - a < 0.01:
 			continue
 		var paint := red if int(floor(((a + b) * 0.5 - from) / stripe)) % 2 == 0 else white
-		var pa := _section(c, side, a, _height(a, from, to))
-		var pb := _section(c, side, b, _height(b, from, to))
+		var pa := _section(c, side, a, _height(a, from, to), _depth(a, from, to, width))
+		var pb := _section(c, side, b, _height(b, from, to), _depth(b, from, to, width))
 		var chunk: RoadMeshBuilder.ChunkTriangles = chunks.get_or_add(RoadGeometry.chunk_of((pa[1] + pb[1]) * 0.5), RoadMeshBuilder.ChunkTriangles.new())
 		for j in range(pa.size() - 1):
 			if side > 0.0:
 				chunk.add_quad(pa[j], pa[j + 1], pb[j], pb[j + 1], paint)
 			else:
 				chunk.add_quad(pa[j + 1], pa[j], pb[j + 1], pb[j], paint)
-		var out := float(r["width_m"])
-		_index([c.beyond(a, side, 0.0), c.beyond(b, side, 0.0), c.beyond(b, side, out), c.beyond(a, side, out)])
+		_index([c.beyond(a, side, 0.0), c.beyond(b, side, 0.0), c.beyond(b, side, _depth(b, from, to, width)), c.beyond(a, side, _depth(a, from, to, width))])
 		if line.is_empty():
 			line.append(c.beyond(a, side, 0.0))
 		line.append(c.beyond(b, side, 0.0))
-	strips.append({"side": side, "length_m": to - from, "points": line})
+	strips.append({"side": side, "length_m": to - from, "width_m": width, "points": line})
 
 
 func _height(s: float, from: float, to: float) -> float:
@@ -350,16 +363,24 @@ func _height(s: float, from: float, to: float) -> float:
 	return float(r["height_m"]) * clampf(minf(s - from, to - s) / float(r["taper_m"]), 0.0, 1.0)
 
 
-## The kerb's cross-section from the track outwards, ending in a skirt under the grass.
-func _section(c: Chain, side: float, s: float, height: float) -> PackedVector3Array:
+## How far out from the track the kerb reaches: a metre more for every metre from its end, so the
+## ends are cut at 45 degrees.
+static func _depth(s: float, from: float, to: float, width: float) -> float:
+	return clampf(minf(s - from, to - s), MIN_DEPTH_M, width)
+
+
+## The kerb's cross-section from the track outwards, ending in a skirt under the grass. The profile
+## is drawn for `width_m` and stretched to `depth`.
+func _section(c: Chain, side: float, s: float, height: float, depth: float) -> PackedVector3Array:
 	var r := rules()
 	var out := PackedVector3Array()
 	for p: Array in r["profile"]:
 		# Inside the edge the strip dips under the asphalt, so no seam shows.
 		var y := float(p[1]) * (height if float(p[0]) > 0.0 else float(r["height_m"]))
-		out.append(c.beyond(s, side, float(p[0])) + Vector3.UP * y)
+		var across := float(p[0]) * (depth / float(r["width_m"]) if float(p[0]) > 0.0 else 1.0)
+		out.append(c.beyond(s, side, across) + Vector3.UP * y)
 	var skirt: Array = r["skirt_m"]
-	out.append(c.beyond(s, side, float(r["width_m"]) + float(skirt[0])) + Vector3.DOWN * float(skirt[1]))
+	out.append(c.beyond(s, side, depth + float(skirt[0])) + Vector3.DOWN * float(skirt[1]))
 	return out
 
 

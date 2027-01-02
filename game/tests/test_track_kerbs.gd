@@ -62,6 +62,21 @@ func test_a_corner_gets_one_inside_and_one_on_the_way_out() -> void:
 	assert_float(last.z).is_between(48.0, 75.0)
 
 
+func test_the_inside_kerb_is_deeper_and_both_ends_are_cut_at_45_degrees() -> void:
+	var k := TrackKerbs.build(_graph([_edge("w1.0", "a", "b", _right_turn())]))
+	assert_float(_side(k, 1.0)[0]["width_m"]).is_equal_approx(1.7, 0.001)
+	assert_float(_side(k, -1.0)[0]["width_m"]).is_equal_approx(1.15, 0.001)
+	# Along a straight, a kerb from 100 m to 140 m: how far out it is solid, metres from its ends.
+	var graph := _graph([_edge("w1.0", "a", "b", [[0.0, 5.0, 0.0], [300.0, 5.0, 0.0]])])
+	var strip := TrackKerbs.new()
+	strip._add_strip(TrackKerbs._chain([[graph.edges["w1.0"], true]]), 1.0, 100.0, 140.0, 1.7)
+	for from_end: float in [0.5, 1.0, 1.5, 5.0]:
+		var depth := minf(from_end, 1.7)
+		for x: float in [100.0 + from_end, 140.0 - from_end]:
+			assert_bool(strip.contains(Vector3(x, 5.0, 5.0 + depth - 0.1))).is_true()
+			assert_bool(strip.contains(Vector3(x, 5.0, 5.0 + depth + 0.1))).is_false()
+
+
 func test_a_lap_in_pieces_has_kerbs_at_both_turns_and_the_same_every_time() -> void:
 	var k := TrackKerbs.build(_graph(_lap()))
 	assert_int(k.strips.filter(func(s: Dictionary) -> bool: return s["side"] > 0.0).size()).is_equal(2)

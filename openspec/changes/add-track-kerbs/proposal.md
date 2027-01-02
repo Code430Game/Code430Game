@@ -8,8 +8,8 @@ asked for them after driving it (add-race-tracks task 5.1). OpenStreetMap rarely
 ## What Changes
 - The game places kerbs from the track's own shape: along the inside of each corner at its
   tightest part, and along the outside where cars run wide on the way out.
-- A kerb is a strip about 1 m wide outside the track's edge, rising gently to 5 cm, striped red
-  and white. Cars can drive over it: a rumble, no jolt, no block.
+- A kerb is a strip outside the track's edge, 1.7 m deep inside a corner and 1.15 m at its exit,
+  rising gently to 5 cm, striped red and white, with both ends cut at 45 degrees. Cars can drive over it: a rumble, no jolt, no block.
 - No kerb crosses a pit lane, a link road or a junction.
 - Built when the map loads, so no pack format change and no new export.
 
