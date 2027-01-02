@@ -73,6 +73,8 @@ var pedestrian: Array[PedestrianWay] = []
 var bus_stops: Array = []  # [{"id", "position": Vector3, "edge"}]
 var gores: Array = []  # [{"id", "points": PackedVector3Array, "half_m": PackedFloat32Array}] (add-road-shoulders 1.4)
 var _incident: Dictionary = {}  # node id -> Array[String] of edge ids
+var _roundabouts: Dictionary = {}  # edge id -> true, found once by roundabout_edges
+var _roundabouts_found: bool = false
 var _osm_node_aliases: Dictionary[int, String] = {}
 
 
@@ -329,3 +331,70 @@ func sorted_node_ids() -> Array:
 	var ids := nodes.keys()
 	ids.sort()
 	return ids
+
+
+## A roundabout is at most this far around, and at least this round (1 is a circle, a square 0.79).
+const ROUNDABOUT_MAX_M := 400.0
+const ROUNDABOUT_ROUNDNESS := 0.8
+## The circle bends at most this much at any point; a block of one-way streets has sharper corners.
+const ROUNDABOUT_BEND_DEG := 75.0
+
+
+## Ids of the one-way roads that make up roundabouts, as keys. Maps do not mark them, so they are
+## told by their shape: following one-way roads, always keeping left at each node (exits leave on
+## the right), comes back to the start around a small, round loop.
+func roundabout_edges() -> Dictionary:
+	if _roundabouts_found:
+		return _roundabouts
+	_roundabouts_found = true
+	for start_id: String in sorted_edge_ids():
+		if _roundabouts.has(start_id) or not edges[start_id].oneway:
+			continue
+		var ring := _ring_from(edges[start_id])
+		for eid in ring:
+			_roundabouts[eid] = true
+	return _roundabouts
+
+
+func _ring_from(first: RoadEdge) -> Array[String]:
+	var ring: Array[String] = []
+	var outline := PackedVector2Array()
+	var edge := first
+	var around := 0.0
+	while true:
+		ring.append(edge.id)
+		for i in range(edge.polyline.size() - 1):
+			outline.append(Vector2(edge.polyline[i].x, edge.polyline[i].z))
+			around += outline[-1].distance_to(Vector2(edge.polyline[i + 1].x, edge.polyline[i + 1].z))
+		if around > ROUNDABOUT_MAX_M:
+			return []
+		if edge.to_node == first.from_node:
+			break
+		var arriving := -direction_from(edge, edge.to_node)
+		var next: RoadEdge = null
+		var most_left := deg_to_rad(ROUNDABOUT_BEND_DEG)
+		for eid: String in incident(edge.to_node):
+			var other: RoadEdge = edges[eid]
+			if not other.oneway or other.from_node != edge.to_node or ring.has(eid):
+				continue
+			var turn := arriving.angle_to(direction_from(other, edge.to_node))  # left is negative
+			if absf(turn) <= deg_to_rad(ROUNDABOUT_BEND_DEG) and turn < most_left:
+				most_left = turn
+				next = other
+		if next == null:
+			return []
+		edge = next
+	return ring if _is_round(outline, around) else ([] as Array[String])
+
+
+static func _is_round(outline: PackedVector2Array, around: float) -> bool:
+	var area := 0.0
+	var n := outline.size()
+	for i in range(n):
+		area += outline[i].cross(outline[(i + 1) % n]) * 0.5
+		var into := outline[i] - outline[i - 1]
+		var out := outline[(i + 1) % n] - outline[i]
+		if into.length() > 0.5 and out.length() > 0.5 and absf(into.angle_to(out)) > deg_to_rad(ROUNDABOUT_BEND_DEG):
+			return false
+	# Right-hand traffic goes round anticlockwise seen from above: a negative area with z south.
+	return n >= 6 and around > 0.0 and -area * 4.0 * PI / (around * around) >= ROUNDABOUT_ROUNDNESS
