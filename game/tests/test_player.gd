@@ -157,3 +157,35 @@ func test_the_stick_at_full_tilt_runs() -> void:
 	assert_bool(Player.runs(true, 0.0, tilt)).is_true()  # sprint (L3, Shift)
 	assert_bool(Player.runs(false, 0.0, tilt)).is_false()  # keyboard keys: no stick
 	assert_float(Player.left_stick_tilt()).is_between(0.0, 1.0)
+
+
+func test_a_player_moved_far_away_is_not_thrown_by_the_car_they_stood_on() -> void:
+	# #500: busted while touching a car that rocked a little, the player was moved 3 km to the
+	# police station; the engine still had them on that car, and from 3 km off a slow turn is
+	# 120 m/s. They went 730 m up.
+	_floor_and_step(0.3)
+	var car := AnimatableBody3D.new()
+	auto_free(car)
+	car.sync_to_physics = false
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(4, 1, 4)
+	shape.shape = box
+	car.add_child(shape)
+	car.position = Vector3(0, 0.5, 0)
+	add_child(car)
+	var player: Player = auto_free(PLAYER_SCENE.instantiate())
+	add_child(player)
+	player.global_position = Vector3(0, 1.05, 0)
+	for i in range(20):
+		PhysicsServer3D.body_set_state(car.get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3(0, 0, 0.04))
+		await get_tree().physics_frame
+	assert_bool(player.is_on_floor()).is_true()
+	player.place_at(Vector3(3000, 50, 0))
+	var highest := -INF
+	for i in range(30):
+		PhysicsServer3D.body_set_state(car.get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3(0, 0, 0.04))
+		await get_tree().physics_frame
+		highest = maxf(highest, player.global_position.y)
+	assert_float(highest).override_failure_message("thrown to %.1f m" % highest).is_less(50.1)
+	assert_float(player.global_position.x).is_equal_approx(3000.0, 0.5)

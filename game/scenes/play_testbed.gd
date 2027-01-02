@@ -775,7 +775,7 @@ func _start_holdout() -> void:
 	holdout.process_mode = Node.PROCESS_MODE_PAUSABLE  # the testbed itself always runs; the range stops with the game
 	add_child(holdout)
 	var stand := holdout.build(at, _player._yaw)
-	_player.global_position = stand + Vector3.UP * 0.2
+	_player.place_at(stand + Vector3.UP * 0.2)
 	_player.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_player.velocity = Vector3.ZERO
 	_shooter.weapons.slot = 2
@@ -946,8 +946,7 @@ func _place_player(at: Vector3, heading: float = NAN) -> void:
 		_police.cancel_net_flight()
 	_streamer.anchors = PackedVector3Array([at])
 	_streamer.build_now(at)
-	_player.global_position = at + Vector3.UP * 1.0
-	_player.velocity = Vector3.ZERO
+	_player.place_at(at + Vector3.UP * 1.0)
 	if is_nan(heading):
 		_player.reset_facing()
 	else:
@@ -1766,7 +1765,7 @@ func _on_joined(_info: Dictionary) -> void:
 	_car.linear_velocity = Vector3.ZERO
 	_car.set_spawn(t)
 	if not _player.is_driving():
-		_player.global_position = t.origin + t.basis.x * ON_FOOT_OFFSET_M + Vector3.UP * 0.2
+		_player.place_at(t.origin + t.basis.x * ON_FOOT_OFFSET_M + Vector3.UP * 0.2)
 		_player.reset_facing()
 		_player.reset_physics_interpolation()  # placed, not moved: no slide from the old spot
 	_refresh_session_status()

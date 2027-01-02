@@ -389,6 +389,27 @@ func _apply_camera_angles() -> void:
 	_pivot.rotation = Vector3(-_pitch, _yaw + (PI if look_behind else 0.0), 0.0)
 
 
+## Puts the player at `at`, at rest: a respawn, a "go to", a door. Use this, not global_position,
+## for any jump across the map.
+func place_at(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	_let_go_of_floor()
+
+
+## The engine carries a character along with the body it last stood on, at that body's speed where
+## the character now is: 3 km from a car that rocks a little, that is 120 m/s (#500). Standing on
+## nothing for one move makes it forget the body.
+func _let_go_of_floor() -> void:
+	if platform_floor_layers == 0:
+		return  # already letting go
+	_platform_layers = platform_floor_layers
+	platform_floor_layers = 0
+
+
+var _platform_layers: int = 0  # platform_floor_layers to put back after the next move; 0 for none
+
+
 ## Points the body and the camera along `yaw` at `elevation` radians above level (scripted
 ## runs and tests; a player aims with the stick).
 func aim_at(yaw: float, elevation: float) -> void:
@@ -474,6 +495,9 @@ func _move(delta: float) -> void:
 	velocity.z = horizontal.z
 	var was_on_floor := is_on_floor()
 	move_and_slide()
+	if _platform_layers != 0:
+		platform_floor_layers = _platform_layers
+		_platform_layers = 0
 	if was_on_floor and is_on_wall() and wish.length_squared() > 0.0:
 		step_up(wish * maxf(speed * delta, STEP_REACH_M))
 
@@ -670,6 +694,7 @@ func try_exit_vehicle(through_door: bool = false) -> bool:
 	var door := _car_door(car, -1.0 if bool(exit["driver_side"]) else 1.0) if through_door and upright_for_door(car.global_basis) else null
 	if door == null:
 		global_position = spot
+		_let_go_of_floor()  # last stood on something where this drive began
 		exit_vehicle()
 		reset_physics_interpolation()  # beside the car at once, not slid out of the seat
 		return true
@@ -740,6 +765,7 @@ func _step_car_move(delta: float) -> void:
 	else:
 		if _move_exit_at != Vector3.INF:
 			global_position = _move_exit_at
+			_let_go_of_floor()
 		_move_exit_at = Vector3.INF
 		_shape.disabled = false
 		reset_facing(_body_mesh.rotation.y)  # walk off the way the move left the body facing

@@ -69,6 +69,8 @@ var _grid_traffic: bool
 var _pullout_lanes: Dictionary[int, bool] = {}
 var _agents_by_path: Dictionary = {}
 var _junction_occupants: Dictionary = {}
+var _meeting_ways: Dictionary[Vector2i, bool] = {}  # pairs of connectors: do they meet (_ways_meet)
+var _circle_before: Dictionary = {}  # node on a roundabout -> {lane going round: metres from its start to the node}
 var _spawn_timer: float = 0.0
 var _frame: int = 0
 var _debug_mesh: MeshInstance3D
@@ -149,6 +151,7 @@ func setup(lane_graph: LaneGraph, graph: RoadGraph = null, junctions: Dictionary
 				if other != id and lanes.paths[other].direction_at(0.0).dot(forward) >= 0.5:
 					_pullout_lanes[id] = true
 					break
+	_find_circles()
 	_setup_rendering()
 	if graph != null:
 		for st in graph.bus_stops:
@@ -413,6 +416,9 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 	if not path.is_connector and remaining < stop_dist and not path.next.is_empty():
 		var next_id := a.planned_paths[1] if a.planned_paths.size() > 1 and a.planned_paths[0] == path.id else path.next[0]
 		var nxt: LaneGraph.LanePath = lanes.paths[next_id]
+		var entering := _enters_roundabout(nxt.junction_node, path)
+		if entering and a.occupies_junction == nxt.junction_node and remaining > a.speed * a.speed / (2.0 * decel):
+			_leave_junction(a)  # still able to stop: look again for cars coming round
 		if nxt.junction_node != "" and a.occupies_junction != nxt.junction_node:
 			var control := _control_for(nxt.junction_node, path.edge_id)
 			if control == "signals":
@@ -434,7 +440,7 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 						a.wait_time = 0.0
 			elif _junction_busy(nxt.junction_node, a):
 				a.wait_time += delta
-				if a.wait_time < float(config["yield_wait_max_s"]):
+				if entering or a.wait_time < float(config["yield_wait_max_s"]):
 					target = 0.0
 				else:
 					_claim_junction(a, nxt.junction_node)
@@ -458,6 +464,7 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 		a.distance = path.length - 0.5  # the stop line: never roll into the junction on red
 		a.speed = 0.0
 	var travel := maxf(a.distance - previous_distance, 0.0)
+	var was_on := a.path_id
 	while merge_room == INF and a.distance >= path.length:
 		var overshoot := a.distance - path.length
 		_advance_lane_change(a, maxf(travel - overshoot, 0.0))
@@ -495,6 +502,8 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 				a.speed = 0.0
 				a.braking = true
 				break
+	if a.path_id != was_on:
+		_move_in_lane_index(a, was_on)  # cars stepped after this one look for it where it now is
 	_advance_lane_change(a, travel)
 	_place_agent(a, path)
 
@@ -579,23 +588,28 @@ func _sidestep(a: TrafficAgent, path: LaneGraph.LanePath, merge_lane: int = -1) 
 		var blend_length := _lane_change_length(a)
 		if _sidestep_gap(a, other, d, blend_length, offset, blend_length) < INF:
 			continue
-		if _agents_by_path.has(path.id):
-			_agents_by_path[path.id].erase(a)
 		a.path_id = other.id
 		a.planned_paths.clear()
 		a.merge_wait_path_id = -1
 		a.distance = d
-		if not _agents_by_path.has(other.id):
-			_agents_by_path[other.id] = []
-		var target_agents: Array = _agents_by_path[other.id]
-		target_agents.append(a)
-		target_agents.sort_custom(func(x: TrafficAgent, y: TrafficAgent) -> bool: return x.distance < y.distance)
+		_move_in_lane_index(a, path.id)
 		if a.kind == Kind.BUS:
 			a.next_stop_d = _next_stop(other.id, d)
 		_start_lane_change(a, offset)
 		_place_agent(a, other)
 		return true
 	return false
+
+
+## Moves a car that changed lanes to its new lane's list, which stays in order along the lane.
+func _move_in_lane_index(a: TrafficAgent, from_path: int) -> void:
+	if _agents_by_path.has(from_path):
+		_agents_by_path[from_path].erase(a)
+	if not _agents_by_path.has(a.path_id):
+		_agents_by_path[a.path_id] = []
+	var there: Array = _agents_by_path[a.path_id]
+	there.append(a)
+	there.sort_custom(func(x: TrafficAgent, y: TrafficAgent) -> bool: return x.distance < y.distance)
 
 
 ## Control for a car on `edge_id` reaching `node_id`: per approach, not just per junction.
@@ -626,12 +640,131 @@ func _leave_junction(a: TrafficAgent) -> void:
 ## True when another car holds `node` and `me` should wait for it. At a junction with no
 ## signal or stop sign the bigger road has priority: a car never waits for one coming from a
 ## smaller road (a motorway doesn't yield to its own on-ramp, #106). Equal roads: first come.
+## On a roundabout the cars going round have priority (_roundabout_busy).
 func _junction_busy(node: String, me: TrafficAgent) -> bool:
+	if _circle_before.has(node) and me.path_id >= 0:
+		return _roundabout_busy(node, me)
 	var mine := road_rank(lanes.paths[me.path_id].road_class) if me.path_id >= 0 else 0
 	for o in _junction_occupants.get(node, []):
 		if o != me and not o.retired and o.approach_rank >= mine:
 			return true
 	return false
+
+
+## A car going round a roundabout waits only for cars already in the crossing whose way meets its
+## own: one driving in ahead of it, or one leaving across its lane from the inner lane. A car coming
+## in waits for any car inside the crossing, and for any going round that would reach it within
+## `roundabout_gap_s`.
+func _roundabout_busy(node: String, me: TrafficAgent) -> bool:
+	var going_round := road_graph.roundabout_edges().has(lanes.paths[me.path_id].edge_id)
+	for o: TrafficAgent in _junction_occupants.get(node, []):
+		if o == me or o.retired or o.path_id < 0:
+			continue
+		if going_round:
+			if lanes.paths[o.path_id].is_connector and _ways_meet(_next_connector(me), o.path_id):
+				return true
+		elif lanes.paths[o.path_id].is_connector or not _on_roundabout(o):
+			return true
+	if going_round:
+		return false
+	var gap := float(config["roundabout_gap_s"])
+	for path_id: int in _circle_before[node]:
+		var to_node: float = _circle_before[node][path_id]
+		for o: TrafficAgent in _agents_by_path.get(path_id, EMPTY_AGENTS):
+			if o.retired:
+				continue
+			var away := to_node - o.distance - o.length_m * 0.5
+			if away <= maxf(o.speed * gap, me.length_m):
+				return true
+	return false
+
+
+## The way through the coming junction a car has planned, as the junction check in _step_agent reads it.
+func _next_connector(a: TrafficAgent) -> int:
+	if a.planned_paths.size() > 1 and a.planned_paths[0] == a.path_id:
+		return a.planned_paths[1]
+	var next := lanes.paths[a.path_id].next
+	return next[0] if not next.is_empty() else -1
+
+
+## True when two ways through a junction end in the same lane or pass within a car's width of each
+## other. Two that leave the same lane do not count: one car follows the other there.
+func _ways_meet(mine: int, other: int) -> bool:
+	if mine < 0 or mine == other:
+		return false
+	var key := Vector2i(mini(mine, other), maxi(mine, other))
+	if not _meeting_ways.has(key):
+		_meeting_ways[key] = _find_meeting(lanes.paths[mine], lanes.paths[other])
+	return _meeting_ways[key]
+
+
+const SAME_LANE_M := 0.5
+
+
+func _find_meeting(a: LaneGraph.LanePath, b: LaneGraph.LanePath) -> bool:
+	if a.points[0].distance_to(b.points[0]) < SAME_LANE_M:
+		return false
+	if not a.next.is_empty() and not b.next.is_empty() and a.next[0] == b.next[0]:
+		return true
+	var clear := float(config["roundabout_clear_m"])
+	for i in range(ceili(a.length) + 1):
+		var at := a.position_at(minf(i, a.length))
+		if b.position_at(b.closest(at).x).distance_to(at) < clear:
+			return true
+	return false
+
+
+func _on_roundabout(a: TrafficAgent) -> bool:
+	return road_graph.roundabout_edges().has(lanes.paths[a.path_id].edge_id)
+
+
+## True for a road that leads into the roundabout at `node`: its cars never lose patience and
+## push in, they wait for a gap.
+func _enters_roundabout(node: String, path: LaneGraph.LanePath) -> bool:
+	return _circle_before.has(node) and not road_graph.roundabout_edges().has(path.edge_id)
+
+
+## For every node on a roundabout, the lanes that lead round to it and how far their starts are
+## from it, back to `roundabout_look_m`.
+func _find_circles() -> void:
+	_circle_before.clear()
+	_meeting_ways.clear()
+	if road_graph == null:
+		return
+	var circle := road_graph.roundabout_edges()
+	if circle.is_empty():
+		return
+	var before := {}  # path id -> paths leading into it, on roundabouts only
+	var ends := {}  # node -> lanes going round that end there
+	for lp in lanes.paths:
+		if lp.is_connector or not circle.has(lp.edge_id):
+			continue
+		var node: String = road_graph.edges[lp.edge_id].to_node
+		if not ends.has(node):
+			ends[node] = []
+		ends[node].append(lp.id)
+		for nid in lp.next:
+			var connector: LaneGraph.LanePath = lanes.paths[nid]
+			for after in connector.next:
+				if circle.has(lanes.paths[after].edge_id):
+					before.get_or_add(after, []).append(nid)
+					before.get_or_add(nid, []).append(lp.id)
+	var look := float(config["roundabout_look_m"])
+	for node: String in ends:
+		var found := {}
+		var todo: Array = []
+		for path_id: int in ends[node]:
+			todo.append([path_id, 0.0])
+		while not todo.is_empty():
+			var at: Array = todo.pop_back()
+			var start: float = float(at[1]) + lanes.paths[at[0]].length
+			if found.has(at[0]) and float(found[at[0]]) <= start:
+				continue
+			found[at[0]] = start
+			if start < look:
+				for prev: int in before.get(at[0], []):
+					todo.append([prev, start])
+		_circle_before[node] = found
 
 
 ## Priority of a road class at an uncontrolled junction: motorway highest, then trunk,
