@@ -101,7 +101,8 @@ var tunnel_light_chunks: Dictionary = {}
 var garage_material: Material
 var garage_light_material: Material
 var vegetation_chunks: Dictionary = {}  # chunk -> {"trees", "bushes"} rows, priority order
-var green_areas: Array = []  # for the maps
+var green_areas: Array = []  # for the maps, and never paved
+var city_ground: CityGround  # which ground is drawn as pavement (add-paved-city-ground)
 var services: Array[Services.Place] = []  # police stations, hospitals, fire stations, helipads
 var turfs: Array[Turf] = []  # ground a faction holds (add-hostile-gang)
 var storefronts: Array = []  # storefronts.v0.json bays (add-shop-signs); ShopSigns draws them
@@ -263,6 +264,7 @@ func load(dir: String) -> bool:
 				terrain_holes[coord] = []
 			(terrain_holes[coord] as Array).append_array(garage_holes[coord])
 		_seat_parking_stalls()
+		_find_city_ground()
 	_step(1.0, "done")
 	return terrain_index.size() > 0
 
@@ -483,8 +485,22 @@ func load_districts(dirs: PackedStringArray) -> bool:
 			if not seen.has("t:" + t.id):
 				seen["t:" + t.id] = true
 				turfs.append(t)
+	_find_city_ground()
 	_step(1.0, "done")
 	return not chunks.is_empty()
+
+
+func _find_city_ground() -> void:
+	city_ground = CityGround.new()
+	# Lots on the ground only: garages' stalls are in parking_lots too, under buildings.
+	var lots: Array[ParkingLotBuilder.Lot] = []
+	var seen := {}
+	for coord: Vector2i in parking_chunks:
+		for lot: ParkingLotBuilder.Lot in parking_chunks[coord]:
+			if not seen.has(lot):
+				seen[lot] = true
+				lots.append(lot)
+	city_ground.setup(buildings, graph, lots, green_areas, water_polygons, yard_chunks)
 
 
 func _build_roads_and_buildings() -> void:
@@ -1287,10 +1303,11 @@ func build_chunk_meshes(coord: Vector2i, heights: TerrainBuilder.ChunkHeights,
 			var myp: ArrayMesh = (yards["props"] as RoadMeshBuilder.ChunkTriangles).to_mesh()
 			chunk.add_child(_mesh_instance("yards_props_lod0", myp, barrier_material, 0.0, YardBuilder.VISIBLE_TO_M))
 			collision_meshes.append(myp)
-	var t1 := TerrainBuilder.build_mesh(heights, 1, holes, slabs)
-	var t2 := TerrainBuilder.build_mesh(heights, 2, holes, slabs)
+	var paved := city_ground.for_chunk(heights) if city_ground != null else PackedFloat32Array()
+	var t1 := TerrainBuilder.build_mesh(heights, 1, holes, slabs, paved)
+	var t2 := TerrainBuilder.build_mesh(heights, 2, holes, slabs, paved)
 	if near:
-		var t0 := TerrainBuilder.build_mesh(heights, 0, holes, slabs)
+		var t0 := TerrainBuilder.build_mesh(heights, 0, holes, slabs, paved)
 		chunk.add_child(_mesh_instance("terrain_lod0", t0, terrain_material, 0.0, TERRAIN_LOD0_END_M))
 		# Collide with the terrain that is drawn up close. LOD1 skips every other sample, so it
 		# cannot follow the ground pressed down beside a road: under the 417 at Metcalfe it rose

@@ -111,8 +111,10 @@ static func apply_aprons(ch: ChunkHeights, aprons: Array) -> void:
 ## so the cut stops at the strip's edge, under the ramp's coping, at every LOD.
 ## A hole with `"near_only": true` (road tunnel cuts) is left out at LOD0 only: the passage
 ## that covers it is drawn up close, and the far LODs keep the ground (the cut's floor).
-## `slabs` lower ground under surface walks to their built height.
-static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = [], slabs: Array[SidewalkGround.Slab] = []) -> ArrayMesh:
+## `slabs` lower ground under surface walks to their built height. `paved` is how paved each
+## ground height is (CityGround.for_chunk), carried in the vertex colour for the shader: red 0 on
+## the banks beside walks, green 0 on city ground.
+static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = [], slabs: Array[SidewalkGround.Slab] = [], paved := PackedFloat32Array()) -> ArrayMesh:
 	var step: int = LOD_STEPS[lod]
 	if lod > 0:
 		holes = holes.filter(func(h: Dictionary) -> bool: return not h.get("near_only", false))
@@ -178,9 +180,12 @@ static func build_mesh(ch: ChunkHeights, lod: int, holes: Array = [], slabs: Arr
 		verts.append(p)
 		uvs.append(Vector2(p.x - x0, p.z - z0) / chunk_m)
 	var colors := PackedColorArray()
-	if not bank.is_empty():
+	if not bank.is_empty() or not paved.is_empty():
 		colors.resize(verts.size())
 		colors.fill(Color.WHITE)
+		if not paved.is_empty():
+			for i in range(verts.size()):
+				colors[i].g = 1.0 - CityGround.sample(ch, paved, verts[i].x, verts[i].z)
 		for p in bank:
 			indices.append(verts.size())
 			verts.append(p)
