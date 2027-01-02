@@ -58,6 +58,7 @@ from osm_import.region import (
 from osm_import.ribbons import clear_road_surfaces
 from osm_import.services import build_services, services_query
 from osm_import.storefronts import build_storefronts, storefronts_query
+from osm_import.transitions import compare as compare_transitions
 from osm_import.validation import render_markdown
 from osm_import.vegetation import build_vegetation, vegetation_query
 from osm_import.walls import build_walls, shape_ground_at_walls
@@ -114,6 +115,14 @@ def _copy_extra(source: Path, target: Path) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
         print(f"carried over {target}")
+
+
+def _previous_transitions(previous: Path) -> dict | None:
+    """What the previous pack's report says is left of lane steps and shared ground."""
+    report = previous / "validation_report.json"
+    if not report.is_file():
+        return None
+    return json.loads(report.read_text(encoding="utf-8")).get("transitions")
 
 
 def _stale_track_files(previous: Path) -> set[str]:
@@ -252,6 +261,8 @@ def _import(args: argparse.Namespace) -> int:
             parser_error(f"previous pack {previous}: {exc}")
     args.dem = args.dem or "hrdem"
     stale = _stale_track_files(previous) if previous is not None else set()
+    # Read now: an export into the previous pack's own folder writes over it.
+    transitions_before = _previous_transitions(previous) if previous is not None else None
     cfg, cfg_name = load_cfg(args.config)
     if args.osm_json:
         data = OsmData.load(args.osm_json)
@@ -607,6 +618,7 @@ def _import(args: argparse.Namespace) -> int:
     print(
         f"dead ends {s['dead_ends']}  ramp problems {s['ramp_problems']}  traps {s['one_way_traps']}"
     )
+    print(compare_transitions(result.report.transitions, transitions_before))
     for k, p in paths.items():
         print(f"{k}: {p}")
     return 0

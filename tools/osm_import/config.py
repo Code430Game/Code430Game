@@ -29,6 +29,7 @@ class ImportConfig:
     barriers: dict
     walls: dict
     forks: dict
+    transitions: dict
     clusters: dict
     drivable_classes: tuple[str, ...]
     pedestrian_classes: tuple[str, ...]
@@ -65,6 +66,7 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> ImportConfig:
         barriers=dict(raw.get("barriers", {})),
         walls=dict(raw.get("walls", {})),
         forks=dict(raw.get("forks", {})),
+        transitions=dict(raw.get("transitions", {})),
         clusters=dict(raw.get("clusters", {})),
         drivable_classes=tuple(raw["drivable_classes"]),
         pedestrian_classes=tuple(raw["pedestrian_classes"]),

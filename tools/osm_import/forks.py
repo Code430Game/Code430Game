@@ -213,7 +213,6 @@ def _narrow_end(
     """Cuts the last `throat_m` off `edge` at node `nid` as an edge of its own, `width` wide with
     `lanes` lanes and an outer `shoulder`, and returns it. An edge too short to cut is narrowed whole."""
     throat = float(rules.get("throat_m", 12.0))
-    at_start = edge.from_node == nid
     slim = {
         "lanes_forward": lanes,
         "lanes_backward": 0,
@@ -221,15 +220,35 @@ def _narrow_end(
         "shoulder_left_m": 0.0,
         "shoulder_right_m": shoulder,
     }
-    if edge.bus == "lane" and (lanes == 1 or edge.bus_lane >= lanes):
-        slim |= {"bus": "", "bus_lane": -1}  # the reserved lane ends; a busway stays one
-    total = polyline_length(edge.polyline)
-    if total < throat * 3.0:
-        for key, value in slim.items():
-            setattr(edge, key, value)
+    if polyline_length(edge.polyline) < throat * 3.0:
+        set_profile(edge, slim)
         return edge
-    pl, cut = _with_vertex(edge.polyline, throat if at_start else total - throat)
-    mid, end_id = _new_ids(graph, edge, nid, at_start)
+    return cut_end(graph, edge, nid, throat, slim, _new_ids(graph, edge, nid))
+
+
+def set_profile(edge: RoadEdge, slim: dict) -> None:
+    """Gives an edge fewer lanes: the fields in `slim`. A reserved lane that is gone ends."""
+    for key, value in _without_lost_bus_lane(edge, slim).items():
+        setattr(edge, key, value)
+
+
+def _without_lost_bus_lane(edge: RoadEdge, slim: dict) -> dict:
+    lanes = slim["lanes_forward"]
+    if edge.bus == "lane" and lanes < edge.lanes_forward and (lanes == 1 or edge.bus_lane >= lanes):
+        return slim | {"bus": "", "bus_lane": -1}  # a busway stays one
+    return slim
+
+
+def cut_end(
+    graph: RoadGraph, edge: RoadEdge, nid: str, length: float, slim: dict, ids: tuple[str, str]
+) -> RoadEdge:
+    """Cuts the last `length` metres off `edge` at node `nid` as an edge of its own with the
+    fields in `slim`, and returns it. `ids` names the joint between the two and the new edge."""
+    slim = _without_lost_bus_lane(edge, slim)
+    at_start = edge.from_node == nid
+    total = polyline_length(edge.polyline)
+    pl, cut = _with_vertex(edge.polyline, length if at_start else total - length)
+    mid, end_id = ids
     graph.nodes[mid] = RoadNode(mid, pl[cut], [], junction_type="pass_through")
     if at_start:
         end = replace(edge, id=end_id, to_node=mid, polyline=pl[: cut + 1], **slim)
@@ -251,14 +270,19 @@ def _narrow_end(
     return end
 
 
-def _new_ids(graph: RoadGraph, edge: RoadEdge, nid: str, leaving: bool) -> tuple[str, str]:
+def _new_ids(graph: RoadGraph, edge: RoadEdge, nid: str) -> tuple[str, str]:
     """Ids for a throat's joint and its edge, of the forms the pack format allows. The joint's is
-    made from the node's own, past any OSM id; the edge takes its way's next free number."""
+    made from the node's own, past any OSM id."""
     kind = "91" if nid[0] == "c" else "90"
-    joint = f"n{kind}{int(nid[1:]):012d}{0 if leaving else 1}"
+    joint = f"n{kind}{int(nid[1:]):012d}{0 if edge.from_node == nid else 1}"
+    return joint, next_edge_id(graph, edge)
+
+
+def next_edge_id(graph: RoadGraph, edge: RoadEdge) -> str:
+    """The next free edge id of this edge's way."""
     way = edge.id.split(".")[0] + "."
     used = [int(i[len(way) :].split("b")[0]) for i in graph.edges if i.startswith(way)]
-    return joint, f"{way}{max(used) + 1}"
+    return f"{way}{max(used) + 1}"
 
 
 def _spread(graph: RoadGraph, a: _End, b: _End, rules: dict, blend: float) -> None:

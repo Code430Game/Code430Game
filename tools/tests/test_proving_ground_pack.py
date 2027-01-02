@@ -291,7 +291,7 @@ def test_pack_is_dressed_as_a_town():
     assert len(buildings) >= 2300, len(buildings)
     for kind, need in (
         ("house", 450),
-        ("semidetached_house", 300),
+        ("semidetached_house", 270),
         ("terrace", 700),
         ("retail", 350),
         ("apartments", 350),

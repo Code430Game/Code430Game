@@ -76,6 +76,9 @@ class RoadEdge:
         default_factory=list
     )  # per segment: the terrain is cut open (portals, thin cover)
     circuit: str = ""  # the motorsport facility a raceway lies in (add-race-tracks)
+    # What each lane is for (OSM turn:lanes), per direction; empty when untagged (not exported).
+    turns_forward: list[str] = field(default_factory=list)
+    turns_backward: list[str] = field(default_factory=list)
     opened: bool = (
         False  # a tunnel with too little cover: flattened like an open road (not exported)
     )
@@ -229,6 +232,7 @@ def _edge_from_segment(
                 control_from = kind
     lanes_f, lanes_b = _lanes(way, road_class, oneway, cfg, defaulted)
     bus, bus_lane = _bus_lanes(tags, lanes_f, ow == "reverse")
+    turns_f, turns_b = _turn_lanes(tags, oneway, ow == "reverse")
     width = T.parse_width_m(tags.get("width"))
     if width is None:
         if road_class == "parking":
@@ -272,7 +276,22 @@ def _edge_from_segment(
         bus_lane=bus_lane,
         shoulder_left_m=sl,
         shoulder_right_m=sr,
+        turns_forward=turns_f,
+        turns_backward=turns_b,
     )
+
+
+def _turn_lanes(tags: dict, oneway: bool, reversed_way: bool) -> tuple[list[str], list[str]]:
+    """What each lane is for (OSM turn:lanes), in the edge's forward and backward directions."""
+
+    def split(key: str) -> list[str]:
+        return [v.strip() for v in tags[key].split("|")] if tags.get(key) else []
+
+    forward, backward = split("turn:lanes:forward"), split("turn:lanes:backward")
+    if oneway:
+        along = backward if reversed_way else forward
+        return along or split("turn:lanes"), []
+    return forward, backward
 
 
 def _shoulders(road_class: str, two_way: bool, cfg: ImportConfig) -> tuple[float, float]:

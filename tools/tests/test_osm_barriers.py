@@ -489,6 +489,22 @@ def test_a_sidewalk_passing_under_a_deck_does_not_push_its_parapet_out():
             assert max(off) < 6.0 + 0.1, off  # at the deck edge all along, no bulge
 
 
+def test_a_highway_on_a_hill_keeps_its_shoulders_where_one_piece_follows_another():
+    """#472: on a grade the next piece of the same road, seen past its end, counted as another
+    road at another height; a short piece of the 417 lost both shoulders and pinched."""
+    from osm_import.shoulders import trim_shoulders
+
+    def motorway(lanes):
+        return {"highway": "motorway", "oneway": "yes", "lanes": lanes}
+
+    ways = [(1, [(-200, 0), (0, 0)], motorway("5")), (2, [(0, 0), (200, 0)], motorway("4"))]
+    g = graph_for(ways, FlatSource(10.0))
+    for e in g.edges.values():
+        e.polyline = [(x, 10.0 + 0.045 * x, z) for x, _, z in e.polyline]
+    assert trim_shoulders(g) == 0
+    assert sorted(e.width_m for e in g.edges.values()) == [17.5, 21.0]
+
+
 def test_a_shoulder_over_a_ramp_at_another_height_is_dropped():
     """Through an interchange a ramp runs alongside on the shoulder side, a little lower:
     the shoulder would stand up as a step in it, so that side loses its shoulder."""

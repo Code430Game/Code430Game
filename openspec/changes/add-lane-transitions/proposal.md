@@ -19,13 +19,17 @@ roads; `update-divided-road-ends` only covers places with three.
 - The playground gets one of each: a street that loses a lane, one that gains one, one with a turn
   lane, and a divided road through a four-way intersection.
 
-#472 (a pinch where a ramp leaves Highway 417) is checked as part of this. That place already has a
-taper, but the road beside the ramp drops from five lanes to four and 7 m of width there.
+The game already narrows a road, draws its lines and merges its traffic wherever two pieces meet
+end to end. So the importer adds a node of its own beside the intersection and gives the short piece
+between them the lanes that carry on; nothing in the game changes.
+
+#472 (a pinch where a ramp leaves Highway 417) is fixed as part of this. The road beside the ramp lost
+both its shoulders, because on a grade the next piece of the same road counted as another road at
+another height.
 
 ## Impact
 - Affected specs: road-network
-- Affected code: `tools/osm_import/forks.py`, `game/world/roads/road_mesh_builder.gd`,
-  `game/world/traffic/lane_graph.gd`
+- Affected code: `tools/osm_import/transitions.py` (new), `forks.py`, `shoulders.py`, `graph.py`
 - Depends on: `update-divided-road-ends`
 - Deck frame time: no new drawing; a few more road vertices near intersections. To be measured.
 - Co-op: static map data, the same for every peer.

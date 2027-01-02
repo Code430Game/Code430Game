@@ -7,6 +7,19 @@
   "clusters": {
     "arm_snap_m": 1.0
   },
+  "transitions": {
+    "_comment": "transitions.py (add-lane-transitions): a road that carries on across an intersection (each the other's straightest way on, at least min_through_angle_deg apart, headings taken heading_m out) and is min_step_m wider gets a piece past_trim_m longer than the intersection takes of it, with the lanes that carry on; it needs min_taper_m beyond that to narrow in. Roads within branch_angle_deg of its way take or bring their own lanes. Halves of a divided road within max_halves_angle_deg that end at one point are pushed apart when more than shared_m of their width overlaps within look_m.",
+    "skip_classes": ["service", "parking", "raceway"],
+    "heading_m": 8.0,
+    "min_through_angle_deg": 150.0,
+    "min_step_m": 2.5,
+    "branch_angle_deg": 60.0,
+    "past_trim_m": 3.0,
+    "min_taper_m": 15.0,
+    "max_halves_angle_deg": 45.0,
+    "look_m": 60.0,
+    "shared_m": 0.5
+  },
   "forks": {
     "_comment": "forks.py: ramps peel off the road they leave (max_link_angle_deg); a two-way road dividing into one-way carriageways within max_split_angle_deg lines them up with its own edges (update-junction-surfaces, #78). A carriageway wider than its side of the road drops lanes over throat_m, and the pair stays side by side. taper_m and taper_kph mirror RoadMeshBuilder's TAPER_ constants.",
     "max_link_angle_deg": 40.0,

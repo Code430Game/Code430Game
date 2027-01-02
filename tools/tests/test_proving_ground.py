@@ -250,7 +250,7 @@ def test_committed_inputs_match_the_generator(tmp_path: Path):
 # Minimum counts the dressed district must reach, by the generator's own tags.
 DRESSING_MINIMUMS = {
     "house": 450,
-    "semidetached_house": 300,
+    "semidetached_house": 270,  # dealt by chance: a changed street re-deals them
     "terrace": 700,
     "retail": 350,
     "apartments": 350,

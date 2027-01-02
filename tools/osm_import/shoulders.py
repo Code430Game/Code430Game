@@ -29,6 +29,16 @@ def _seg(x: float, z: float, a, b) -> tuple[float, float]:
     return math.hypot(x - a[0] - dx * t, z - a[2] - dz * t), a[1] + (b[1] - a[1]) * t
 
 
+def _past_end(x: float, z: float, polyline: list, i: int) -> bool:
+    """True when (x, z) lies beyond the road's first or last point rather than beside it: there
+    the road is over, and its end is where the next piece of it starts (#472: on a grade the
+    next piece counted as another road at another height, and the highway lost its shoulders)."""
+    a, b = polyline[i], polyline[i + 1]
+    dx, dz = b[0] - a[0], b[2] - a[2]
+    along = (x - a[0]) * dx + (z - a[2]) * dz
+    return (i == 0 and along < 0.0) or (i == len(polyline) - 2 and along > dx * dx + dz * dz)
+
+
 def trim_shoulders(graph: RoadGraph) -> int:
     """Drops each shoulder that overlaps another road at a different level. Returns how many."""
     cell = 32.0
@@ -69,6 +79,8 @@ def trim_shoulders(graph: RoadGraph) -> int:
                         if oid == eid:
                             continue
                         o = graph.edges[oid]
+                        if _past_end(px, pz, o.polyline, oi):
+                            continue
                         d, oy = _seg(px, pz, o.polyline[oi], o.polyline[oi + 1])
                         if d < o.width_m / 2.0 and abs(oy - y) > LEVEL_M and abs(oy - y) < 4.0:
                             clash[side] = True  # a road alongside, not one far over or under
