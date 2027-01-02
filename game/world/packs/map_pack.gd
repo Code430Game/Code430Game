@@ -89,6 +89,7 @@ var underpass_material: Material = UnderpassBuilder.material()
 var barrier_material: Material
 var barriers: Array[BarrierBuilder.Barrier] = []
 var barrier_chunks: Dictionary = {}
+var kerbs: TrackKerbs  # race tracks only (add-track-kerbs); drawn and solid with the barriers
 var curb_chunks: Dictionary = {}
 var bridges: Array[BridgeBuilder.Bridge] = []
 var bridge_chunks: Dictionary = {}
@@ -1109,6 +1110,9 @@ func _build_barriers() -> void:
 			other.append(barrier)
 	curb_chunks = BarrierBuilder.build(curbs)
 	barrier_chunks = BarrierBuilder.build(other)
+	kerbs = TrackKerbs.build(graph)
+	for coord: Vector2i in kerbs.chunks:
+		barrier_chunks[coord] = _combine_plain_chunks(barrier_chunks.get(coord), kerbs.chunks[coord])
 
 
 class PedestrianDetail:

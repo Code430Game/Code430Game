@@ -8,7 +8,7 @@
 - [x] 2.1 `parked_cars.gd` (`ParkedCars.setup` reads `showroom.v0.json`): the showroom holds every catalogue vehicle once in catalogue order (pack vehicles too), filling the listed lots' stalls in turn, always full, exempt from occupancy and the chunk cap; vehicles past the last stall left out with a warning naming them; a taken car returns to its stall once the player is 100 m away; a pack without the file fills its lots as before; tests
 - [x] 2.2 Traffic held to what the nearby roads have room for (`min_lane_m_per_agent`, by class weight); no lane paint on a raceway; wild trees kept out of parking lots (importer); tests
 ## 3. Calabogie
-- [ ] 3.1 Pack repo `Code430Packs/Location-CalabogieOnCa` from PackTemplate; `regions/calabogie.json` (facility outline plus 200 m, `dem: hrdem-1m`); a release built and checked locally before it is locked
+- [x] 3.1 (0.1.0 published 2026-12-31, built from `cd40a4ab`) Pack repo `Code430Packs/Location-CalabogieOnCa` from PackTemplate; `regions/calabogie.json` (facility outline plus 200 m, `dem: hrdem-1m`); a release built and checked locally before it is locked
 - [x] 3.2 Screenshots: the start line, the lap readout, two of the track's hills
 - [x] 3.3 Deck benchmark on Calabogie (`c81fd0a2`, 330 s of driving with a full lap of 4:15.8: avg 8.68 ms, p99 13.51 ms, first playable 4.7 s; one run)
 - [x] 3.4 **Stop: the human drives laps at Calabogie on the Deck** (2026-12-31: "already fun", yes to merge; a full lap not finished yet)
@@ -17,7 +17,7 @@
 - [ ] 4.2 The Nordschleife: Deck benchmark (`scripts/deploy-deck.sh`, default preset) giving its load time ("map loaded in N ms"), peak memory and frame time on the loop; **the human decides** from those whether it goes in, and the decision is noted here
 - [ ] 4.3 **Stop: the human drives the Nürburgring on the Deck**
 ## 5. Later (follow-up changes, not this one; human, 2026-10-23: "put kerbs and gravel traps as later todos so we remember"). They do not block archiving: before archiving, each becomes its own proposal or stays on the backlog
-- [ ] 5.1 (next; asked for by the human on 2026-12-31) Kerbs: the red and white kerbs on the apexes and exits (OSM rarely maps them; from the track's curvature, or mapped `barrier=kerb` where present), with a rumble the car feels
+- [ ] 5.1 (now `add-track-kerbs`) Kerbs: the red and white kerbs on the apexes and exits (OSM rarely maps them; from the track's curvature, or mapped `barrier=kerb` where present), with a rumble the car feels
 - [ ] 5.2 Gravel traps: run-off areas outside the corners (OSM `surface=gravel` areas where mapped), with grip and drag that slow a car that runs wide
 - [ ] 5.3 Tyre walls, grandstands and pit buildings beyond OSM's building outlines
 - [ ] 5.4 AI racers or a race mode; a lap leaderboard across players

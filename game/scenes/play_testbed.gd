@@ -71,6 +71,7 @@ var _weather_pin: String = ""  # --weather=<state>: hold that state all session
 var _weather_seed: int = -1  # --weather-seed=N; otherwise random per session (the host's travels to guests)
 var _weather_start: String = ""  # --weather-start=<state>: begin there but keep the table running (the forecast shows)
 var _vehicle_audio: VehicleAudio
+var _kerb_feel := KerbFeel.new()
 var _reset_ring: HoldRing
 var _foot_reset_s: float = 0.0  # seconds reset has been held on foot; -1 once it fired
 var _hit_feedback: PlayerHitFeedback
@@ -2304,6 +2305,9 @@ func menu_open() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if map_loaded and _pack != null and _player != null and not get_tree().paused:
+		# Every peer, guests too: only the car this player drives.
+		_kerb_feel.step(_player.vehicle as VehicleBody3D if _player.is_driving() else null, _pack.kerbs, _vehicle_audio if is_instance_valid(_vehicle_audio) else null, _camera, delta)
 	if get_tree().paused or not map_loaded or _traffic == null or _player == null or (Session.is_online() and not Session.is_host()):
 		return
 	var grid := _occupancy

@@ -26,6 +26,10 @@ var height_override: float = -1.0
 ## While true the chase view looks back past the car's nose at what is behind it.
 var look_behind: bool = false
 var _was_behind: bool = false
+## Height of a small up and down shake this frame (a kerb under the wheels); 0 is still.
+var shake_m: float = 0.0
+const SHAKE_HZ := 17.0
+var _shake_s: float = 0.0
 
 
 ## Next camera mode in the cycle.
@@ -60,6 +64,7 @@ func _process(delta: float) -> void:
 		return
 	var tx := _target_xform()
 	if mode != Mode.CHASE:
+		v_offset = 0.0
 		var h := TOPDOWN_HEIGHT_M if mode == Mode.TOPDOWN else HIGH_HEIGHT_M
 		if height_override > 0.0:
 			h = height_override
@@ -96,6 +101,9 @@ func _process(delta: float) -> void:
 	var focus := tx.origin + Vector3.UP * look_height_m
 	global_position = _clear_of_world(focus, global_position)
 	look_at(focus, Vector3.UP)
+	# The lens only, so the smoothed position never drifts.
+	_shake_s = fmod(_shake_s + delta, 1.0)
+	v_offset = shake_m * sin(TAU * SHAKE_HZ * _shake_s)
 
 
 ## Pulls the camera in front of the first solid world surface between the car and it (a garage
