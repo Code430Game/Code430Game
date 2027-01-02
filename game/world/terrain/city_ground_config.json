@@ -1,0 +1,7 @@
+{
+  "_comment": "add-paved-city-ground. A spot of ground nothing covers is drawn as pavement when buildings, roads, sidewalks and lots cover at least built_share of what lies around it (two passes of a box blur_m each way: a soft reach of twice that), its nearest building is not a house, and that building is within building_reach_m. Parks, woods, water and yards never are. Distances in metres.",
+  "built_share": 0.45,
+  "blur_m": 20.0,
+  "building_reach_m": 60.0,
+  "ignored_kinds": ["garage", "garages", "shed", "roof", "carport"]
+}
