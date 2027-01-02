@@ -136,3 +136,22 @@ def test_output_matches_the_schema():
     r = _run(STREETS, [_lot(10, [(0, 10), (60, 10), (60, 50), (0, 50)])])
     schema = json.loads(PARKING_SCHEMA_PATH.read_text(encoding="utf-8"))
     jsonschema.validate(r.to_dict(), schema)
+
+
+@pytest.mark.parametrize(
+    "tags, want",
+    [
+        ({"parking:left": "yes", "parking:left:orientation": "parallel"}, "parallel"),
+        ({"parking:left": "yes", "parking:left:orientation": "perpendicular"}, "perpendicular"),
+        ({"parking:left": "perpendicular"}, "perpendicular"),
+        ({"parking:left": "on_street"}, "parallel"),
+        ({"parking:left": "no", "parking:left:restriction": "no_parking"}, None),
+        ({"parking:left": "no_stopping"}, None),
+    ],
+)
+def test_street_parking_as_ottawas_mappers_write_it_now(tags, want):
+    """In 2026 Ottawa's streets went from `parking:lane:left=parallel` to these: a fresh export
+    of the Glebe read none of them and lost a third of its street parking."""
+    from osm_import.parking import _bay_orientation
+
+    assert _bay_orientation(tags, "left") == want

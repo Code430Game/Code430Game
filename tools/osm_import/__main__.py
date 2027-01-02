@@ -53,6 +53,7 @@ from osm_import.region import (
     border_of,
     check_origin,
     check_siblings,
+    look_past_border,
     projector_for,
 )
 from osm_import.ribbons import clear_road_surfaces
@@ -256,9 +257,10 @@ def _import(args: argparse.Namespace) -> int:
     if args.osm_json:
         data = OsmData.load(args.osm_json)
     else:
-        data = fetch_bbox(bbox, cache_dir=args.cache_dir)
+        data = fetch_bbox(look_past_border(bbox, region), cache_dir=args.cache_dir)
     if args.dem in DEM_SOURCES:
-        elevation = hrdem_source(bbox, proj, args.cache_dir, kind=args.dem)
+        look = look_past_border(bbox, region)
+        elevation = hrdem_source(look, proj, args.cache_dir, kind=args.dem)
     elif args.dem == "synthetic":
         elevation = SyntheticSource(**(getattr(args, "synthetic", None) or {}))
     elif args.dem == "flat":

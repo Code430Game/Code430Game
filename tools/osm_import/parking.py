@@ -52,7 +52,7 @@ OLD_LANE_VALUES = {
     "perpendicular": "perpendicular",
     "marked": "parallel",
 }
-NEW_PLACES = {"lane", "street_side", "on_kerb", "half_on_kerb", "shoulder"}
+NEW_PLACES = {"yes", "on_street", "lane", "street_side", "on_kerb", "half_on_kerb", "shoulder"}
 
 
 def parking_query(bbox: BBox) -> str:
@@ -215,6 +215,8 @@ def _bay_orientation(tags: dict, side: str) -> str | None:
     for prefix in (f"parking:{side}", "parking:both"):
         place = tags.get(prefix)
         if place is not None:
+            if place in ORIENTATIONS:
+                return place  # the old values under the new key
             if place not in NEW_PLACES:
                 return None
             o = tags.get(f"{prefix}:orientation", "parallel")

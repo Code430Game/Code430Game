@@ -11,10 +11,12 @@ from osm_import.osm_data import BBox
 from osm_import.pack import CHUNK_SIZE_M
 from osm_import.projection import Projector
 from osm_import.region import (
+    BORDER_LOOK_M,
     RegionError,
     border_bbox,
     check_origin,
     check_siblings,
+    look_past_border,
     projector_for,
 )
 
@@ -125,3 +127,19 @@ def test_the_importer_pins_the_origin_and_refuses_moving_it(tmp_path, monkeypatc
     _write(path, region)
     with pytest.raises(SystemExit, match="move the pack's origin"):
         importer.main(argv)
+
+
+def test_a_district_reads_roads_and_heights_from_past_its_border():
+    """#473: each district saw only its own side, missed the bridge just beyond the line, and the
+    highway stepped 1.6 m where they meet."""
+    region = {"origin": OTTAWA, "border": {"chunks": [-2, -1, 3, 2]}}
+    proj, bbox = projector_for(region, None)
+    x0, z0, x1, z1 = proj.bbox_local(bbox)
+    got = proj.bbox_local(look_past_border(bbox, region))
+    want = (x0 - BORDER_LOOK_M, z0 - BORDER_LOOK_M, x1 + BORDER_LOOK_M, z1 + BORDER_LOOK_M)
+    assert got == pytest.approx(want, abs=5.0)
+
+
+def test_a_map_without_a_border_reads_its_own_box():
+    assert look_past_border(OTTAWA_BBOX, {"origin": OTTAWA}) == OTTAWA_BBOX
+    assert look_past_border(OTTAWA_BBOX, None) == OTTAWA_BBOX
