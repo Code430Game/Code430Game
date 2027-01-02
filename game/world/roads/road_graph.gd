@@ -220,30 +220,38 @@ func is_fork(node_id: String) -> bool:
 
 
 ## At a fork or merge, the edge that continues straight through from `edge`: the incident
-## edge whose direction is most opposite. Returns "" when `edge` is the ramp (its partner
+## edge whose direction is most opposite, never the ramp. A ramp leaves almost in line with
+## its road, so direction alone can pick it. Returns "" when `edge` is the ramp (its partner
 ## would be a through edge, not a continuation) or the node is not a fork.
 func through_partner(edge: RoadEdge, node_id: String) -> String:
 	if not is_fork(node_id):
 		return ""
+	var ramp := _ramp_at(node_id)
+	if edge.id == ramp:
+		return ""
 	var mine := direction_from(edge, node_id)
 	var best := ""
 	var best_dot := 1.0
-	var ramp := ""
-	var narrowest := INF
 	for other_id in incident(node_id):
-		var other: RoadEdge = edges[other_id]
-		if other.width_m < narrowest:
-			narrowest = other.width_m
-			ramp = other_id
-		if other_id == edge.id:
+		if other_id == edge.id or other_id == ramp:
 			continue
-		var d := mine.dot(direction_from(other, node_id))
+		var d := mine.dot(direction_from(edges[other_id], node_id))
 		if d < best_dot:
 			best_dot = d
 			best = other_id
-	if edge.id == ramp:
-		return ""
 	return best
+
+
+## The edge that leaves or joins at a fork or merge: the narrowest, and of two as narrow the
+## link road.
+func _ramp_at(node_id: String) -> String:
+	var ramp := ""
+	for id in incident(node_id):
+		if ramp == "" or edges[id].width_m < edges[ramp].width_m:
+			ramp = id
+		elif edges[id].width_m == edges[ramp].width_m and edges[id].road_class.ends_with("_link") and not edges[ramp].road_class.ends_with("_link"):
+			ramp = id
+	return ramp
 
 
 ## The edge's end point at the given node. At a merged junction this can sit beside the node

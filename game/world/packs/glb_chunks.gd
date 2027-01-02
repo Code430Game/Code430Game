@@ -7,7 +7,7 @@ extends RefCounted
 
 const BUILD_MANIFEST := "build.json"
 ## Bump whenever mesh generation changes, so chunks built by older code are rebuilt.
-const GENERATOR_VERSION := 33  # junctions cover the V between roads at a narrow angle (32: curb faces)
+const GENERATOR_VERSION := 37  # a road carries on past its ramp at full width (34 to 36: kerbs, paved ground)
 
 
 ## Pack files that never feed chunk geometry: the manifest, ads, service places, storefronts
