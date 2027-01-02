@@ -190,6 +190,27 @@ func test_spawning_respects_cap_and_distances() -> void:
 		assert_float(d).is_greater_equal(float(m.config["min_spawn_distance_m"]) - 2.5)
 
 
+func test_one_lonely_footpath_does_not_fill_with_a_crowd() -> void:
+	# #498: a suburb with a single mapped footpath had all 120 people marching along it.
+	var m := _manager(_ways([{"id": "only", "kind": "footway", "pl": [[-150, 0, 0], [150, 0, 0]]}]))
+	m.enabled = true
+	m.anchors = PackedVector3Array([Vector3(0, 0, 0)])
+	for i in range(1200):
+		m._physics_process(1.0 / 60.0)
+	var room := int(300.0 / float(m.config["min_path_m_per_agent"]))
+	assert_int(m.people_that_fit()).is_equal(room)
+	assert_int(m.active_count()).is_between(1, room)
+
+
+func test_a_city_still_has_room_for_everyone() -> void:
+	var specs := []
+	for i in range(12):
+		specs.append({"id": "p%d" % i, "pl": [[-150, 0, i * 20 - 120], [150, 0, i * 20 - 120]]})
+	var m := _manager(_ways(specs))
+	m.anchors = PackedVector3Array([Vector3(0, 0, 0), Vector3(5, 0, 0)])  # two players share the same paths
+	assert_int(m.people_that_fit()).is_equal(m.max_agents)
+
+
 func test_nobody_spawns_on_a_short_path_that_joins_nothing() -> void:
 	# A long sidewalk and, beside it, a 4 m walk to a shop door that touches no other path.
 	var m := _manager(_ways([

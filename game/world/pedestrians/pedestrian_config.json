@@ -1,6 +1,7 @@
 {
   "_comment": "Pedestrian tunables. Distances in metres, speeds m/s, times seconds.",
   "max_agents": 120,
+  "min_path_m_per_agent": 20.0,
   "spawn_radius_m": 180.0,
   "despawn_radius_m": 260.0,
   "min_spawn_distance_m": 35.0,
