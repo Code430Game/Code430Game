@@ -933,3 +933,149 @@ func test_a_country_road_is_not_one_long_queue_and_a_race_track_stays_empty() ->
 		assert_bool(lp.parking_only).is_equal(lp.road_class == "raceway")
 	m.max_agents = 2
 	assert_int(m._cars_that_fit()).is_equal(2)
+
+
+## A roundabout of four quarters, `radius` metres, with a two-way road on each side. Roads and
+## circle are the same class, like the playground's.
+func _roundabout(radius: float = 30.0, lanes: int = 1) -> RoadGraph:
+	var specs := []
+	var at := [[0, radius], [radius, 0], [0, -radius], [-radius, 0]]  # anticlockwise from the south
+	for q in range(4):
+		var pl := []
+		for i in range(9):
+			var t := PI * 0.5 - (q + i / 8.0) * PI * 0.5
+			pl.append([cos(t) * radius, 0, sin(t) * radius])
+		pl[0] = [at[q][0], 0, at[q][1]]
+		pl[8] = [at[(q + 1) % 4][0], 0, at[(q + 1) % 4][1]]
+		specs.append({"id": "w1%d.0" % q, "pl": pl, "lf": lanes, "w": 3.5 * lanes, "kph": 40})
+		var out := [at[q][0] * 5, 0, at[q][1] * 5]
+		specs.append({"id": "w2%d.0" % q, "pl": [out, pl[0]], "lf": 1, "lb": 1})
+	return _graph(specs)
+
+
+func _roundabout_manager(g: RoadGraph) -> TrafficManager:
+	var m: TrafficManager = auto_free(TrafficManager.new())
+	add_child(m)
+	m.setup(LaneGraph.build(g, JunctionBuilder.build_all(g)), g)
+	m.enabled = false
+	m.anchors = PackedVector3Array([Vector3.ZERO])
+	return m
+
+
+func test_a_roundabout_is_told_by_its_shape_and_a_block_is_not() -> void:
+	assert_array(_roundabout().roundabout_edges().keys()).contains_exactly_in_any_order(["w10.0", "w11.0", "w12.0", "w13.0"])
+	var block := _graph([
+		{"id": "w1.0", "pl": [[0, 0, 60], [60, 0, 60]]}, {"id": "w2.0", "pl": [[60, 0, 60], [60, 0, 0]]},
+		{"id": "w3.0", "pl": [[60, 0, 0], [0, 0, 0]]}, {"id": "w4.0", "pl": [[0, 0, 0], [0, 0, 60]]},
+	])
+	assert_dict(block.roundabout_edges()).is_empty()
+
+
+func test_cars_going_round_never_stop_for_cars_waiting_to_come_in() -> void:
+	for lanes: int in [1, 2]:
+		var g := _roundabout(30.0, lanes)
+		var m := _roundabout_manager(g)
+		var ring := g.roundabout_edges()
+		for p in m.lanes.paths.duplicate():
+			if p.is_connector:
+				continue
+			if ring.has(p.edge_id) and p.edge_id in ["w10.0", "w12.0"] and p.lane_index == 0:
+				_add_agent(m, p.id, 5.0, 7.0)
+			elif not ring.has(p.edge_id) and p.points[-1].length() < p.points[0].length():
+				for d in [8.0, 22.0]:
+					_add_agent(m, p.id, p.length - d, 6.0)
+		var stopped := 0
+		var outside := {}
+		var entered := {}
+		var overlaps := 0
+		for i in range(1800):
+			m.step(1.0 / 60.0)
+			for a in m.agents:
+				var path: LaneGraph.LanePath = m.lanes.paths[a.path_id]
+				if not path.is_connector and not ring.has(path.edge_id):
+					outside[a] = true
+				if ring.has(path.edge_id):
+					if outside.has(a):
+						entered[a] = true
+					if a.speed < 0.5:
+						stopped += 1
+				if a.position().length() > 45.0:
+					continue
+				for b in m.agents:
+					if a != b and a.position().distance_to(b.position()) < 8.0 and not Geometry2D.intersect_polygons(_footprint(a), _footprint(b)).is_empty():
+						overlaps += 1
+		assert_int(stopped).override_failure_message("%d ticks standing on the %d-lane roundabout" % [stopped, lanes]).is_equal(0)
+		assert_int(entered.size()).override_failure_message("only %d cars got in" % entered.size()).is_greater(3)
+		assert_int(overlaps).override_failure_message("%d car-ticks of cars inside each other on the %d-lane roundabout" % [overlaps, lanes]).is_equal(0)
+
+
+## The ground a car covers, in x and z.
+func _footprint(a: TrafficAgent) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p := a.transform * Vector3(c.x * a.width_m * 0.5, 0.0, c.y * a.length_m * 0.5)
+		out.append(Vector2(p.x, p.z))
+	return out
+
+
+func test_a_car_in_the_outer_lane_waits_for_one_leaving_across_it() -> void:
+	var g := _roundabout(30.0, 2)
+	var m := _roundabout_manager(g)
+	var ring := g.roundabout_edges()
+	var node: String = g.edges["w13.0"].to_node
+	var lane := {}  # lane index -> path going round up to the node
+	for p in m.lanes.paths:
+		if p.edge_id == "w13.0":
+			lane[p.lane_index] = p
+	# Which way through each lane leaves the circle, and which carries on round.
+	var seen := 0
+	for inner: int in lane:
+		for outer: int in lane:
+			for leaving: int in lane[inner].next:
+				for on: int in lane[outer].next:
+					if inner == outer or ring.has(m.lanes.paths[m.lanes.paths[leaving].next[0]].edge_id) or not ring.has(m.lanes.paths[m.lanes.paths[on].next[0]].edge_id):
+						continue
+					m.agents.clear()
+					m._junction_occupants.clear()
+					var other := _add_agent(m, leaving, 1.0, 5.0)
+					m._claim_junction(other, node)
+					var me := _add_agent(m, lane[outer].id, lane[outer].length - 6.0, 7.0)
+					me.planned_paths = [lane[outer].id, on]
+					var crosses := m._ways_meet(on, leaving)
+					assert_bool(m._junction_busy(node, me)).is_equal(crosses)
+					seen += int(crosses)
+	assert_int(seen).is_greater(0)
+
+
+func test_a_car_that_passes_into_the_next_lane_is_listed_there_at_once() -> void:
+	var g := _roundabout()
+	var m := _roundabout_manager(g)
+	for p in m.lanes.paths:
+		if p.edge_id == "w13.0":
+			var a := _add_agent(m, p.id, p.length - 0.05, 7.0)
+			m._rebuild_lane_index()
+			m._step_agent(a, 1.0 / 60.0)
+			assert_int(a.path_id).is_not_equal(p.id)
+			assert_bool((m._agents_by_path[a.path_id] as Array).has(a)).is_true()
+			assert_bool((m._agents_by_path[p.id] as Array).has(a)).is_false()
+
+
+func test_a_car_waits_at_the_edge_for_one_coming_round_and_enters_once_it_has_passed() -> void:
+	var g := _roundabout()
+	var m := _roundabout_manager(g)
+	var coming := -1
+	var entry := -1
+	for p in m.lanes.paths:
+		if p.edge_id == "w13.0":
+			coming = p.id  # the quarter that ends at the south road
+		if p.edge_id == "w20.0" and not p.is_connector and p.points[-1].length() < p.points[0].length():
+			entry = p.id
+	var node: String = g.edges["w13.0"].to_node
+	var me := _add_agent(m, entry, m.lanes.paths[entry].length - 2.0, 1.0)
+	var other := _add_agent(m, coming, m.lanes.paths[coming].length - 8.0, 7.0)
+	m._rebuild_lane_index()
+	assert_bool(m._junction_busy(node, me)).is_true()
+	assert_bool(m._junction_busy(node, other)).is_false()
+	m.agents.erase(other)
+	m._rebuild_lane_index()
+	assert_bool(m._junction_busy(node, me)).is_false()
