@@ -69,7 +69,7 @@ func exit_in_reach(player: Player, reach: float) -> bool:
 
 
 static func _place(player: Player, at: Vector3, facing: Vector3) -> void:
-	player.global_position = at
+	player.place_at(at)
 	player.velocity = Vector3.ZERO
 	player.reset_facing(atan2(-facing.x, -facing.z) - player.global_rotation.y)
 	player.reset_physics_interpolation()
