@@ -985,23 +985,79 @@ func test_cars_going_round_never_stop_for_cars_waiting_to_come_in() -> void:
 				for d in [8.0, 22.0]:
 					_add_agent(m, p.id, p.length - d, 6.0)
 		var stopped := 0
+		var outside := {}
 		var entered := {}
-		var closest := INF
+		var overlaps := 0
 		for i in range(1800):
 			m.step(1.0 / 60.0)
 			for a in m.agents:
 				var path: LaneGraph.LanePath = m.lanes.paths[a.path_id]
+				if not path.is_connector and not ring.has(path.edge_id):
+					outside[a] = true
 				if ring.has(path.edge_id):
-					if a.entering_roundabout:
+					if outside.has(a):
 						entered[a] = true
 					if a.speed < 0.5:
 						stopped += 1
+				if a.position().length() > 45.0:
+					continue
 				for b in m.agents:
-					if a != b and a.position().length() < 45.0:
-						closest = minf(closest, a.position().distance_to(b.position()))
+					if a != b and a.position().distance_to(b.position()) < 8.0 and not Geometry2D.intersect_polygons(_footprint(a), _footprint(b)).is_empty():
+						overlaps += 1
 		assert_int(stopped).override_failure_message("%d ticks standing on the %d-lane roundabout" % [stopped, lanes]).is_equal(0)
 		assert_int(entered.size()).override_failure_message("only %d cars got in" % entered.size()).is_greater(3)
-		assert_float(closest).override_failure_message("cars came within %.1f m" % closest).is_greater(2.0)
+		assert_int(overlaps).override_failure_message("%d car-ticks of cars inside each other on the %d-lane roundabout" % [overlaps, lanes]).is_equal(0)
+
+
+## The ground a car covers, in x and z.
+func _footprint(a: TrafficAgent) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p := a.transform * Vector3(c.x * a.width_m * 0.5, 0.0, c.y * a.length_m * 0.5)
+		out.append(Vector2(p.x, p.z))
+	return out
+
+
+func test_a_car_in_the_outer_lane_waits_for_one_leaving_across_it() -> void:
+	var g := _roundabout(30.0, 2)
+	var m := _roundabout_manager(g)
+	var ring := g.roundabout_edges()
+	var node: String = g.edges["w13.0"].to_node
+	var lane := {}  # lane index -> path going round up to the node
+	for p in m.lanes.paths:
+		if p.edge_id == "w13.0":
+			lane[p.lane_index] = p
+	# Which way through each lane leaves the circle, and which carries on round.
+	var seen := 0
+	for inner: int in lane:
+		for outer: int in lane:
+			for leaving: int in lane[inner].next:
+				for on: int in lane[outer].next:
+					if inner == outer or ring.has(m.lanes.paths[m.lanes.paths[leaving].next[0]].edge_id) or not ring.has(m.lanes.paths[m.lanes.paths[on].next[0]].edge_id):
+						continue
+					m.agents.clear()
+					m._junction_occupants.clear()
+					var other := _add_agent(m, leaving, 1.0, 5.0)
+					m._claim_junction(other, node)
+					var me := _add_agent(m, lane[outer].id, lane[outer].length - 6.0, 7.0)
+					me.planned_paths = [lane[outer].id, on]
+					var crosses := m._ways_meet(on, leaving)
+					assert_bool(m._junction_busy(node, me)).is_equal(crosses)
+					seen += int(crosses)
+	assert_int(seen).is_greater(0)
+
+
+func test_a_car_that_passes_into_the_next_lane_is_listed_there_at_once() -> void:
+	var g := _roundabout()
+	var m := _roundabout_manager(g)
+	for p in m.lanes.paths:
+		if p.edge_id == "w13.0":
+			var a := _add_agent(m, p.id, p.length - 0.05, 7.0)
+			m._rebuild_lane_index()
+			m._step_agent(a, 1.0 / 60.0)
+			assert_int(a.path_id).is_not_equal(p.id)
+			assert_bool((m._agents_by_path[a.path_id] as Array).has(a)).is_true()
+			assert_bool((m._agents_by_path[p.id] as Array).has(a)).is_false()
 
 
 func test_a_car_waits_at_the_edge_for_one_coming_round_and_enters_once_it_has_passed() -> void:

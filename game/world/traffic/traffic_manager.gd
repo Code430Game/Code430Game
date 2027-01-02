@@ -69,6 +69,7 @@ var _grid_traffic: bool
 var _pullout_lanes: Dictionary[int, bool] = {}
 var _agents_by_path: Dictionary = {}
 var _junction_occupants: Dictionary = {}
+var _meeting_ways: Dictionary[Vector2i, bool] = {}  # pairs of connectors: do they meet (_ways_meet)
 var _circle_before: Dictionary = {}  # node on a roundabout -> {lane going round: metres from its start to the node}
 var _spawn_timer: float = 0.0
 var _frame: int = 0
@@ -463,6 +464,7 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 		a.distance = path.length - 0.5  # the stop line: never roll into the junction on red
 		a.speed = 0.0
 	var travel := maxf(a.distance - previous_distance, 0.0)
+	var was_on := a.path_id
 	while merge_room == INF and a.distance >= path.length:
 		var overshoot := a.distance - path.length
 		_advance_lane_change(a, maxf(travel - overshoot, 0.0))
@@ -500,6 +502,8 @@ func _step_agent(a: TrafficAgent, delta: float) -> void:
 				a.speed = 0.0
 				a.braking = true
 				break
+	if a.path_id != was_on:
+		_move_in_lane_index(a, was_on)  # cars stepped after this one look for it where it now is
 	_advance_lane_change(a, travel)
 	_place_agent(a, path)
 
@@ -584,23 +588,28 @@ func _sidestep(a: TrafficAgent, path: LaneGraph.LanePath, merge_lane: int = -1) 
 		var blend_length := _lane_change_length(a)
 		if _sidestep_gap(a, other, d, blend_length, offset, blend_length) < INF:
 			continue
-		if _agents_by_path.has(path.id):
-			_agents_by_path[path.id].erase(a)
 		a.path_id = other.id
 		a.planned_paths.clear()
 		a.merge_wait_path_id = -1
 		a.distance = d
-		if not _agents_by_path.has(other.id):
-			_agents_by_path[other.id] = []
-		var target_agents: Array = _agents_by_path[other.id]
-		target_agents.append(a)
-		target_agents.sort_custom(func(x: TrafficAgent, y: TrafficAgent) -> bool: return x.distance < y.distance)
+		_move_in_lane_index(a, path.id)
 		if a.kind == Kind.BUS:
 			a.next_stop_d = _next_stop(other.id, d)
 		_start_lane_change(a, offset)
 		_place_agent(a, other)
 		return true
 	return false
+
+
+## Moves a car that changed lanes to its new lane's list, which stays in order along the lane.
+func _move_in_lane_index(a: TrafficAgent, from_path: int) -> void:
+	if _agents_by_path.has(from_path):
+		_agents_by_path[from_path].erase(a)
+	if not _agents_by_path.has(a.path_id):
+		_agents_by_path[a.path_id] = []
+	var there: Array = _agents_by_path[a.path_id]
+	there.append(a)
+	there.sort_custom(func(x: TrafficAgent, y: TrafficAgent) -> bool: return x.distance < y.distance)
 
 
 ## Control for a car on `edge_id` reaching `node_id`: per approach, not just per junction.
@@ -615,7 +624,6 @@ func _claim_junction(a: TrafficAgent, node: String) -> void:
 		return
 	_leave_junction(a)
 	a.occupies_junction = node
-	a.entering_roundabout = a.path_id >= 0 and _enters_roundabout(node, lanes.paths[a.path_id])
 	a.approach_rank = road_rank(lanes.paths[a.path_id].road_class) if a.path_id >= 0 else 0
 	if not _junction_occupants.has(node):
 		_junction_occupants[node] = []
@@ -643,7 +651,8 @@ func _junction_busy(node: String, me: TrafficAgent) -> bool:
 	return false
 
 
-## A car going round a roundabout waits only for one already driving in ahead of it. A car coming
+## A car going round a roundabout waits only for cars already in the crossing whose way meets its
+## own: one driving in ahead of it, or one leaving across its lane from the inner lane. A car coming
 ## in waits for any car inside the crossing, and for any going round that would reach it within
 ## `roundabout_gap_s`.
 func _roundabout_busy(node: String, me: TrafficAgent) -> bool:
@@ -652,7 +661,7 @@ func _roundabout_busy(node: String, me: TrafficAgent) -> bool:
 		if o == me or o.retired or o.path_id < 0:
 			continue
 		if going_round:
-			if lanes.paths[o.path_id].is_connector and o.entering_roundabout:
+			if lanes.paths[o.path_id].is_connector and _ways_meet(_next_connector(me), o.path_id):
 				return true
 		elif lanes.paths[o.path_id].is_connector or not _on_roundabout(o):
 			return true
@@ -670,6 +679,41 @@ func _roundabout_busy(node: String, me: TrafficAgent) -> bool:
 	return false
 
 
+## The way through the coming junction a car has planned, as the junction check in _step_agent reads it.
+func _next_connector(a: TrafficAgent) -> int:
+	if a.planned_paths.size() > 1 and a.planned_paths[0] == a.path_id:
+		return a.planned_paths[1]
+	var next := lanes.paths[a.path_id].next
+	return next[0] if not next.is_empty() else -1
+
+
+## True when two ways through a junction end in the same lane or pass within a car's width of each
+## other. Two that leave the same lane do not count: one car follows the other there.
+func _ways_meet(mine: int, other: int) -> bool:
+	if mine < 0 or mine == other:
+		return false
+	var key := Vector2i(mini(mine, other), maxi(mine, other))
+	if not _meeting_ways.has(key):
+		_meeting_ways[key] = _find_meeting(lanes.paths[mine], lanes.paths[other])
+	return _meeting_ways[key]
+
+
+const SAME_LANE_M := 0.5
+
+
+func _find_meeting(a: LaneGraph.LanePath, b: LaneGraph.LanePath) -> bool:
+	if a.points[0].distance_to(b.points[0]) < SAME_LANE_M:
+		return false
+	if not a.next.is_empty() and not b.next.is_empty() and a.next[0] == b.next[0]:
+		return true
+	var clear := float(config["roundabout_clear_m"])
+	for i in range(ceili(a.length) + 1):
+		var at := a.position_at(minf(i, a.length))
+		if b.position_at(b.closest(at).x).distance_to(at) < clear:
+			return true
+	return false
+
+
 func _on_roundabout(a: TrafficAgent) -> bool:
 	return road_graph.roundabout_edges().has(lanes.paths[a.path_id].edge_id)
 
@@ -684,6 +728,7 @@ func _enters_roundabout(node: String, path: LaneGraph.LanePath) -> bool:
 ## from it, back to `roundabout_look_m`.
 func _find_circles() -> void:
 	_circle_before.clear()
+	_meeting_ways.clear()
 	if road_graph == null:
 		return
 	var circle := road_graph.roundabout_edges()
